@@ -1,0 +1,840 @@
+{
+    "challenges": {
+        "tb_b1_dim_led": {
+            "title": "Dim LED — Oversized Ballast",
+            "category": "DC Fundamentals",
+            "symptomSummary": "The red LED barely glows (~60 µA) even though the 5 V supply is connected.",
+            "expectedBehavior": "LED should glow brightly with 5 mA to 25 mA forward current.",
+            "hints": [
+                "Use Ohm's Law: I = (5 V - 1.9 V) / R1.",
+                "Inspect R1's resistance — 47 kΩ limits current far below 1 mA.",
+                "Set R1 between 150 Ω and 560 Ω (for example 220 Ω or 330 Ω)."
+            ],
+            "diagnosisOptions": {
+                "o1": "R1 is 47 kΩ — too large, starving LED1 of current",
+                "o2": "V1 polarity is inverted",
+                "o3": "Ground symbol is disconnected from V1"
+            },
+            "explanation": "With Vf ≈ 1.9 V, a 47 kΩ resistor gives only ~66 µA. Reducing R1 to 220 Ω yields ~14 mA for bright, safe illumination.",
+            "verifyMessages": {
+                "pass": "LED forward current is %.1f mA — bright and within safe rating.",
+                "fail": "LED current is %.2f mA (target: 5 mA to 30 mA)."
+            }
+        },
+        "tb_b2_open_wire": {
+            "title": "Dead Lamp — Open Return Loop",
+            "category": "DC Fundamentals",
+            "symptomSummary": "A 12 V lamp receives +12 V on pin 1, yet draws 0 A and stays completely dark.",
+            "expectedBehavior": "Current must return to the source negative terminal so the lamp lights up.",
+            "hints": [
+                "Look closely at LP1's bottom pin — is the circuit loop closed?",
+                "Switch on the Voltage Map overlay: both pins float or show an unconnected terminal warning.",
+                "Wire LP1 pin 2 back to V1 negative / GND."
+            ],
+            "diagnosisOptions": {
+                "o1": "Open circuit: LP1 pin 2 has no return wire to V1 negative / GND",
+                "o2": "Lamp rated voltage is 240 V",
+                "o3": "V1 needs to be an AC source"
+            },
+            "explanation": "Current can only flow in a closed loop. Connecting LP1 pin 2 back to the negative terminal completes the circuit.",
+            "verifyMessages": {
+                "pass": "Closed loop verified — lamp current %.2f A and illuminated.",
+                "fail": "Lamp current is %.3f A. Ensure a complete return path to V1 negative."
+            }
+        },
+        "tb_b3_reversed_led": {
+            "title": "Backwards LED Polarity",
+            "category": "Diodes & LEDs",
+            "symptomSummary": "With 5 V applied across R1 (220 Ω) and LED1, current reads ~0 mA and LED1 stays off.",
+            "expectedBehavior": "Forward-biased LED should conduct ~14 mA from Anode (+) to Cathode (-).",
+            "hints": [
+                "An LED is a polarized diode: current enters Anode (A) and leaves Cathode (K).",
+                "Use the Voltage Map or pin labels to see that Cathode is tied to the positive resistor side.",
+                "Rotate LED1 by 180° (or rewire Anode to R1 and Cathode to GND)."
+            ],
+            "diagnosisOptions": {
+                "o1": "LED1 is reverse-biased (Cathode wired toward +5 V)",
+                "o2": "R1 value 220 Ω is too small",
+                "o3": "The 5 V source cannot forward-bias a green LED"
+            },
+            "explanation": "Diodes block reverse current. Reversing LED1 so its Anode faces the positive supply allows forward conduction.",
+            "verifyMessages": {
+                "pass": "LED forward-biased at %.1f mA!",
+                "fail": "LED still reverse-biased or open (I = %.2f mA)."
+            }
+        },
+        "tb_b4_missing_gnd": {
+            "title": "Floating Reference — Solver Fails",
+            "category": "Nodal Analysis",
+            "symptomSummary": "The 9 V voltage divider cannot solve because the circuit lacks a 0 V reference node.",
+            "expectedBehavior": "Add a Ground (0 V) reference to V1 negative so node midpoint solves to 6.0 V.",
+            "hints": [
+                "Every nodal analysis matrix needs a 0 V reference node (Ground).",
+                "Place a Ground component from the palette and connect it to V1's negative terminal."
+            ],
+            "diagnosisOptions": {
+                "o1": "Missing Ground reference node (0 V datum)",
+                "o2": "R1 and R2 cannot share a node",
+                "o3": "Voltage divider needs a capacitor"
+            },
+            "explanation": "Voltages are always relative. Adding a Ground symbol defines V = 0 V so MNA can solve unique node potentials.",
+            "verifyMessages": {
+                "pass": "Ground connected — midpoint stabilized at %.2f V.",
+                "fail": "Circuit still lacks Ground reference or midpoint isn't 6.0 V (got %.2f V)."
+            }
+        },
+        "tb_e1_low_source": {
+            "title": "Underpowered 12 V Lamp",
+            "category": "Power & Loads",
+            "symptomSummary": "The 12 V incandescent lamp glows barely orange at < 5% brightness.",
+            "expectedBehavior": "Increase source voltage to match the 12 V lamp rating (> 70% illumination).",
+            "hints": [
+                "Measure the voltage across LP1 using the Bench DMM.",
+                "Power scales as V²/R — at 2 V, a 12 V lamp receives under 3% of its rated power!",
+                "Edit V1 to 10 V – 12 V."
+            ],
+            "diagnosisOptions": {
+                "o1": "V1 is set to 2.0 V instead of the lamp's 12 V supply",
+                "o2": "Lamp pins are wired backwards",
+                "o3": "Ground should be connected to positive rail"
+            },
+            "explanation": "Since P = V²/R, running a 12 V lamp at 2 V delivers only (2/12)² = 2.8% of rated power. Restoring V1 to 12 V gives full brightness.",
+            "verifyMessages": {
+                "pass": "Lamp operating brightly (illumination %d%%).",
+                "fail": "Lamp brightness is %d%% (target: ≥ 70%%)."
+            }
+        },
+        "tb_e2_blown_fuse": {
+            "title": "Tripped 1 A Protection Fuse",
+            "category": "Protection & Overcurrent",
+            "symptomSummary": "Fuse F1 blew open and load R_load gets 0 V because a 2 Ω fault load drew 6 A on 12 V.",
+            "expectedBehavior": "Raise R_load to ≥ 20 Ω AND reset fuse F1 (blown = false) so current stays safely below 1 A.",
+            "hints": [
+                "Fixing just the fuse without fixing the 2 Ω overload will immediately blow it again (12 V / 2 Ω = 6 A > 1 A).",
+                "Set R_load ≥ 15 Ω (e.g. 24 Ω) first, then open F1 properties and set Blown = false."
+            ],
+            "diagnosisOptions": {
+                "o1": "R_load (2 Ω) overloaded the 1 A fuse — fix load resistance and reset F1",
+                "o2": "12 V is too low to pass through a fuse",
+                "o3": "Fuse must be wired in parallel with R_load"
+            },
+            "explanation": "Safety devices blow to protect wiring from faults. Always clear the excessive load (R ≥ 15 Ω for < 0.8 A) before replacing/resetting the fuse.",
+            "verifyMessages": {
+                "pass": "Fuse intact! Safe load current %.2f A.",
+                "fail": "Fuse blown=%s, load current=%.2f A (target: intact and < 0.95 A)."
+            }
+        },
+        "tb_e3_wrong_divider": {
+            "title": "Divider Producing 1 V Instead of 5 V",
+            "category": "Voltage Dividers",
+            "symptomSummary": "A 10 V divider outputs only 1.0 V across R2 instead of the required 5.0 V reference.",
+            "expectedBehavior": "Adjust R1 and R2 so V(R2) equals 5.0 V ± 0.25 V.",
+            "hints": [
+                "Vout = Vin · R2 / (R1 + R2).",
+                "Currently R1 = 9 kΩ and R2 = 1 kΩ gives 10 V × 1/10 = 1.0 V.",
+                "Make R1 equal to R2 (e.g., both 1 kΩ)."
+            ],
+            "diagnosisOptions": {
+                "o1": "Resistor ratio is 9:1 instead of 1:1 (R1 = 9 kΩ vs R2 = 1 kΩ)",
+                "o2": "R2 is shorted to ground",
+                "o3": "10 V source is dropping out"
+            },
+            "explanation": "To divide 10 V evenly to 5.0 V, the upper and lower divider resistors must match (R1 = R2).",
+            "verifyMessages": {
+                "pass": "Midpoint voltage is %.2f V — right on target!",
+                "fail": "Midpoint voltage is %.2f V (target: 4.75 V – 5.25 V)."
+            }
+        },
+        "tb_e4_reversed_diode": {
+            "title": "Blocked Rectifier Stage",
+            "category": "Diodes & Rectifiers",
+            "symptomSummary": "The 9 V DC power feed passes through rectifier D1 into 1 kΩ load RL, yet RL reads 0 V.",
+            "expectedBehavior": "Forward-biased D1 delivers ~8.3 V (> 7.5 V) across RL.",
+            "hints": [
+                "Inspect the cathode/anode orientation on D1.",
+                "Right now Cathode faces +9 V, so the protection diode blocks all forward current.",
+                "Rewire D1 with Anode to V1(+) and Cathode to RL."
+            ],
+            "diagnosisOptions": {
+                "o1": "Rectifier diode D1 is installed backwards (reverse-biased)",
+                "o2": "RL 1 kΩ is open-circuit",
+                "o3": "A rectifier requires a capacitor to conduct DC"
+            },
+            "explanation": "Series reverse-polarity protection diodes only conduct when Anode is positive relative to Cathode, dropping ~0.7 V.",
+            "verifyMessages": {
+                "pass": "Load energized at %.2f V across RL!",
+                "fail": "Load voltage is %.2f V (target: ≥ 7.5 V)."
+            }
+        },
+        "tb_i1_npn_cutoff": {
+            "title": "Cut-Off NPN Transistor Stage",
+            "category": "Transistors",
+            "symptomSummary": "Q1 collector current stays ~0 mA so collector load Rc never energizes.",
+            "expectedBehavior": "Bias Rb from +9 V so Q1 enters saturation/active conduction (Ic ≥ 15 mA).",
+            "hints": [
+                "An NPN transistor needs Vbe ≈ 0.7 V to forward-bias the base-emitter junction.",
+                "Trace where the left pin (p1) of base resistor Rb is connected.",
+                "Delete the wire from Rb p1 to GND and connect Rb p1 to V1(+) instead."
+            ],
+            "diagnosisOptions": {
+                "o1": "Base resistor Rb is tied to GND instead of +9 V, keeping Vbe = 0 V",
+                "o2": "Rc = 220 Ω is too high for 9 V",
+                "o3": "Emitter should be left floating"
+            },
+            "explanation": "Tying Rb to GND clamps Vbe = 0 V, keeping Q1 in cutoff. Rewiring Rb to +9 V injects ~1.76 mA base current and turns Q1 fully on.",
+            "verifyMessages": {
+                "pass": "NPN conducting strongly: Ic = %.1f mA!",
+                "fail": "Collector load current is %.2f mA (target: ≥ 15 mA)."
+            }
+        },
+        "tb_i2_nmos_gate": {
+            "title": "NMOS Stuck Below Threshold",
+            "category": "MOSFETs",
+            "symptomSummary": "Power NMOS M1 fails to switch the 12 V / 100 Ω drain load (Id ≈ 0 mA).",
+            "expectedBehavior": "Drive gate voltage Vg above Vth (2.5 V) so M1 conducts ≥ 40 mA.",
+            "hints": [
+                "Inspect M1's threshold voltage Vth in the Property Inspector.",
+                "With Vg = 1.0 V and Vth = 2.5 V, Vgs < Vth keeps the channel pinched off.",
+                "Increase Vg to at least 5.0 V (e.g., 6 V or 10 V)."
+            ],
+            "diagnosisOptions": {
+                "o1": "Gate drive Vg (1.0 V) is below M1's 2.5 V threshold Vth",
+                "o2": "Source must be connected to +12 V",
+                "o3": "Rd (100 Ω) blocks gate current"
+            },
+            "explanation": "An enhancement NMOS requires Vgs > Vth to form an inversion channel. Raising Vg to 6 V drives M1 cleanly into conduction.",
+            "verifyMessages": {
+                "pass": "NMOS channel conducting: Id = %.1f mA!",
+                "fail": "Drain current is %.2f mA (target: ≥ 40 mA)."
+            }
+        },
+        "tb_i3_opamp_rail": {
+            "title": "Op-Amp Latched to Saturation Rail",
+            "category": "Op-Amps & Feedback",
+            "symptomSummary": "Designed as a 3x non-inverting amplifier (Vin = 2 V -> Vout = 6 V), U1 snaps straight to the rail!",
+            "expectedBehavior": "Restore negative feedback so U1 amplifies Vin = 2 V to 6.0 V (±0.5 V).",
+            "hints": [
+                "Linear amplification requires NEGATIVE feedback to the inverting (-) input.",
+                "Right now Rf/Rg feeds back into in_p (+) instead of in_n (-), creating a bistable latch!",
+                "Swap the wires on U1's inputs: send Vin to in_p (+) and the Rf/Rg junction to in_n (-)."
+            ],
+            "diagnosisOptions": {
+                "o1": "U1 inputs are swapped — positive feedback latches output to the rail",
+                "o2": "Rf should be 0 Ω",
+                "o3": "Vin (2 V) exceeds the ±12 V supply rails"
+            },
+            "explanation": "Feedback must go to the inverting (-) terminal for stability. Putting Rf/Rg on in_n and Vin on in_p yields Vout = 2 V × (1 + 2k/1k) = 6.0 V.",
+            "verifyMessages": {
+                "pass": "Linear gain restored: V(out) = %.2f V (3.0× Vin).",
+                "fail": "U1 output is %.2f V (target: 5.5 V – 6.5 V)."
+            }
+        },
+        "tb_i4_rc_cutoff": {
+            "title": "Over-Filtered Audio Low-Pass",
+            "category": "AC & Filters",
+            "symptomSummary": "This RC low-pass filter attenuates a 1 kHz signal below -30 dB instead of passing it!",
+            "expectedBehavior": "Tune R1 or C1 so the 1 kHz AC sweep passband magnitude is > -3.5 dB.",
+            "hints": [
+                "Cutoff frequency is fc = 1 / (2π · R · C).",
+                "With R1 = 100 kΩ and C1 = 1 µF, fc = 1.6 Hz — crushing 1 kHz audio!",
+                "Reduce R1 to ≤ 150 Ω (or C1 to ≤ 1 nF) so fc sits above 1 kHz."
+            ],
+            "diagnosisOptions": {
+                "o1": "RC time constant is far too large (fc ≈ 1.6 Hz instead of > 1 kHz)",
+                "o2": "Voltage probe loads down the output node",
+                "o3": "Capacitor blocks AC signals to ground"
+            },
+            "explanation": "Lowering R1 from 100 kΩ to 100 Ω raises fc from 1.59 Hz to 1.59 kHz, passing 1 kHz at ~ -1.4 dB.",
+            "verifyMessages": {
+                "pass": "1 kHz response is %.2f dB — crisp passband!",
+                "fail": "1 kHz AC gain is %.1f dB (target: ≥ -3.5 dB). Run AC Sweep to inspect Bode curve."
+            }
+        },
+        "tb_a1_thermal_overload": {
+            "title": "Overheating 24 V Bleeder Resistor",
+            "category": "Thermal & Power",
+            "symptomSummary": "Resistor R1 across 24 V dissipates nearly 58 W, glowing red-hot in the Power overlay!",
+            "expectedBehavior": "Keep load current ≥ 15 mA while bringing R1 power dissipation down to ≤ 2.5 W.",
+            "hints": [
+                "Power P = V² / R. At 24 V, R = 10 Ω gives P = 576 / 10 = 57.6 W!",
+                "Solve R_min = 24² / 2.5 = 230.4 Ω, while R_max = 24 / 0.015 = 1600 Ω.",
+                "Set R1 between 240 Ω and 1.5 kΩ (e.g., 470 Ω gives 1.23 W at 51 mA)."
+            ],
+            "diagnosisOptions": {
+                "o1": "R1 = 10 Ω draws 2.4 A at 24 V (57.6 W) — severe thermal overload",
+                "o2": "24 V cannot be used with DC resistors",
+                "o3": "Ground node is absorbing excess power"
+            },
+            "explanation": "Selecting R1 = 470 Ω satisfies both constraints: P = 24² / 470 = 1.23 W (safe) and I = 51.1 mA (≥ 15 mA).",
+            "verifyMessages": {
+                "pass": "Safe thermal margin: %.2f W at %.1f mA.",
+                "fail": "Power=%.2f W (target ≤ 2.5 W), Current=%.1f mA (target ≥ 15 mA)."
+            }
+        },
+        "tb_a2_vreg_dropout": {
+            "title": "7805 Linear Regulator Dropout",
+            "category": "Power Regulation",
+            "symptomSummary": "The 7805 5 V regulator only outputs 3.7 V to the 1 kΩ load instead of a rock-solid 5.0 V.",
+            "expectedBehavior": "Provide sufficient input headroom (Vin ≥ Vout + Vdropout) so RL gets 4.8 V – 5.2 V.",
+            "hints": [
+                "Linear regulators need Vin ≥ Vout + Vdropout to maintain regulation.",
+                "With Vout = 5.0 V and dropout = 1.8 V, minimum Vin is 6.8 V (currently only 5.5 V!).",
+                "Increase Vin to 8 V – 12 V (e.g., 9.0 V)."
+            ],
+            "diagnosisOptions": {
+                "o1": "Input voltage 5.5 V violates 7805's 1.8 V dropout headroom",
+                "o2": "RL (1 kΩ) draws more current than 7805 can supply",
+                "o3": "U_7805 GND pin must connect to Vout"
+            },
+            "explanation": "7805 drops ~1.8 V across its internal pass transistor, so Vin = 5.5 V can only output 3.7 V. Supplying 9 V restores clean 5.0 V regulation.",
+            "verifyMessages": {
+                "pass": "Regulator locked at %.2f V across RL!",
+                "fail": "Load voltage is %.2f V (target: 4.80 V – 5.20 V)."
+            }
+        },
+        "tb_a3_comparator_threshold": {
+            "title": "Inverted Comparator Trip Threshold",
+            "category": "Comparators",
+            "symptomSummary": "Alert comparator CMP1 output stays stuck at 0 V despite sensor level exceeding 3.0 V.",
+            "expectedBehavior": "Rewire inputs or adjust threshold so V(in+) > V(in-) and CMP1 outputs ≥ 4.0 V.",
+            "hints": [
+                "A comparator outputs HIGH when V(in_p) > V(in_n).",
+                "Check which source feeds in_p vs in_n: Vsens (4 V) is wired to in_n, and Vref (3 V) to in_p.",
+                "Swap Vsens and Vref connections so Vsens drives in_p (+) and Vref drives in_n (-)."
+            ],
+            "diagnosisOptions": {
+                "o1": "Vsens and Vref are swapped on CMP1's inputs (active-low instead of active-high)",
+                "o2": "R_out pulls output down to ground too strongly",
+                "o3": "VCC needs to be 12 V for comparator operation"
+            },
+            "explanation": "Wiring Vsens (4 V) to in_p and Vref (3 V) to in_n makes V+ > V- whenever Vsens exceeds 3 V, driving CMP1 output high (~5 V).",
+            "verifyMessages": {
+                "pass": "Comparator triggered HIGH at %.2f V!",
+                "fail": "Comparator output is %.2f V (target: ≥ 4.0 V)."
+            }
+        },
+        "tb_a4_zener_overload": {
+            "title": "Burned-Out 5.1 V Zener Shunt",
+            "category": "Zener Regulation",
+            "symptomSummary": "The 5.1 V Zener regulator uses a 1 Ω ballast from 12 V, pulling nearly 7 A and > 80 W!",
+            "expectedBehavior": "Size series resistor R1 so Zener regulates at 4.8 V – 5.4 V with total circuit power < 1.0 W.",
+            "hints": [
+                "Current through the Zener shunt is I = (Vin - Vz) / R1 = (12 - 5.1) / R1.",
+                "With R1 = 1 Ω, I = 6.9 A, destroying both R1 and ZD1!",
+                "Choose R1 ≥ 150 Ω (e.g., 330 Ω gives ~21 mA and 0.25 W total power)."
+            ],
+            "diagnosisOptions": {
+                "o1": "Series ballast R1 (1 Ω) is far too small for 12 V -> 5.1 V shunt",
+                "o2": "ZD1 is reverse-biased and should be forward-biased",
+                "o3": "Zener voltage should be set to 12 V"
+            },
+            "explanation": "A shunt Zener relies on a series current-limiting resistor. Raising R1 to 330 Ω biases ZD1 cleanly at ~21 mA and keeps total power to 0.25 W.",
+            "verifyMessages": {
+                "pass": "Zener holding %.2f V safely at %.3f W total power.",
+                "fail": "Vz=%.2f V, Total Power=%.2f W (target: 4.8–5.4 V and < 1.0 W)."
+            }
+        },
+        "tb_b5_dual_led_fault": {
+            "title": "Double Fault: Reversed & Starved LED",
+            "category": "DC Fundamentals",
+            "symptomSummary": "Zero current flows through LED1 even across a 9 V rail — both resistor sizing and diode orientation look suspect.",
+            "expectedBehavior": "Correct LED1 polarity and size R1 so forward current sits safely between 8 mA and 30 mA.",
+            "hints": [
+                "Fixing the LED wires alone with R1 = 10 kΩ still yields under 0.8 mA.",
+                "LED1 cathode is wired toward +9 V (reverse-biased), blocking conduction completely.",
+                "Rewire R1.p2 → LED1.anode and LED1.cathode → V1(-), and reduce R1 to 330 Ω – 680 Ω."
+            ],
+            "diagnosisOptions": {
+                "o1": "LED1 is reverse-biased AND R1 (10 kΩ) is far too high for 9 V",
+                "o2": "Only R1 needs to be lowered to 1 Ω",
+                "o3": "Ground needs to move to LED1 anode"
+            },
+            "explanation": "Both faults masked each other: reversing the LED blocked all current, while 10 kΩ starved the loop once reversed back. Fixing polarity and setting R1 = 330 Ω produces ~20 mA.",
+            "verifyMessages": {
+                "pass": "Both faults fixed! LED conducting cleanly at %.1f mA.",
+                "fail": "LED forward current is %.2f mA (target: 8 mA – 30 mA)."
+            }
+        },
+        "tb_e5_loaded_divider_multi": {
+            "title": "Collapsed Sensor Divider Under Load",
+            "category": "Voltage Dividers",
+            "symptomSummary": "A 12 V divider designed for ~5.7 V collapses to 0.23 V at the output tap under load.",
+            "expectedBehavior": "Deliver 5.0 V – 6.3 V across load RL without disconnecting RL from the midpoint.",
+            "hints": [
+                "RL is in parallel with R2: Req = (R2 || RL).",
+                "With R1 = 4.7 kΩ and RL = 100 Ω, both legs fight each other and pull Vmid below 0.3 V.",
+                "Set R1 ≈ 1 kΩ (matching R2) AND raise load impedance RL to ≥ 10 kΩ."
+            ],
+            "diagnosisOptions": {
+                "o1": "R1 is mismatched (4.7 kΩ) AND low-impedance load RL (100 Ω) loads down the divider",
+                "o2": "R2 should be shorted directly to ground",
+                "o3": "12 V source lacks an AC coupling capacitor"
+            },
+            "explanation": "Voltage dividers drop sharply if load resistance isn't ≥ 10× R2. Balancing R1 = R2 = 1 kΩ and raising RL to 10 kΩ keeps Vout at 5.71 V.",
+            "verifyMessages": {
+                "pass": "Loaded divider holding steady at %.2f V across RL!",
+                "fail": "Load voltage V(RL) = %.2f V (target: 5.0 V – 6.3 V with RL connected)."
+            }
+        },
+        "tb_e6_inductor_coil_open": {
+            "title": "Stalled Relay Coil Loop",
+            "category": "Reactive Circuits",
+            "symptomSummary": "Inductor coil L1 draws 0 mA right now, and even closing SW1 leaves current way below the 100 mA pull-in threshold.",
+            "expectedBehavior": "Close control switch SW1 and adjust R1 so steady coil current sits between 100 mA and 300 mA.",
+            "hints": [
+                "Double-tap SW1 (or inspect its Closed parameter) to energize the coil path.",
+                "With SW1 closed and R1 = 500 Ω, coil current is only 10 V / 501 Ω ≈ 20 mA.",
+                "Close SW1 and set R1 between 33 Ω and 90 Ω (e.g., 47 Ω gives ~208 mA)."
+            ],
+            "diagnosisOptions": {
+                "o1": "SW1 is open AND series resistor R1 (500 Ω) starves the coil below 100 mA",
+                "o2": "L1 inductance (10 mH) blocks all DC current",
+                "o3": "GND must connect between R1 and L1"
+            },
+            "explanation": "In steady-state DC, an inductor acts as its small winding resistance (1 Ω). Closing SW1 and lowering R1 from 500 Ω to 47 Ω yields ~208 mA.",
+            "verifyMessages": {
+                "pass": "Coil energized strongly at %.1f mA!",
+                "fail": "Coil current is %.1f mA (target: 100 mA – 300 mA)."
+            }
+        },
+        "tb_i5_bjt_dual_bias_fault": {
+            "title": "Starved Common-Emitter Q-Point",
+            "category": "Transistors",
+            "symptomSummary": "Q1 sits nearly cut off (Ic < 1 mA), while its collector load Rc is sized so tiny that Vce cannot center in the active region.",
+            "expectedBehavior": "Bias Q1 in active linear mode: Ic between 8 mA and 20 mA with collector-emitter voltage Vce between 3.0 V and 7.0 V.",
+            "hints": [
+                "For Beta = 100 and target Ic ≈ 14 mA, base current needs Ib ≈ 0.14 mA -> Rb ≈ (10 - 0.7) / 0.14 mA ≈ 68 kΩ.",
+                "With Rc = 10 Ω, even 14 mA only drops 0.14 V, leaving Vce pinned near 9.86 V!",
+                "Set Rb ≈ 68 kΩ AND Rc ≈ 330 Ω so Vce centers around 5.4 V."
+            ],
+            "diagnosisOptions": {
+                "o1": "Rb (1 MΩ) starves base drive AND Rc (10 Ω) prevents mid-rail collector swing",
+                "o2": "Emitter needs a 10 kΩ resistor directly to +10 V",
+                "o3": "Beta = 100 is too high for DC biasing"
+            },
+            "explanation": "Setting Rb = 68 kΩ establishes Ib ≈ 137 µA (Ic ≈ 13.7 mA), and Rc = 330 Ω drops ~4.5 V to place Vce squarely in the linear active region (~5.5 V).",
+            "verifyMessages": {
+                "pass": "Active Q-point locked: Ic = %.1f mA, Vce = %.2f V.",
+                "fail": "Ic = %.2f mA (target 8–20 mA), Vce = %.2f V (target 3.0–7.0 V)."
+            }
+        },
+        "tb_i6_opamp_inverting_gain": {
+            "title": "Under-Gained Inverting Amplifier",
+            "category": "Op-Amps & Feedback",
+            "symptomSummary": "With Vin = +2.0 V and Rin = 1 kΩ, this inverting amplifier outputs only -0.44 V instead of -6.6 V.",
+            "expectedBehavior": "Adjust feedback resistor Rf so Vout sits between -7.5 V and -5.5 V.",
+            "hints": [
+                "Inverting amplifier closed-loop gain is Av = -Rf / Rin.",
+                "With Vin = 2.0 V and Rin = 1 kΩ, Rf = 220 Ω gives Av = -0.22.",
+                "Increase Rf to ~3.3 kΩ (range 2.8 kΩ – 3.7 kΩ) for -6.6 V output."
+            ],
+            "diagnosisOptions": {
+                "o1": "Feedback resistor Rf (220 Ω) is smaller than Rin (1 kΩ), attenuating instead of amplifying",
+                "o2": "Non-inverting input in_p must be disconnected from ground",
+                "o3": "Positive feedback is missing"
+            },
+            "explanation": "Inverting gain follows Vout = -(Rf / Rin)·Vin. Raising Rf from 220 Ω to 3.3 kΩ yields Av = -3.3× and Vout = -6.6 V.",
+            "verifyMessages": {
+                "pass": "Inverting stage calibrated: V(out) = %.2f V.",
+                "fail": "V(out) is %.2f V (target: -7.50 V to -5.50 V)."
+            }
+        },
+        "tb_i7_rc_highpass_attenuation": {
+            "title": "Strangled High-Pass Coupling Cap",
+            "category": "AC & Filters",
+            "symptomSummary": "A 100 pF coupling cap makes this 1 kΩ high-pass input stage drop 10 kHz signals by more than -40 dB.",
+            "expectedBehavior": "Size C1 so 10 kHz passes cleanly with gain ≥ -2.5 dB while DC remains blocked.",
+            "hints": [
+                "High-pass corner frequency is fc = 1 / (2π · R1 · C1).",
+                "At C1 = 100 pF and R1 = 1 kΩ, fc ≈ 1.59 MHz — starving everything in the audio band!",
+                "Increase C1 to ≥ 47 nF (e.g., 100 nF moves fc down to 1.59 kHz)."
+            ],
+            "diagnosisOptions": {
+                "o1": "Coupling capacitor C1 (100 pF) is 1000× too small, putting fc at 1.59 MHz",
+                "o2": "R1 must be 1 Ω to pass high frequencies",
+                "o3": "Vout probe shorts AC to ground"
+            },
+            "explanation": "Replacing 100 pF with 100 nF drops the high-pass corner from 1.59 MHz to 1.59 kHz, passing 10 kHz at -0.1 dB.",
+            "verifyMessages": {
+                "pass": "10 kHz coupling gain is %.2f dB — flat passband!",
+                "fail": "10 kHz AC gain is %.1f dB (target: ≥ -2.5 dB)."
+            }
+        },
+        "tb_a5_dual_zener_load_fault": {
+            "title": "Double Fault: Clamped Zener & Heavy Load",
+            "category": "Zener Regulation",
+            "symptomSummary": "The 5.1 V rail across RL = 220 Ω collapses to ~0.7 V, and simply flipping ZD1 still stalls below 2.2 V!",
+            "expectedBehavior": "Orient ZD1 properly and resize R1 so load RL receives a regulated 4.8 V – 5.4 V under 1.2 W total power.",
+            "hints": [
+                "ZD1 is connected forward-biased (anode at R1), clamping output to ~0.7 V instead of 5.1 V.",
+                "After reversing ZD1 (cathode to R1), check unloaded divider V = 12 × 220 / (R1 + 220) — it must exceed 5.1 V!",
+                "Put ZD1 cathode on R1/RL, anode on GND, and lower R1 to ~100 Ω (≤ 220 Ω, ≥ 70 Ω)."
+            ],
+            "diagnosisOptions": {
+                "o1": "ZD1 is forward-biased AND R1 (1 kΩ) drops too much voltage for a 220 Ω load",
+                "o2": "RL should be shorted to V1(+)",
+                "o3": "Zener diodes only conduct in AC circuits"
+            },
+            "explanation": "Reversing ZD1 to reverse breakdown AND lowering R1 to 100 Ω supplies ~69 mA (23 mA to RL, 46 mA shunt) to lock the output at 5.1 V safely under 0.85 W.",
+            "verifyMessages": {
+                "pass": "Regulated 5.1 V rail restored: V(RL) = %.2f V at %.2f W.",
+                "fail": "V(RL) = %.2f V, Power = %.2f W (target: 4.8–5.6 V and < 1.2 W)."
+            }
+        },
+        "tb_a6_nmos_multi_degeneration": {
+            "title": "Double Fault: Gate Drive & Source Degeneration",
+            "category": "MOSFETs",
+            "symptomSummary": "M1 barely turns on (< 5 mA) because both its gate bias is below Vth and a 470 Ω source resistor chokes Vgs via feedback.",
+            "expectedBehavior": "Correct both Vg and source resistor Rs so M1 drives ≥ 60 mA through 100 Ω drain load Rd.",
+            "hints": [
+                "Vgs = Vg - (Id × Rs). Large Rs pushes the source voltage up and throttles Vgs!",
+                "With Vg = 2.0 V < Vth (2.5 V), M1 stays completely off; even at Vg = 8 V, Rs = 470 Ω caps Id around 11 mA.",
+                "Raise Vg ≥ 6.0 V (e.g., 8 V) AND lower Rs ≤ 22 Ω (e.g., 10 Ω)."
+            ],
+            "diagnosisOptions": {
+                "o1": "Vg (2.0 V) is below Vth AND Rs (470 Ω) introduces heavy negative source feedback",
+                "o2": "Rd (100 Ω) should be removed from the drain",
+                "o3": "MOSFET drain and gate must be shorted"
+            },
+            "explanation": "Source degeneration reduces effective gate overdrive Vgs = Vg - Id·Rs. Raising Vg to 8 V and lowering Rs to 10 Ω drives ~100 mA through Rd.",
+            "verifyMessages": {
+                "pass": "High-current MOSFET switch active: Id = %.1f mA!",
+                "fail": "Drain load current is %.1f mA (target: ≥ 60 mA)."
+            }
+        }
+    },
+    "demos": {
+        "demo_voltage_divider": {
+            "title": "Resistive Voltage Divider",
+            "category": "DC Fundamentals",
+            "difficulty": "Beginner",
+            "description": "Classic 9V series divider with 1 kΩ and 2 kΩ resistors producing an exact 6.0 V midpoint.",
+            "learningObjectives": [
+                "Apply Ohm's Law and Kirchhoff's Voltage Law",
+                "Verify Vout = Vin · R2 / (R1 + R2)"
+            ],
+            "whatToObserve": "The Voltmeter reads exactly 6.00 V at the midpoint node and current is 3.00 mA."
+        },
+        "demo_series_parallel": {
+            "title": "Series & Parallel Network",
+            "category": "DC Fundamentals",
+            "difficulty": "Beginner",
+            "description": "1 kΩ series resistor feeding two parallel 2 kΩ branches (1 kΩ equivalent) on 10 V.",
+            "learningObjectives": [
+                "Compute parallel equivalent R_p = (R2·R3)/(R2+R3)",
+                "Observe KCL current splitting"
+            ],
+            "whatToObserve": "Total current is 5.00 mA splitting into 2.50 mA per parallel branch; midpoint sits at 5.00 V."
+        },
+        "demo_led_circuit": {
+            "title": "LED & Current-Limiting Resistor",
+            "category": "DC Fundamentals",
+            "difficulty": "Beginner",
+            "description": "9 V battery, toggle switch, 330 Ω resistor, and bright Red LED shown in Realistic mode.",
+            "learningObjectives": [
+                "Size series resistor using R = (Vbat - Vf)/I",
+                "Toggle switch live"
+            ],
+            "whatToObserve": "Current stabilizes near ~20 mA and the LED glows brightly. Open the switch to turn it off."
+        },
+        "demo_switch_lamp": {
+            "title": "Two-Lamp Switch Control",
+            "category": "Electromechanical",
+            "difficulty": "Beginner",
+            "description": "SPDT selector toggling between a single 6 V lamp and a parallel pair of lamps.",
+            "learningObjectives": [
+                "Compare parallel lamp brightness",
+                "Operate an SPDT selector switch"
+            ],
+            "whatToObserve": "Both throws receive full 6 V so all energized lamps glow at rated brightness."
+        },
+        "demo_rc_transient": {
+            "title": "RC Charge & Square Filter",
+            "category": "Transients & Filters",
+            "difficulty": "Beginner",
+            "description": "10 kΩ + 1 µF RC network driven by a 25 Hz square wave with dual-channel Oscilloscope.",
+            "learningObjectives": [
+                "Observe τ = R·C = 10 ms exponential charging",
+                "Compare Vin vs Vcap on Scope"
+            ],
+            "whatToObserve": "Open the Oscilloscope drawer to see the crisp square input (CH1) and smooth exponential capacitor trace (CH2)."
+        },
+        "demo_rl_transient": {
+            "title": "RL Inductor Step Response",
+            "category": "Transients & Filters",
+            "difficulty": "Intermediate",
+            "description": "100 mH inductor + 100 Ω resistor driven by a 5 V pulse generator (τ = L/R = 1 ms).",
+            "learningObjectives": [
+                "Inspect inductive current ramp and counter-EMF voltage spikes"
+            ],
+            "whatToObserve": "Check the Current Probe & Oscilloscope to see continuous exponential current rise and inductive kick across L1."
+        },
+        "demo_rlc_resonance": {
+            "title": "Series RLC Resonance",
+            "category": "Transients & Filters",
+            "difficulty": "Intermediate",
+            "description": "Underdamped RLC tank (10 mH, 1 µF, 22 Ω) resonant at f₀ ≈ 1.59 kHz — great for AC Sweep & Transient!",
+            "learningObjectives": [
+                "Run AC Frequency Sweep to view the resonant Bode peak",
+                "Observe underdamped ringing in Transient mode"
+            ],
+            "whatToObserve": "Switch to AC Frequency Sweep to see resonance peak at ~1.6 kHz, or run Transient for damped sinusoidal ringing."
+        },
+        "demo_bridge_rectifier": {
+            "title": "Full-Wave Bridge Rectifier",
+            "category": "Power Electronics",
+            "difficulty": "Intermediate",
+            "description": "12 Vpk 50 Hz AC source rectified by a 4-diode bridge into a 100 µF filter capacitor and 1 kΩ load.",
+            "learningObjectives": [
+                "Observe 100 Hz full-wave ripple voltage",
+                "See ~1.4 V dual-diode forward drop"
+            ],
+            "whatToObserve": "CH1 shows the ±12 V AC sine wave; CH2 shows smoothed ~10.5 V DC with slight ripple."
+        },
+        "demo_zener_regulator": {
+            "title": "Zener 5.1 V Voltage Regulator",
+            "category": "Power Electronics",
+            "difficulty": "Beginner",
+            "description": "Shunt regulation clamping a 12 V input down to ~5.1 V across a 1 kΩ load.",
+            "learningObjectives": [
+                "Understand reverse Zener breakdown clamping",
+                "Calculate series resistor dissipation"
+            ],
+            "whatToObserve": "Voltmeter reads ~5.1 V across ZD1 and Rload even though the input supply is 12 V."
+        },
+        "demo_npn_switch": {
+            "title": "NPN Transistor LED Switch",
+            "category": "Semiconductors",
+            "difficulty": "Intermediate",
+            "description": "2N2222 NPN BJT saturated by a logic switch through a 4.7 kΩ base resistor to drive a 9 V LED.",
+            "learningObjectives": [
+                "Verify Vbe ≈ 0.7 V and saturated Vce < 0.2 V",
+                "Observe current gain Ic ≈ β·Ib"
+            ],
+            "whatToObserve": "Toggle Logic Switch IN1 between 1 and 0 to watch Q1 saturate and illuminate LED1."
+        },
+        "demo_ce_amplifier": {
+            "title": "Common-Emitter Amplifier",
+            "category": "Analog & Amplifiers",
+            "difficulty": "Advanced",
+            "description": "Class-A voltage-divider biased NPN amplifier boosting a 20 mV sine signal with inverted gain.",
+            "learningObjectives": [
+                "Observe DC bias point & AC voltage gain",
+                "Inspect inverted output waveform on Scope"
+            ],
+            "whatToObserve": "CH1 shows the tiny 20 mV input sine wave; CH2 shows the amplified, 180°-inverted collector waveform."
+        },
+        "demo_opamp_inverting": {
+            "title": "Op-Amp Inverting Amplifier (Av = -5)",
+            "category": "Analog & Amplifiers",
+            "difficulty": "Intermediate",
+            "description": "Precision operational amplifier with Rin = 1 kΩ and Rf = 5 kΩ amplifying a 1 V sine by -5×.",
+            "learningObjectives": [
+                "Verify virtual ground at the '-' input",
+                "Confirm Av = -Rf / Rin = -5"
+            ],
+            "whatToObserve": "1 Vpk input (CH1) is inverted and amplified to 5 Vpk output (CH2)."
+        },
+        "demo_555_astable": {
+            "title": "555 Timer Astable Oscillator",
+            "category": "Oscillators & Timers",
+            "difficulty": "Intermediate",
+            "description": "Classic NE555 astable multivibrator generating continuous square pulses to flash an LED.",
+            "learningObjectives": [
+                "Verify f = 1.44 / ((R1+2·R2)·C)",
+                "Inspect capacitor sawtooth & OUT square wave"
+            ],
+            "whatToObserve": "CH1 shows the 555 square output; CH2 shows the capacitor charging between 1/3 Vcc (1.67 V) and 2/3 Vcc (3.33 V)!"
+        },
+        "demo_half_adder": {
+            "title": "Digital Half-Adder (XOR + AND)",
+            "category": "Digital Logic",
+            "difficulty": "Beginner",
+            "description": "Adds two 1-bit binary inputs A and B using an XOR gate (Sum) and AND gate (Carry).",
+            "learningObjectives": [
+                "Verify binary addition truth table 0+0=00, 1+0=01, 1+1=10"
+            ],
+            "whatToObserve": "Toggle inputs A and B: when both are 1, Sum turns 0 and Carry turns 1!"
+        },
+        "demo_dff_divider": {
+            "title": "D Flip-Flop Divide-by-2",
+            "category": "Digital Logic",
+            "difficulty": "Intermediate",
+            "description": "Rising-edge D Flip-Flop with Q' wired back to D, dividing the input clock frequency by 2.",
+            "learningObjectives": [
+                "Understand sequential edge-triggered feedback",
+                "Verify 50% duty cycle output"
+            ],
+            "whatToObserve": "Scope CH1 shows the 8 Hz clock; CH2 shows Q toggling cleanly at 4 Hz!"
+        },
+        "demo_4bit_counter": {
+            "title": "4-Bit Binary Counter & LED Bar",
+            "category": "Digital Logic",
+            "difficulty": "Intermediate",
+            "description": "Clocked 4-bit counter driving a 4-LED bar graph through 220 Ω resistors plus Logic Analyzer.",
+            "learningObjectives": [
+                "Watch 0000 → 1111 binary counting live",
+                "Inspect Q0..Q3 timing on Scope"
+            ],
+            "whatToObserve": "LEDs count 0 to 15 in binary at 4 Hz while Logic Analyzer records all 4 bits."
+        },
+        "demo_motor_hbridge": {
+            "title": "H-Bridge DC Motor Drive",
+            "category": "Electromechanical",
+            "difficulty": "Intermediate",
+            "description": "L293D H-Bridge reversing and driving a permanent-magnet DC motor via two logic switches.",
+            "learningObjectives": [
+                "Control motor direction CW / CCW / Brake",
+                "Observe RPM & armature current"
+            ],
+            "whatToObserve": "IN1=1, IN2=0 spins the motor forward; flip IN1=0, IN2=1 to reverse spin direction!"
+        },
+        "demo_arduino_blink": {
+            "title": "Arduino Uno Blink & LED (Behavioral)",
+            "category": "Microcontrollers",
+            "difficulty": "Beginner",
+            "description": "Behavioral Arduino Uno running 'Blink (D13)' driving a real 220 Ω resistor and LED.",
+            "learningObjectives": [
+                "Wire GPIO D13 through current-limiting resistor to GND",
+                "Experiment with PWM Fade & Button sketches"
+            ],
+            "whatToObserve": "LED1 blinks on and off in sync with the behavioral Blink firmware while Ammeter/Oscilloscope show real GPIO current."
+        }
+    },
+    "templates": {
+        "tpl_divider": {
+            "title": "Voltage Divider (9V → 4.5V)",
+            "category": "DC Basics",
+            "summary": "Two equal 1 kΩ resistors dividing a 9 V supply with Ground."
+        },
+        "tpl_led_driver": {
+            "title": "Current-Limited LED Driver",
+            "category": "DC Basics",
+            "summary": "5 V source with 220 Ω current-limiting resistor and red LED."
+        },
+        "tpl_rc_lowpass": {
+            "title": "RC Low-Pass Filter (1 kHz)",
+            "category": "Filters & AC",
+            "summary": "1 kΩ resistor and 150 nF capacitor driven by a Function Generator."
+        },
+        "tpl_bjt_switch": {
+            "title": "NPN Transistor Switch",
+            "category": "Semiconductors",
+            "summary": "NPN BJT low-side driver with 4.7 kΩ base resistor and 330 Ω collector load."
+        },
+        "tpl_opamp_noninv": {
+            "title": "Non-Inverting Op-Amp (Gain 3x)",
+            "category": "Analog & Op-Amp",
+            "summary": "Closed-loop op-amp with 2 kΩ feedback and 1 kΩ ground resistor (G = 1 + Rf/Rg = 3)."
+        },
+        "tpl_half_rectifier": {
+            "title": "Half-Wave Rectifier + Filter",
+            "category": "Power Electronics",
+            "summary": "AC sine source rectified by 1N4007 diode into RC smoothing load."
+        }
+    },
+    "starters": {
+        "starter_divider": {
+            "name": "Starter: Voltage Divider",
+            "description": "Classic 9V series divider with 1 kΩ and 2 kΩ resistors producing an exact 6.0 V midpoint."
+        },
+        "starter_led": {
+            "name": "Starter: Battery & LED",
+            "description": "9 V battery, toggle switch, 330 Ω resistor, and bright Red LED shown in Realistic mode."
+        },
+        "starter_rc_scope": {
+            "name": "Starter: RC Filter & Scope",
+            "description": "10 kΩ + 1 µF RC network driven by a 25 Hz square wave with dual-channel Oscilloscope."
+        }
+    },
+    "fonts": {
+        "plus_jakarta_sans": {
+            "subtitle": "Crisp geometric UI sans (default)",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "space_grotesk": {
+            "subtitle": "Technical engineering display sans",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "inter": {
+            "subtitle": "High-legibility screen interface font",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "poppins": {
+            "subtitle": "Friendly geometric rounded curves",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "roboto": {
+            "subtitle": "Clean Android system standard",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "roboto_condensed": {
+            "subtitle": "Space-saving condensed technical sans",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "open_sans": {
+            "subtitle": "Neutral open humanist sans",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "lato": {
+            "subtitle": "Warm balanced semi-rounded sans",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "montserrat": {
+            "subtitle": "Bold architectural headline styling",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "nunito": {
+            "subtitle": "Soft approachable classroom font",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "nunito_sans": {
+            "subtitle": "Clean balanced educational sans",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "source_sans_3": {
+            "subtitle": "Clear documentation and textbook sans",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "ibm_plex_sans": {
+            "subtitle": "Industrial scientific lab sans",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "ubuntu": {
+            "subtitle": "Distinctive engineering workbench sans",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "dm_sans": {
+            "subtitle": "Low-contrast modern geometric sans",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "rubik": {
+            "subtitle": "Slightly rounded technical display",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "merriweather": {
+            "subtitle": "Readable textbook serif",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "playfair_display": {
+            "subtitle": "Editorial contrast serif",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "jetbrains_mono": {
+            "subtitle": "Tabular code & schematic monospace",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "source_code_pro": {
+            "subtitle": "Precision monospace for measurements",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "ibm_plex_mono": {
+            "subtitle": "Crisp engineering instrumentation mono",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        }
+    },
+    "verifyCommon": {
+        "pass_generic": "Verification passed!",
+        "fail_generic": "Keep troubleshooting and try again."
+    }
+}

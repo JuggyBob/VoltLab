@@ -1,0 +1,2261 @@
+{
+    "l1_01": {
+        "title": "Elektrische Ladung & geschlossene Stromkreise",
+        "summary": "Verstehe, warum Strom nur fließt, wenn Elektronen einen geschlossenen Rückweg zur Quelle haben.",
+        "objectives": [
+            "Einen offenen Stromkreis von einer geschlossenen Schleife unterscheiden",
+            "Stromfluss entlang eines vollständigen Gleichstrompfads beobachten",
+            "Positiven (+) und negativen (-) Anschluss der Quelle erkennen"
+        ],
+        "introduction": "Elektrizität versorgt Bauteile nur dann, wenn Ladungen in einer ununterbrochenen Schleife von der Quelle durch die Last zurück zum Minuspol fließen.",
+        "theory": "Eine Batterie erzeugt eine elektromotorische Kraft (EMK), die Ladungsträger von höherem zu niedrigerem elektrischen Potenzial treibt. Wird die Schleife irgendwo unterbrochen, fällt der Strom im gesamten Reihenzweig sofort auf null.",
+        "equations": [
+            {
+                "title": "Ladung & Strom",
+                "formula": "I = \\frac{\\Delta Q}{\\Delta t}",
+                "explanation": "1 Ampere entspricht 1 Coulomb Ladung pro Sekunde."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Batterie prüfen",
+                "instruction": "Tippe auf BAT1, um die 6,0 V EMK zu sehen, die Ladung von + in Richtung AM1 treibt.",
+                "hint": "6 V treiben ca. 250 mA durch diese Glühlampe."
+            },
+            {
+                "title": "Strompfad verfolgen",
+                "instruction": "Der Strom verlässt BAT1.+, fließt durch das Amperemeter AM1 und gelangt in Lampe LP1.",
+                "hint": "Amperemeter werden in Reihe geschaltet, damit jedes Elektron hindurchfließt."
+            },
+            {
+                "title": "Live-Simulation starten",
+                "instruction": "Tippe in der Symbolleiste auf Simulieren und beobachte den leuchtenden Glühfaden und den Stromfluss.",
+                "hint": "Probiere Startschaltung laden, wenn du den letzten Rückleiter selbst verdrahten möchtest!"
+            }
+        ],
+        "experimentPrompts": [
+            "Lösche Draht w3 (oder lade die Startschaltung) und simuliere – der Strom fällt sofort auf 0,00 A.",
+            "Tippe auf BAT1 -> Wert und erhöhe die Spannung von 6 V auf 9 V, um die Lampe heller leuchten zu sehen."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Was passiert, wenn in einem einfachen Einkreis-Stromkreis ein einzelner Draht getrennt wird?",
+                "options": [
+                    "Der Strom halbiert sich",
+                    "Der Strom stoppt vollständig (0 A)",
+                    "Die Spannung verdoppelt sich",
+                    "Die Lampe leuchtet heller"
+                ],
+                "explanation": "Ladungen können sich nicht unbegrenzt stauen; das Öffnen der Schleife stoppt den Strom im gesamten Reihenpfad."
+            },
+            {
+                "prompt": "Welche Einheit misst den elektrischen Strom?",
+                "options": [
+                    "Volt (V)",
+                    "Ohm (Ω)",
+                    "Ampere (A)",
+                    "Watt (W)"
+                ],
+                "explanation": "Elektrischer Strom ist die Ladungsflussrate und wird in Ampere (Coulomb pro Sekunde) gemessen."
+            }
+        ],
+        "conclusion": "Jede funktionierende Schaltung bildet einen geschlossenen Pfad von der Quelle über die Last zurück zur Masse-Referenz."
+    },
+    "l1_02": {
+        "title": "Spannungsquellen & Massebezug (GND)",
+        "summary": "Lerne, warum Knotenpunkt-Simulatoren einen 0-V-Masseknoten (GND) als Bezugspunkt für alle Spannungen benötigen.",
+        "objectives": [
+            "Ein Masse-Symbol (GND) platzieren und anschließen",
+            "Knotenspannungen relativ zu 0,0 V interpretieren",
+            "Mehrknoten-Potenziale mit Voltmetern messen"
+        ],
+        "introduction": "Spannung ist immer eine Potenzialdifferenz zwischen zwei Punkten. Ein als Masse (0,0 V) festgelegter Knoten gibt jedem anderen Punkt im Schaltplan einen eindeutigen Spannungswert.",
+        "theory": "Die Modifizierte Knotenanalyse (MNA) löst die Knotenregel an jedem Knoten relativ zu Masse (Netz 0). Ohne mindestens ein GND-Bauteil schweben alle Potenziale mathematisch frei und der Solver findet keine eindeutige Lösung.",
+        "equations": [
+            {
+                "title": "Potenzialdifferenz",
+                "formula": "\\Delta V_{AB} = V_A - V_B",
+                "explanation": "Gemessene Spannung zwischen A und B."
+            },
+            {
+                "title": "Massebezug",
+                "formula": "V_{\\text{GND}} \\equiv 0.000\\,\\text{V}",
+                "explanation": "Alle Messsonden beziehen sich auf GND."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Masse (GND) finden",
+                "instruction": "Beachte, dass GND direkt mit dem Minuspol von V1 verbunden ist.",
+                "hint": "Dadurch gilt V(-) = 0,00 V."
+            },
+            {
+                "title": "Spannungssonden prüfen",
+                "instruction": "V_TOP misst +12,0 V und V_MID die Hälfte mit +6,0 V.",
+                "hint": "Sonden messen automatisch gegen GND."
+            }
+        ],
+        "experimentPrompts": [
+            "Ändere V1 per Schnellwert auf 5 V und prüfe, wie V_MID auf 2,50 V wechselt."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Welches Potenzial stellt das GND-Symbol in der Knotenanalyse immer dar?",
+                "options": [
+                    "+5.0 V",
+                    "-5.0 V",
+                    "0,0 V Referenz",
+                    "Batterie-Mittelpunkt"
+                ],
+                "explanation": "GND legt das 0,0-V-Bezugsnetz fest, gegen das alle Knotenspannungen gemessen werden."
+            },
+            {
+                "prompt": "Wenn V1 = 12 V und R1 = R2 = 1 kΩ sind, wie groß ist V_MID gegen GND?",
+                "options": [
+                    "12 V",
+                    "6 V",
+                    "3 V",
+                    "0 V"
+                ],
+                "explanation": "Die Hälfte des Gesamtwiderstands lässt die Hälfte der Gesamtspannung abfallen: 6,0 V."
+            }
+        ],
+        "conclusion": "Setze immer ein Masse-Symbol auf den Rückleiter, damit Sonden und ICs eine gemeinsame 0-V-Referenz teilen."
+    },
+    "l1_03": {
+        "title": "Widerstände & Ohmsches Gesetz (V = I·R)",
+        "summary": "Beherrsche die wichtigste Gleichung der Elektronik zwischen Spannung, Strom und Widerstand.",
+        "objectives": [
+            "Strom mit I = V / R berechnen",
+            "Beobachten, dass Verdoppeln von R den Strom halbiert",
+            "Verlustleistung P = V · I überprüfen"
+        ],
+        "introduction": "Widerstände begrenzen den Stromfluss vorhersagbar. Georg Ohm entdeckte, dass der Strom proportional zur angelegten Spannung steigt und umgekehrt proportional zum Widerstand sinkt.",
+        "theory": "Liegt an einem Widerstand R eine Spannung V an, fließt der Gleichstrom I = V / R. Eine Erhöhung von 1 kΩ auf 2 kΩ bei 10 V senkt den Strom von 10 mA auf 5 mA.",
+        "equations": [
+            {
+                "title": "Ohmsches Gesetz",
+                "formula": "V = I \\cdot R \\quad\\mid\\quad I = \\frac{V}{R}",
+                "explanation": "Grundlegender linearer Zusammenhang am Widerstand."
+            },
+            {
+                "title": "Joulesche Verlustleistung",
+                "formula": "P = V \\cdot I = I^2 \\cdot R",
+                "explanation": "In Wärme umgesetzte elektrische Leistung in Watt."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simulation bei 10 V / 1 kΩ ausführen",
+                "instruction": "Simuliere und bestätige AM1 = 10,0 mA sowie VM1 = 10,0 V.",
+                "hint": "I = 10 V / 1000 Ω = 0.010 A = 10 mA."
+            },
+            {
+                "title": "2 kΩ per Schnellwert testen",
+                "instruction": "Tippe auf R1 -> Wert, wähle 2 und kΩ und tippe auf Anwenden.",
+                "hint": "Beobachte, wie AM1 exakt auf 5,00 mA sinkt!"
+            }
+        ],
+        "experimentPrompts": [
+            "Probiere R1 = 500 Ω und prüfe, ob AM1 sich auf 20,0 mA verdoppelt.",
+            "Tippe unten auf Knoten, um die Verlustleistung anzuzeigen: P = 10 V × 10 mA = 100 mW."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Wenn 12 V an einem 4-kΩ-Widerstand anliegen, wie viel Strom fließt?",
+                "options": [
+                    "48 mA",
+                    "3.0 mA",
+                    "0.33 mA",
+                    "12 mA"
+                ],
+                "explanation": "I = V / R = 12 V / 4000 Ω = 0.003 A = 3.0 mA."
+            },
+            {
+                "prompt": "Wie viel Leistung setzt R1 bei 10 V und 10 mA in Wärme um?",
+                "options": [
+                    "1.0 W",
+                    "10 mW",
+                    "100 mW",
+                    "100 W"
+                ],
+                "explanation": "P = V · I = 10 V × 0.010 A = 0.10 W = 100 mW."
+            }
+        ],
+        "conclusion": "Mit dem Ohmschen Gesetz (I = V / R) dimensionierst du Widerstände sicher vor jedem Aufbau."
+    },
+    "l1_04": {
+        "title": "Strompfade mit Schaltern steuern",
+        "summary": "Steuere Strompfade manuell mit SPST- und SPDT-Schaltern in der Live-Simulation.",
+        "objectives": [
+            "Einen SPST-Schalter live öffnen und schließen",
+            "Energie mit einem SPDT-Umschalter zwischen zwei Lasten umschalten",
+            "Kontaktwiderstand vs. geöffnete Isolation verstehen"
+        ],
+        "introduction": "Schalter fügen mechanisch entweder nahezu null Ohm (geschlossen) oder eine große Luftstrecke (offen) ein, um Stromkreise ein-/auszuschalten oder umzulenken.",
+        "theory": "Ein SPST-Schalter hat 2 Anschlüsse (einpolig, einweg). Ein SPDT-Wechsler verbindet einen Mittelkontakt (COM) wahlweise mit A (NO) oder B (NC).",
+        "equations": [
+            {
+                "title": "Schaltermodell",
+                "formula": "R_{\\text{closed}} \\approx 10\\,\\text{m}\\Omega \\quad\\mid\\quad R_{\\text{open}} > 100\\,\\text{M}\\Omega",
+                "explanation": "Idealer Zweizustandskontakt."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Position A simulieren",
+                "instruction": "Starte die Simulation: Die grüne LED_A leuchtet, während LED_B dunkel bleibt.",
+                "hint": "COM ist mit NO (Pin A) verbunden."
+            },
+            {
+                "title": "Doppeltipp auf SW1",
+                "instruction": "Tippe doppelt auf SW1 (oder wähle ihn und tippe auf Umschalten), um auf Kontakt B zu wechseln.",
+                "hint": "Sieh zu, wie LED_B sofort aufleuchtet!"
+            }
+        ],
+        "experimentPrompts": [
+            "Setze testweise einen SPST-Schalter in Reihe zu BAT1.+ als Hauptschalter."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Wofür steht die Abkürzung 'SPDT'?",
+                "options": [
+                    "Single-Phase Direct Terminal",
+                    "Single-Pole Double-Throw (einpoliger Umschalter)",
+                    "Seriell-Parallel-Doppeltransistor",
+                    "Solid-Power Diode Trigger"
+                ],
+                "explanation": "SPDT bedeutet 1 beweglicher Kontakt (Single-Pole), der auf 2 mögliche Ausgänge schaltet (Double-Throw)."
+            }
+        ],
+        "conclusion": "Schalter bieten sichere, verlustarme mechanische Kontrolle über Energie- und Signalpfade."
+    },
+    "l1_05": {
+        "title": "Sichere LED-Strombegrenzung",
+        "summary": "Berechne den genauen Vorwiderstand, damit eine LED hell leuchtet, ohne durchzubrennen.",
+        "objectives": [
+            "LED-Anode (+) und Kathode (-) identifizieren",
+            "R = (V_supply - V_f) / I_led anwenden",
+            "Verstehen, warum eine LED ohne Widerstand überlastet wird"
+        ],
+        "introduction": "Anders als Glühlampen sind LEDs Halbleiter, deren Strom oberhalb der Durchlassspannung Vf (~2,0 V Rot, ~3,2 V Blau) exponentiell hochschießt.",
+        "theory": "Um den LED-Strom an einer 9-V-Batterie sicher bei 10–20 mA zu halten, nimmt ein Vorwiderstand die übrigen (9 V - 2 V) = 7 V auf: R = 7 V / 0,02 A = 350 Ω (330 Ω Standardwert).",
+        "equations": [
+            {
+                "title": "Vorwiderstand-Dimensionierung",
+                "formula": "R = \\frac{V_{\\text{supply}} - V_f}{I_{\\text{target}}}",
+                "explanation": "Standard-Rot Vf ≈ 2,0 V, Zielwert 15–20 mA."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Mit 330 Ω simulieren",
+                "instruction": "Simulation starten und AM1 ablesen (~21 mA).",
+                "hint": "LED1 leuchtet hell ohne Überstrom."
+            },
+            {
+                "title": "1-kΩ-Widerstand testen",
+                "instruction": "Stelle R_LIM per Schnellwert auf 1 kΩ um.",
+                "hint": "Der Strom sinkt auf ~7 mA und die LED dimmt sanft ab."
+            }
+        ],
+        "experimentPrompts": [
+            "Setze BAT1 auf 5 V und R_LIM auf 220 Ω für ~13,6 mA.",
+            "Sieh dir die Farbringe auf R_LIM in der realistischen Ansicht an!"
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Du hast eine 5-V-Quelle und eine rote LED (Vf = 2,0 V). Welcher Widerstand begrenzt den Strom auf 15 mA?",
+                "options": [
+                    "100 Ω",
+                    "200 Ω",
+                    "470 Ω",
+                    "1 kΩ"
+                ],
+                "explanation": "R = (5,0 - 2,0) / 0,015 = 3,0 / 0,015 = 200 Ω (verwende 220 Ω Standard)."
+            },
+            {
+                "prompt": "Welcher LED-Anschluss wird Richtung positiverer Versorgungsspannung angeschlossen?",
+                "options": [
+                    "Kathode (K)",
+                    "Anode (A)",
+                    "Gate (G)",
+                    "Basis (B)"
+                ],
+                "explanation": "Der Durchlassstrom tritt an der Anode (A) ein und verlässt die LED an der Kathode (K)."
+            }
+        ],
+        "conclusion": "Kombiniere LEDs immer mit einem berechneten Vorwiderstand zum Schutz von Diode und Versorgung."
+    },
+    "l1_06": {
+        "title": "Reihenschaltungen & Gesamtwiderstand",
+        "summary": "Sieh, wie Bauteile in Reihe denselben Strom teilen und dabei die Versorgungsspannung aufteilen.",
+        "objectives": [
+            "Ersatzwiderstand R_gesamt = R1 + R2 berechnen",
+            "Identischen Strom überall in der Reihenkette beobachten",
+            "Teilspannungsabfälle messen, deren Summe Vin ergibt"
+        ],
+        "introduction": "In einer Reihenschaltung liegen Bauteile hintereinander auf einem einzigen Pfad. Jedes Elektron durch R1 muss auch durch R2 fließen.",
+        "theory": "Da der Strom in allen Reihenelementen gleich ist, addieren sich Widerstände direkt (R_eq = R1 + R2 + ...) und jeder Widerstand übernimmt einen proportionalen Spannungsanteil.",
+        "equations": [
+            {
+                "title": "Reihenwiderstand",
+                "formula": "R_{\\text{eq}} = R_1 + R_2 + \\cdots + R_n",
+                "explanation": "Widerstände addieren sich entlang einer Kette."
+            },
+            {
+                "title": "Gleicher Strom",
+                "formula": "I_{\\text{total}} = I_1 = I_2",
+                "explanation": "Es gibt nur einen Strompfad."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Kette addieren",
+                "instruction": "Drei 1-kΩ-Widerstände in Reihe ergeben R_eq = 3 kΩ.",
+                "hint": "Der Gesamtstrom beträgt 9 V / 3 kΩ = 3,0 mA."
+            },
+            {
+                "title": "Simulieren & prüfen",
+                "instruction": "Tippe auf Simulieren: AM1 = 3,00 mA und V_after_R1 = 6,00 V.",
+                "hint": "An jedem 1-kΩ-Widerstand fallen 3,0 V ab."
+            }
+        ],
+        "experimentPrompts": [
+            "Ändere R3 auf 3 kΩ, sodass R_eq = 5 kΩ wird – prüfe, ob der Gesamtstrom auf 1,80 mA sinkt."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Zwei Widerstände (470 Ω und 530 Ω) sind in Reihe geschaltet. Wie groß ist R_eq?",
+                "options": [
+                    "250 Ω",
+                    "500 Ω",
+                    "1000 Ω (1 kΩ)",
+                    "60 Ω"
+                ],
+                "explanation": "Reihenwiderstände addieren sich direkt: 470 + 530 = 1000 Ω."
+            }
+        ],
+        "conclusion": "Reihenschaltung addiert Widerstände und teilt einen gemeinsamen Strom."
+    },
+    "l1_07": {
+        "title": "Parallelzweige & gleiche Spannung",
+        "summary": "Entdecke, warum Steckdosen und Parallellasten die volle Quellenspannung teilen und den Strom aufteilen.",
+        "objectives": [
+            "Parallelwiderstand 1/Req = 1/R1 + 1/R2 berechnen",
+            "Unabhängige Zweigströme beobachten",
+            "Bestätigen, dass R_eq parallel stets kleiner ist als der kleinste Einzelzweig"
+        ],
+        "introduction": "In einer Parallelschaltung liegt jeder Zweig direkt zwischen denselben beiden Spannungsschienen – genau wie Lampen an Haushaltssteckdosen.",
+        "theory": "Ein weiterer Parallelpfad bietet Ladungsträgern eine zusätzliche Straße: Der Gesamtwiderstand SINKT und der Gesamtstrom STEIGT, während jeder Zweig volle Spannung behält.",
+        "equations": [
+            {
+                "title": "Zwei Parallelwiderstände",
+                "formula": "R_{\\text{eq}} = \\frac{R_1 \\cdot R_2}{R_1 + R_2}",
+                "explanation": "Für zwei gleiche Widerstände R gilt R_eq = R / 2."
+            },
+            {
+                "title": "Zweigströme",
+                "formula": "I_{\\text{total}} = I_1 + I_2",
+                "explanation": "Der Gesamtstrom ist die Summe aller Zweigströme."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Parallelschienen prüfen",
+                "instruction": "Sowohl R1 (1 kΩ) als auch R2 (2 kΩ) sehen volle 10,0 V.",
+                "hint": "R1 zieht 10 mA und R2 zieht 5 mA."
+            },
+            {
+                "title": "Gesamtstrom simulieren",
+                "instruction": "Tippe auf Simulieren: AM_TOT misst 15,0 mA (= 10 mA + 5 mA).",
+                "hint": "R_eq = (1k·2k)/(3k) = 666.7 Ω."
+            }
+        ],
+        "experimentPrompts": [
+            "Stelle R2 auf 1 kΩ – der Gesamtstrom springt auf 20,0 mA (R_eq = 500 Ω)."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Wie groß ist der Ersatzwiderstand zweier parallel geschalteter 1-kΩ-Widerstände?",
+                "options": [
+                    "2 kΩ",
+                    "1 kΩ",
+                    "500 Ω",
+                    "250 Ω"
+                ],
+                "explanation": "Zwei gleiche 1-kΩ-Zweige ergeben R_eq = 1000 / 2 = 500 Ω."
+            }
+        ],
+        "conclusion": "Parallelschaltung hält an jeder Last die volle Spannung und teilt den Gesamtstrom auf."
+    },
+    "l1_08": {
+        "title": "Spannung sicher messen (parallel)",
+        "summary": "Lerne das korrekte Parallelschalten eines Voltmeters mit sehr hohem Eingangswiderstand von 10 MΩ.",
+        "objectives": [
+            "Ein Voltmeter parallel zu einem Bauteil anschließen",
+            "Verstehen, warum Voltmeter ~10 MΩ Eingangswiderstand besitzen",
+            "Vorzeichenrichtige Polarität (+ gegen -) ablesen"
+        ],
+        "introduction": "Um die Spannung über einem Bauteil zu messen, berührt ein Voltmeter beide Enden PARALLEL und tastet die Potenzialdifferenz ab, ohne dem Stromkreis Strom zu entziehen.",
+        "theory": "Ein ideales Voltmeter hätte unendliche Impedanz. VoltLabs Voltmeter nutzt realistische 10 MΩ – bei 10 V fließen weniger als 1 µA.",
+        "equations": [
+            {
+                "title": "Voltmeter-Regel",
+                "formula": "V_{\\text{meter}} = V_+ - V_-",
+                "explanation": "Hoher R_in von 10 MΩ vermeidet Schaltungsbelastung."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Parallelmessleitungen prüfen",
+                "instruction": "VM1.+ liegt oberhalb von R2 und VM1.- unterhalb von R2.",
+                "hint": "Parallel über R2!"
+            },
+            {
+                "title": "Simulieren & 6,00 V ablesen",
+                "instruction": "Starte die Simulation: VM1 misst 6,00 V über dem 6-kΩ-Widerstand.",
+                "hint": "Die übrigen 3,00 V fallen über R1 ab."
+            }
+        ],
+        "experimentPrompts": [
+            "Versetze VM1 per Tippen-zum-Verbinden über R1 (R1.p1 und R1.p2), um direkt 3,00 V zu messen."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Warum muss ein Voltmeter einen sehr hohen Innenwiderstand (~10 MΩ) besitzen?",
+                "options": [
+                    "Um den Schaltungsstrom zu erhöhen",
+                    "Um keinen Strom abzuzweigen und die gemessene Spannung nicht zu verfälschen",
+                    "Um Wärme zu erzeugen",
+                    "Um als Sicherung zu wirken"
+                ],
+                "explanation": "Hohe Impedanz sorgt dafür, dass nur verschwindender Strom ins Messgerät fließt."
+            }
+        ],
+        "conclusion": "Voltmeter werden immer PARALLEL zwischen jene zwei Punkte geschaltet, deren Spannung du prüfen willst."
+    },
+    "l1_09": {
+        "title": "Strom sicher messen (in Reihe)",
+        "summary": "Lerne das korrekte Einschleifen in Reihe für Amperemeter und Stromsonden.",
+        "objectives": [
+            "Einen Zweig auftrennen und ein Amperemeter in Reihe einfügen",
+            "Verstehen, warum Amperemeter einen winzigen Shunt (~5 mΩ) haben",
+            "Wissen, warum ein Amperemeter parallel an einer Batterie gefährlich ist"
+        ],
+        "introduction": "Um Autos auf einer Fahrspur zu zählen, steht die Mautstation IN LINIE auf der Straße. Genauso gehört ein Amperemeter IN REIHE in den gemessenen Zweig.",
+        "theory": "Da ein Amperemeter nur ~5 mΩ Shunt-Widerstand hat, verursacht ein versehentlicher Parallelanschluss an eine Spannungsquelle fast einen Vollkurzschluss!",
+        "equations": [
+            {
+                "title": "Shunt-Messung",
+                "formula": "I = \\frac{V_{\\text{shunt}}}{R_{\\text{shunt}}}",
+                "explanation": "R_shunt ≈ 5 mΩ erzeugt fast keinen Spannungsabfall."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Reihenpfad prüfen",
+                "instruction": "Der gesamte Strom aus V1.+ fließt durch AM1.IN+ nach AM1.OUT- in R_LOAD.",
+                "hint": "AM1 fügt zur 250-Ω-Schleife nur 5 mΩ = 0,005 Ω hinzu."
+            },
+            {
+                "title": "Simulation ausführen",
+                "instruction": "Tippe auf Simulieren und prüfe, dass AM1 20,0 mA anzeigt.",
+                "hint": "5.0 V / 250 Ω = 0.020 A."
+            }
+        ],
+        "experimentPrompts": [
+            "Füge mit + Bauteil -> Verbinden eine Stromsonde in Reihe in einen anderen Zweig ein."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Was passiert, wenn du ein Amperemeter fälschlich direkt parallel an eine 9-V-Batterie klemmst?",
+                "options": [
+                    "Es zeigt exakt 9 V an",
+                    "Es fließt null Strom",
+                    "Ein riesiger Kurzschlussstrom schießt durch den 5-mΩ-Shunt (Sicherungen brennen durch!)",
+                    "Der Widerstand steigt auf 10 MΩ"
+                ],
+                "explanation": "Amperemeter haben fast null Innenwiderstand – parallel an einer starken Spannungsquelle lösen sie einen Kurzschluss aus."
+            }
+        ],
+        "conclusion": "Voltmeter = Parallel (hohes R); Amperemeter = Reihe (nahezu null R)."
+    },
+    "l1_10": {
+        "title": "Gleichstrommotor-Drehzahl & Drehrichtungsumkehr",
+        "summary": "Betreibe einen Permanentmagnet-DC-Motor und kehre seine Drehrichtung durch Umpolen um.",
+        "objectives": [
+            "Einen DC-Motor antreiben und Live-Drehzahl (RPM) beobachten",
+            "Motordrehzahl über die Versorgungsspannung skalieren",
+            "Drehrichtung CW ↔ CCW per DPDT oder negativer Spannung umkehren"
+        ],
+        "introduction": "Gleichstrommotoren wandeln elektrischen Strom in rotierendes Drehmoment um. Umpolen der Spannung kehrt die Lorentzkraft um und lässt die Welle andersherum drehen.",
+        "theory": "Unbelastet dreht ein PM-DC-Motor proportional zur Drehzahlkonstante Kv (RPM/V): RPM ≈ Kv · (V - I·Ra).",
+        "equations": [
+            {
+                "title": "Motordrehzahl",
+                "formula": "\\text{RPM} \\approx K_v \\left(V_{\\text{term}} - I \\cdot R_a\\right)",
+                "explanation": "Positive V dreht im Uhrzeigersinn; negative V dreht entgegen."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Vorwärtslauf simulieren",
+                "instruction": "Tippe auf Simulieren, sieh M1 gleichmäßig drehen und prüfe die Live-Drehzahl in RPM.",
+                "hint": "Bei 6 V liegt die Drehzahl bei ca. ~1800 RPM."
+            },
+            {
+                "title": "Polarität umkehren!",
+                "instruction": "Setze V_PWR per Schnellwert auf -6 V.",
+                "hint": "Beobachte, wie der Rotorpfeil die Drehrichtung umkehrt!"
+            }
+        ],
+        "experimentPrompts": [
+            "Senke V_PWR auf 3,0 V und prüfe, dass sich die Drehzahl sauber halbiert."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Wie kehrt man die Drehrichtung eines Permanentmagnet-Bürstenmotors um?",
+                "options": [
+                    "Einen Vorwiderstand hinzufügen",
+                    "Die Polarität der angelegten Gleichspannung umkehren",
+                    "Einen Massedraht an die Welle klemmen",
+                    "Die Spannung verdoppeln"
+                ],
+                "explanation": "Das Umpolen der Spannung kehrt Ankerstrom und magnetisches Drehmoment um."
+            }
+        ],
+        "conclusion": "Du hast Level 1 Grundlagen abgeschlossen! In Level 2 folgen KVL, KCL, Spannungsteiler, Kondensatoren und Spulen."
+    },
+    "l2_01": {
+        "title": "Kirchhoffsche Maschenregel (KVL)",
+        "summary": "Überprüfe die Energieerhaltung in jeder geschlossenen Masche: Quellenspannungen gleich Summe der Abfälle.",
+        "objectives": [
+            "ΣV_Masche = 0 nachweisen",
+            "Knotenpotenziale entlang einer 3-Widerstands-Masche messen"
+        ],
+        "introduction": "Die Maschenregel besagt, dass man nach einem vollständigen Umlauf durch eine geschlossene Schleife exakt zum selben elektrischen Potenzial zurückkehrt.",
+        "theory": "In einer Schleife mit 12 V und R1 (1 kΩ), R2 (2 kΩ), R3 (3 kΩ) ist R_ges = 6 kΩ und I = 2 mA. Die Teilspannungen betragen 2 V + 4 V + 6 V = 12 V.",
+        "equations": [
+            {
+                "title": "Kirchhoffsche Maschenregel",
+                "formula": "\\sum_k V_k = 0",
+                "explanation": "V_supply = V_R1 + V_R2 + V_R3."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Knotenspannungen simulieren",
+                "instruction": "Tippe auf Simulieren: N1 = 10,0 V (2 V Abfall an R1) und N2 = 6,0 V (4 V an R2).",
+                "hint": "Die restlichen 6,0 V fallen an R3 gegen 0 V GND ab."
+            },
+            {
+                "title": "Maschensumme prüfen",
+                "instruction": "2 V + 4 V + 6 V = 12 V = V1!",
+                "hint": "Öffne die Knoten-Ansicht zur Prüfung jedes Spannungsabfalls."
+            }
+        ],
+        "experimentPrompts": [
+            "Ändere R2 auf 5 kΩ und bestätige, dass die Summe immer noch exakt 12,0 V ergibt."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "In einer einzelnen Masche mit 9-V-Batterie fallen an zwei Widerständen 3,5 V und V2 ab. Wie groß ist V2?",
+                "options": [
+                    "3.5 V",
+                    "5.5 V",
+                    "9.0 V",
+                    "12.5 V"
+                ],
+                "explanation": "Nach KVL: 9,0 V - 3,5 V = 5,5 V."
+            }
+        ],
+        "conclusion": "KVL gilt für jede geschlossene Masche unabhängig von linearen oder nichtlinearen Bauteilen."
+    },
+    "l2_02": {
+        "title": "Kirchhoffsche Knotenregel (KCL)",
+        "summary": "Bestätige die Ladungserhaltung an jedem Knoten: Zufließende Ströme gleich abfließende Ströme.",
+        "objectives": [
+            "Saubere Stromteilung an einem Knotenpunkt beobachten",
+            "I_in = I_b1 + I_b2 bestätigen"
+        ],
+        "introduction": "Elektrische Ladung kann an einem Lötpunkt weder verschwinden noch sich stauen. Jedes Milliampere hinein muss wieder herausfließen.",
+        "theory": "Am Knoten J1 hinter AM_IN teilt sich der Gesamtstrom umgekehrt zum Zweigwiderstand: 1 kΩ führt doppelt so viel Strom wie 2 kΩ.",
+        "equations": [
+            {
+                "title": "Kirchhoffsche Knotenregel",
+                "formula": "\\sum I_{\\text{in}} = \\sum I_{\\text{out}}",
+                "explanation": "Ladungserhaltung an jedem Knoten."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simulation ausführen",
+                "instruction": "AM_IN zeigt 9,00 mA, AM_B1 zeigt 6,00 mA und AM_B2 zeigt 3,00 mA.",
+                "hint": "Beachte: 6,00 + 3,00 = 9,00 mA!"
+            }
+        ],
+        "experimentPrompts": [
+            "Setze R2 auf 1 kΩ, sodass beide Zweige je 6 mA tragen (12 mA gesamt)."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Wenn 15 mA in einen Knoten fließen und 9 mA über Zweig A abfließen, wie viel fließt über Zweig B ab?",
+                "options": [
+                    "24 mA",
+                    "9 mA",
+                    "6 mA",
+                    "3 mA"
+                ],
+                "explanation": "Nach KCL: I_B = 15 mA - 9 mA = 6 mA."
+            }
+        ],
+        "conclusion": "KCL und KVL bilden gemeinsam das mathematische Rückgrat jedes Knotenpunkt-Simulators."
+    },
+    "l2_03": {
+        "title": "Der ohmsche Spannungsteiler",
+        "summary": "Skaliere jede Gleichspannung sauber mit zwei Widerständen herunter und erkenne den Einfluss der Lastimpedanz.",
+        "objectives": [
+            "Vout = Vin · R2 / (R1 + R2) berechnen",
+            "Spannungseinbruch bei hoher Belastung beobachten"
+        ],
+        "introduction": "Spannungsteiler skalieren Sensorsignale oder erzeugen Referenzschwellen mit nur zwei Widerständen.",
+        "theory": "Unbelastet gilt Vout = Vin · R2/(R1+R2). Liegt eine niederohmige Last RL parallel zu R2, sinkt Vout durch den Belastungseffekt!",
+        "equations": [
+            {
+                "title": "Unbelasteter Teiler",
+                "formula": "V_{\\text{out}} = V_{\\text{in}} \\cdot \\frac{R_2}{R_1 + R_2}",
+                "explanation": "Gültig für R_last >> R₂."
+            }
+        ],
+        "steps": [
+            {
+                "title": "6,00 V messen",
+                "instruction": "Simuliere und sieh V_OUT = 9 × 2k / 3k = 6,00 V.",
+                "hint": "Exaktes Verhältnis 2:3."
+            },
+            {
+                "title": "Auf 4,50 V abstimmen",
+                "instruction": "Ändere R2 rasch auf 1 kΩ, sodass R1 = R2 gilt und V_OUT auf 4,50 V sinkt.",
+                "hint": "Gleiche Widerstände halbieren immer die Spannung."
+            }
+        ],
+        "experimentPrompts": [
+            "Entwirf einen Teiler von 5,0 V auf 3,3 V mit R1 = 1,7 kΩ und R2 = 3,3 kΩ."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Bei Vin = 10 V, R1 = 3 kΩ und R2 = 1 kΩ – wie groß ist Vout ohne Last?",
+                "options": [
+                    "7.5 V",
+                    "5.0 V",
+                    "2.5 V",
+                    "3.3 V"
+                ],
+                "explanation": "Vout = 10 × 1k / (3k + 1k) = 2,5 V."
+            }
+        ],
+        "conclusion": "Merke: Spannungsteiler dienen für Spannungssignale, nicht zur Versorgung schwerer Lasten."
+    },
+    "l2_04": {
+        "title": "Stufenlose Steuerung mit Potenziometern",
+        "summary": "Fahre den Schleifer eines 3-poligen Drehpotenziometers stufenlos von 0 V bis 5 V.",
+        "objectives": [
+            "Anschlüsse A, W und B korrekt verdrahten",
+            "Schleiferstellung α von 0,01 bis 0,99 verstellen"
+        ],
+        "introduction": "Ein Potenziometer vereint einen kompletten einstellbaren Spannungsteiler in einem Drehregler.",
+        "theory": "Liegt A an 5 V und B an GND, liefert Schleifer W stufenlos V_W = α · 5 V.",
+        "equations": [
+            {
+                "title": "Schleiferspannung",
+                "formula": "V_W = V_B + \\alpha \\left(V_A - V_B\\right)",
+                "explanation": "α ∈ (0.01, 0.99)."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Bei α = 0,60 simulieren",
+                "instruction": "Tippe auf Simulieren: V_WIPER zeigt 2,00 V (0,4 ab p1 bzw. 0,6 Richtung A je nach Orientierung).",
+                "hint": "Nutze Schnellwert auf POT1, um den Schleifer-Regler zu ziehen!"
+            }
+        ],
+        "experimentPrompts": [
+            "Tippe auf POT1 -> Wert und schiebe die Schleiferposition auf 25% und 80%."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Welcher Anschluss eines 3-Pin-Potenziometers ist der bewegliche Abgriff?",
+                "options": [
+                    "Anschluss A",
+                    "Anschluss B",
+                    "Schleifer / Wiper (W)",
+                    "Masse (GND)"
+                ],
+                "explanation": "Der Schleifer (W) gleitet elektrisch entlang der Widerstandsbahn zwischen A und B."
+            }
+        ],
+        "conclusion": "Potenziometer ermöglichen müheloses analoges Einstellen von Helligkeit, Lautstärke und Schwellen."
+    },
+    "l2_05": {
+        "title": "Lichtmessung mit Fotowiderstand (LDR)",
+        "summary": "Wandle Umgebungshelligkeit (Lux) über einen LDR-Teiler in saubere Analogspannungen um.",
+        "objectives": [
+            "Verstehen, warum der LDR-Widerstand bei mehr Licht sinkt",
+            "Teilerspannung bei Helligkeit vs. Dunkelheit ablesen"
+        ],
+        "introduction": "CdS-Fotowiderstände ändern ihren Widerstand um Größenordnungen zwischen völliger Dunkelheit (>500 kΩ) und hellem Licht (<1 kΩ).",
+        "theory": "In Reihe mit einem festen 10-kΩ-Widerstand an 5 V wandelt der LDR Lichtänderungen in ein 0,2–4,8-V-Signal für Mikrocontroller oder Komparatoren.",
+        "equations": [
+            {
+                "title": "LDR-Kennlinie",
+                "formula": "R(\\text{lux}) = R_{10} \\left(\\frac{10}{\\text{lux}}\\right)^\\gamma",
+                "explanation": "Dunkelheit erhöht R; helles Licht senkt R."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Raumlicht simulieren (300 Lux)",
+                "instruction": "Simuliere und beachte, dass V_SENS niedrig ist (~0,8 V), weil Licht den LDR-Widerstand drückt.",
+                "hint": "Teste jetzt Dunkelheit!"
+            },
+            {
+                "title": "Dunkelheit simulieren (2 Lux)",
+                "instruction": "Öffne Eigenschaften von LDR1 und stelle Beleuchtungsstärke auf 2 Lux.",
+                "hint": "V_SENS steigt über 4,0 V – höhere Spannung im Dunkeln!"
+            }
+        ],
+        "experimentPrompts": [
+            "Tausche R_FIX und LDR1, damit helles Licht V_SENS STEIGEN statt sinken lässt."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Wenn das Licht auf einen LDR heller wird, dann gilt für seinen Widerstand:",
+                "options": [
+                    "Er steigt stark",
+                    "Er sinkt stark",
+                    "Er bleibt konstant",
+                    "Er wird induktiv"
+                ],
+                "explanation": "Photonen setzen im Halbleiter des LDR zusätzliche Ladungsträger frei und senken den Widerstand."
+            }
+        ],
+        "conclusion": "Sensorteiler übersetzen die physikalische Welt (Licht, Wärme) in elektrische Spannungen."
+    },
+    "l2_06": {
+        "title": "Temperaturmessung (NTC-Thermistor)",
+        "summary": "Miss Wärme elektrisch mit einem Heißleiter (Negative Temperature Coefficient, NTC).",
+        "objectives": [
+            "Exponentielle Beta-Temperaturkurve beobachten",
+            "Teilerspannung bei 25°C vs. 75°C vergleichen"
+        ],
+        "introduction": "NTC-Thermistoren verringern ihren Widerstand bei steigender Temperatur stark – ideal für Akkuüberwachung und 3D-Drucker.",
+        "theory": "Bei 25°C liefert ein Teiler aus 10-kΩ-NTC und festem 10-kΩ-Widerstand an 5 V genau 2,50 V. Erwärmen senkt den NTC-Widerstand und verschiebt die Mitte.",
+        "equations": [
+            {
+                "title": "Steinhart-Beta-Gleichung",
+                "formula": "R(T) = R_{25} \\cdot \\exp\\left(\\beta \\left(\\frac{1}{T} - \\frac{1}{298.15}\\right)\\right)",
+                "explanation": "T in Kelvin."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Basiswert bei 25°C",
+                "instruction": "Simuliere zur Bestätigung: V_TEMP = 2,50 V, da R_NTC = R_REF = 10 kΩ.",
+                "hint": "Exakte 50/50-Teilung bei Raumtemperatur."
+            },
+            {
+                "title": "Auf 75°C erhitzen",
+                "instruction": "Wähle NTC1 -> Eigenschaften und stelle Temperatur auf 75 °C.",
+                "hint": "Beobachte, wie V_TEMP unter 0,8 V fällt, wenn R_NTC sinkt!"
+            }
+        ],
+        "experimentPrompts": [
+            "Teste -10°C Kälte in Eigenschaften, um V_TEMP über 4 V steigen zu sehen."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Was geschieht mit dem Widerstand eines NTC-Thermistors beim Erwärmen?",
+                "options": [
+                    "Er steigt exponentiell",
+                    "Er fällt exponentiell",
+                    "Er wird sofort null",
+                    "Er bleibt bei 10 kΩ"
+                ],
+                "explanation": "NTC steht für Negative Temperature Coefficient: Höhere Temperatur ergibt kleineren Widerstand."
+            }
+        ],
+        "conclusion": "NTC-Teiler bieten hohe Empfindlichkeit von -20°C bis +120°C mit nur zwei Bauteilen."
+    },
+    "l2_07": {
+        "title": "Diodenleitung & Sperrverhalten",
+        "summary": "Erlebe eine Siliziumdiode als Einwegventil mit ~0,7 V Durchlassspannung.",
+        "objectives": [
+            "Durchlassabfall ~0,7 V an 1N4148 beobachten",
+            "Sperren bei Verpolung bestätigen"
+        ],
+        "introduction": "Dioden sind Rückschlagventile der Elektronik: Sie leiten stark von Anode zu Kathode ab ~0,7 V Durchlassspannung und sperren Gegenstrom.",
+        "theory": "Im MNA-Solver von VoltLab wird jede Diode mit der nichtlinearen Shockley-Gleichung auf das Millivolt genau berechnet.",
+        "equations": [
+            {
+                "title": "Shockley-Diode",
+                "formula": "I = I_S \\left(\\exp\\left(\\frac{V_D}{n V_T}\\right) - 1\\right)",
+                "explanation": "Vf ≈ 0,7 V für Silizium."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Durchlassrichtung simulieren",
+                "instruction": "Simulation starten: V_LOAD liegt bei ~4,30 V und AM1 zeigt ~4,3 mA, weil D1 ~0,7 V verbraucht.",
+                "hint": "5.0 V - 0.7 V = 4.3 V."
+            },
+            {
+                "title": "Sperrrichtung testen",
+                "instruction": "Drehe V1 per Schnellwert auf -5 V – AM1 fällt auf ~0 mA, weil D1 sperrt!",
+                "hint": "Verpolungsschutz in Aktion."
+            }
+        ],
+        "experimentPrompts": [
+            "Ersetze D1 durch eine Schottky-Diode (Vf ≈ 0,3 V), um den Wirkungsgrad zu vergleichen."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Speisen 5,0 V eine Siliziumdiode (Vf ≈ 0,7 V) in Reihe mit 1 kΩ, welche Spannung liegt am Widerstand an?",
+                "options": [
+                    "5.0 V",
+                    "4.3 V",
+                    "0.7 V",
+                    "2.5 V"
+                ],
+                "explanation": "5,0 V minus 0,7 V Diodenspannung = 4,3 V an der Last."
+            }
+        ],
+        "conclusion": "Dioden schützen vor verpolten Batterien und richten Wechsel- in Gleichstrom gleich."
+    },
+    "l2_08": {
+        "title": "Kondensatoraufladung & RC-Zeitkonstante τ",
+        "summary": "Beobachte am Oszilloskop exponentielle Ladekurven nach τ = R · C.",
+        "objectives": [
+            "τ = R · C = 10 ms berechnen",
+            "Rechtecksignal vs. e-Funktion am Oszilloskop vergleichen"
+        ],
+        "introduction": "Kondensatoren speichern Energie im elektrischen Feld – ihre Spannung kann nicht springen, sondern nähert sich exponentiell dem Zielwert.",
+        "theory": "Nach 1 Zeitkonstante τ = R·C erreicht der Kondensator 63,2% des Sprungs, nach 5τ über 99%.",
+        "equations": [
+            {
+                "title": "Zeitkonstante",
+                "formula": "\\tau = R \\cdot C",
+                "explanation": "10 kΩ × 1 µF = 10 ms."
+            },
+            {
+                "title": "Ladekurve",
+                "formula": "v_C(t) = V_{\\text{target}} \\left(1 - e^{-t/\\tau}\\right)",
+                "explanation": "Sanfter exponentieller Anstieg."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Transienten simulieren",
+                "instruction": "Tippe auf Simulieren und öffne unten Oszilloskop für CH1 (Rechteck) und CH2 (Kondensatorkurve).",
+                "hint": "τ = 10 ms passt sauber zur 20-ms-Halbperiode."
+            },
+            {
+                "title": "Kapazität vergrößern",
+                "instruction": "Stelle C1 rasch auf 4,7 µF und sieh die Kurve deutlich langsamer werden!",
+                "hint": "Größeres C speichert mehr Ladung und bremst den Spannungsanstieg."
+            }
+        ],
+        "experimentPrompts": [
+            "Teste C1 = 100 nF (τ = 1 ms) für ein schnelles Einschwingen."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Wie groß ist die Zeitkonstante τ von 10 kΩ und 10 µF?",
+                "options": [
+                    "1 ms",
+                    "10 ms",
+                    "100 ms",
+                    "1 s"
+                ],
+                "explanation": "τ = 10.000 Ω × 0,000010 F = 0,10 s = 100 ms."
+            }
+        ],
+        "conclusion": "RC-Glieder glätten Restwelligkeit, erzeugen Verzögerungen und formen Signale."
+    },
+    "l2_09": {
+        "title": "Spulenstrom & induktive Abschaltspitze",
+        "summary": "Erlebe, wie Induktivitäten schnelle Stromänderungen hemmen (τ = L/R), und verstehe Freilaufschutz.",
+        "objectives": [
+            "Exponentiellen Stromanstieg durch eine Spule beobachten",
+            "v = L·dI/dt mit der Gegenspannung verknüpfen"
+        ],
+        "introduction": "Wo Kondensatoren Spannungssprünge abfangen, widersetzen sich Induktivitäten plötzlichen STROM-Änderungen durch magnetische Energiespeicherung.",
+        "theory": "Ein Pulsgenerator an Spule + Widerstand erzeugt eine Stromrampe mit der Zeitkonstante τ = L / R.",
+        "equations": [
+            {
+                "title": "Spulenspannung",
+                "formula": "v(t) = L \\cdot \\frac{dI}{dt}",
+                "explanation": "Spannungsspitzen entstehen bei abrupter Stromunterbrechung."
+            },
+            {
+                "title": "RL-Zeitkonstante",
+                "formula": "\\tau = \\frac{L}{R}",
+                "explanation": "100 mH / 100 Ω = 1 ms."
+            }
+        ],
+        "steps": [
+            {
+                "title": "RL-Transient simulieren",
+                "instruction": "Simuliere und öffne das Oszilloskop: CH2 (über R1, proportional zum Strom) steigt exponentiell in ~5 ms an.",
+                "hint": "τ = 0.1 H / 100 Ω = 1 ms."
+            }
+        ],
+        "experimentPrompts": [
+            "Erhöhe L1 von 100 mH auf 500 mH per Schnellwert, um die Rampe 5× zu verlangsamen."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Im eingeschwungenen Gleichstrombetrieb (konstanter Strom, dI/dt = 0) verhält sich eine ideale Spule wie:",
+                "options": [
+                    "Ein offener Stromkreis",
+                    "Ein Kurzschluss (abgesehen vom Wicklungswiderstand)",
+                    "Eine Batterie",
+                    "Eine Zenerdiode"
+                ],
+                "explanation": "Bei konstantem Strom (dI/dt = 0) gilt v = L·dI/dt = 0 V – eine ideale Spule wirkt wie ein Draht."
+            }
+        ],
+        "conclusion": "Spulen glätten Ströme so wie Kondensatoren Spannungen glätten – gemeinsam bilden sie Schaltregler und HF-Filter."
+    },
+    "l2_10": {
+        "title": "Überstromschutz mit Sicherung & Schutzschalter",
+        "summary": "Schütze Batterien und Leitungen durch Auslösen einer 500-mA-Sicherung bei Überlast.",
+        "objectives": [
+            "Sicheren Normalbetrieb unter Nennstrom beobachten",
+            "Auslösen der Sicherung oberhalb von 500 mA erzwingen"
+        ],
+        "introduction": "Kurzschlüsse ziehen gefährliche Ströme, die Leitungen schmelzen. Sicherungen opfern einen dünnen Draht und trennen den Kreis automatisch.",
+        "theory": "Unterhalb des Nennstroms (z. B. 500 mA) leitet die Sicherung mit ~0,05 Ω. Bei Überschreitung brennt sie dauerhaft bis zum Zurücksetzen durch.",
+        "equations": [
+            {
+                "title": "Auslösebedingung",
+                "formula": "|I_{\\text{branch}}| > I_{\\text{rated}}",
+                "explanation": "Bleibt bei Überstromfehler offen."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Sichere Last simulieren (400 mA)",
+                "instruction": "Mit 25 Ω an 10 V gilt I = 400 mA < 500 mA – F1 bleibt intakt!",
+                "hint": "Normaler Dauerbetrieb."
+            },
+            {
+                "title": "Überlast auslösen (10 Ω)",
+                "instruction": "Ändere RLOAD rasch auf 10 Ω (1,0 A Bedarf) und simuliere – F1 löst aus und der Strom fällt auf 0 A!",
+                "hint": "Setze 'Ausgelöst' in F1-Eigenschaften zurück, nachdem RLOAD korrigiert wurde."
+            }
+        ],
+        "experimentPrompts": [
+            "Ersetze F1 durch einen Sicherungsautomaten (0,25 A) und teste eine Überlast."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Wenn eine Schaltung normal 350 mA zieht, welcher Sicherungswert passt am besten?",
+                "options": [
+                    "100 mA",
+                    "250 mA",
+                    "500 mA",
+                    "10 A"
+                ],
+                "explanation": "Wähle eine Sicherung knapp über dem Normalstrom (500 mA), aber deutlich unter Fehlerströmen."
+            }
+        ],
+        "conclusion": "Level 2 abgeschlossen! Level 3 startet mit aktiven Halbleitern, Zenerdioden, Transistoren und Operationsverstärkern."
+    },
+    "l3_01": {
+        "title": "Zener-Parallelspannungsstabilisierung",
+        "summary": "Begrenze unruhige 12 V per Zener-Durchbruch sauber auf eine feste 5,1-V-Referenz.",
+        "objectives": [
+            "Zenerdiode in Sperrrichtung parallel zur Last schalten",
+            "Vorwiderstand Rs für sicheren Zenerstrom auslegen"
+        ],
+        "introduction": "Normale Dioden werden im Sperrdurchbruch zerstört. Zenerdioden hingegen halten genau eine konstante Spannung Vz im Rückwärtsbetrieb.",
+        "theory": "Steigt die Eingangsspannung über Vz, leitet die Zenerdiode den Mehrstrom über Rs ab, sodass der Ausgang bei ~5,1 V bleibt.",
+        "equations": [
+            {
+                "title": "Vorwiderstand",
+                "formula": "R_s = \\frac{V_{\\text{in}} - V_Z}{I_Z + I_{\\text{load}}}",
+                "explanation": "Stelle I_z ≥ 5 mA sicher."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Regelung simulieren",
+                "instruction": "Starte Simulation – V_REG bleibt bei 12 V Eingang fest nahe 5,1 V.",
+                "hint": "Beachte: Kathode zeigt NACH OBEN zu +V!"
+            },
+            {
+                "title": "VIN variieren (9 V → 15 V)",
+                "instruction": "Stelle VIN zwischen 9 V und 15 V um und sieh V_REG stabil bei ~5,1–5,3 V verharren.",
+                "hint": "Rs nimmt die überschüssige Spannungsdifferenz auf."
+            }
+        ],
+        "experimentPrompts": [
+            "Tippe auf ZD1 -> Wert und ändere Zenerspannung Vz auf 3,3 V oder 6,8 V."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Wie muss eine Zenerdiode gepolt sein, um eine positive Schiene gegen GND zu stabilisieren?",
+                "options": [
+                    "Anode an +V, Kathode an GND",
+                    "Kathode an +V, Anode an GND",
+                    "Polarität spielt keine Rolle",
+                    "In Reihe ohne Rs"
+                ],
+                "explanation": "Eine Zenerdiode regelt im Sperrdurchbruch; die Kathode gehört an den positiven geregelten Knoten."
+            }
+        ],
+        "conclusion": "Zener-Shunts liefern verlässliche Spannungsreferenzen und einfache Überspannungsklemmen."
+    },
+    "l3_02": {
+        "title": "Brückengleichrichtung (Vollweg)",
+        "summary": "Wandle bidirektionale Sinus-Wechselspannung mit einer 4-Dioden-Brücke in pulsierende Gleichspannung.",
+        "objectives": [
+            "AC vs. gleichgerichtetes DC am Oszilloskop prüfen",
+            "1,4-V-Spannungsabfall zweier Dioden beobachten"
+        ],
+        "introduction": "Netztransformatoren liefern Wechselspannung. Eine Brückenschaltung aus vier Dioden lenkt beide Halbwellen in dieselbe Richtung.",
+        "theory": "In jeder Halbwelle leiten zwei Brückendioden in Reihe (~1,4 V Verlust) und erzeugen positive Halbwellen mit doppelter Netzfrequenz.",
+        "equations": [
+            {
+                "title": "Gleichgerichtete Spitzenspannung",
+                "formula": "V_{\\text{DC(pk)}} = V_{\\text{AC(pk)}} - 2 V_f",
+                "explanation": "Zwei Dioden leiten pro Halbwelle."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Vollwegausgang simulieren",
+                "instruction": "Simuliere und öffne das Oszilloskop: CH1 zeigt ±10 V AC, während CH2 positive 100-Hz-Pulse bis ~8,6 V zeigt!",
+                "hint": "Negative Halbwellen werden nach oben geklappt."
+            }
+        ],
+        "experimentPrompts": [
+            "Beachte die 1,4 V Spitzendifferenz zwischen CH1 und CH2 durch zwei Diodenstrecken."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Welche Welligkeitsfrequenz entsteht bei 50 Hz AC am Ausgang eines Vollweg-Brückengleichrichters?",
+                "options": [
+                    "25 Hz",
+                    "50 Hz",
+                    "100 Hz",
+                    "0 Hz"
+                ],
+                "explanation": "Beide Hälften jeder 50-Hz-Periode erzeugen einen positiven Puls – doppelte Frequenz 100 Hz."
+            }
+        ],
+        "conclusion": "Vollweggleichrichtung nutzt beide Halbwellen – als Nächstes glätten wir diese Pulse zu ruhigem Gleichstrom."
+    },
+    "l3_03": {
+        "title": "Siebkondensator & Restwelligkeit (Ripple)",
+        "summary": "Füge nach dem Brückengleichrichter einen Elektrolyt-Ladekondensator hinzu, um Nulldurchgänge zu überbrücken.",
+        "objectives": [
+            "Spitzenladung und langsame RC-Entladung verstehen",
+            "Restwelligkeit ΔV ≈ I_load / (2·f·C) berechnen"
+        ],
+        "introduction": "Pulsierendes DC fällt 100-mal pro Sekunde auf null – ein dicker Elko parallel überbrückt die Lücken zwischen den Spitzen.",
+        "theory": "Größere Kapazität C oder kleinerer Laststrom senkt die Spitze-Spitze-Welligkeit.",
+        "equations": [
+            {
+                "title": "Vollweg-Welligkeit",
+                "formula": "V_{\\text{ripple(pp)}} \\approx \\frac{I_{\\text{load}}}{2 f C}",
+                "explanation": "Doppelte Frequenz halbiert den Ripple gegenüber Einweggleichrichtung."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Ripple am Oszilloskop vergleichen",
+                "instruction": "Simuliere und prüfe CH2: Spannung bleibt glatt bei ~10,4 V DC mit winzigem ~0,5-V-Ripple!",
+                "hint": "Stelle CFILT per Schnellwert auf 22 µF ein, um starken Sägezahn-Ripple zu sehen."
+            }
+        ],
+        "experimentPrompts": [
+            "Vergleiche rasch CFILT = 22 µF vs. 470 µF und sieh den Ripple schrumpfen."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Verdoppelt sich der Laststrom bei gleichem Siebkondensator, dann gilt für den Ripple:",
+                "options": [
+                    "Er halbiert sich",
+                    "Er verdoppelt sich",
+                    "Er bleibt null",
+                    "Er wird negativ"
+                ],
+                "explanation": "Doppelter Strom entlädt den Kondensator zwischen den Spitzen doppelt so schnell – ΔV verdoppelt sich."
+            }
+        ],
+        "conclusion": "Transformator → Brückengleichrichter → Siebkondensator ist das Frontend jedes klassischen Linearnetzteils."
+    },
+    "l3_04": {
+        "title": "NPN-BJT als Low-Side-Schalter",
+        "summary": "Schalte mit winzigem Basisstrom (< 1 mA) an einem 2N2222-NPN eine weit größere LED- oder Relaislast.",
+        "objectives": [
+            "Einschaltsschwelle Vbe ≈ 0,7 V prüfen",
+            "Sättigungsspannung Vce < 0,2 V kontrollieren"
+        ],
+        "introduction": "Bipolartransistoren (BJT) verstärken Strom: rund 0,9 mA in die Basis erlauben bis zu β · Ib (oft >100 mA) zwischen Kollektor und Emitter.",
+        "theory": "Setze immer einen Basiswiderstand Rb zwischen 5-V-Logikpin und Basis B, damit Vbe ≈ 0,7 V das Signal nicht kurzschließt.",
+        "equations": [
+            {
+                "title": "Basisstrom",
+                "formula": "I_B = \\frac{V_{\\text{in}} - 0.7\\,\\text{V}}{R_B}",
+                "explanation": "Wähle I_b > I_load / 10 für saubere Sättigung."
+            },
+            {
+                "title": "Stromverstärkung",
+                "formula": "I_C \\le \\beta \\cdot I_B",
+                "explanation": "In der Sättigung durch die Last begrenzt."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Gesättigt EIN simulieren",
+                "instruction": "Simuliere und sieh ~20 mA durch LED1 fließen bei weniger als 1 mA Basisstrom in Q1.",
+                "hint": "Öffne Knoten und prüfe Vce < 0,2 V!"
+            },
+            {
+                "title": "Doppeltipp auf IN1",
+                "instruction": "Schalte IN1 AUS (0 V) und bestätige, dass LED1 vollständig verlischt.",
+                "hint": "Basisstrom = 0 → Kollektor gesperrt."
+            }
+        ],
+        "experimentPrompts": [
+            "Ersetze LED1 durch einen DC-Motor oder ein Relais für kräftige Lasten."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Warum sitzt ein Vorwiderstand Rb vor der Basis eines NPN-Schalttransistors?",
+                "options": [
+                    "Um Vce zu erhöhen",
+                    "Um den Strom der Basis-Emitter-Diode sicher zu begrenzen",
+                    "Um die Polarität umzukehren",
+                    "Um Wechselstrom zu blockieren"
+                ],
+                "explanation": "Basis–Emitter verhält sich wie eine 0,7-V-Diode; ohne Rb würde ein 5-V-Ausgang die Sperrschicht zerstören."
+            }
+        ],
+        "conclusion": "Low-Side-NPN-Schalter erlauben schwachen Mikrocontrollern das sichere Schalten von 9-V- oder 12-V-Lasten."
+    },
+    "l3_05": {
+        "title": "N-MOSFET als spannungsgesteuerter Schalter",
+        "summary": "Schalte große Lasten mit praktisch NULL stationärem Gate-Strom mittels selbstsperrendem N-MOSFET.",
+        "objectives": [
+            "Gate-Schwellspannung Vgs > Vth verstehen",
+            "Spannungssteuerung (MOSFET) vs. Stromsteuerung (BJT) vergleichen"
+        ],
+        "introduction": "Anders als BJTs mit dauerndem Basisstrom liegt das MOSFET-Gate hinter einer hauchdünnen Oxidisolation – es misst SPANNUNG ohne DC-Stromverbrauch.",
+        "theory": "Übersteigt Vgs die Schwelle Vth (2,0 V), bildet sich ein N-Kanal mit kleinem Einschaltwiderstand Rds(on).",
+        "equations": [
+            {
+                "title": "MOSFET-Bedingung",
+                "formula": "V_{\\text{GS}} > V_{\\text{th}} \\implies \\text{ON} \\quad\\mid\\quad I_G \\approx 0\\,\\text{A}",
+                "explanation": "Extrem geringe Gate-Ansteuerleistung."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Gate EIN simulieren (5 V)",
+                "instruction": "5 V > Vth (2 V): M1 leitet kräftig und schaltet die 12-V-Lampe LP1 ein!",
+                "hint": "R_PD entlädt das Gate sauber auf 0 V bei offenem Eingang."
+            },
+            {
+                "title": "Vth auf 6 V erhöhen",
+                "instruction": "Tippe auf M1 -> Eigenschaften und setze Vth = 6,0 V – mit nur 5 V am Gate bleibt M1 AUS!",
+                "hint": "Verwende für 3,3 V oder 5 V stets 'Logic-Level'-MOSFETs."
+            }
+        ],
+        "experimentPrompts": [
+            "Schalte GATE_IN AUS, um die 12-V-Lampe sauber auszuschalten."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Warum wird oft ein 10-kΩ-Pull-Down-Widerstand vom MOSFET-Gate nach Source/Masse geschaltet?",
+                "options": [
+                    "Um den Gate-Strom zu erhöhen",
+                    "Um das isolierte Gate bei offenem Eingang sicher zu entladen, damit der MOSFET sperrt",
+                    "Um die Drain-Spannung zu verdoppeln",
+                    "Um eine Diode vorzuspannen"
+                ],
+                "explanation": "Wegen des isolierten Gates hält Streuladung den MOSFET ohne Pull-Down sonst leitend."
+            }
+        ],
+        "conclusion": "MOSFETs dominieren moderne Leistungselektronik, Motortreiber und Mikrochips."
+    },
+    "l3_06": {
+        "title": "RC-Tiefpass & AC-Bode-Frequenzgang",
+        "summary": "Lasse tiefe Frequenzen durch und dämpfe hohe Frequenzen – direkt bestätigt im AC-Bode-Diagramm.",
+        "objectives": [
+            "Grenzfrequenz f_c = 1 / (2πRC) berechnen",
+            "AC-Sweep starten und den -3-dB-Punkt finden"
+        ],
+        "introduction": "Weil der Blindwiderstand Xc = 1 / (2πfC) bei hohen Frequenzen schrumpft, schließt ein Querkondensator hochfrequentes Rauschen gegen Masse kurz.",
+        "theory": "Bei der Grenzfrequenz f_c = 1 / (2π·R·C) fällt der Ausgang auf 0,707× (-3,01 dB) und fällt oberhalb mit -20 dB/Dekade ab.",
+        "equations": [
+            {
+                "title": "Grenzfrequenz",
+                "formula": "f_c = \\frac{1}{2\\pi R C}",
+                "explanation": "1,59 kΩ + 100 nF → f_c ≈ 1,00 kHz."
+            }
+        ],
+        "steps": [
+            {
+                "title": "AC-Frequenzgang starten",
+                "instruction": "Tippe auf Simulieren, um das Bode-Diagramm automatisch zu öffnen!",
+                "hint": "Sieh, wie Gain (dB) bis 1 kHz bei 0 dB bleibt, bei 1 kHz exakt -3 dB trifft und bis 10 kHz auf -20 dB abfällt."
+            }
+        ],
+        "experimentPrompts": [
+            "Stelle R1 rasch auf 15,9 kΩ und starte den AC-Sweep erneut – f_c verschiebt sich 10× tiefer auf 100 Hz!"
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Um wie viel ist die Verstärkung eines RC-Tiefpasses 1. Ordnung bei f_c abgesunken?",
+                "options": [
+                    "-0 dB",
+                    "-3 dB (0.707×)",
+                    "-20 dB (0.1×)",
+                    "-40 dB"
+                ],
+                "explanation": "Bei f_c gilt Xc = R, also |H| = 1/√2 = 0,707 = -3,01 dB."
+            }
+        ],
+        "conclusion": "AC-Bode-Sweeps zeigen Grenzfrequenzen und Flankensteilheiten sofort sichtbar."
+    },
+    "l3_07": {
+        "title": "RC-Hochpass & AC-Kopplung",
+        "summary": "Blockiere Gleichanteile und übertrage Wechselspannungen sauber durch C in Reihe und R nach Masse.",
+        "objectives": [
+            "R und C vertauschen für einen Hochpass",
+            "DC-Sperrung & AC-Durchlassbereich beobachten"
+        ],
+        "introduction": "Das Vertauschen von R und C macht aus einem Tiefpass einen Hochpass: Gleichstrom überwindet den Kondensator nicht, während AC frei zur Last gelangt.",
+        "theory": "Audio-Vorverstärker nutzen Koppelkondensatoren zwischen Stufen, damit jede ihren DC-Arbeitspunkt behält.",
+        "equations": [
+            {
+                "title": "Hochpass-Grenzfrequenz",
+                "formula": "f_c = \\frac{1}{2\\pi R C}",
+                "explanation": "Frequenzen f >> f_c passieren bei 0 dB."
+            }
+        ],
+        "steps": [
+            {
+                "title": "AC-Sweep ausführen",
+                "instruction": "Simuliere und sieh tiefe Frequenzen gedämpft, während > 1 kHz flach nahe 0 dB durchkommen!",
+                "hint": "Genaues Spiegelbild des Tiefpass-Bode-Diagramms."
+            }
+        ],
+        "experimentPrompts": [
+            "Wechsle in Transient mit 5 V DC-Offset auf einem Sinus, um das Herausfiltern des Gleichanteils zu sehen."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Welches Bauteil blockiert dauerhaften Gleichstrom und lässt Wechselspannung durch?",
+                "options": [
+                    "Eine Reihenspule",
+                    "Ein Reihenkondensator",
+                    "Eine Drahtbrücke parallel",
+                    "Eine Sicherung"
+                ],
+                "explanation": "Kondensatoren besitzen für reinen Gleichstrom (0 Hz) unendlichen Widerstand, leiten aber AC."
+            }
+        ],
+        "conclusion": "Allein das Vertauschen von R und C verwandelt einen Tiefpass in einen AC-Hochpasskoppler."
+    },
+    "l3_08": {
+        "title": "Invertierender Operationsverstärker",
+        "summary": "Erziele eine präzise, rein widerstandsbestimmte Spannungsverstärkung Av = -Rf / Rin per Gegenkopplung.",
+        "objectives": [
+            "Virtuelle Masse an V- verstehen",
+            "Av = -Rf / Rin = -4× bestätigen"
+        ],
+        "introduction": "Operationsverstärker haben enorme Leerlaufverstärkung (~100.000×). Ein Gegenkopplungswiderstand Rf von OUT nach '-' bändigt den OP zum präzisen Verstärker!",
+        "theory": "Liegt '+' an Masse, zwingt Gegenkopplung V- auf ~0 V ('virtuelle Masse'). Der gesamte Eingangsstrom VIN / Rin fließt durch Rf: VOUT = -VIN · (Rf / Rin).",
+        "equations": [
+            {
+                "title": "Invertierende Verstärkung",
+                "formula": "A_v = \\frac{V_{\\text{out}}}{V_{\\text{in}}} = -\\frac{R_f}{R_{\\text{in}}}",
+                "explanation": "10 kΩ / 2.5 kΩ = -4.0×."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Verstärkung = -4× simulieren",
+                "instruction": "Simuliere und öffne Oszilloskop: 1 Vpk auf CH1 ergibt invertierte 4 Vpk auf CH2!",
+                "hint": "Prüfe die entgegengesetzten Spitzen (180° Phasenverschiebung)."
+            },
+            {
+                "title": "Verstärkung auf -8× verdoppeln",
+                "instruction": "Ändere Rf rasch von 10 kΩ auf 20 kΩ und beobachte den Ausgangshub von ±8 V.",
+                "hint": "Überschreite nicht die ±12-V-Versorgungsschienen, sonst tritt Übersteuerung (Clipping) auf!"
+            }
+        ],
+        "experimentPrompts": [
+            "Setze Rf = 40 kΩ und beobachte sauberes Begrenzen an den ±12-V-Sättigungsschienen!"
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Wenn Rin = 1 kΩ und Rf = 10 kΩ beim invertierenden OP sind, wie groß ist die Spannungsverstärkung?",
+                "options": [
+                    "+10×",
+                    "+11×",
+                    "-10×",
+                    "-0.1×"
+                ],
+                "explanation": "Av = -Rf / Rin = -10k / 1k = -10×."
+            }
+        ],
+        "conclusion": "Gegenkopplung macht die Verstärkung allein von genauen Widerständen statt Transistortoleranzen abhängig."
+    },
+    "l3_09": {
+        "title": "Nicht-invertierender Operationsverstärker",
+        "summary": "Verstärke Signale phasengleich mit extrem hohem Eingangswiderstand über Av = 1 + Rf / Rg.",
+        "objectives": [
+            "Signal an den '+'-Eingang legen",
+            "Av = 1 + Rf/Rg = +3× bestätigen",
+            "Spannungsfolger mit Verstärkung 1 verstehen"
+        ],
+        "introduction": "Soll ein empfindlicher Sensor belastungsfrei und ohne Phasendrehung verstärkt werden, speise direkt den '+'-Eingang.",
+        "theory": "Gegenkopplung erzwingt V- ≈ V+ = Vin; der Strom Vin / Rg im Teiler ergibt Vout = Vin · (1 + Rf / Rg).",
+        "equations": [
+            {
+                "title": "Nicht-invertierende Verstärkung",
+                "formula": "A_v = 1 + \\frac{R_f}{R_g}",
+                "explanation": "Mit Rf = 2 kΩ, Rg = 1 kΩ → Av = +3×."
+            }
+        ],
+        "steps": [
+            {
+                "title": "+3× Verstärkung simulieren",
+                "instruction": "Simuliere und sieh V_OUT = 2,0 V × (1 + 2k/1k) = 6,00 V!",
+                "hint": "Gleiches Vorzeichen wie VIN."
+            }
+        ],
+        "experimentPrompts": [
+            "Stelle Rf auf 9 kΩ für +10× (beobachte, wie 2 V × 10 = 20 V sicher bei +12 V klemmen!)."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Wie groß ist die Verstärkung eines nicht-invertierenden OP mit Rf = 4 kΩ und Rg = 1 kΩ?",
+                "options": [
+                    "4×",
+                    "-4×",
+                    "5×",
+                    "1.25×"
+                ],
+                "explanation": "Verstärkung = 1 + (Rf / Rg) = 1 + 4 = +5×."
+            }
+        ],
+        "conclusion": "Operationsverstärker wechseln mühelos zwischen invertierender (-Rf/Rin) und hochohmiger nicht-invertierender (1 + Rf/Rg) Schaltung."
+    },
+    "l3_10": {
+        "title": "Schaltschwellen mit Spannungskomparator",
+        "summary": "Wandle kontinuierliche Sensorspannungen mit einem LM393-Komparator in saubere 0-V-/5-V-Logikentscheidungen.",
+        "objectives": [
+            "V+ gegen eine feste Referenz V- vergleichen",
+            "Rail-to-Rail-Umschalten an der Schwelle beobachten"
+        ],
+        "introduction": "Anders als gegengekoppelte OPs arbeiten Komparatoren offen: OUT springt auf HIGH (+5 V) für V+ > V-, oder LOW (0 V) für V+ < V-.",
+        "theory": "Komparatoren bilden die Brücke zwischen Analogsensoren (NTC, LDR, Akkuüberwachung) und digitaler Steuerung.",
+        "equations": [
+            {
+                "title": "Komparator-Logik",
+                "formula": "V_{\\text{OUT}} = 5\\,\\text{V}\\;\\;(V_+ > V_-), \\quad 0\\,\\text{V}\\;\\;(V_+ < V_-)",
+                "explanation": "Kleine ~20 mV Hysterese verhindert Flatter-Schalten."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Über Schwelle simulieren",
+                "instruction": "Simuliere: CMP1 gibt +5 V aus und schaltet die grüne IND_LED ein.",
+                "hint": "POT-Schleifer liegt über 2,5 V."
+            },
+            {
+                "title": "Unter 2,5 V absenken",
+                "instruction": "Stelle POT_IN-Schleifer rasch unter 40% – IND_LED schaltet augenblicklich AUS!",
+                "hint": "Sauberes digitales Schwellwertschalten."
+            }
+        ],
+        "experimentPrompts": [
+            "Ersetze POT_IN durch einen LDR-Teiler für einen automatischen Dämmerungsalarm!"
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Wenn V+ = 2,1 V und V- = 2,5 V an einem mit 5 V / GND versorgten LM393 anliegen, was gibt OUT aus?",
+                "options": [
+                    "5.0 V (HIGH)",
+                    "2.3 V",
+                    "0.0 V (LOW)",
+                    "-2.5 V"
+                ],
+                "explanation": "Da V+ < V- ist, zieht der Komparator OUT sauber auf GND (0 V)."
+            }
+        ],
+        "conclusion": "Level 3 abgeschlossen! Du beherrschst nun Dioden, Transistoren, OPs, Komparatoren und AC-Filter."
+    },
+    "l4_01": {
+        "title": "Serien-RLC-Resonanz & Ausschwingverhalten",
+        "summary": "Stimme L und C exakt auf Resonanz f₀ = 1 / (2π√LC) ab – sichtbar in Transient und AC-Bode-Sweep.",
+        "objectives": [
+            "f₀ = 1 / (2π√LC) ≈ 1,59 kHz berechnen",
+            "Unterdämpftes Einschwingen (Ringing) beobachten"
+        ],
+        "introduction": "Spulen und Kondensatoren speichern Energie dual – als Magnetstrom und elektrische Spannung. Gekoppelt pendelt die Energie mit der Eigenfrequenz f₀ hin und her.",
+        "theory": "Bei Resonanz f₀ hebt XL Xc exakt auf, nur der Serienwiderstand R bleibt. Kleineres R erhöht den Gütefaktor Q = (1/R)√(L/C).",
+        "equations": [
+            {
+                "title": "Resonanzfrequenz",
+                "formula": "f_0 = \\frac{1}{2\\pi \\sqrt{L C}}",
+                "explanation": "10 mH + 1 µF → f₀ ≈ 1,59 kHz."
+            },
+            {
+                "title": "Gütefaktor (Q)",
+                "formula": "Q = \\frac{1}{R} \\sqrt{\\frac{L}{C}}",
+                "explanation": "Bestimmt Spitzenschärfe und Abklingdauer der Schwingung."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Transientes Nachschwingen beobachten",
+                "instruction": "Simuliere und öffne CH2 im Oszilloskop, um gedämpfte 1,6-kHz-Schwingungen an jeder Rechteckflanke zu sehen!",
+                "hint": "R1 = 22 Ω erzeugt unterdämpftes Ausschwingen."
+            },
+            {
+                "title": "Auf AC-Sweep umschalten",
+                "instruction": "Tippe oben auf den Modus-Chip -> AC-Sweep -> Simulieren, um die scharfe 1,6-kHz-Bode-Spitze zu sehen!",
+                "hint": "Direkter visueller Nachweis der Bandpass-Resonanz."
+            }
+        ],
+        "experimentPrompts": [
+            "Erhöhe R1 auf 330 Ω für überdämpften Verlauf ohne Überschwingen."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Was gilt bei der Resonanzfrequenz f₀ eines Serien-RLC-Kreises für XL und Xc?",
+                "options": [
+                    "XL >> Xc",
+                    "XL == Xc (heben sich auf)",
+                    "Xc = 0",
+                    "Der Strom wird null"
+                ],
+                "explanation": "Gleich große entgegengesetzte Blindwiderstände heben sich bei f₀ auf; es bleibt nur R."
+            }
+        ],
+        "conclusion": "RLC-Resonanz steckt in Radioempfängern, HF-Filtern und drahtlosen Ladespulen."
+    },
+    "l4_02": {
+        "title": "555-Timer als astabiler Rechteckoszillator",
+        "summary": "Baue den legendären Taktgenerator aus einem NE555, zwei Widerständen und einem Kondensator.",
+        "objectives": [
+            "f = 1,44 / ((R1 + 2·R2) · C) berechnen",
+            "Dreieck-Sägezahn zwischen 1/3 Vcc und 2/3 Vcc an C1 beobachten"
+        ],
+        "introduction": "Im 555-Timer erzeugen drei 5-kΩ-Widerstände exakte Schwellen bei 1/3 Vcc und 2/3 Vcc für ein internes Flip-Flop samt Entladetransistor.",
+        "theory": "C1 lädt über R1 + R2 bis 2/3 Vcc; dann schaltet DISCH durch und entlädt C1 über R2 auf 1/3 Vcc – endlos schwingend.",
+        "equations": [
+            {
+                "title": "Astabile 555-Frequenz",
+                "formula": "f = \\frac{1.44}{\\left(R_1 + 2 R_2\\right) C}",
+                "explanation": "R1=1k, R2=10k, C=10µF → ~6,86 Hz."
+            },
+            {
+                "title": "Tastgrad (Duty Cycle)",
+                "formula": "D = \\frac{R_1 + R_2}{R_1 + 2 R_2}",
+                "explanation": "Immer etwas > 50%."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Live-Blinker simulieren",
+                "instruction": "Simuliere, wie LED1 stetig blinkt, und sieh CH2 im Oszilloskop zwischen 1,67 V und 3,33 V pendeln!",
+                "hint": "1/3 Vcc = 1.67 V, 2/3 Vcc = 3.33 V."
+            }
+        ],
+        "experimentPrompts": [
+            "Ändere C1 rasch auf 4,7 µF, um die Blinkfrequenz zu verdoppeln!"
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Zwischen welchen zwei Spannungsschwellen pendelt der Zeitkondensator in einem 555-Astable an 6 V?",
+                "options": [
+                    "0 V bis 6 V",
+                    "1 V bis 5 V",
+                    "2 V bis 4 V (1/3 bis 2/3 Vcc)",
+                    "0,7 V bis 3,3 V"
+                ],
+                "explanation": "Der interne 3-Widerstands-Teiler legt die Schwellen bei 1/3 Vcc (2 V) und 2/3 Vcc (4 V) fest."
+            }
+        ],
+        "conclusion": "Der 555 liefert zuverlässige Rechtecksignale ganz ohne Mikrocontroller-Code."
+    },
+    "l4_03": {
+        "title": "555-Monostabiler Einzelimpuls",
+        "summary": "Erzeuge einen exakt getimten Einzelimpuls T = 1,1 · R · C bei jeder fallenden Triggerflanke.",
+        "objectives": [
+            "555 als monostabilen One-Shot beschalten",
+            "Impulsbreite T = 1,1 · R · C messen"
+        ],
+        "introduction": "Du brauchst ein 10-Sekunden-Flurlicht oder eine Taster-Entprellung? Beschalte den 555 monostabil!",
+        "theory": "Im Ruhezustand hält DISCH C1 auf 0 V. Sinkt TRIG unter 1/3 Vcc, geht OUT auf HIGH, bis C1 über R 2/3 Vcc erreicht – nach exakt T = 1,1 · R · C.",
+        "equations": [
+            {
+                "title": "Monostabile Impulsdauer",
+                "formula": "T_{\\text{pulse}} = 1.1 \\cdot R \\cdot C",
+                "explanation": "Mit R = 10 kΩ, C = 10 µF → T ≈ 110 ms."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Impulsverlängerung simulieren",
+                "instruction": "Simuliere und öffne Oszilloskop: Kurze Trigger-Einbrüche auf CH1 werden zu sauberen ~110-ms-HIGH-Pulsen auf CH2!",
+                "hint": "Jeder Trigger startet ein definiertes Zeitfenster."
+            }
+        ],
+        "experimentPrompts": [
+            "Stelle R_TIME rasch auf 20 kΩ, um die Pulsdauer auf ~220 ms zu verdoppeln."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Wie lang ist der Impuls T eines 555-Monostabilen mit R = 100 kΩ und C = 10 µF?",
+                "options": [
+                    "0.11 s",
+                    "1.1 s",
+                    "11 s",
+                    "0.55 s"
+                ],
+                "explanation": "T = 1,1 × 100k × 10µ = 1,1 Sekunden."
+            }
+        ],
+        "conclusion": "Monostabile Stufen formen kurze, verrauschte Ereignisse in saubere Pulse fester Dauer."
+    },
+    "l4_04": {
+        "title": "BJT-Inverter & digitales Logikschalten",
+        "summary": "Sieh, wie ein einzelner NPN-Transistor das grundlegende NICHT-Gatter (NOT) der Digitaltechnik bildet.",
+        "objectives": [
+            "5 V → 0 V und 0 V → 5 V mit einem BJT invertieren",
+            "Aktiven Pull-Up vs. Low-Side-Pull-Down beobachten"
+        ],
+        "introduction": "Vor integrierten Schaltungen baute man Logikgatter aus diskreten Transistoren. Ein NPN mit Kollektor-Pull-Up ergibt ein komplettes NICHT-Gatter!",
+        "theory": "Bei VIN = 5 V sättigt Q1 und zieht OUT nahe 0 V (Logisch 0). Bei VIN = 0 V sperrt Q1 und Rc zieht OUT auf 5 V (Logisch 1).",
+        "equations": [
+            {
+                "title": "Inverter-Wahrheitstabelle",
+                "formula": "\\text{OUT} = \\overline{\\text{IN}}",
+                "explanation": "5 V rein → ~0,1 V raus; 0 V rein → 5 V raus."
+            }
+        ],
+        "steps": [
+            {
+                "title": "IN = 1 → OUT = 0 simulieren",
+                "instruction": "Simuliere mit IN_A = 1: Q1 zieht OUT_NOT auf Logisch 0!",
+                "hint": "Tippe doppelt auf IN_A (auf 0) und sieh OUT_NOT auf Logisch 1 kippen!"
+            }
+        ],
+        "experimentPrompts": [
+            "Hänge eine zweite NPN-Stufe an OUT_NOT für einen nicht-invertierenden Treiber."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Liegt IN_A in einem Emitterschaltungs-BJT-Inverter bei 0 V, so steht der Ausgang auf:",
+                "options": [
+                    "0 V",
+                    "0.7 V",
+                    "Versorgung VCC (~5 V) über Rc",
+                    "-5 V"
+                ],
+                "explanation": "Bei gesperrtem Q1 fließt kein Strom durch Rc – OUT liegt auf +5 V."
+            }
+        ],
+        "conclusion": "Jeder Digitalrechner besteht im Kern aus Milliarden winziger Transistorschalter."
+    },
+    "l4_05": {
+        "title": "Boolesche UND- & ODER-Gatter",
+        "summary": "Teste interaktive 2-Eingangs-AND- und OR-Wahrheitstabellen mit Logikschaltern und Anzeigen.",
+        "objectives": [
+            "Alle 4 Kombinationen von AND und OR prüfen",
+            "Analoge Spannungspegel von Logisch 0/1 inspizieren"
+        ],
+        "introduction": "Digitalgatter bewerten Spannungen anhand von Schwellen (HIGH ≥ 2,5 V, LOW ≤ 1,5 V) und geben saubere 0 V oder 5 V aus.",
+        "theory": "Ein AND-Gatter liefert 1 NUR, wenn beide Eingänge 1 sind. Ein OR-Gatter liefert 1, sobald MINDESTENS ein Eingang 1 ist.",
+        "equations": [
+            {
+                "title": "AND",
+                "formula": "Y = A \\cdot B",
+                "explanation": "1 nur wenn A=1 und B=1."
+            },
+            {
+                "title": "OR",
+                "formula": "Y = A + B",
+                "explanation": "1 wenn A=1 oder B=1 (oder beide)."
+            }
+        ],
+        "steps": [
+            {
+                "title": "(A=1, B=0) testen",
+                "instruction": "Simuliere: A_AND_B = 0 während A_OR_B = 1!",
+                "hint": "Schalte nun B EIN, um (1, 1) zu testen."
+            }
+        ],
+        "experimentPrompts": [
+            "Schalte alle 4 Zustände (00, 01, 10, 11) per Doppeltipp auf Schalter A und B durch."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Welches Logikgatter liefert LOW (0) NUR dann, wenn BEIDE Eingänge LOW (0) sind?",
+                "options": [
+                    "AND",
+                    "OR",
+                    "NAND",
+                    "XOR"
+                ],
+                "explanation": "OR liefert 1, sobald A oder B gleich 1 ist – also nur 0, wenn beide 0 sind."
+            }
+        ],
+        "conclusion": "Kombinatorische Gatter berechnen Boolesche Logik verzögerungsfrei aus den aktuellen Eingängen."
+    },
+    "l4_06": {
+        "title": "Universalgatter NAND & De Morgans Gesetz",
+        "summary": "Entdecke, warum NAND ein 'Universalgatter' ist, aus dem sich NOT, AND und OR bauen lassen.",
+        "objectives": [
+            "NAND-Eingänge verbinden, um einen Inverter zu erhalten",
+            "De-Morgan-Äquivalenz prüfen"
+        ],
+        "introduction": "Man nennt NAND (und NOR) 'Universalgatter', weil JEDE Boolesche Schaltung – sogar eine ganze CPU – allein aus NAND-Gattern aufgebaut werden kann!",
+        "theory": "Beide NAND-Eingänge an A liefert ¬(A · A) = ¬A (NOT). Invertiert man den NAND-Ausgang, erhält man AND.",
+        "equations": [
+            {
+                "title": "De Morgan",
+                "formula": "\\overline{A \\cdot B} = \\overline{A} + \\overline{B}",
+                "explanation": "NAND = invertiertes AND = OR invertierter Eingänge."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Gebrückten NAND-Inverter simulieren",
+                "instruction": "Mit A=1 und B=1 gibt NOT_NAND 0 aus (invertiert A) und NAND2 ebenfalls 0.",
+                "hint": "Schalte A=0 und prüfe, dass beide auf 1 springen!"
+            }
+        ],
+        "experimentPrompts": [
+            "Füge ein zweites NOT-NAND hinter NAND2 ein, um ein AND-Gatter aus zwei NANDs zu bauen!"
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Was gibt ein 2-Eingangs-NAND aus, wenn beide Eingänge zusammen an Signal A liegen?",
+                "options": [
+                    "Immer 1",
+                    "Immer 0",
+                    "¬A (Inverter)",
+                    "A"
+                ],
+                "explanation": "¬(A · A) = ¬A – ein gebrücktes NAND ist ein exakter Inverter."
+            }
+        ],
+        "conclusion": "NAND-Gatter vereinfachen die Chipfertigung, da jeder Block aus identischen Zellen besteht."
+    },
+    "l4_07": {
+        "title": "XOR-Gatter & 1-Bit-Halbaddierer",
+        "summary": "Rechne binär in Hardware: XOR für die Summe und AND für den Übertrag (Carry).",
+        "objectives": [
+            "XOR-Wahrheitstabelle prüfen (1 bei ungleichen Eingängen)",
+            "1 + 1 = 10₂ auf LEDs/Anzeigen berechnen"
+        ],
+        "introduction": "In jeder Prozessor-ALU beginnt Addition mit dem Halbaddierer: XOR berechnet das Summenbit (0+1=1, 1+1=0), AND erkennt den Übertrag (1+1=1).",
+        "theory": "Binär 1 + 1 = 2 (10₂): Summe = A ⊕ B = 0, Übertrag = A · B = 1.",
+        "equations": [
+            {
+                "title": "Summenbit",
+                "formula": "S = A \\oplus B",
+                "explanation": "1 wenn A ≠ B."
+            },
+            {
+                "title": "Übertragsbit",
+                "formula": "C = A \\cdot B",
+                "explanation": "1 nur wenn A=1 und B=1."
+            }
+        ],
+        "steps": [
+            {
+                "title": "1 + 1 addieren",
+                "instruction": "Simuliere A=1 und B=1: BIT1_CRY = 1 und BIT0_SUM = 0 → binär 10 (= 2)!",
+                "hint": "Setze B=0 für 1 + 0 = 01!"
+            }
+        ],
+        "experimentPrompts": [
+            "Verbinde BIT0_SUM über 220 Ω mit einer LED, um Hardware-Arithmetik leuchten zu sehen."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Wie lauten (Carry, Sum) bei A = 1 und B = 1 in einem 1-Bit-Halbaddierer?",
+                "options": [
+                    "(0, 1)",
+                    "(1, 1)",
+                    "(1, 0)",
+                    "(0, 0)"
+                ],
+                "explanation": "1 + 1 = 2 binär (10), also Carry = 1 und Sum = 0."
+            }
+        ],
+        "conclusion": "Verkettete Halb- und Volladdierer skalieren bis zu 8-, 32- und 64-Bit-Prozessoren!"
+    },
+    "l4_08": {
+        "title": "D-Flip-Flop-Speicher & Frequenzteiler ÷2",
+        "summary": "Speichere 1 Bit bei steigender Taktflanke und halbiere die Frequenz sauber.",
+        "objectives": [
+            "Flankengesteuerten Speicher (↑CLK) verstehen",
+            "Toggle-Teiler durch Rückführung Q' → D aufbauen"
+        ],
+        "introduction": "Anders als Gatter MERKEN sich Flip-Flops ihren Zustand! Sie ignorieren Eingänge bis genau zum Moment der steigenden CLK-Flanke.",
+        "theory": "Wird der invertierte Ausgang Q' auf D zurückgeführt, kippt das Flip-Flop bei jeder steigenden Flanke 0→1→0 und teilt den Takt exakt durch 2 (50% Tastgrad).",
+        "equations": [
+            {
+                "title": "Toggle-Teiler",
+                "formula": "f_Q = \\frac{f_{\\text{CLK}}}{2}",
+                "explanation": "D ← Q' kippt bei jeder ↑CLK."
+            }
+        ],
+        "steps": [
+            {
+                "title": "÷2-Teilung simulieren",
+                "instruction": "Simuliere und prüfe das Oszilloskop: CH2 (Q) wechselt nur bei steigender Flanke von CH1 (CLK) – halbe Frequenz!",
+                "hint": "Q_OUT blinkt sichtbar mit 4 Hz."
+            }
+        ],
+        "experimentPrompts": [
+            "Schalte ein zweites D-Flip-Flop dahinter (Q1 → CLK2, Q2' → D2), um durch 4 zu teilen!"
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Q' ist an D eines steigend-getriggerten D-Flip-Flops gelegt. Bei 10 Hz Takt hat Q welche Frequenz?",
+                "options": [
+                    "20 Hz",
+                    "10 Hz",
+                    "5 Hz",
+                    "2.5 Hz"
+                ],
+                "explanation": "Eine Periode von Q braucht zwei steigende CLK-Flanken: f_out = 10 / 2 = 5 Hz."
+            }
+        ],
+        "conclusion": "Flip-Flops bilden CPU-Register, statischen RAM und synchrone Frequenzteiler."
+    },
+    "l4_09": {
+        "title": "4-Bit-Binärzähler & Taktfolgen",
+        "summary": "Beobachte, wie Binärzahlen von 0000 bis 1111 live auf einer 4-LED-Anzeige hochzählen.",
+        "objectives": [
+            "Live-Binärwerte auf Q0..Q3 ablesen",
+            "Mit RST den Zähler sauber auf 0000 zurücksetzen"
+        ],
+        "introduction": "Vier verkettete Flip-Flops ergeben einen 4-Bit-Zähler, der von 0 bis 15 (0000₂ bis 1111₂) zählt und wieder bei null startet.",
+        "theory": "Q0 schaltet mit f/2 (LSB, Wert 1), Q1 mit f/4 (Wert 2), Q2 mit f/8 (Wert 4) und Q3 mit f/16 (MSB, Wert 8).",
+        "equations": [
+            {
+                "title": "Binärwert",
+                "formula": "N = Q_0 + 2 Q_1 + 4 Q_2 + 8 Q_3",
+                "explanation": "Modulo-16-Zähler (0..15)."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Binärzählung simulieren",
+                "instruction": "Simuliere, wie LEDs 1–4 nacheinander von 0000 bis 1111 aufleuchten!",
+                "hint": "Schalte RST jederzeit EIN, um auf 0000 zurückzusetzen."
+            }
+        ],
+        "experimentPrompts": [
+            "Hänge einen Logikanalysator (LA) an Q0..Q3, um alle 4 Kanäle im Oszilloskop zusammen zu sehen!"
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Wie viele verschiedene Zustände (von 0 bis Max) kann ein 4-Bit-Binärzähler darstellen?",
+                "options": [
+                    "4",
+                    "8",
+                    "15",
+                    "16 (0..15)"
+                ],
+                "explanation": "2⁴ = 16 verschiedene Zustände von 0000 (0) bis 1111 (15)."
+            }
+        ],
+        "conclusion": "Zähler treiben Digitaluhren, Frequenzteiler und Speicheradressierung an."
+    },
+    "l4_10": {
+        "title": "PWM-Leistungssteuerung & RC-Mittelwert",
+        "summary": "Steuere mittlere Gleichleistung verlustarm per schneller Pulsweitenmodulation (PWM).",
+        "objectives": [
+            "V_avg = Duty% × V_high berechnen",
+            "PWM über RC-Filter zu ruhiger Analogspannung glätten"
+        ],
+        "introduction": "Lineare Widerstände verheizen Überspannung. Schaltstufen wechseln verlustarm zwischen voll EIN und AUS und dosieren Energie über die Pulsbreite!",
+        "theory": "Bei 500 Hz und 25% Tastgrad an 5 V beträgt der Mittelwert 0,25 × 5 V = 1,25 V; bei 75% sind es 3,75 V.",
+        "equations": [
+            {
+                "title": "PWM-Mittelspannung",
+                "formula": "V_{\\text{avg}} = \\frac{\\text{Duty}\\,\\%}{100} \\cdot V_{\\text{high}}",
+                "explanation": "Durch RC-Glied oder Motorträgheit geglättet."
+            }
+        ],
+        "steps": [
+            {
+                "title": "50% Tastgrad → 2,50 V simulieren",
+                "instruction": "Simuliere und prüfe Oszilloskop: CH1 pulsiert 0–5 V, während das gefilterte CH2 exakt bei 2,50 V steht!",
+                "hint": "Klassisches PWM-DAC-Prinzip."
+            },
+            {
+                "title": "Tastgrad auf 80% erhöhen",
+                "instruction": "Tippe auf PWM1 -> Eigenschaften, stelle 80% Duty Cycle ein und sieh CH2 sauber auf 4,00 V steigen!",
+                "hint": "Keine Widerstandsheizverluste im Schalter."
+            }
+        ],
+        "experimentPrompts": [
+            "Treibe direkt einen DC-Motor mit PWM1 zur stufenlosen Drehzahlregelung!"
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Ein 5-V-PWM-Signal läuft mit 30% Tastgrad. Wie hoch ist seine mittlere Gleichspannung?",
+                "options": [
+                    "0.5 V",
+                    "1.5 V",
+                    "2.5 V",
+                    "3.5 V"
+                ],
+                "explanation": "V_avg = 0,30 × 5,0 V = 1,50 V."
+            }
+        ],
+        "conclusion": "Level 4 abgeschlossen! Jetzt wartet Level 5: vollständige Ingenieurprojekte aus der Praxis."
+    },
+    "l5_01": {
+        "title": "Komplettes geregeltes 5-V-DC-Netzteil",
+        "summary": "Kombiniere AC-Quelle, Brückengleichrichter, Siebelko und Linearregler 7805 zur sauberen Laborschiene.",
+        "objectives": [
+            "AC → pulsierendes DC → gesiebtes DC → geregelte 5,0 V verfolgen",
+            "Ripple-Unterdrückung am 7805 überprüfen"
+        ],
+        "introduction": "Dieses klassische Netzteilkonzept versorgte Millionen Geräte: AC gleichrichten, per Elko glätten und Restwelligkeit mit dem 7805 ausregeln.",
+        "theory": "Solange die gesiebte Rohspannung über Vout + Vdropout (~6,8 V) liegt, liefert der 7805 schnurgerade 5,00 V!",
+        "equations": [
+            {
+                "title": "Erforderliche Spannungsreserve",
+                "formula": "V_{\\text{in(min)}} \\ge V_{\\text{out}} + V_{\\text{dropout}} \\approx 6.8\\,\\text{V}",
+                "explanation": "Darunter fällt der 7805 aus der Regelung."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Ripple-Unterdrückung am Oszilloskop prüfen",
+                "instruction": "Simuliere und öffne Oszilloskop: CH1 zeigt ~10,5 V Roh-DC mit Ripple, CH2 dagegen felsenfeste 5,00 V!",
+                "hint": "Vollständige AC-zu-5V-Netzteilstufe."
+            }
+        ],
+        "experimentPrompts": [
+            "Verringere C_BULK rasch auf 47 µF und sieh, wie Rippeltäler unter die Dropout-Grenze sacken und 5 V einbrechen!"
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Fällt die Rohspannung vor einem 7805 auf 5,5 V, was passiert mit dem 5,0-V-Ausgang?",
+                "options": [
+                    "Er steigt auf 10 V",
+                    "Er fällt aus der Regelung (~3,7 V), da Vin < Vout + Dropout",
+                    "Er polt um",
+                    "Er bleibt bei 5,00 V"
+                ],
+                "explanation": "Ein 7805 braucht ca. ~1,8 V Dropout-Reserve über 5,0 V für saubere Regelung."
+            }
+        ],
+        "conclusion": "Du hast von Grund auf ein mehrstufiges lineares Labornetzteil aufgebaut und geprüft."
+    },
+    "l5_02": {
+        "title": "Automatische Dämmerungs-Straßenlaterne",
+        "summary": "Entwirf ein automatisches Nachtlicht aus LDR-Teiler und NPN-Transistorschalter, das bei Dunkelheit leuchtet.",
+        "objectives": [
+            "NPN-Basis über einen LDR-Spannungsteiler ansteuern",
+            "LED im Dunkeln (wenig Lux) einschalten und bei Tageslicht abschalten"
+        ],
+        "introduction": "Solar-Gartenleuchten benötigen keine Uhr: Ein LDR-Teiler lässt den Transistor erst nach Sonnenuntergang leiten.",
+        "theory": "Bei Licht fällt der LDR (<1 kΩ) und zieht die Q1-Basis gegen 0 V (AUS). Nachts steigt der LDR >100 kΩ, sodass R_PU die Basis über 0,7 V hebt!",
+        "equations": [
+            {
+                "title": "Schaltpunkt",
+                "formula": "V_{\\text{base}} = V_{\\text{CC}} \\cdot \\frac{R_{\\text{LDR}}}{R_{\\text{PU}} + R_{\\text{LDR}}} \\ge 0.7\\,\\text{V}",
+                "explanation": "Dunkelheit hebt R_LDR über die Schwelle."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Dämmerung simulieren (5 Lux)",
+                "instruction": "Bei 5 Lux simulieren: LAMP_LED leuchtet automatisch hell auf!",
+                "hint": "Dunkelheit hält R_LDR hoch, sodass R_PU Q1 durchschaltet."
+            },
+            {
+                "title": "Mittagslicht simulieren (1000 Lux)",
+                "instruction": "Öffne Eigenschaften von LDR1, setze Beleuchtungsstärke auf 1000 Lux – LAMP_LED erlischt komplett!",
+                "hint": "Automatische Abschaltung bei Tagesanbruch."
+            }
+        ],
+        "experimentPrompts": [
+            "Variiere R_PU zwischen 10 kΩ und 100 kΩ, um die exakte Einschaltschwelle einzustellen."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Warum geht die LED bei hellem Tageslicht in dieser Schaltung AUS?",
+                "options": [
+                    "Die Batterie polt um",
+                    "Helles Licht senkt R_LDR stark und zieht die Basis von Q1 unter 0,7 V",
+                    "Die LED schluckt Sonnenlicht",
+                    "R_PU unterbricht"
+                ],
+                "explanation": "Niedriger LDR-Widerstand hält das Basispotenzial nahe 0 V, Q1 bleibt gesperrt."
+            }
+        ],
+        "conclusion": "Autarke analoge Sensorschaltungen verbrauchen fast keinen Ruhestrom und brauchen keine Software."
+    },
+    "l5_03": {
+        "title": "Übertemperatur-Alarm & Lüftersteuerung",
+        "summary": "Baue einen Überhitzungswarner aus LM393-Komparator + NTC-Thermistor zur Aktivierung eines Summers.",
+        "objectives": [
+            "Live-NTC-Teiler mit Sollwert vergleichen",
+            "Alarm oberhalb von ~55°C auslösen"
+        ],
+        "introduction": "Ladegeräte und CPUs überwachen laufend die Temperatur: Überschreitet sie einen Grenzwert, schaltet ein Komparator Lüfter oder Alarm ein.",
+        "theory": "Bei 60°C sinkt unser 10-kΩ-NTC auf ~2,5 kΩ. Achte auf die Polung: Sitzt der NTC OBEN, STEIGT die Teilerspannung mit der Wärme.",
+        "equations": [
+            {
+                "title": "Thermischer Teiler",
+                "formula": "V_{\\text{sens}} = V_{\\text{CC}} \\cdot \\frac{R_{\\text{fix}}}{R_{\\text{NTC}}(T) + R_{\\text{fix}}}",
+                "explanation": "Steigt beim Erhitzen des NTC!"
+            }
+        ],
+        "steps": [
+            {
+                "title": "Übertemperatur simulieren (70°C)",
+                "instruction": "Bei 70°C fällt R_NTC tief genug für V+ > 2,5 V – ALARM ertönt!",
+                "hint": "Beachte das aktive Schallwellen-Symbol an ALARM."
+            },
+            {
+                "title": "Auf 25°C abkühlen",
+                "instruction": "Setze die Temperatur von NTC_SENS auf 25°C – ALARM verstummt sofort!",
+                "hint": "Sichere Umgebungstemperatur."
+            }
+        ],
+        "experimentPrompts": [
+            "Ersetze Rref2 durch ein 10-kΩ-Poti zum Justieren der exakten Schalttemperatur."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Wo muss der NTC-Thermistor liegen, damit die Teilerspannung beim Erwärmen STEIGT?",
+                "options": [
+                    "Im unteren Zweig nach GND",
+                    "Im oberen Zweig an VCC",
+                    "Parallel zum Summer",
+                    "Nicht angeschlossen"
+                ],
+                "explanation": "Sinkt der heiße NTC im oberen Zweig, gelangt mehr von VCC an den Mittelabgriff."
+            }
+        ],
+        "conclusion": "Hardware-Komparator-Alarme reagieren sofort – selbst bei Software-Abstürzen."
+    },
+    "l5_04": {
+        "title": "H-Brücke für bidirektionalen Motorantrieb",
+        "summary": "Steuere Vorwärts-, Rückwärtslauf und dynamische Bremse eines Robotermotors mit einer L293D-H-Brücke.",
+        "objectives": [
+            "IN1/IN2-Wahrheitstabelle des L293D bedienen",
+            "Motordrehung live ohne Umverdrahten umkehren"
+        ],
+        "introduction": "Roboter müssen per Logik vor- und zurückfahren. Eine H-Brücke ordnet vier Schalter als 'H' um den Motor an, um die Polung elektronisch zu tauschen.",
+        "theory": "IN1=1, IN2=0 dreht vorwärts (+VM); IN1=0, IN2=1 dreht rückwärts (-VM); gleiche Pegel (0,0 oder 1,1) schließen beide Motorpole zum Bremsen kurz!",
+        "equations": [
+            {
+                "title": "H-Brücken-Modi",
+                "formula": "(1,0) \\to \\text{FWD}, \\quad (0,1) \\to \\text{REV}, \\quad (0,0)/(1,1) \\to \\text{BRAKE}",
+                "explanation": "Logik trennt 5-V-Steuerung vom 9-V-Motor."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Vorwärtslauf starten (IN1=1, IN2=0)",
+                "instruction": "Simuliere und sieh M1 im Uhrzeigersinn mit positiver Live-Drehzahl laufen.",
+                "hint": "Jetzt Richtung umkehren!"
+            },
+            {
+                "title": "Rückwärtslauf (IN1=0, IN2=1)",
+                "instruction": "Tippe doppelt IN1 AUS und IN2 EIN – sieh M1 gegen den Uhrzeigersinn drehen!",
+                "hint": "Teste (1,1) für sofortiges Abbremsen auf 0 RPM."
+            }
+        ],
+        "experimentPrompts": [
+            "Ersetze IN1 durch einen PWM-Controller zur Geschwindigkeitsregelung!"
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Was passiert an einer L293D-H-Brücke bei IN1 = HIGH und IN2 = HIGH?",
+                "options": [
+                    "Motor läuft doppelt so schnell",
+                    "Motor bremst / stoppt (0 V Differenz)",
+                    "Versorgung wird nach Masse kurzgeschlossen",
+                    "Motor dreht rückwärts"
+                ],
+                "explanation": "M1 und M2 liegen beide auf High – die Spannungsdifferenz am Motor ist null."
+            }
+        ],
+        "conclusion": "H-Brücken sind unverzichtbar für Fahrroboter, Linearantriebe und Schrittmotortreiber."
+    },
+    "l5_05": {
+        "title": "Taster-Stromstoßschalter per Toggle-Flip-Flop",
+        "summary": "Verwandle einen kurzen Takt-/Tastimpuls in einen rastenden EIN/AUS-Schalter mit komplementären LEDs.",
+        "objectives": [
+            "Zweifach-Anzeige-Umschaltkreis aufbauen",
+            "Komplementärausgänge Q und Q' prüfen"
+        ],
+        "introduction": "Wie schaltet ein einziger Taster ein Gerät beim ersten Druck EIN und beim nächsten AUS? Indem ein als Toggle beschaltetes D-Flip-Flop getaktet wird!",
+        "theory": "Durch Q' → D invertiert Q bei jeder steigenden CLK-Flanke; da Q und Q' stets Gegensätze sind, blinken zwei LEDs im Wechsel.",
+        "equations": [
+            {
+                "title": "Wechselausgänge",
+                "formula": "Q' = \\overline{Q}",
+                "explanation": "Eine LED leuchtet, während die andere pausiert."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Komplementäre Wechsel-LEDs beobachten",
+                "instruction": "Simuliere und sieh RED_Q und GRN_QN sauber gegenphasig mit 1,5 Hz blinken!",
+                "hint": "Eine ist immer HIGH, wenn die andere LOW ist."
+            }
+        ],
+        "experimentPrompts": [
+            "Erhöhe CLK_3Hz per Schnellwert auf 6 Hz für schnelleres Wechselblinken."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Warum können RED_Q und GRN_QN im Normalbetrieb niemals beide gleichzeitig hell leuchten?",
+                "options": [
+                    "Widerstände blockieren Strom",
+                    "D-Flip-Flop-Ausgänge Q und Q' sind logische Komplemente",
+                    "LEDs heben sich gegenseitig auf",
+                    "Taktfrequenz ist zu hoch"
+                ],
+                "explanation": "Q' ist immer die Boolesche Negation von Q."
+            }
+        ],
+        "conclusion": "Komplementäre Flip-Flop-Ausgänge vereinfachen Gegentakttreiber und H-Brücken-Totzeiten."
+    },
+    "l5_06": {
+        "title": "Relais-Trennverstärker für hohe Lasten",
+        "summary": "Steuere ein elektromagnetisches SPDT-Relais sicher über NPN-Transistor + Freilaufdiode zum Schalten einer 12-V-Lampe.",
+        "objectives": [
+            "5-V-Steuerlogik galvanisch vom 12-V-Lampenkreis trennen",
+            "Eine Sperr-Freilaufdiode über der Relaisspule vorsehen"
+        ],
+        "introduction": "Mikrocontroller-Pins verkraften weder 12 V noch hohe Lampenströme. 5-V-Logik → NPN-Transistor → Relais schaltet schwere Lasten sicher galvanisch getrennt!",
+        "theory": "D_FLY liegt gesperrt über der Spule, damit der Induktionsstoß beim Abschalten von Q1 harmlos über D_FLY abfließt statt Q1 zu zerstören.",
+        "equations": [
+            {
+                "title": "Spulenanzug",
+                "formula": "I_{\\text{coil}} = \\frac{V_{\\text{CC}}}{R_{\\text{coil}}}",
+                "explanation": "Zieht an ab V_coil ≥ V_pullin (3,6 V)."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Angezogenes Relais simulieren",
+                "instruction": "Simuliere mit CTRL = 1: Q1 treibt ~35 mA durch die Spule von RLY1, schaltet COM → NO um und zündet die 12-V-Lampe!",
+                "hint": "Schalte CTRL AUS, um das Öffnen von NO zu beobachten."
+            }
+        ],
+        "experimentPrompts": [
+            "Lege LP_12V auf den NC-Pin für ein Ruhestrom-Notlicht!"
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Welchen Zweck erfüllt D_FLY in Sperrrichtung parallel zur Relaisspule?",
+                "options": [
+                    "5 V auf 12 V hochsetzen",
+                    "Induktive Spannungsspitzen beim Abschalten des Transistors sicher abklemmen",
+                    "Anzug der Spule beschleunigen",
+                    "Lampe vorspannen"
+                ],
+                "explanation": "Relaisspulen sind induktiv; ohne Freilaufdiode entsteht beim Abschalten eine zerstörerische Spannungsspitze."
+            }
+        ],
+        "conclusion": "Relais mit NPN-Treibern und Freilaufdioden sind extrem robuste Industrieschalter."
+    },
+    "l5_07": {
+        "title": "Einstellbarer Laborregler LM317",
+        "summary": "Programmiere jede Präzisionsspannung zwischen 1,25 V und 12 V mit zwei Rückkopplungswiderständen am LM317.",
+        "objectives": [
+            "Vout = 1,25 · (1 + R2 / R1) berechnen",
+            "5,00-V- und 9,00-V-Ausgangskonfigurationen prüfen"
+        ],
+        "introduction": "Brauchst du 3,3 V, 5,0 V oder 7,5 V abseits fester Regler? Der LM317 regelt Vout präzise auf 1,25 · (1 + R2/R1).",
+        "theory": "Ein interner OP hält genau 1,25 V über R1 (zwischen OUT und ADJ), wodurch ein konstanter Strom 1,25/R1 durch R2 nach Masse fließt.",
+        "equations": [
+            {
+                "title": "LM317-Ausgangsformel",
+                "formula": "V_{\\text{out}} = 1.25 \\left(1 + \\frac{R_2}{R_1}\\right)",
+                "explanation": "Mit R1 = 240 Ω, R2 = 720 Ω → Vout = 5,00 V."
+            }
+        ],
+        "steps": [
+            {
+                "title": "5,00-V-Ausgang simulieren",
+                "instruction": "Tippe auf Simulieren – V_OUT misst exakt 5,00 V!",
+                "hint": "1.25 × (1 + 720 / 240) = 1.25 × 4 = 5.00 V."
+            },
+            {
+                "title": "Auf 3,30 V abgleichen",
+                "instruction": "Ändere R2_720 rasch auf 394 Ω und sieh V_OUT präzise auf 3,30 V einregeln!",
+                "hint": "Echtes programmierbares Labornetzteil."
+            }
+        ],
+        "experimentPrompts": [
+            "Teste R2 = 1,2 kΩ für 7,50 V Ausgangsspannung."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Welche feste Referenzspannung hält ein LM317 zwischen OUT und ADJ aufrecht?",
+                "options": [
+                    "5.0 V",
+                    "3.3 V",
+                    "1.25 V",
+                    "0.7 V"
+                ],
+                "explanation": "Der LM317 hält V_OUT - V_ADJ = 1,25 V unabhängig vom eingestellten Ausgang."
+            }
+        ],
+        "conclusion": "Einstellbare Regler liefern jede gewünschte stabile DC-Schiene aus einem vielseitigen IC."
+    },
+    "l5_08": {
+        "title": "Arduino-Blinksketch & Lastdimensionierung",
+        "summary": "Verbinde ein Verhaltensmodell des Arduino Uno mit echter elektrischer GPIO-Strombegrenzung und LED.",
+        "objectives": [
+            "Arduino Uno D13 → Widerstand → LED → GND verdrahten",
+            "Sicherstellen, dass der GPIO-Strom unter 20 mA bleibt"
+        ],
+        "introduction": "Auch mit Mikrocontrollern gelten elektrische Gesetze! Arduino-Pins liefern 5 V und brauchen Vorwiderstände.",
+        "theory": "Unser Arduino-Uno-Verhaltensmodell treibt echte 5-V-/0-V-MNA-Quellen an D9, D12 und D13 und misst live an D2 und A0.",
+        "equations": [
+            {
+                "title": "GPIO-LED-Strom",
+                "formula": "I_{D13} = \\frac{5.0\\,\\text{V} - V_f}{R + 25\\,\\Omega}",
+                "explanation": "Unter 20 mA pro Pin bleiben."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Verhaltens-Blinken simulieren",
+                "instruction": "Tippe auf Simulieren, um LED1 mit 2 Hz über D13 blinken zu sehen!",
+                "hint": "Prüfe, wie V_D13 sauber zwischen 0 V und ~5 V wechselt."
+            }
+        ],
+        "experimentPrompts": [
+            "Öffne UNO1-Eigenschaften, wähle Firmware 'PWM-Dimmen (D9)' und stecke R1 auf D9~ um!"
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Warum sollte an Arduino D13 immer ein ~220-Ω-Widerstand in Reihe zur LED geschaltet werden?",
+                "options": [
+                    "Um den Takt zu beschleunigen",
+                    "Um den Pin-Strom sicher unter ~20 mA zu begrenzen",
+                    "Um die Firmware zu speichern",
+                    "Um die LED schneller blinken zu lassen"
+                ],
+                "explanation": "Ohne Widerstand zieht eine 2-V-LED am 5-V-Pin gefährlich hohen Strom und überlastet den GPIO."
+            }
+        ],
+        "conclusion": "Eingebettete Firmware trifft nahtlos auf echte MNA-Schaltungsphysik."
+    },
+    "l5_09": {
+        "title": "Arduino-System mit analoger Sensorschwelle",
+        "summary": "Lege ein Potenziometer an Arduino A0 und schalte D13 ab 2,5 V.",
+        "objectives": [
+            "Analogspannung an Arduino A0 einlesen",
+            "LED an D13 über Analogschwellwert-Firmware schalten"
+        ],
+        "introduction": "Embedded-Systeme verbinden Analogsensoren mit Digitalentscheidungen: A0 laufend einlesen, mit 2,5 V vergleichen und D13 schalten!",
+        "theory": "Mit Firmware 'Analogschwelle (A0→D13)' misst Arduino jeden Schritt V(A0) und schaltet D13 HIGH, sobald V(A0) ≥ 2,5 V gilt.",
+        "equations": [
+            {
+                "title": "ADC-Entscheidung",
+                "formula": "D_{13} = 1 \\iff V_{A0} \\ge 2.5\\,\\text{V}",
+                "explanation": "Mittenspannungsschwelle 5 V / 2."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Über 2,5 V simulieren",
+                "instruction": "Bei POT-Schleifer 0,3 (p1=5V, p2=0V → V_wiper = 3,5 V > 2,5 V!) simulieren – STATUS_LED leuchtet!",
+                "hint": "Jetzt V_A0 unter 2,5 V absenken."
+            },
+            {
+                "title": "Unter 2,5 V absenken",
+                "instruction": "Stelle POT_A0 rasch auf 0,75 (V_wiper = 1,25 V) und sieh STATUS_LED ausgehen!",
+                "hint": "Geschlossene Sensor-zu-MCU-Rückkopplung."
+            }
+        ],
+        "experimentPrompts": [
+            "Schließe testweise einen LDR + 10-kΩ-Teiler statt des Potis an A0!"
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Welche Spannung an A0 schaltet D13 im Modus 'Analogschwelle (A0→D13)' auf einem 5-V-Uno HIGH?",
+                "options": [
+                    "≥ 0.5 V",
+                    "≥ 2.5 V",
+                    "Nur exakt 5,0 V",
+                    "< 1.0 V"
+                ],
+                "explanation": "Die Mittenreferenz 2,5 V dient als Analogschwelle am 0–5-V-ADC-Pin."
+            }
+        ],
+        "conclusion": "Du verbindest nun reale analoge Vorstufen direkt mit Embedded-Controller-Pins."
+    },
+    "l5_10": {
+        "title": "Mixed-Signal: 555-Takt an Binärbalkenanzeige",
+        "summary": "Abschlussprojekt: Verbinde einen analogen astabilen 555-Oszillator direkt mit einem digitalen 4-Bit-Zähler und LED-Balken!",
+        "objectives": [
+            "Einen digitalen 4-Bit-IC mit einem analogen NE555 takten",
+            "Mixed-Signal-Timing zwischen Analog- und Digitalwelt prüfen"
+        ],
+        "introduction": "Reale Systeme mischen analoge Oszillatoren und digitale Zustandsautomaten. Hier taktet ein analoger 555-RC-Oszillator einen synchronen 4-Bit-Binärzähler mit 4 LEDs!",
+        "theory": "555 OUT schwingt zwischen ~0 V und ~3,8 V und überschreitet die 2,2-V-CMOS/TTL-Schaltschwelle des Zählers in jedem Takt sauber.",
+        "equations": [
+            {
+                "title": "Mixed-Signal-Taktfrequenz",
+                "formula": "f_{555} = \\frac{1.44}{\\left(R_1 + 2 R_2\\right) C_1}",
+                "explanation": "Zählt 0..15 auf BAR1."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Analog-zu-Digital-Zählung simulieren",
+                "instruction": "Tippe auf Simulieren! Jeder analoge RC-Puls von U1_555 zählt CNT1 binär auf BAR1 hoch!",
+                "hint": "Variiere C1 zum Beschleunigen oder Verlangsamen."
+            }
+        ],
+        "experimentPrompts": [
+            "Ändere C1 rasch auf 2,2 µF für doppeltes Zähltempo oder schalte RST ein, um BAR1 auf 0000 zurückzusetzen!"
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Wenn der 555-Oszillator 14 Impulse pro Sekunde an CNT1 liefert, wie schnell blinkt Q3 (MSB)?",
+                "options": [
+                    "14 Hz",
+                    "7 Hz",
+                    "3.5 Hz",
+                    "14 / 16 ≈ 0.875 Hz"
+                ],
+                "explanation": "Q3 teilt den Eingangstakt durch 2⁴ = 16."
+            }
+        ],
+        "conclusion": "Glückwunsch! Du hast alle 5 Level von VoltLab Geführtes Lernen abgeschlossen – von elektrischer Ladung bis zu Mixed-Signal-Systemen."
+    }
+}

@@ -1,0 +1,16 @@
+<resources>
+    <string name="app_name">VoltLab</string>
+    <string name="nav_projects">プロジェクト</string>
+    <string name="nav_demos">デモ回路</string>
+    <string name="nav_library">部品一覧</string>
+    <string name="nav_settings">設定</string>
+    <string name="new_circuit">新規回路</string>
+    <string name="import_circuit">インポート</string>
+    <string name="export_circuit">エクスポート</string>
+    <string name="simulate_start">実行</string>
+    <string name="simulate_pause">一時停止</string>
+    <string name="simulate_stop">停止</string>
+    <string name="simulate_reset">リセット</string>
+    <string name="mode_schematic">回路図</string>
+    <string name="mode_realistic">リアル表示</string>
+</resources>

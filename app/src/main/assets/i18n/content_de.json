@@ -1,0 +1,840 @@
+{
+    "challenges": {
+        "tb_b1_dim_led": {
+            "title": "Dunkle LED — Zu großer Vorwiderstand",
+            "category": "DC-Grundlagen",
+            "symptomSummary": "Die rote LED glimmt kaum (~60 µA), obwohl die 5-V-Versorgung angeschlossen ist.",
+            "expectedBehavior": "Die LED soll mit 5 mA bis 25 mA Durchlassstrom hell leuchten.",
+            "hints": [
+                "Nutze das Ohmsche Gesetz: I = (5 V - 1,9 V) / R1.",
+                "Prüfe R1 — 47 kΩ begrenzt den Strom weit unter 1 mA.",
+                "Stelle R1 zwischen 150 Ω und 560 Ω ein (z. B. 220 Ω oder 330 Ω)."
+            ],
+            "diagnosisOptions": {
+                "o1": "R1 ist 47 kΩ — zu groß, lässt LED1 verhungern",
+                "o2": "V1 ist falsch gepolt",
+                "o3": "Das Massesymbol ist von V1 getrennt"
+            },
+            "explanation": "Bei Vf ≈ 1,9 V liefert ein 47-kΩ-Widerstand nur ~66 µA. Eine Senkung auf 220 Ω ergibt ~14 mA für helle, sichere Leuchtkraft.",
+            "verifyMessages": {
+                "pass": "LED-Durchlassstrom beträgt %.1f mA — hell und im sicheren Bereich.",
+                "fail": "LED-Strom beträgt %.2f mA (Ziel: 5 mA bis 30 mA)."
+            }
+        },
+        "tb_b2_open_wire": {
+            "title": "Tote Lampe — Offener Rückleiter",
+            "category": "DC-Grundlagen",
+            "symptomSummary": "Eine 12-V-Lampe erhält +12 V an Pin 1, zieht aber 0 A und bleibt völlig dunkel.",
+            "expectedBehavior": "Der Strom muss zum Minuspol der Quelle zurückfließen, damit die Lampe leuchtet.",
+            "hints": [
+                "Sieh dir den unteren Pin von LP1 genau an — ist der Stromkreis geschlossen?",
+                "Aktiviere das Spannungskarten-Overlay: Beide Pins schweben oder zeigen eine offene Klemme.",
+                "Verbinde Pin 2 von LP1 zurück mit dem Minuspol von V1 / GND."
+            ],
+            "diagnosisOptions": {
+                "o1": "Offener Stromkreis: LP1 Pin 2 hat keine Rückleitung zu V1(-) / GND",
+                "o2": "Die Lampe ist für 240 V ausgelegt",
+                "o3": "V1 muss eine Wechselspannungsquelle sein"
+            },
+            "explanation": "Strom fließt nur in einem geschlossenen Kreis. Das Verbinden von LP1 Pin 2 mit dem Minuspol schließt den Stromkreis.",
+            "verifyMessages": {
+                "pass": "Geschlossener Kreis bestätigt — Lampenstrom %.2f A und leuchtet.",
+                "fail": "Lampenstrom beträgt %.3f A. Stelle eine vollständige Rückleitung zu V1 Minus sicher."
+            }
+        },
+        "tb_b3_reversed_led": {
+            "title": "Falsch gepolte LED",
+            "category": "Dioden & LEDs",
+            "symptomSummary": "Mit 5 V an R1 (220 Ω) und LED1 fließt ~0 mA und LED1 bleibt aus.",
+            "expectedBehavior": "In Durchlassrichtung sollte die LED ~14 mA von Anode (+) zu Kathode (-) leiten.",
+            "hints": [
+                "Eine LED ist eine gepolte Diode: Strom fließt in die Anode (A) und aus der Kathode (K).",
+                "Prüfe in der Spannungskarte oder an den Pin-Labels, dass die Kathode am Plus-Widerstand liegt.",
+                "Drehe LED1 um 180° (oder verbinde Anode mit R1 und Kathode mit GND)."
+            ],
+            "diagnosisOptions": {
+                "o1": "LED1 ist in Sperrrichtung geschaltet (Kathode zeigt zu +5 V)",
+                "o2": "R1 = 220 Ω ist zu klein",
+                "o3": "Die 5-V-Quelle kann keine grüne LED treiben"
+            },
+            "explanation": "Dioden sperren Rückwärtsstrom. Durch Umdrehen von LED1 (Anode zum Pluspol) fließt der Durchlassstrom.",
+            "verifyMessages": {
+                "pass": "LED in Durchlassrichtung bei %.1f mA!",
+                "fail": "LED noch gesperrt oder offen (I = %.2f mA)."
+            }
+        },
+        "tb_b4_missing_gnd": {
+            "title": "Schwebendes Bezugspotenzial — Solver scheitert",
+            "category": "Knotenanalyse",
+            "symptomSummary": "Der 9-V-Spannungsteiler lässt sich nicht lösen, weil der Schaltung der 0-V-Bezugsknoten fehlt.",
+            "expectedBehavior": "Füge am Minuspol von V1 eine Masse (0 V) hinzu, sodass sich der Mittelpunkt zu 6,0 V löst.",
+            "hints": [
+                "Jede Knotenanalyse-Matrix benötigt einen 0-V-Referenzknoten (Masse).",
+                "Platziere ein Masse-Symbol (GND) aus der Palette und verbinde es mit dem Minuspol von V1."
+            ],
+            "diagnosisOptions": {
+                "o1": "Fehlender Massebezugsknoten (0 V)",
+                "o2": "R1 und R2 können keinen Knoten teilen",
+                "o3": "Ein Spannungsteiler benötigt einen Kondensator"
+            },
+            "explanation": "Spannungen sind stets relativ. Ein Masse-Symbol definiert V = 0 V, sodass MNA eindeutige Potenziale berechnen kann.",
+            "verifyMessages": {
+                "pass": "Masse verbunden — Mittelpunkt stabil bei %.2f V.",
+                "fail": "Massebezug fehlt noch oder Mittelpunkt ist nicht 6,0 V (gemessen %.2f V)."
+            }
+        },
+        "tb_e1_low_source": {
+            "title": "Unterversorgte 12-V-Lampe",
+            "category": "Leistung & Lasten",
+            "symptomSummary": "Die 12-V-Glühlampe glimmt nur schwach orange (< 5 % Helligkeit).",
+            "expectedBehavior": "Erhöhe die Quellspannung auf die 12-V-Nennspannung (> 70 % Leuchtkraft).",
+            "hints": [
+                "Miss die Spannung über LP1 mit dem Labor-Multimeter.",
+                "Die Leistung steigt mit V²/R — bei 2 V erhält eine 12-V-Lampe unter 3 % der Nennleistung!",
+                "Stelle V1 auf 10 V – 12 V ein."
+            ],
+            "diagnosisOptions": {
+                "o1": "V1 steht auf 2,0 V statt der 12-V-Nennspannung der Lampe",
+                "o2": "Die Lampenpins sind vertauscht",
+                "o3": "Masse gehört an den Pluspol"
+            },
+            "explanation": "Da P = V²/R, liefert eine 12-V-Lampe an 2 V nur (2/12)² = 2,8 % ihrer Nennleistung. 12 V stellen volle Helligkeit her.",
+            "verifyMessages": {
+                "pass": "Lampe leuchtet hell (Helligkeit %d%%).",
+                "fail": "Lampenhelligkeit beträgt %d%% (Ziel: ≥ 70%%)."
+            }
+        },
+        "tb_e2_blown_fuse": {
+            "title": "Ausgelöste 1-A-Schutzsicherung",
+            "category": "Schutz & Überstrom",
+            "symptomSummary": "Sicherung F1 ist durchgebrannt und R_load hat 0 V, weil eine 2-Ω-Fehlerlast 6 A an 12 V zog.",
+            "expectedBehavior": "Erhöhe R_load auf ≥ 20 Ω UND setze Sicherung F1 zurück (blown = false), damit der Strom unter 1 A bleibt.",
+            "hints": [
+                "Wird nur F1 ersetzt ohne die 2-Ω-Überlast zu beseitigen, brennt sie sofort wieder durch (12 V / 2 Ω = 6 A > 1 A).",
+                "Setze zuerst R_load ≥ 15 Ω (z. B. 24 Ω), öffne dann die Eigenschaften von F1 und setze Durchgebrannt = false."
+            ],
+            "diagnosisOptions": {
+                "o1": "R_load (2 Ω) hat die 1-A-Sicherung überlastet — Lastwiderstand beheben & F1 zurücksetzen",
+                "o2": "12 V ist zu niedrig für eine Sicherung",
+                "o3": "Sicherung muss parallel zu R_load liegen"
+            },
+            "explanation": "Sicherungen schmelzen zum Schutz von Leitungen. Beseitige immer zuerst die Überlast (R ≥ 15 Ω für < 0,8 A), bevor die Sicherung erneuert wird.",
+            "verifyMessages": {
+                "pass": "Sicherung intakt! Sicherer Laststrom %.2f A.",
+                "fail": "Sicherung durchgebrannt=%s, Laststrom=%.2f A (Ziel: intakt und < 0,95 A)."
+            }
+        },
+        "tb_e3_wrong_divider": {
+            "title": "Teiler liefert 1 V statt 5 V",
+            "category": "Spannungsteiler",
+            "symptomSummary": "Ein 10-V-Teiler gibt über R2 nur 1,0 V statt der benötigten 5,0-V-Referenz aus.",
+            "expectedBehavior": "Passe R1 und R2 an, bis V(R2) bei 5,0 V ± 0,25 V liegt.",
+            "hints": [
+                "Vout = Vin · R2 / (R1 + R2).",
+                "Aktuell ergeben R1 = 9 kΩ und R2 = 1 kΩ genau 10 V × 1/10 = 1,0 V.",
+                "Mache R1 gleich R2 (z. B. beide 1 kΩ)."
+            ],
+            "diagnosisOptions": {
+                "o1": "Widerstandsverhältnis ist 9:1 statt 1:1 (R1 = 9 kΩ vs. R2 = 1 kΩ)",
+                "o2": "R2 ist nach Masse kurzgeschlossen",
+                "o3": "Die 10-V-Quelle bricht ein"
+            },
+            "explanation": "Um 10 V exakt auf 5,0 V zu halbieren, müssen oberer und unterer Teilerwiderstand gleich groß sein (R1 = R2).",
+            "verifyMessages": {
+                "pass": "Mittelpunktspannung beträgt %.2f V — genau im Ziel!",
+                "fail": "Mittelpunktspannung ist %.2f V (Ziel: 4,75 V – 5,25 V)."
+            }
+        },
+        "tb_e4_reversed_diode": {
+            "title": "Gesperrte Gleichrichterstufe",
+            "category": "Diodes & Gleichrichter",
+            "symptomSummary": "Die 9-V-DC-Versorgung läuft durch Diode D1 in die 1-kΩ-Last RL, doch an RL liegen 0 V.",
+            "expectedBehavior": "D1 in Durchlassrichtung liefert ~8,3 V (> 7,5 V) an RL.",
+            "hints": [
+                "Prüfe die Ausrichtung von Anode und Kathode an D1.",
+                "Momentan zeigt die Kathode zu +9 V und sperrt jeden Vorwärtsstrom.",
+                "Schließe D1 mit der Anode an V1(+) und der Kathode an RL an."
+            ],
+            "diagnosisOptions": {
+                "o1": "Diode D1 ist verkehrt herum eingebaut (gesperrt)",
+                "o2": "Last RL 1 kΩ ist unterbrochen",
+                "o3": "Ein Gleichrichter braucht einen Kondensator für DC"
+            },
+            "explanation": "Reihenschutzdioden leiten nur, wenn die Anode positiver als die Kathode ist (~0,7 V Durchlassabfall).",
+            "verifyMessages": {
+                "pass": "Last mit %.2f V an RL versorgt!",
+                "fail": "Lastspannung beträgt %.2f V (Ziel: ≥ 7,5 V)."
+            }
+        },
+        "tb_i1_npn_cutoff": {
+            "title": "Gesperrte NPN-Transistorstufe",
+            "category": "Transistoren",
+            "symptomSummary": "Der Kollektorstrom von Q1 bleibt bei ~0 mA, sodass Last Rc nie bestromt wird.",
+            "expectedBehavior": "Lege Basiswiderstand Rb an +9 V, damit Q1 durchschaltet (Ic ≥ 15 mA).",
+            "hints": [
+                "Ein NPN-Transistor benötigt Vbe ≈ 0,7 V für die Basis-Emitter-Diode.",
+                "Verfolge, wohin der linke Pin (p1) von Rb verdrahtet ist.",
+                "Entferne die Leitung von Rb p1 zu GND und verbinde Rb p1 stattdessen mit V1(+)."
+            ],
+            "diagnosisOptions": {
+                "o1": "Basiswiderstand Rb liegt an GND statt +9 V und hält Vbe = 0 V",
+                "o2": "Rc = 220 Ω ist zu groß für 9 V",
+                "o3": "Der Emitter sollte unbeschaltet bleiben"
+            },
+            "explanation": "Liegt Rb an GND, bleibt Vbe = 0 V und Q1 sperrt. Verbinden mit +9 V speist ~1,76 mA Basisstrom ein und sättigt Q1.",
+            "verifyMessages": {
+                "pass": "NPN leitet kräftig: Ic = %.1f mA!",
+                "fail": "Kollektorlaststrom beträgt %.2f mA (Ziel: ≥ 15 mA)."
+            }
+        },
+        "tb_i2_nmos_gate": {
+            "title": "NMOS unter Schwellenspannung blockiert",
+            "category": "MOSFETs",
+            "symptomSummary": "Leistungs-NMOS M1 schaltet die 12-V-/100-Ω-Last nicht ein (Id ≈ 0 mA).",
+            "expectedBehavior": "Steuere Gatespannung Vg über Vth (2,5 V), damit M1 ≥ 40 mA leitet.",
+            "hints": [
+                "Prüfe die Schwellenspannung Vth von M1 im Eigenschaftsinspektor.",
+                "Mit Vg = 1,0 V und Vth = 2,5 V bleibt Vgs < Vth und der Kanal abgeschnürt.",
+                "Erhöhe Vg auf mindestens 5,0 V (z. B. 6 V oder 10 V)."
+            ],
+            "diagnosisOptions": {
+                "o1": "Gate-Spannung Vg (1,0 V) liegt unter der Schwelle Vth = 2,5 V von M1",
+                "o2": "Source muss an +12 V angeschlossen werden",
+                "o3": "Rd (100 Ω) blockiert den Gatestrom"
+            },
+            "explanation": "Ein Anreicherungs-NMOS benötigt Vgs > Vth für einen leitenden Kanal. Erhöhen von Vg auf 6 V schaltet M1 sauber durch.",
+            "verifyMessages": {
+                "pass": "NMOS-Kanal leitet: Id = %.1f mA!",
+                "fail": "Drainstrom beträgt %.2f mA (Ziel: ≥ 40 mA)."
+            }
+        },
+        "tb_i3_opamp_rail": {
+            "title": "Op-Amp in Sättigung verriegelt",
+            "category": "Op-Amps & Rückkopplung",
+            "symptomSummary": "Als nichtinvertierender 3x-Verstärker geplant (Vin = 2 V → Vout = 6 V), springt U1 sofort an die Versorgungsgrenze!",
+            "expectedBehavior": "Stelle negative Gegenkopplung her, sodass U1 Vin = 2 V auf 6,0 V (±0,5 V) verstärkt.",
+            "hints": [
+                "Lineare Verstärkung erfordert NEGATIVE Gegenkopplung auf den invertierenden Eingang (-).",
+                "Momentan führt Rf/Rg auf in_p (+) statt in_n (-), was eine bistabile Kippstufe bildet!",
+                "Tausche die Drähte an U1: Vin an in_p (+) und den Knoten Rf/Rg an in_n (-)."
+            ],
+            "diagnosisOptions": {
+                "o1": "Eingänge von U1 sind vertauscht — Mitkopplung treibt Ausgang in die Sättigung",
+                "o2": "Rf sollte 0 Ω betragen",
+                "o3": "Vin (2 V) überschreitet ±12 V"
+            },
+            "explanation": "Stabilität erfordert Gegenkopplung an in_n (-). Rf/Rg auf in_n und Vin auf in_p ergeben Vout = 2 V × (1 + 2k/1k) = 6,0 V.",
+            "verifyMessages": {
+                "pass": "Lineare Verstärkung wiederhergestellt: V(out) = %.2f V (3,0× Vin).",
+                "fail": "U1-Ausgang beträgt %.2f V (Ziel: 5,5 V – 6,5 V)."
+            }
+        },
+        "tb_i4_rc_cutoff": {
+            "title": "Überdämpfter Audio-Tiefpass",
+            "category": "AC & Filter",
+            "symptomSummary": "Dieser RC-Tiefpass dämpft ein 1-kHz-Signal unter -30 dB statt es durchzulassen!",
+            "expectedBehavior": "Passe R1 oder C1 an, damit der 1-kHz-Pegel im AC-Sweep über -3,5 dB liegt.",
+            "hints": [
+                "Die Grenzfrequenz lautet fc = 1 / (2π · R · C).",
+                "Mit R1 = 100 kΩ und C1 = 1 µF ist fc = 1,6 Hz — 1 kHz wird komplett geschluckt!",
+                "Reduziere R1 auf ≤ 150 Ω (oder C1 auf ≤ 1 nF), um fc über 1 kHz zu schieben."
+            ],
+            "diagnosisOptions": {
+                "o1": "RC-Zeitkonstante ist viel zu groß (fc ≈ 1,6 Hz statt > 1 kHz)",
+                "o2": "Die Spannungssonde belastet den Ausgangsknoten",
+                "o3": "Der Kondensator blockt AC nach Masse"
+            },
+            "explanation": "Senken von R1 von 100 kΩ auf 100 Ω hebt fc von 1,59 Hz auf 1,59 kHz, sodass 1 kHz mit ca. -1,4 dB passiert.",
+            "verifyMessages": {
+                "pass": "1-kHz-Durchlasspegel beträgt %.2f dB — sauberer Durchlassbereich!",
+                "fail": "AC-Verstärkung bei 1 kHz ist %.1f dB (Ziel: ≥ -3,5 dB). Starte AC-Sweep für die Bode-Kurve."
+            }
+        },
+        "tb_a1_thermal_overload": {
+            "title": "Überhitzender 24-V-Entladewiderstand",
+            "category": "Thermik & Leistung",
+            "symptomSummary": "Widerstand R1 an 24 V setzt fast 58 W um und glüht im Leistungs-Overlay tiefrot!",
+            "expectedBehavior": "Halte I ≥ 15 mA bei gleichzeitiger Begrenzung der Verlustleistung von R1 auf ≤ 2,5 W.",
+            "hints": [
+                "Leistung P = V² / R. Bei 24 V und R = 10 Ω ergibt P = 576 / 10 = 57,6 W!",
+                "Berechne R_min = 24² / 2,5 = 230,4 Ω und R_max = 24 / 0,015 = 1600 Ω.",
+                "Wähle R1 zwischen 240 Ω und 1,5 kΩ (z. B. 470 Ω liefert 1,23 W bei 51 mA)."
+            ],
+            "diagnosisOptions": {
+                "o1": "R1 = 10 Ω zieht 2,4 A bei 24 V (57,6 W) — schwere thermische Überlast",
+                "o2": "24 V darf nicht an DC-Widerständen genutzt werden",
+                "o3": "Der Masseknoten nimmt die Überschussleistung auf"
+            },
+            "explanation": "R1 = 470 Ω erfüllt beide Bedingungen: P = 24² / 470 = 1,23 W (sicher) und I = 51,1 mA (≥ 15 mA).",
+            "verifyMessages": {
+                "pass": "Sichere thermische Reserve: %.2f W bei %.1f mA.",
+                "fail": "Leistung=%.2f W (Ziel ≤ 2,5 W), Strom=%.1f mA (Ziel ≥ 15 mA)."
+            }
+        },
+        "tb_a2_vreg_dropout": {
+            "title": "7805-Linearregler im Dropout",
+            "category": "Spannungsregelung",
+            "symptomSummary": "Der 5-V-Regler 7805 liefert am 1-kΩ-Widerstand nur 3,7 V statt stabiler 5,0 V.",
+            "expectedBehavior": "Sorge für genügend Eingangsspanne (Vin ≥ Vout + Vdropout), sodass RL 4,8 V – 5,2 V erhält.",
+            "hints": [
+                "Linearregler brauchen Vin ≥ Vout + Vdropout für saubere Regelung.",
+                "Bei Vout = 5,0 V und 1,8 V Dropout liegt die Mindestspannung bei 6,8 V (derzeit nur 5,5 V!).",
+                "Erhöhe Vin auf 8 V – 12 V (z. B. 9,0 V)."
+            ],
+            "diagnosisOptions": {
+                "o1": "Eingangsspannung 5,5 V unterschreitet die 1,8-V-Dropout-Reserve des 7805",
+                "o2": "RL (1 kΩ) zieht mehr Strom als der 7805 liefern kann",
+                "o3": "Der GND-Pin von 7805 muss an Vout"
+            },
+            "explanation": "Über dem Längstransistor des 7805 fallen ~1,8 V ab; Vin = 5,5 V reicht daher maximal für 3,7 V. 9 V stellen saubere 5,0 V wieder her.",
+            "verifyMessages": {
+                "pass": "Regler stabil auf %.2f V an RL!",
+                "fail": "Lastspannung beträgt %.2f V (Ziel: 4,80 V – 5,20 V)."
+            }
+        },
+        "tb_a3_comparator_threshold": {
+            "title": "Invertierte Komparatorschwelle",
+            "category": "Komparatoren",
+            "symptomSummary": "Der Ausgang des Alarmkomparators CMP1 klebt bei 0 V, obwohl der Sensorwert über 3,0 V liegt.",
+            "expectedBehavior": "Vertausche die Eingänge oder passe die Schwelle an, damit V(in+) > V(in-) und CMP1 ≥ 4,0 V ausgibt.",
+            "hints": [
+                "Ein Komparator schaltet auf HIGH, wenn V(in_p) > V(in_n).",
+                "Prüfe die Eingänge: Vsens (4 V) liegt an in_n und Vref (3 V) an in_p.",
+                "Tausche Vsens und Vref, sodass Vsens an in_p (+) und Vref an in_n (-) liegt."
+            ],
+            "diagnosisOptions": {
+                "o1": "Vsens und Vref sind an den Eingängen von CMP1 vertauscht (Active-Low statt Active-High)",
+                "o2": "R_out zieht den Ausgang zu stark nach Masse",
+                "o3": "Für den Komparator ist VCC = 12 V nötig"
+            },
+            "explanation": "Mit Vsens (4 V) an in_p und Vref (3 V) an in_n gilt V+ > V- oberhalb von 3 V und CMP1 schaltet auf ~5 V.",
+            "verifyMessages": {
+                "pass": "Komparator hat auf HIGH geschaltet: %.2f V!",
+                "fail": "Komparatorausgang beträgt %.2f V (Ziel: ≥ 4,0 V)."
+            }
+        },
+        "tb_a4_zener_overload": {
+            "title": "Überlastete 5,1-V-Zener-Stabilisierung",
+            "category": "Zener-Regelung",
+            "symptomSummary": "Der 5,1-V-Zenerregler nutzt einen 1-Ω-Vorwiderstand an 12 V, zieht fast 7 A und > 80 W!",
+            "expectedBehavior": "Dimensioniere R1 so, dass die Zener auf 4,8 V – 5,4 V stabilisiert bei < 1,0 W Gesamtleistung.",
+            "hints": [
+                "Der Strom durch den Zener-Kreis ist I = (Vin - Vz) / R1 = (12 - 5,1) / R1.",
+                "Bei R1 = 1 Ω fließen 6,9 A und zerstören R1 und ZD1!",
+                "Wähle R1 ≥ 150 Ω (z. B. 330 Ω ergibt ~21 mA und 0,25 W gesamt)."
+            ],
+            "diagnosisOptions": {
+                "o1": "Vorwiderstand R1 (1 Ω) ist viel zu klein für 12 V → 5,1 V",
+                "o2": "ZD1 liegt in Sperrrichtung und muss vorwärts geschaltet sein",
+                "o3": "Zenerspannung sollte auf 12 V stehen"
+            },
+            "explanation": "Eine Zener-Stabilisierung braucht einen Vorwiderstand zur Strombegrenzung. 330 Ω stellt ~21 mA bei nur 0,25 W Gesamtleistung ein.",
+            "verifyMessages": {
+                "pass": "Zener hält %.2f V sicher bei %.3f W Gesamtleistung.",
+                "fail": "Vz=%.2f V, Gesamtleistung=%.2f W (Ziel: 4,8–5,4 V und < 1,0 W)."
+            }
+        },
+        "tb_b5_dual_led_fault": {
+            "title": "Doppelfehler: Verpolte & unterversorgte LED",
+            "category": "DC-Grundlagen",
+            "symptomSummary": "Selbst an 9 V fließt kein Strom durch LED1 — sowohl Widerstand als auch Polung wirken verdächtig.",
+            "expectedBehavior": "Korrigiere die Polung von LED1 und passe R1 für 8 mA bis 30 mA Durchlassstrom an.",
+            "hints": [
+                "Allein das Drehen der LED bei R1 = 10 kΩ liefert immer noch unter 0,8 mA.",
+                "Die Kathode von LED1 liegt Richtung +9 V (Sperrrichtung) und blockiert komplett.",
+                "Verdrahte R1.p2 → LED1.anode und LED1.cathode → V1(-), und reduziere R1 auf 330 Ω – 680 Ω."
+            ],
+            "diagnosisOptions": {
+                "o1": "LED1 ist verpolt UND R1 (10 kΩ) ist für 9 V viel zu hoch",
+                "o2": "R1 muss nur auf 1 Ω gesenkt werden",
+                "o3": "Masse gehört an die Anode von LED1"
+            },
+            "explanation": "Beide Fehler überlagerten sich: Die verpolte LED sperrte, während 10 kΩ den Strom drosselte. Richtige Polung plus R1 = 330 Ω liefert ~20 mA.",
+            "verifyMessages": {
+                "pass": "Beide Fehler behoben! LED leitet sauber mit %.1f mA.",
+                "fail": "LED-Durchlassstrom beträgt %.2f mA (Ziel: 8 mA – 30 mA)."
+            }
+        },
+        "tb_e5_loaded_divider_multi": {
+            "title": "Eingebrochener Sensorteiler unter Last",
+            "category": "Spannungsteiler",
+            "symptomSummary": "Ein für ~5,7 V ausgelegter 12-V-Teiler bricht unter Last auf 0,23 V ein.",
+            "expectedBehavior": "Stelle 5,0 V – 6,3 V an RL bereit, ohne RL vom Mittelknoten zu trennen.",
+            "hints": [
+                "RL liegt parallel zu R2: Req = (R2 || RL).",
+                "Bei R1 = 4,7 kΩ und RL = 100 Ω zieht die Last Vmid unter 0,3 V.",
+                "Setze R1 ≈ 1 kΩ (wie R2) UND erhöhe die Lastimpedanz RL auf ≥ 10 kΩ."
+            ],
+            "diagnosisOptions": {
+                "o1": "R1 ist fehlangepasst (4,7 kΩ) UND niederohmige Last RL (100 Ω) belastet den Teiler",
+                "o2": "R2 muss nach Masse kurzgeschlossen werden",
+                "o3": "Die 12-V-Quelle braucht einen Koppelkondensator"
+            },
+            "explanation": "Spannungsteiler brechen ein, wenn RL < 10× R2 ist. R1 = R2 = 1 kΩ und RL = 10 kΩ stabilisieren Vout bei 5,71 V.",
+            "verifyMessages": {
+                "pass": "Belasteter Teiler stabil bei %.2f V an RL!",
+                "fail": "Lastspannung V(RL) = %.2f V (Ziel: 5,0 V – 6,3 V mit angeschlossener RL)."
+            }
+        },
+        "tb_e6_inductor_coil_open": {
+            "title": "Blockierte Relaisspule",
+            "category": "Reaktive Schaltungen",
+            "symptomSummary": "Spule L1 zieht aktuell 0 mA, und selbst bei geschlossenem SW1 bleibt der Strom weit unter der 100-mA-Anzugsschwelle.",
+            "expectedBehavior": "Schließe Schalter SW1 und stelle R1 so ein, dass der Spulenstrom zwischen 100 mA und 300 mA liegt.",
+            "hints": [
+                "Tippe doppelt auf SW1 (oder setze Geschlossen = true), um den Spulenpfad zu schließen.",
+                "Bei geschlossenem SW1 und R1 = 500 Ω fließen nur 10 V / 501 Ω ≈ 20 mA.",
+                "Schließe SW1 und setze R1 auf 33 Ω bis 90 Ω (z. B. 47 Ω gibt ~208 mA)."
+            ],
+            "diagnosisOptions": {
+                "o1": "SW1 ist offen UND Vorwiderstand R1 (500 Ω) drosselt die Spule unter 100 mA",
+                "o2": "Induktivität L1 (10 mH) blockiert Gleichstrom vollständig",
+                "o3": "Masse muss zwischen R1 und L1 liegen"
+            },
+            "explanation": "Im eingeschwungenen DC-Zustand wirkt eine Spule nur mit ihrem kleinen Wicklungswiderstand (1 Ω). SW1 schließen und R1 auf 47 Ω senken ergibt ~208 mA.",
+            "verifyMessages": {
+                "pass": "Spule kräftig erregt mit %.1f mA!",
+                "fail": "Spulenstrom beträgt %.1f mA (Ziel: 100 mA – 300 mA)."
+            }
+        },
+        "tb_i5_bjt_dual_bias_fault": {
+            "title": "Verhungert eingestellter Q-Punkt",
+            "category": "Transistoren",
+            "symptomSummary": "Q1 ist fast gesperrt (Ic < 1 mA), während Kollektorwiderstand Rc so winzig ist, dass Vce nie im aktiven Bereich liegen kann.",
+            "expectedBehavior": "Stelle den linearen Arbeitspunkt ein: Ic zwischen 8 mA und 20 mA sowie Vce zwischen 3,0 V und 7,0 V.",
+            "hints": [
+                "Für Beta = 100 und Ziel Ic ≈ 14 mA braucht es Ib ≈ 0,14 mA → Rb ≈ (10 - 0,7) / 0,14 mA ≈ 68 kΩ.",
+                "Mit Rc = 10 Ω fallen selbst bei 14 mA nur 0,14 V ab, wodurch Vce bei 9,86 V klebt!",
+                "Setze Rb ≈ 68 kΩ UND Rc ≈ 330 Ω, damit Vce bei ~5,4 V liegt."
+            ],
+            "diagnosisOptions": {
+                "o1": "Rb (1 MΩ) drosselt den Basisstrom UND Rc (10 Ω) verhindert die Kollektor-Spannungsaussteuerung",
+                "o2": "Der Emitter braucht einen 10-kΩ-Widerstand direkt an +10 V",
+                "o3": "Beta = 100 ist zu hoch für DC-Vorspannung"
+            },
+            "explanation": "Rb = 68 kΩ stellt Ib ≈ 137 µA (Ic ≈ 13,7 mA) ein, und Rc = 330 Ω erzeugt ~4,5 V Spannungsabfall für Vce mittig im aktiven Bereich (~5,5 V).",
+            "verifyMessages": {
+                "pass": "Aktiver Arbeitspunkt stabilisiert: Ic = %.1f mA, Vce = %.2f V.",
+                "fail": "Ic = %.2f mA (Ziel 8–20 mA), Vce = %.2f V (Ziel 3,0–7,0 V)."
+            }
+        },
+        "tb_i6_opamp_inverting_gain": {
+            "title": "Zu geringe Verstärkung am Invertierer",
+            "category": "Op-Amps & Rückkopplung",
+            "symptomSummary": "Bei Vin = +2,0 V und Rin = 1 kΩ liefert dieser invertierende Verstärker nur -0,44 V statt -6,6 V.",
+            "expectedBehavior": "Passe Gegenkopplungswiderstand Rf so an, dass Vout zwischen -7,5 V und -5,5 V liegt.",
+            "hints": [
+                "Die geschlossene Verstärkung lautet Av = -Rf / Rin.",
+                "Bei Vin = 2,0 V und Rin = 1 kΩ ergibt Rf = 220 Ω nur Av = -0,22.",
+                "Erhöhe Rf auf ~3,3 kΩ (Bereich 2,8 kΩ – 3,7 kΩ) für -6,6 V am Ausgang."
+            ],
+            "diagnosisOptions": {
+                "o1": "Rückkopplungswiderstand Rf (220 Ω) ist kleiner als Rin (1 kΩ) und dämpft statt zu verstärken",
+                "o2": "Nichtinvertierender Eingang in_p muss von Masse getrennt werden",
+                "o3": "Positive Rückkopplung fehlt"
+            },
+            "explanation": "Die invertierende Verstärkung folgt Vout = -(Rf / Rin)·Vin. Erhöhen von Rf von 220 Ω auf 3,3 kΩ liefert Av = -3,3× und Vout = -6,6 V.",
+            "verifyMessages": {
+                "pass": "Invertierender Verstärker kalibriert: V(out) = %.2f V.",
+                "fail": "V(out) beträgt %.2f V (Ziel: -7,50 V bis -5,50 V)."
+            }
+        },
+        "tb_i7_rc_highpass_attenuation": {
+            "title": "Zu kleiner Hochpass-Koppelkondensator",
+            "category": "AC & Filter",
+            "symptomSummary": "Ein 100-pF-Koppelkondensator dämpft 10-kHz-Signale in dieser 1-kΩ-Hochpassstufe um über -40 dB.",
+            "expectedBehavior": "Dimensioniere C1 so, dass 10 kHz mit ≥ -2,5 dB passiert, während DC gesperrt bleibt.",
+            "hints": [
+                "Die Hochpass-Eckfrequenz ist fc = 1 / (2π · R1 · C1).",
+                "Bei C1 = 100 pF und R1 = 1 kΩ liegt fc ≈ 1,59 MHz — das gesamte Audioband wird gesperrt!",
+                "Erhöhe C1 auf ≥ 47 nF (z. B. senkt 100 nF fc auf 1,59 kHz)."
+            ],
+            "diagnosisOptions": {
+                "o1": "Koppelkondensator C1 (100 pF) ist 1000× zu klein und legt fc auf 1,59 MHz",
+                "o2": "R1 muss 1 Ω sein für hohe Frequenzen",
+                "o3": "Die Sonde Vout schließt AC nach Masse kurz"
+            },
+            "explanation": "Ersetzen von 100 pF durch 100 nF senkt die Eckfrequenz von 1,59 MHz auf 1,59 kHz und lässt 10 kHz bei -0,1 dB passieren.",
+            "verifyMessages": {
+                "pass": "10-kHz-Kopplungsverstärkung ist %.2f dB — flacher Durchlassbereich!",
+                "fail": "AC-Verstärkung bei 10 kHz beträgt %.1f dB (Ziel: ≥ -2,5 dB)."
+            }
+        },
+        "tb_a5_dual_zener_load_fault": {
+            "title": "Doppelfehler: Zener in Durchlass & schwere Last",
+            "category": "Zener-Regelung",
+            "symptomSummary": "Die 5,1-V-Schiene über RL = 220 Ω bricht auf ~0,7 V zusammen, und bloßes Umdrehen von ZD1 bleibt unter 2,2 V!",
+            "expectedBehavior": "Richte ZD1 korrekt aus und passe R1 an, damit RL geregelte 4,8 V – 5,4 V unter 1,2 W Gesamtleistung erhält.",
+            "hints": [
+                "ZD1 ist in Durchlassrichtung geschaltet (Anode an R1) und klemmt auf ~0,7 V statt 5,1 V.",
+                "Prüfe nach dem Drehen (Kathode an R1) den Leerlauf-Teiler V = 12 × 220 / (R1 + 220) — er muss über 5,1 V liegen!",
+                "Lege ZD1-Kathode an R1/RL, Anode an GND und senke R1 auf ~100 Ω (≤ 220 Ω, ≥ 70 Ω)."
+            ],
+            "diagnosisOptions": {
+                "o1": "ZD1 ist in Durchlassrichtung geschaltet UND R1 (1 kΩ) lässt an 220 Ω zu viel Spannung abfallen",
+                "o2": "RL muss an V1(+) kurzgeschlossen werden",
+                "o3": "Zenerdioden leiten nur bei Wechselstrom"
+            },
+            "explanation": "Drehen von ZD1 in Sperr-Durchbruch UND Senken von R1 auf 100 Ω liefert ~69 mA (23 mA an RL, 46 mA Shunt) für stabile 5,1 V unter 0,85 W.",
+            "verifyMessages": {
+                "pass": "Stabile 5,1-V-Schiene wiederhergestellt: V(RL) = %.2f V bei %.2f W.",
+                "fail": "V(RL) = %.2f V, Leistung = %.2f W (Ziel: 4,8–5,6 V und < 1,2 W)."
+            }
+        },
+        "tb_a6_nmos_multi_degeneration": {
+            "title": "Doppelfehler: Gate-Pegel & Source-Gegenkopplung",
+            "category": "MOSFETs",
+            "symptomSummary": "M1 schaltet kaum ein (< 5 mA), da Vg unter Vth liegt und ein 470-Ω-Sourcewiderstand Vgs abschnürt.",
+            "expectedBehavior": "Korrigiere Vg und Sourcewiderstand Rs, damit M1 ≥ 60 mA durch die 100-Ω-Drainlast Rd treibt.",
+            "hints": [
+                "Vgs = Vg - (Id × Rs). Ein großer Rs hebt das Source-Potenzial an und reduziert Vgs!",
+                "Bei Vg = 2,0 V < Vth (2,5 V) bleibt M1 aus; selbst bei Vg = 8 V begrenzt Rs = 470 Ω auf ~11 mA.",
+                "Hebe Vg ≥ 6,0 V (z. B. 8 V) UND senke Rs ≤ 22 Ω (z. B. 10 Ω)."
+            ],
+            "diagnosisOptions": {
+                "o1": "Vg (2,0 V) liegt unter Vth UND Rs (470 Ω) bewirkt starke Source-Gegenkopplung",
+                "o2": "Rd (100 Ω) sollte am Drain entfernt werden",
+                "o3": "Drain und Gate des MOSFETs müssen verbunden werden"
+            },
+            "explanation": "Source-Gegenkopplung verringert die effektive Steuerspannung Vgs = Vg - Id·Rs. Vg = 8 V und Rs = 10 Ω treiben ~100 mA durch Rd.",
+            "verifyMessages": {
+                "pass": "Hochstrom-MOSFET-Schalter aktiv: Id = %.1f mA!",
+                "fail": "Drain-Laststrom beträgt %.1f mA (Ziel: ≥ 60 mA)."
+            }
+        }
+    },
+    "demos": {
+        "demo_voltage_divider": {
+            "title": "Ohmscher Spannungsteiler",
+            "category": "DC-Grundlagen",
+            "difficulty": "Einsteiger",
+            "description": "Klassischer 9-V-Reihenteiler mit 1 kΩ und 2 kΩ für exakt 6,0 V am Mittelpunkt.",
+            "learningObjectives": [
+                "Ohmsches Gesetz und Maschenregel anwenden",
+                "Vout = Vin · R2 / (R1 + R2) verifizieren"
+            ],
+            "whatToObserve": "Das Voltmeter misst exakt 6,00 V am Mittelknoten bei einem Strom von 3,00 mA."
+        },
+        "demo_series_parallel": {
+            "title": "Reihen- & Parallelschaltung",
+            "category": "DC-Grundlagen",
+            "difficulty": "Einsteiger",
+            "description": "1-kΩ-Reihenwiderstand speist zwei parallele 2-kΩ-Zweige (1 kΩ Ersatz) an 10 V.",
+            "learningObjectives": [
+                "Parallelersatzwiderstand R_p = (R2·R3)/(R2+R3) berechnen",
+                "Stromaufteilung nach Knotenregel beobachten"
+            ],
+            "whatToObserve": "Der Gesamtstrom von 5,00 mA teilt sich je 2,50 mA auf beide Zweige auf; der Mittelknoten liegt bei 5,00 V."
+        },
+        "demo_led_circuit": {
+            "title": "LED & Vorwiderstand",
+            "category": "DC-Grundlagen",
+            "difficulty": "Einsteiger",
+            "description": "9-V-Batterie, Kippschalter, 330-Ω-Widerstand und helle rote LED im Realistisch-Modus.",
+            "learningObjectives": [
+                "Vorwiderstand mit R = (Vbat - Vf)/I dimensionieren",
+                "Schalter live betätigen"
+            ],
+            "whatToObserve": "Der Strom pendelt sich bei ~20 mA ein und die LED leuchtet hell. Öffne den Schalter zum Ausschalten."
+        },
+        "demo_switch_lamp": {
+            "title": "Wechselschalter für zwei Lampen",
+            "category": "Elektromechanik",
+            "difficulty": "Einsteiger",
+            "description": "SPDT-Umschalter wechselt zwischen einer 6-V-Einzellampe und zwei parallelen Lampen.",
+            "learningObjectives": [
+                "Helligkeit paralleler Lampen vergleichen",
+                "SPDT-Umschalter bedienen"
+            ],
+            "whatToObserve": "Beide Stellungen erhalten volle 6 V, sodass alle versorgten Lampen mit voller Helligkeit leuchten."
+        },
+        "demo_rc_transient": {
+            "title": "RC-Ladung & Rechteckfilter",
+            "category": "Transienten & Filter",
+            "difficulty": "Einsteiger",
+            "description": "10-kΩ + 1-µF-RC-Netzwerk am 25-Hz-Rechteckgenerator mit Zweikanal-Oszilloskop.",
+            "learningObjectives": [
+                "Exponentielles Laden mit τ = R·C = 10 ms beobachten",
+                "Vin und Vcap am Oszilloskop vergleichen"
+            ],
+            "whatToObserve": "Öffne das Oszilloskop, um den steilen Rechteckeingang (CH1) und die weiche e-Funktion am Kondensator (CH2) zu sehen."
+        },
+        "demo_rl_transient": {
+            "title": "RL-Spulen-Sprungantwort",
+            "category": "Transienten & Filter",
+            "difficulty": "Mittelstufe",
+            "description": "100-mH-Spule + 100-Ω-Widerstand am 5-V-Impulsgenerator (τ = L/R = 1 ms).",
+            "learningObjectives": [
+                "Exponentiellen Stromanstieg und Selbstinduktionsspitzen untersuchen"
+            ],
+            "whatToObserve": "Prüfe Stromsonde und Oszilloskop für den stetigen Stromanstieg und die Induktionsspannung über L1."
+        },
+        "demo_rlc_resonance": {
+            "title": "Reihenschwingkreis-Resonanz (RLC)",
+            "category": "Transienten & Filter",
+            "difficulty": "Mittelstufe",
+            "description": "Unterdämpfter RLC-Kreis (10 mH, 1 µF, 22 Ω) mit Resonanz bei f₀ ≈ 1,59 kHz — ideal für AC-Sweep & Transiente!",
+            "learningObjectives": [
+                "AC-Frequenzsweep für das Resonanzmaximum im Bode-Diagramm starten",
+                "Abklingende Schwingung im Transientenmodus beobachten"
+            ],
+            "whatToObserve": "Wechsle zu AC-Sweep für den Resonanzpeak bei ~1,6 kHz oder starte die Transiente für die gedämpfte Sinusschwingung."
+        },
+        "demo_bridge_rectifier": {
+            "title": "Vollwellen-Brückengleichrichter",
+            "category": "Leistungselektronik",
+            "difficulty": "Mittelstufe",
+            "description": "12-Vpk-50-Hz-AC-Quelle über 4-Dioden-Brücke auf 100-µF-Siebkondensator und 1-kΩ-Last.",
+            "learningObjectives": [
+                "100-Hz-Brummspannung bei Vollwellengleichrichtung beobachten",
+                "Die ~1,4 V Vorwärtsspannungsabfall über zwei Dioden sehen"
+            ],
+            "whatToObserve": "CH1 zeigt die ±12-V-Sinuswelle; CH2 zeigt geglättete ~10,5 V DC mit geringer Welligkeit."
+        },
+        "demo_zener_regulator": {
+            "title": "5,1-V-Zener-Spannungsstabilisierung",
+            "category": "Leistungselektronik",
+            "difficulty": "Einsteiger",
+            "description": "Parallelstabilisierung begrenzt 12 V Eingangsspannung auf ~5,1 V an einer 1-kΩ-Last.",
+            "learningObjectives": [
+                "Zener-Durchbruch in Sperrrichtung verstehen",
+                "Verlustleistung am Vorwiderstand berechnen"
+            ],
+            "whatToObserve": "Das Voltmeter misst ~5,1 V an ZD1 und Rload, obwohl die Eingangsquelle 12 V liefert."
+        },
+        "demo_npn_switch": {
+            "title": "NPN-Transistor-LED-Schalter",
+            "category": "Halbleiter",
+            "difficulty": "Mittelstufe",
+            "description": "2N2222-NPN-BJT wird über 4,7 kΩ Basiswiderstand durch einen Logikschalter in Sättigung gesteuert.",
+            "learningObjectives": [
+                "Vbe ≈ 0,7 V und Sättigungsspannung Vce < 0,2 V prüfen",
+                "Stromverstärkung Ic ≈ β·Ib beobachten"
+            ],
+            "whatToObserve": "Schalte den Logikeingang IN1 zwischen 1 und 0 um, um Q1 zu sättigen und LED1 zu schalten."
+        },
+        "demo_ce_amplifier": {
+            "title": "Emitterschaltungs-Verstärker",
+            "category": "Analog & Verstärker",
+            "difficulty": "Fortgeschritten",
+            "description": "Class-A-NPN-Verstärker mit Spannungsteiler-Arbeitspunkt verstärkt 20-mV-Sinus invertierend.",
+            "learningObjectives": [
+                "DC-Arbeitspunkt und AC-Spannungsverstärkung beobachten",
+                "Invertiertes Ausgangssignal am Oszilloskop prüfen"
+            ],
+            "whatToObserve": "CH1 zeigt den winzigen 20-mV-Eingangssinus; CH2 zeigt die verstärkte, um 180° phasenverschobene Kollektorspannung."
+        },
+        "demo_opamp_inverting": {
+            "title": "Invertierender Op-Amp-Verstärker (Av = -5)",
+            "category": "Analog & Verstärker",
+            "difficulty": "Mittelstufe",
+            "description": "Präzisions-Op-Amp mit Rin = 1 kΩ und Rf = 5 kΩ verstärkt 1-V-Sinus um Faktor -5.",
+            "learningObjectives": [
+                "Virtuelle Masse am '-'-Eingang bestätigen",
+                "Av = -Rf / Rin = -5 verifizieren"
+            ],
+            "whatToObserve": "Der 1-Vpk-Eingang (CH1) wird invertiert und auf 5 Vpk am Ausgang (CH2) verstärkt."
+        },
+        "demo_555_astable": {
+            "title": "Astabiler Oszillator mit Timer 555",
+            "category": "Oszillatoren & Timer",
+            "difficulty": "Mittelstufe",
+            "description": "Klassischer astabiler NE555-Multivibrator erzeugt kontinuierliche Rechteckpulse für eine Blink-LED.",
+            "learningObjectives": [
+                "f = 1,44 / ((R1+2·R2)·C) prüfen",
+                "Kondensator-Sägezahn & OUT-Rechteck vergleichen"
+            ],
+            "whatToObserve": "CH1 zeigt den Rechteckausgang; CH2 zeigt den Kondensator beim Laden zwischen 1/3 Vcc (1,67 V) und 2/3 Vcc (3,33 V)!"
+        },
+        "demo_half_adder": {
+            "title": "Digitaler Halbaddierer (XOR + AND)",
+            "category": "Digitalelektronik",
+            "difficulty": "Einsteiger",
+            "description": "Addiert zwei 1-Bit-Eingänge A und B mittels XOR-Gatter (Summe) und AND-Gatter (Übertrag).",
+            "learningObjectives": [
+                "Wahrheitstabelle 0+0=00, 1+0=01, 1+1=10 verifizieren"
+            ],
+            "whatToObserve": "Schalte A und B um: Sind beide 1, wird Sum = 0 und Carry = 1!"
+        },
+        "demo_dff_divider": {
+            "title": "Frequenzteiler durch 2 mit D-Flipflop",
+            "category": "Digitalelektronik",
+            "difficulty": "Mittelstufe",
+            "description": "Taktflankengesteuertes D-Flipflop mit Q' auf D zurückgeführt halbiert die Taktfrequenz.",
+            "learningObjectives": [
+                "Sequenzielle Taktflanken-Rückkopplung verstehen",
+                "50 % Tastgrad am Ausgang verifizieren"
+            ],
+            "whatToObserve": "CH1 zeigt den 8-Hz-Takt; CH2 zeigt Q beim sauberen Umschalten mit 4 Hz!"
+        },
+        "demo_4bit_counter": {
+            "title": "4-Bit-Binärzähler & LED-Balken",
+            "category": "Digitalelektronik",
+            "difficulty": "Mittelstufe",
+            "description": "Getakteter 4-Bit-Zähler treibt 4 LEDs über 220-Ω-Widerstände plus Logikanalysator.",
+            "learningObjectives": [
+                "Binärzählung 0000 → 1111 live verfolgen",
+                "Timing Q0..Q3 am Oszilloskop prüfen"
+            ],
+            "whatToObserve": "Die LEDs zählen binär von 0 bis 15 mit 4 Hz, während der Logikanalysator alle 4 Bits aufzeichnet."
+        },
+        "demo_motor_hbridge": {
+            "title": "H-Brücke für DC-Motor",
+            "category": "Elektromechanik",
+            "difficulty": "Mittelstufe",
+            "description": "L293D-H-Brücke treibt und polt einen Gleichstrommotor über zwei Logikschalter um.",
+            "learningObjectives": [
+                "Drehrichtung CW / CCW / Bremse steuern",
+                "Drehzahl (RPM) und Ankerstrom beobachten"
+            ],
+            "whatToObserve": "Bei IN1=1, IN2=0 dreht der Motor vorwärts; wechsle auf IN1=0, IN2=1 für Rückwärtslauf!"
+        },
+        "demo_arduino_blink": {
+            "title": "Arduino Uno Blink & LED (Verhaltensmodell)",
+            "category": "Mikrocontroller",
+            "difficulty": "Einsteiger",
+            "description": "Verhaltens-Arduino-Uno mit Sketch 'Blink (D13)' treibt einen realen 220-Ω-Widerstand und eine LED.",
+            "learningObjectives": [
+                "GPIO D13 über Vorwiderstand nach GND verdrahten",
+                "Mit PWM-Fade- & Taster-Sketches experimentieren"
+            ],
+            "whatToObserve": "LED1 blinkt im Takt der Blink-Firmware, während Amperemeter und Oszilloskop den realen GPIO-Strom messen."
+        }
+    },
+    "templates": {
+        "tpl_divider": {
+            "title": "Spannungsteiler (9V → 4,5V)",
+            "category": "DC-Grundlagen",
+            "summary": "Zwei gleiche 1-kΩ-Widerstände teilen eine 9-V-Versorgung mit Massebezug."
+        },
+        "tpl_led_driver": {
+            "title": "Strombegrenzter LED-Treiber",
+            "category": "DC-Grundlagen",
+            "summary": "5-V-Quelle mit 220-Ω-Vorwiderstand und roter LED."
+        },
+        "tpl_rc_lowpass": {
+            "title": "RC-Tiefpassfilter (1 kHz)",
+            "category": "Filter & AC",
+            "summary": "1-kΩ-Widerstand und 150-nF-Kondensator gespeist von einem Funktionsgenerator."
+        },
+        "tpl_bjt_switch": {
+            "title": "NPN-Transistorschalter",
+            "category": "Halbleiter",
+            "summary": "NPN-BJT-Low-Side-Treiber mit 4,7-kΩ-Basiswiderstand und 330-Ω-Kollektorlast."
+        },
+        "tpl_opamp_noninv": {
+            "title": "Nichtinvertierender Op-Amp (V=3x)",
+            "category": "Analog & Op-Amp",
+            "summary": "Gegengekoppelter Operationsverstärker mit 2 kΩ Rückkopplung und 1 kΩ nach Masse (V = 1 + Rf/Rg = 3)."
+        },
+        "tpl_half_rectifier": {
+            "title": "Einweggleichrichter + Filter",
+            "category": "Leistungselektronik",
+            "summary": "AC-Sinusquelle gleichgerichtet über 1N4007-Diode in RC-Glättungslast."
+        }
+    },
+    "starters": {
+        "starter_divider": {
+            "name": "Start: Spannungsteiler",
+            "description": "Klassischer 9-V-Reihenteiler mit 1-kΩ- und 2-kΩ-Widerständen für exakt 6,0 V am Mittenabgriff."
+        },
+        "starter_led": {
+            "name": "Start: Batterie & LED",
+            "description": "9-V-Batterie, Kippschalter, 330-Ω-Widerstand und helle rote LED im Realistisch-Modus."
+        },
+        "starter_rc_scope": {
+            "name": "Start: RC-Filter & Oszilloskop",
+            "description": "10-kΩ + 1-µF-RC-Glied an einem 25-Hz-Rechteckgenerator mit Zweikanal-Oszilloskop."
+        }
+    },
+    "fonts": {
+        "plus_jakarta_sans": {
+            "subtitle": "Klare geometrische UI-Sans (Standard)",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "space_grotesk": {
+            "subtitle": "Technische Ingenieur-Display-Sans",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "inter": {
+            "subtitle": "Sehr gut lesbare Bildschirm-Oberflächenschrift",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "poppins": {
+            "subtitle": "Freundliche abgerundete geometrische Sans",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "roboto": {
+            "subtitle": "Klarer Android-Systemstandard",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "roboto_condensed": {
+            "subtitle": "Platzsparende schmale Technik-Sans",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "open_sans": {
+            "subtitle": "Neutrale offene humanistische Sans",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "lato": {
+            "subtitle": "Warme, ausgewogene halbgerundete Sans",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "montserrat": {
+            "subtitle": "Markanter architektonischer Überschriftenstil",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "nunito": {
+            "subtitle": "Weiche, gut zugängliche Lernschrift",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "nunito_sans": {
+            "subtitle": "Klare ausgewogene Bildungsschrift",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "source_sans_3": {
+            "subtitle": "Klare Sans für Handbücher und Lehrbücher",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "ibm_plex_sans": {
+            "subtitle": "Industrielle wissenschaftliche Laborschrift",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "ubuntu": {
+            "subtitle": "Charakteristische Werkbank-Sans",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "dm_sans": {
+            "subtitle": "Moderne geometrische Sans mit geringem Kontrast",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "rubik": {
+            "subtitle": "Leicht abgerundete Technik-Displayschrift",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "merriweather": {
+            "subtitle": "Gut lesbare Lehrbuch-Serifenschrift",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "playfair_display": {
+            "subtitle": "Kontrastreiche redaktionelle Serifenschrift",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "jetbrains_mono": {
+            "subtitle": "Tabellarische Monospace für Code & Schaltpläne",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "source_code_pro": {
+            "subtitle": "Präzisions-Monospace für Messwerte",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "ibm_plex_mono": {
+            "subtitle": "Klare Instrumentierungs-Monospace",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        }
+    },
+    "verifyCommon": {
+        "pass_generic": "Überprüfung bestanden!",
+        "fail_generic": "Fehlersuche fortsetzen und erneut versuchen."
+    }
+}

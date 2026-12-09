@@ -1,0 +1,6 @@
+{
+  "name": "VoltLab",
+  "description": "Advanced native Android electrical and electronic circuit simulator with MNA solver, transient and AC analysis, schematic and realistic modes, oscilloscope, multimeter, and interactive component library.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

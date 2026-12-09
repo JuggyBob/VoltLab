@@ -1,0 +1,840 @@
+{
+    "challenges": {
+        "tb_b1_dim_led": {
+            "title": "暗い LED — 過大な制限抵抗",
+            "category": "DC 基礎",
+            "symptomSummary": "5 V 電源がつながっているのに、赤色 LED がかすかにしか光りません (~60 µA)。",
+            "expectedBehavior": "5 mA〜25 mA の順電流で LED が明るく点灯する状態に修復してください。",
+            "hints": [
+                "オームの法則: I = (5 V - 1.9 V) / R1 を計算してみましょう。",
+                "R1 の抵抗値を確認してください — 47 kΩ では電流が 1 mA 未満に制限されます。",
+                "R1 を 150 Ω 〜 560 Ω (例: 220 Ω や 330 Ω) に設定してください。"
+            ],
+            "diagnosisOptions": {
+                "o1": "R1 が 47 kΩ と大きすぎて LED1 に十分な電流が流れない",
+                "o2": "V1 の極性が逆になっている",
+                "o3": "グラウンド記号が V1 から外れている"
+            },
+            "explanation": "Vf ≈ 1.9 V のとき 47 kΩ ではわずか ~66 µA しか流れません。R1 を 220 Ω に下げると ~14 mA となり安全かつ明るく点灯します。",
+            "verifyMessages": {
+                "pass": "LED 順方向電流は %.1f mA — 安全かつ十分な明るさです。",
+                "fail": "LED 電流が %.2f mA です (目標: 5 mA 〜 30 mA)。"
+            }
+        },
+        "tb_b2_open_wire": {
+            "title": "点灯しないランプ — 帰還ループの断線",
+            "category": "DC 基礎",
+            "symptomSummary": "12 V ランプのピン 1 に +12 V が来ているのに、電流が 0 A のままでまったく点きません。",
+            "expectedBehavior": "電源の負極側へ戻る閉回路を完成させてランプを点灯させてください。",
+            "hints": [
+                "LP1 の下側ピンをよく見てください — 回路のループは閉じていますか？",
+                "電圧マップオーバーレイを見ると、未接続ピンの警告や浮遊状態が分かります。",
+                "LP1 のピン 2 を V1 の負極 / GND へ配線してください。"
+            ],
+            "diagnosisOptions": {
+                "o1": "開回路: LP1 のピン 2 から V1(-) / GND への戻り配線がない",
+                "o2": "ランプの定格電圧が 240 V である",
+                "o3": "V1 を交流電源にする必要がある"
+            },
+            "explanation": "電流は閉じたループでのみ流れます。LP1 のピン 2 を負極につなぐことで回路が完成します。",
+            "verifyMessages": {
+                "pass": "閉回路を確認 — ランプ電流 %.2f A で正常点灯しました。",
+                "fail": "ランプ電流が %.3f A です。V1 負極への完全な戻り経路を接続してください。"
+            }
+        },
+        "tb_b3_reversed_led": {
+            "title": "LED の逆極性接続",
+            "category": "ダイオードと LED",
+            "symptomSummary": "R1 (220 Ω) と LED1 に 5 V を印加しても電流が ~0 mA のままで点灯しません。",
+            "expectedBehavior": "順バイアスされた LED がアノード (+) からカソード (-) へ ~14 mA 流すように修復してください。",
+            "hints": [
+                "LED は極性のあるダイオードです: 電流はアノード (A) から入りカソード (K) へ抜けます。",
+                "電圧マップやピン表示を見ると、カソード側がプラス抵抗側に向いています。",
+                "LED1 を 180° 回転する（またはアノードを R1、カソードを GND に繋ぎ直す）と直ります。"
+            ],
+            "diagnosisOptions": {
+                "o1": "LED1 が逆バイアス接続 (カソードが +5 V 側) になっている",
+                "o2": "R1 の 220 Ω が小さすぎる",
+                "o3": "5 V 電源では緑色 LED を点灯できない"
+            },
+            "explanation": "ダイオードは逆方向電流を遮断します。アノードがプラス電源側を向くよう反転させると順方向に導通します。",
+            "verifyMessages": {
+                "pass": "LED が %.1f mA で順バイアス点灯しました！",
+                "fail": "LED がまだ逆接続または開放状態です (I = %.2f mA)。"
+            }
+        },
+        "tb_b4_missing_gnd": {
+            "title": "基準電位なし — ソルバー失敗",
+            "category": "節点解析",
+            "symptomSummary": "0 V の基準ノードが存在しないため、9 V 分圧回路を求解できません。",
+            "expectedBehavior": "V1 の負極にグラウンド (0 V) 基準を追加して中点電位が 6.0 V に解けるようにしてください。",
+            "hints": [
+                "節点解析行列には必ず 0 V の基準ノード (グラウンド) が必要です。",
+                "部品パレットから Ground (GND) を配置し、V1 のマイナス端子に接続してください。"
+            ],
+            "diagnosisOptions": {
+                "o1": "グラウンド基準ノード (0 V 基準) が欠落している",
+                "o2": "R1 と R2 は同じノードを共有できない",
+                "o3": "分圧回路にはコンデンサが必要"
+            },
+            "explanation": "電圧は常に相対値です。グラウンド記号を置くことで V = 0 V が定義され、MNA が各ノード電位を一意に計算できます。",
+            "verifyMessages": {
+                "pass": "グラウンド接続を確認 — 中点電位が %.2f V で安定しました。",
+                "fail": "まだグラウンドがないか、中点が 6.0 V ではありません (現在 %.2f V)。"
+            }
+        },
+        "tb_e1_low_source": {
+            "title": "電圧不足の 12 V ランプ",
+            "category": "電力と負荷",
+            "symptomSummary": "12 V 白熱ランプが 5% 未満の明るさでかすかに赤く光るだけです。",
+            "expectedBehavior": "電源電圧を 12 V ランプ定格付近まで上げて 70% 以上の明るさにしてください。",
+            "hints": [
+                "ベンチ DMM で LP1 両端の電圧を測定してください。",
+                "電力は V²/R に比例します — 2 V では 12 V ランプは定格電力の 3% 未満しか得られません！",
+                "V1 を 10 V 〜 12 V に編集してください。"
+            ],
+            "diagnosisOptions": {
+                "o1": "V1 がランプ定格 12 V ではなく 2.0 V に設定されている",
+                "o2": "ランプのピンが逆に配線されている",
+                "o3": "グラウンドをプラス電源側へ接続すべき"
+            },
+            "explanation": "P = V²/R より、2 V 駆動では (2/12)² = 2.8% の電力しか供給されません。V1 を 12 V に戻すと本来の明るさになります。",
+            "verifyMessages": {
+                "pass": "ランプが明るく点灯しました (明るさ %d%%)。",
+                "fail": "ランプの明るさは %d%% です (目標: ≥ 70%%)。"
+            }
+        },
+        "tb_e2_blown_fuse": {
+            "title": "溶断した 1 A 保護ヒューズ",
+            "category": "保護と過電流",
+            "symptomSummary": "2 Ω の過負荷が 12 V で 6 A を流したためヒューズ F1 が溶断し、負荷 R_load に 0 V しか掛かりません。",
+            "expectedBehavior": "R_load を ≥ 20 Ω に増やし、さらに F1 をリセット (blown = false) して電流を 1 A 未満に抑えてください。",
+            "hints": [
+                "2 Ω の過負荷を直さずに F1 だけ直しても、直ちに再び溶断します (12 V / 2 Ω = 6 A > 1 A)。",
+                "先に R_load ≥ 15 Ω (例: 24 Ω) へ変更してから、F1 の詳細を開いて Blown = false にしてください。"
+            ],
+            "diagnosisOptions": {
+                "o1": "R_load (2 Ω) が 1 A ヒューズを過負荷させた — 負荷抵抗を直し F1 をリセットする必要がある",
+                "o2": "12 V では低すぎてヒューズを通過できない",
+                "o3": "ヒューズは R_load と並列に入れる必要がある"
+            },
+            "explanation": "保護ヒューズは配線を焼損から守るために切れます。必ず過負荷の原因 (R ≥ 15 Ω で 0.8 A 未満) を除いてから復旧させてください。",
+            "verifyMessages": {
+                "pass": "ヒューズ正常！安全な負荷電流 %.2f A です。",
+                "fail": "ヒューズ溶断=%s、負荷電流=%.2f A (目標: 正常かつ < 0.95 A)。"
+            }
+        },
+        "tb_e3_wrong_divider": {
+            "title": "5 V ではなく 1 V を出力する分圧器",
+            "category": "分圧回路",
+            "symptomSummary": "10 V 分圧器の R2 両端出力が、目標の 5.0 V ではなく 1.0 V しか出ていません。",
+            "expectedBehavior": "R1 と R2 を調整して V(R2) が 5.0 V ± 0.25 V になるようにしてください。",
+            "hints": [
+                "Vout = Vin · R2 / (R1 + R2)。",
+                "現在は R1 = 9 kΩ、R2 = 1 kΩ のため 10 V × 1/10 = 1.0 V になっています。",
+                "R1 と R2 を同じ値 (例: 両方 1 kΩ) に揃えてください。"
+            ],
+            "diagnosisOptions": {
+                "o1": "抵抗比が 1:1 ではなく 9:1 になっている (R1 = 9 kΩ 対 R2 = 1 kΩ)",
+                "o2": "R2 がグラウンドへ短絡している",
+                "o3": "10 V 電源が電圧低下している"
+            },
+            "explanation": "10 V をちょうど半分に分圧して 5.0 V を得るには、上下の抵抗値を等しくする必要があります (R1 = R2)。",
+            "verifyMessages": {
+                "pass": "中点電圧が %.2f V — 目標通りです！",
+                "fail": "中点電圧は %.2f V です (目標: 4.75 V – 5.25 V)。"
+            }
+        },
+        "tb_e4_reversed_diode": {
+            "title": "遮断された整流段",
+            "category": "ダイオードと整流回路",
+            "symptomSummary": "9 V 直流電源が整流ダイオード D1 を通して 1 kΩ 負荷 RL につながっていますが、RL の電圧が 0 V です。",
+            "expectedBehavior": "順バイアスされた D1 を通して RL に ~8.3 V (> 7.5 V) が供給されるよう修正してください。",
+            "hints": [
+                "D1 のアノード・カソードの向きを確認してください。",
+                "現在はカソードが +9 V 側を向いているため、逆保護ダイオードがすべての順電流を止めています。",
+                "アノードが V1(+)、カソードが RL 側になるように接続し直してください。"
+            ],
+            "diagnosisOptions": {
+                "o1": "整流ダイオード D1 が逆向きに取り付けられている (逆バイアス)",
+                "o2": "負荷 RL 1 kΩ が断線している",
+                "o3": "直流を通すには整流器にコンデンサが必要"
+            },
+            "explanation": "直列逆接続保護ダイオードは、アノードがカソードより高電位のときのみ約 0.7 V の降下で導通します。",
+            "verifyMessages": {
+                "pass": "負荷 RL に %.2f V が正常に供給されました！",
+                "fail": "負荷電圧は %.2f V です (目標: ≥ 7.5 V)。"
+            }
+        },
+        "tb_i1_npn_cutoff": {
+            "title": "遮断状態の NPN トランジスタ段",
+            "category": "トランジスタ",
+            "symptomSummary": "Q1 のコレクタ電流が ~0 mA のままで、コレクタ負荷 Rc がまったく駆動されません。",
+            "expectedBehavior": "ベース抵抗 Rb を +9 V にバイアスして Q1 を導通・飽和領域 (Ic ≥ 15 mA) に入れてください。",
+            "hints": [
+                "NPN トランジスタのベース・エミッタ接合を順バイアスするには Vbe ≈ 0.7 V が必要です。",
+                "ベース抵抗 Rb の左側ピン (p1) がどこにつながっているか辿ってみましょう。",
+                "Rb p1 と GND 間の配線を削除し、Rb p1 を V1(+) へつないでください。"
+            ],
+            "diagnosisOptions": {
+                "o1": "ベース抵抗 Rb が +9 V ではなく GND に接続され Vbe = 0 V になっている",
+                "o2": "Rc = 220 Ω は 9 V に対して大きすぎる",
+                "o3": "エミッタは開放にしておく必要がある"
+            },
+            "explanation": "Rb を GND につなぐと Vbe = 0 V で遮断状態になります。+9 V へ繋ぎ直すと ~1.76 mA のベース電流が流れ Q1 がオンします。",
+            "verifyMessages": {
+                "pass": "NPN が力強く導通しました: Ic = %.1f mA!",
+                "fail": "コレクタ負荷電流は %.2f mA です (目標: ≥ 15 mA)。"
+            }
+        },
+        "tb_i2_nmos_gate": {
+            "title": "閾値未満でオフのままの NMOS",
+            "category": "MOSFET",
+            "symptomSummary": "パワー NMOS M1 が 12 V / 100 Ω のドレイン負荷をオンにできません (Id ≈ 0 mA)。",
+            "expectedBehavior": "ゲート電圧 Vg を閾値 Vth (2.5 V) より高くして M1 が ≥ 40 mA 流すようにしてください。",
+            "hints": [
+                "プロパティインスペクタで M1 の閾値電圧 Vth を確認してください。",
+                "Vg = 1.0 V、Vth = 2.5 V のため Vgs < Vth となりチャネルがピンチオフしています。",
+                "Vg を少なくとも 5.0 V 以上 (例: 6 V や 10 V) に上げてください。"
+            ],
+            "diagnosisOptions": {
+                "o1": "ゲート駆動電圧 Vg (1.0 V) が M1 の閾値 Vth = 2.5 V を下回っている",
+                "o2": "ソース端子は +12 V につなぐ必要がある",
+                "o3": "Rd (100 Ω) がゲート電流を妨げている"
+            },
+            "explanation": "エンハンスメント型 NMOS は Vgs > Vth で反転層チャネルが形成されます。Vg を 6 V に上げると M1 が確実にオンします。",
+            "verifyMessages": {
+                "pass": "NMOS チャネル導通: Id = %.1f mA!",
+                "fail": "ドレイン電流は %.2f mA です (目標: ≥ 40 mA)。"
+            }
+        },
+        "tb_i3_opamp_rail": {
+            "title": "電源レールに張り付いたオペアンプ",
+            "category": "オペアンプと帰還",
+            "symptomSummary": "非反転3倍増幅器 (Vin = 2 V → Vout = 6 V) のはずが、U1 の出力が電源レールに張り付いてしまいます！",
+            "expectedBehavior": "負帰還を正しく復元し、U1 が Vin = 2 V を 6.0 V (±0.5 V) に増幅するようにしてください。",
+            "hints": [
+                "線形増幅には反転入力 (-) への負帰還 (NEGATIVE feedback) が必須です。",
+                "現在は Rf/Rg が in_n (-) ではなく in_p (+) に接続されており、正帰還ラッチになっています！",
+                "U1 の入力配線を入れ替え、Vin を in_p (+) へ、Rf/Rg の接続点を in_n (-) へつないでください。"
+            ],
+            "diagnosisOptions": {
+                "o1": "U1 の入力端子が逆 — 正帰還により出力が電源レールへ飽和している",
+                "o2": "Rf は 0 Ω にすべきである",
+                "o3": "Vin (2 V) が電源 ±12 V を超えている"
+            },
+            "explanation": "安定動作には反転端子 (-) への帰還が必要です。in_n に Rf/Rg、in_p に Vin を入れると Vout = 2 V × (1 + 2k/1k) = 6.0 V になります。",
+            "verifyMessages": {
+                "pass": "線形増幅を復元: V(out) = %.2f V (3.0× Vin)。",
+                "fail": "U1 出力は %.2f V です (目標: 5.5 V – 6.5 V)。"
+            }
+        },
+        "tb_i4_rc_cutoff": {
+            "title": "減衰しすぎのオーディオローパス",
+            "category": "交流とフィルタ",
+            "symptomSummary": "この RC ローパスフィルタは 1 kHz 信号を通すどころか -30 dB 以下まで大きく減衰させています！",
+            "expectedBehavior": "1 kHz の AC 掃引通過帯域利得が -3.5 dB より大きくなるよう R1 または C1 を調整してください。",
+            "hints": [
+                "カットオフ周波数は fc = 1 / (2π · R · C) です。",
+                "R1 = 100 kΩ、C1 = 1 µF のため fc = 1.6 Hz となり、1 kHz の音声信号を潰しています！",
+                "fc が 1 kHz より上になるように R1 を ≤ 150 Ω (または C1 を ≤ 1 nF) に下げてください。"
+            ],
+            "diagnosisOptions": {
+                "o1": "RC 時定数が大きすぎる (fc ≈ 1.6 Hz であり > 1 kHz ではない)",
+                "o2": "電圧プローブが出力ノードを重く負荷している",
+                "o3": "コンデンサが交流信号をグラウンドへ遮断している"
+            },
+            "explanation": "R1 を 100 kΩ から 100 Ω に下げると fc が 1.59 Hz から 1.59 kHz へ上がり、1 kHz を約 -1.4 dB で通過させます。",
+            "verifyMessages": {
+                "pass": "1 kHz 応答は %.2f dB — 良好な通過帯域です！",
+                "fail": "1 kHz での AC 利得は %.1f dB です (目標: ≥ -3.5 dB)。AC掃引でボード線図を確認してください。"
+            }
+        },
+        "tb_a1_thermal_overload": {
+            "title": "過熱する 24 V ブリーダー抵抗",
+            "category": "熱と電力",
+            "symptomSummary": "24 V が掛かる抵抗 R1 が約 58 W も発熱し、電力ヒートマップで真っ赤に過熱しています！",
+            "expectedBehavior": "負荷電流 ≥ 15 mA を保ったまま、R1 の消費電力を ≤ 2.5 W に抑えてください。",
+            "hints": [
+                "電力 P = V² / R。24 V で R = 10 Ω だと P = 576 / 10 = 57.6 W に達します！",
+                "条件は R_min = 24² / 2.5 = 230.4 Ω、R_max = 24 / 0.015 = 1600 Ω です。",
+                "R1 を 240 Ω 〜 1.5 kΩ に設定してください (例: 470 Ω なら 51 mA・1.23 W)。"
+            ],
+            "diagnosisOptions": {
+                "o1": "R1 = 10 Ω が 24 V で 2.4 A (57.6 W) を流し深刻な熱過負荷を起こしている",
+                "o2": "24 V は DC 抵抗器には使用できない",
+                "o3": "グラウンドノードが余剰電力を吸収している"
+            },
+            "explanation": "R1 = 470 Ω を選ぶと P = 24² / 470 = 1.23 W (安全) と I = 51.1 mA (≥ 15 mA) の両方を満たします。",
+            "verifyMessages": {
+                "pass": "安全な熱余裕を確保: %.2f W (電流 %.1f mA)。",
+                "fail": "電力=%.2f W (目標 ≤ 2.5 W)、電流=%.1f mA (目標 ≥ 15 mA)。"
+            }
+        },
+        "tb_a2_vreg_dropout": {
+            "title": "7805 リニアレギュレータのドロップアウト",
+            "category": "電源安定化",
+            "symptomSummary": "5 V レギュレータ 7805 が 1 kΩ 負荷へ安定した 5.0 V ではなく 3.7 V しか出力しません。",
+            "expectedBehavior": "十分な入力ヘッドルーム (Vin ≥ Vout + Vdropout) を確保し、RL に 4.8 V – 5.2 V を供給してください。",
+            "hints": [
+                "リニアレギュレータは安定化を維持するため Vin ≥ Vout + Vdropout が必要です。",
+                "Vout = 5.0 V、ドロップアウト 1.8 V のため最低 Vin は 6.8 V ですが、現在は 5.5 V しかありません！",
+                "Vin を 8 V 〜 12 V (例: 9.0 V) に上げてください。"
+            ],
+            "diagnosisOptions": {
+                "o1": "入力電圧 5.5 V が 7805 の 1.8 V ドロップアウト余裕を下回っている",
+                "o2": "RL (1 kΩ) が 7805 の供給能力を超える電流を引いている",
+                "o3": "U_7805 の GND ピンを Vout につなぐ必要がある"
+            },
+            "explanation": "7805 は内部のパストランジスタで約 1.8 V 降下するため、Vin = 5.5 V では 3.7 V までしか出せません。9 V にするときれいな 5.0 V が復活します。",
+            "verifyMessages": {
+                "pass": "レギュレータが RL で %.2f V に安定ロックされました！",
+                "fail": "負荷電圧は %.2f V です (目標: 4.80 V – 5.20 V)。"
+            }
+        },
+        "tb_a3_comparator_threshold": {
+            "title": "反転したコンパレータ判定閾値",
+            "category": "コンパレータ",
+            "symptomSummary": "センサー電圧が 3.0 V を超えているにもかかわらず、アラート用コンパレータ CMP1 の出力が 0 V のままです。",
+            "expectedBehavior": "V(in+) > V(in-) となり CMP1 出力が ≥ 4.0 V になるよう入力または閾値を修正してください。",
+            "hints": [
+                "コンパレータは V(in_p) > V(in_n) のときに HIGH を出力します。",
+                "配線を点検してください: Vsens (4 V) が in_n に、Vref (3 V) が in_p に入っています。",
+                "Vsens を in_p (+)、Vref を in_n (-) に繋ぎ替えてください。"
+            ],
+            "diagnosisOptions": {
+                "o1": "CMP1 の入力で Vsens と Vref が逆に接続されている (アクティブハイではなくアクティブロー)",
+                "o2": "R_out が出力をグラウンドへ強く引き下げすぎている",
+                "o3": "コンパレータ動作には VCC に 12 V が必要"
+            },
+            "explanation": "Vsens (4 V) を in_p に、Vref (3 V) を in_n に接続すると、3 V 超で V+ > V- となり CMP1 出力が HIGH (~5 V) になります。",
+            "verifyMessages": {
+                "pass": "コンパレータが HIGH にトリガされました: %.2f V!",
+                "fail": "コンパレータ出力は %.2f V です (目標: ≥ 4.0 V)。"
+            }
+        },
+        "tb_a4_zener_overload": {
+            "title": "過負荷焼損の 5.1 V ツェナーシャント",
+            "category": "ツェナー定電圧",
+            "symptomSummary": "5.1 V ツェナー回路が 12 V から 1 Ω の直列抵抗しか入れておらず、約 7 A・80 W 超を消費しています！",
+            "expectedBehavior": "総消費電力 1.0 W 未満で 4.8 V – 5.4 V に定電圧化できるよう直列抵抗 R1 を調整してください。",
+            "hints": [
+                "ツェナー回路の電流は I = (Vin - Vz) / R1 = (12 - 5.1) / R1 です。",
+                "R1 = 1 Ω では I = 6.9 A となり R1 と ZD1 の両方を破損します！",
+                "R1 ≥ 150 Ω を選んでください (例: 330 Ω なら ~21 mA・総電力 0.25 W)。"
+            ],
+            "diagnosisOptions": {
+                "o1": "直列制限抵抗 R1 (1 Ω) が 12 V → 5.1 V の降圧に対して小さすぎる",
+                "o2": "ZD1 は逆接続なので順方向接続に直すべき",
+                "o3": "ツェナー電圧を 12 V に設定すべき"
+            },
+            "explanation": "シャントツェナーは直列電流制限抵抗が不可欠です。R1 を 330 Ω に上げると ~21 mA で安定し総電力も 0.25 W に収まります。",
+            "verifyMessages": {
+                "pass": "ツェナーが %.2f V を維持し、総電力は安全な %.3f W です。",
+                "fail": "Vz=%.2f V、総電力=%.2f W (目標: 4.8–5.4 V かつ < 1.0 W)。"
+            }
+        },
+        "tb_b5_dual_led_fault": {
+            "title": "二重故障: 逆向き & 電流不足の LED",
+            "category": "DC 基礎",
+            "symptomSummary": "9 V 電源下でも LED1 に全く電流が流れません — 抵抗値とダイオード極性の両方に問題があります。",
+            "expectedBehavior": "LED1 の極性を直し、順方向電流が 8 mA〜30 mA に収まるよう R1 を設定してください。",
+            "hints": [
+                "LED の向きだけを直しても R1 = 10 kΩ のままでは 0.8 mA 未満しか流れません。",
+                "LED1 のカソードが +9 V 側 (逆バイアス) に接続されており、完全に遮断されています。",
+                "R1.p2 → LED1.anode、LED1.cathode → V1(-) に配線し直し、R1 を 330 Ω – 680 Ω に下げてください。"
+            ],
+            "diagnosisOptions": {
+                "o1": "LED1 が逆バイアス接続かつ R1 (10 kΩ) が 9 V に対して高すぎる",
+                "o2": "R1 を 1 Ω に下げるだけでよい",
+                "o3": "グラウンドを LED1 のアノード側へ移す必要がある"
+            },
+            "explanation": "2 つの故障が互いを隠していました: 逆接続 LED が電流を完全に止め、修正後も 10 kΩ が電流を絞っていました。極性修正と R1 = 330 Ω で ~20 mA 流れます。",
+            "verifyMessages": {
+                "pass": "両方の故障を修復！LED が %.1f mA でクリーンに点灯しています。",
+                "fail": "LED 順方向電流は %.2f mA です (目標: 8 mA – 30 mA)。"
+            }
+        },
+        "tb_e5_loaded_divider_multi": {
+            "title": "負荷接続で崩壊するセンサー分圧器",
+            "category": "分圧回路",
+            "symptomSummary": "~5.7 V 用に設計された 12 V 分圧器が、負荷接続時に出力タップで 0.23 V まで電圧降下しています。",
+            "expectedBehavior": "負荷 RL を中点から外さずに、RL 両端へ 5.0 V – 6.3 V を供給してください。",
+            "hints": [
+                "RL は R2 と並列に入ります: Req = (R2 || RL)。",
+                "R1 = 4.7 kΩ と RL = 100 Ω では負荷が電圧を引っ張り Vmid が 0.3 V 未満になります。",
+                "R1 ≈ 1 kΩ (R2 と同じ) に設定し、かつ負荷インピーダンス RL を ≥ 10 kΩ に引き上げてください。"
+            ],
+            "diagnosisOptions": {
+                "o1": "R1 が不整合 (4.7 kΩ) かつ低抵抗負荷 RL (100 Ω) が分圧器を重く引き下げている",
+                "o2": "R2 をグラウンドへ短絡すべき",
+                "o3": "12 V 電源に AC 結合コンデンサが不足している"
+            },
+            "explanation": "負荷抵抗が R2 の 10 倍以上ないと分圧電圧は大きく低下します。R1 = R2 = 1 kΩ とし RL を 10 kΩ にすると Vout は 5.71 V に保たれます。",
+            "verifyMessages": {
+                "pass": "負荷接続時の分圧電圧が RL 上で %.2f V に安定しました！",
+                "fail": "負荷電圧 V(RL) = %.2f V (目標: RL 接続状態で 5.0 V – 6.3 V)。"
+            }
+        },
+        "tb_e6_inductor_coil_open": {
+            "title": "動作しないリレーコイル回路",
+            "category": "リアクタンス回路",
+            "symptomSummary": "現在コイル L1 の電流は 0 mA で、SW1 を閉じても動作閾値 100 mA に遠く及びません。",
+            "expectedBehavior": "制御スイッチ SW1 を閉じ、定常コイル電流が 100 mA 〜 300 mA になるよう R1 を調整してください。",
+            "hints": [
+                "SW1 をダブルタップ（または Closed パラメータを変更）してコイル経路を閉じてください。",
+                "SW1 を閉じても R1 = 500 Ω ではコイル電流は 10 V / 501 Ω ≈ 20 mA にしかなりません。",
+                "SW1 を閉じ、R1 を 33 Ω 〜 90 Ω に設定してください (例: 47 Ω なら ~208 mA)。"
+            ],
+            "diagnosisOptions": {
+                "o1": "SW1 が開いており、さらに直列抵抗 R1 (500 Ω) がコイル電流を 100 mA 未満に絞っている",
+                "o2": "インダクタ L1 (10 mH) が直流電流をすべて遮断している",
+                "o3": "GND を R1 と L1 の間につなぐ必要がある"
+            },
+            "explanation": "直流定常状態では、インダクタはわずかな巻線抵抗 (1 Ω) として振る舞います。SW1 を閉じて R1 を 47 Ω に下げると ~208 mA が流れます。",
+            "verifyMessages": {
+                "pass": "コイルが %.1f mA で力強く励磁されました！",
+                "fail": "コイル電流は %.1f mA です (目標: 100 mA – 300 mA)。"
+            }
+        },
+        "tb_i5_bjt_dual_bias_fault": {
+            "title": "電流不足のエミッタ接地 Q 点",
+            "category": "トランジスタ",
+            "symptomSummary": "Q1 はほぼ遮断状態 (Ic < 1 mA) であり、コレクタ抵抗 Rc が小さすぎるため Vce が能動領域に入りません。",
+            "expectedBehavior": "Q1 を線形能動領域にバイアスしてください: Ic 8 mA〜20 mA、コレクタ-エミッタ電圧 Vce 3.0 V〜7.0 V。",
+            "hints": [
+                "Beta = 100 で目標 Ic ≈ 14 mA なら、必要なベース電流は Ib ≈ 0.14 mA → Rb ≈ (10 - 0.7) / 0.14 mA ≈ 68 kΩ。",
+                "Rc = 10 Ω では 14 mA 流れても 0.14 V しか降下せず、Vce が 9.86 V 付近に張り付きます！",
+                "Rb ≈ 68 kΩ かつ Rc ≈ 330 Ω に設定して Vce を 5.4 V 付近に中心合わせしてください。"
+            ],
+            "diagnosisOptions": {
+                "o1": "Rb (1 MΩ) がベース電流を絞りすぎ、かつ Rc (10 Ω) がコレクタ振幅を妨げている",
+                "o2": "エミッタから +10 V へ直接 10 kΩ 抵抗が必要",
+                "o3": "Beta = 100 は DC バイアスには高すぎる"
+            },
+            "explanation": "Rb = 68 kΩ で Ib ≈ 137 µA (Ic ≈ 13.7 mA) を作り、Rc = 330 Ω で約 4.5 V 降下させることで Vce が線形能動領域の中央 (~5.5 V) に来ます。",
+            "verifyMessages": {
+                "pass": "能動 Q 点をロック: Ic = %.1f mA, Vce = %.2f V。",
+                "fail": "Ic = %.2f mA (目標 8–20 mA), Vce = %.2f V (目標 3.0–7.0 V)。"
+            }
+        },
+        "tb_i6_opamp_inverting_gain": {
+            "title": "利得不足の反転増幅器",
+            "category": "オペアンプと帰還",
+            "symptomSummary": "Vin = +2.0 V、Rin = 1 kΩ に対し、この反転増幅器は -6.6 V ではなく -0.44 V しか出力しません。",
+            "expectedBehavior": "帰還抵抗 Rf を調整して Vout が -7.5 V 〜 -5.5 V の間になるようにしてください。",
+            "hints": [
+                "反転増幅器の閉ループ利得は Av = -Rf / Rin です。",
+                "Vin = 2.0 V、Rin = 1 kΩ で Rf = 220 Ω だと Av = -0.22 になります。",
+                "-6.6 V 出力を得るため Rf を ~3.3 kΩ (範囲 2.8 kΩ – 3.7 kΩ) に増やしてください。"
+            ],
+            "diagnosisOptions": {
+                "o1": "帰還抵抗 Rf (220 Ω) が Rin (1 kΩ) より小さく、増幅ではなく減衰している",
+                "o2": "非反転入力 in_p をグラウンドから切り離すべき",
+                "o3": "正帰還が不足している"
+            },
+            "explanation": "反転増幅の式は Vout = -(Rf / Rin)·Vin です。Rf を 220 Ω から 3.3 kΩ へ上げると Av = -3.3× となり Vout = -6.6 V が得られます。",
+            "verifyMessages": {
+                "pass": "反転増幅段を校正: V(out) = %.2f V。",
+                "fail": "V(out) は %.2f V です (目標: -7.50 V 〜 -5.50 V)。"
+            }
+        },
+        "tb_i7_rc_highpass_attenuation": {
+            "title": "小さすぎるハイパス結合コンデンサ",
+            "category": "交流とフィルタ",
+            "symptomSummary": "100 pF の結合コンデンサのせいで、この 1 kΩ ハイパス入力段は 10 kHz 信号を -40 dB 以上減衰させています。",
+            "expectedBehavior": "直流を遮断しつつ 10 kHz が ≥ -2.5 dB の利得で通過するよう C1 を設定してください。",
+            "hints": [
+                "ハイパスの遮断周波数は fc = 1 / (2π · R1 · C1) です。",
+                "C1 = 100 pF、R1 = 1 kΩ では fc ≈ 1.59 MHz となり、可聴帯域すべてが減衰します！",
+                "C1 を ≥ 47 nF に増やしてください (例: 100 nF で fc は 1.59 kHz まで下がります)。"
+            ],
+            "diagnosisOptions": {
+                "o1": "結合コンデンサ C1 (100 pF) が 1000 倍小さすぎ、fc が 1.59 MHz になっている",
+                "o2": "高周波を通すには R1 を 1 Ω にすべき",
+                "o3": "Vout プローブが AC をグラウンドへ短絡している"
+            },
+            "explanation": "100 pF を 100 nF に交換すると遮断周波数が 1.59 MHz から 1.59 kHz に下がり、10 kHz 信号が -0.1 dB で通過します。",
+            "verifyMessages": {
+                "pass": "10 kHz 結合利得は %.2f dB — 平坦な通過帯域です！",
+                "fail": "10 kHz の AC 利得は %.1f dB です (目標: ≥ -2.5 dB)。"
+            }
+        },
+        "tb_a5_dual_zener_load_fault": {
+            "title": "二重故障: 順方向接続ツェナー & 重負荷",
+            "category": "ツェナー定電圧",
+            "symptomSummary": "RL = 220 Ω の 5.1 V ラインが ~0.7 V に低下し、ZD1 を反転させただけでもまだ 2.2 V 未満にとどまります！",
+            "expectedBehavior": "ZD1 の向きを正しく直し、総電力 1.2 W 未満で RL に 4.8 V – 5.4 V が安定供給されるよう R1 を調整してください。",
+            "hints": [
+                "ZD1 が順方向接続 (アノードが R1 側) になっており、5.1 V ではなく ~0.7 V でクランプしています。",
+                "ZD1 を逆接続 (カソードを R1 側) にした後も、無制限時の分圧 V = 12 × 220 / (R1 + 220) が 5.1 V を超える必要があります！",
+                "ZD1 のカソードを R1/RL、アノードを GND に繋ぎ、R1 を ~100 Ω (≤ 220 Ω, ≥ 70 Ω) に下げてください。"
+            ],
+            "diagnosisOptions": {
+                "o1": "ZD1 が順バイアス接続かつ R1 (1 kΩ) の電圧降下が 220 Ω 負荷に対して大きすぎる",
+                "o2": "RL を V1(+) へ短絡すべき",
+                "o3": "ツェナーダイオードは交流回路でのみ導通する"
+            },
+            "explanation": "ZD1 を逆降伏向きに直しつつ R1 を 100 Ω へ下げることで ~69 mA (RL に 23 mA、ツェナーに 46 mA) を供給し、0.85 W 未満で 5.1 V に安定化できます。",
+            "verifyMessages": {
+                "pass": "5.1 V 安定化電源を復元: V(RL) = %.2f V (%.2f W)。",
+                "fail": "V(RL) = %.2f V、電力 = %.2f W (目標: 4.8–5.6 V かつ < 1.2 W)。"
+            }
+        },
+        "tb_a6_nmos_multi_degeneration": {
+            "title": "二重故障: ゲート駆動不足 & ソース負帰還",
+            "category": "MOSFET",
+            "symptomSummary": "ゲートバイアスが Vth 未満なうえ、470 Ω のソース抵抗が負帰還で Vgs を絞るため M1 がほとんど導通しません (< 5 mA)。",
+            "expectedBehavior": "Vg とソース抵抗 Rs の両方を修正し、100 Ω ドレイン負荷 Rd に ≥ 60 mA を流してください。",
+            "hints": [
+                "Vgs = Vg - (Id × Rs)。大きな Rs はソース電位を押し上げ Vgs を絞ってしまいます！",
+                "Vg = 2.0 V < Vth (2.5 V) では完全にオフ、Vg = 8 V に上げても Rs = 470 Ω だと Id は約 11 mA 止まりです。",
+                "Vg ≥ 6.0 V (例: 8 V) に上げ、かつ Rs ≤ 22 Ω (例: 10 Ω) に下げてください。"
+            ],
+            "diagnosisOptions": {
+                "o1": "Vg (2.0 V) が Vth 未満であり、さらに Rs (470 Ω) が強いソース負帰還をかけている",
+                "o2": "Rd (100 Ω) をドレインから取り除くべき",
+                "o3": "MOSFET のドレインとゲートを短絡する必要がある"
+            },
+            "explanation": "ソースディジェネレーションにより実効ゲート電圧 Vgs = Vg - Id·Rs が低下します。Vg = 8 V・Rs = 10 Ω にすると Rd に約 100 mA が流れます。",
+            "verifyMessages": {
+                "pass": "大電流 MOSFET スイッチ動作中: Id = %.1f mA!",
+                "fail": "ドレイン負荷電流は %.1f mA です (目標: ≥ 60 mA)。"
+            }
+        }
+    },
+    "demos": {
+        "demo_voltage_divider": {
+            "title": "抵抗分圧回路",
+            "category": "DC 基礎",
+            "difficulty": "初級",
+            "description": "1 kΩ と 2 kΩ の直列抵抗で 9 V を分圧し、中点に正確に 6.0 V を取り出す基本回路。",
+            "learningObjectives": [
+                "オームの法則とキルヒホッフの電圧則を適用する",
+                "Vout = Vin · R2 / (R1 + R2) を確認する"
+            ],
+            "whatToObserve": "電圧計は中点ノードで正確に 6.00 V を示し、電流は 3.00 mA になります。"
+        },
+        "demo_series_parallel": {
+            "title": "直並列抵抗ネットワーク",
+            "category": "DC 基礎",
+            "difficulty": "初級",
+            "description": "10 V 電源から 1 kΩ 直列抵抗を経て並列の 2 kΩ × 2 回路 (合成 1 kΩ) に給電します。",
+            "learningObjectives": [
+                "並列合成抵抗 R_p = (R2·R3)/(R2+R3) を計算する",
+                "KCL による分流を観察する"
+            ],
+            "whatToObserve": "全電流 5.00 mA が各並列枝へ 2.50 mA ずつ分かれ、中点電位は 5.00 V になります。"
+        },
+        "demo_led_circuit": {
+            "title": "LED と電流制限抵抗",
+            "category": "DC 基礎",
+            "difficulty": "初級",
+            "description": "9 V 電池、スイッチ、330 Ω 抵抗、赤色 LED を外観パッケージ表示で体験する回路。",
+            "learningObjectives": [
+                "R = (Vbat - Vf)/I で制限抵抗を計算する",
+                "スイッチをリアルタイムで切り替える"
+            ],
+            "whatToObserve": "電流は約 20 mA に安定して LED が明るく点灯します。スイッチを開くと消灯します。"
+        },
+        "demo_switch_lamp": {
+            "title": "2灯ランプの切替制御",
+            "category": "電気機械",
+            "difficulty": "初級",
+            "description": "SPDT 切替スイッチで 6 V 単灯ランプと並列2灯ランプを切り替えます。",
+            "learningObjectives": [
+                "並列接続ランプの明るさを比較する",
+                "SPDT セレクタスイッチを操作する"
+            ],
+            "whatToObserve": "どちらの接点にも 6 V がそのまま加わるため、通電したすべてのランプが定格の明るさで点灯します。"
+        },
+        "demo_rc_transient": {
+            "title": "RC 充電と方形波フィルタ",
+            "category": "過渡現象・フィルタ",
+            "difficulty": "初級",
+            "description": "25 Hz 方形波で 10 kΩ + 1 µF の RC 回路を駆動し、2ch オシロで観察します。",
+            "learningObjectives": [
+                "時定数 τ = R·C = 10 ms の指数充電を観察する",
+                "オシロで入力 Vin と容量電圧 Vcap を比較する"
+            ],
+            "whatToObserve": "オシロスコープを開くと、入力の方形波 (CH1) と滑らかな指数充放電波形 (CH2) が確認できます。"
+        },
+        "demo_rl_transient": {
+            "title": "RL インダクタのステップ応答",
+            "category": "過渡現象・フィルタ",
+            "difficulty": "中級",
+            "description": "5 V パルス発振器で駆動する 100 mH コイルと 100 Ω 抵抗の回路 (τ = L/R = 1 ms)。",
+            "learningObjectives": [
+                "インダクタ電流の指数的立ち上がりと逆起電力スパイクを観察する"
+            ],
+            "whatToObserve": "電流プローブとオシロスコープで、滑らかな電流上昇と L1 両端の誘導キック電圧を確認できます。"
+        },
+        "demo_rlc_resonance": {
+            "title": "直列 RLC 共振回路",
+            "category": "過渡現象・フィルタ",
+            "difficulty": "中級",
+            "description": "f₀ ≈ 1.59 kHz で共振する不足減衰 RLC 回路 (10 mH, 1 µF, 22 Ω) — AC掃引と過渡解析の両方に最適！",
+            "learningObjectives": [
+                "AC周波数掃引でボード線図の共振ピークを確認する",
+                "過渡モードで減衰振動 (リンギング) を観察する"
+            ],
+            "whatToObserve": "AC掃引で ~1.6 kHz の鋭い共振ピークを、過渡解析で減衰正弦波の振動波形を観察できます。"
+        },
+        "demo_bridge_rectifier": {
+            "title": "全波ブリッジ整流回路",
+            "category": "パワーエレクトロニクス",
+            "difficulty": "中級",
+            "description": "12 Vpk 50 Hz AC 電源を 4 ダイオードブリッジで整流し、100 µF コンデンサと 1 kΩ 負荷へ供給。",
+            "learningObjectives": [
+                "100 Hz の全波リップル波形を観察する",
+                "ダイオード2個分の順方向降下 (~1.4 V) を確認する"
+            ],
+            "whatToObserve": "CH1 には ±12 V の交流正弦波、CH2 にはわずかなリップルを含む約 10.5 V の平滑直流が表示されます。"
+        },
+        "demo_zener_regulator": {
+            "title": "ツェナー 5.1 V 定電圧回路",
+            "category": "パワーエレクトロニクス",
+            "difficulty": "初級",
+            "description": "12 V 入力をシャントツェナーで ~5.1 V にクランプして 1 kΩ 負荷へ供給する回路。",
+            "learningObjectives": [
+                "ツェナーダイオードの逆方向降伏クランプ動作を理解する",
+                "直列抵抗の消費電力を計算する"
+            ],
+            "whatToObserve": "入力電源が 12 V であっても、ZD1 と負荷 Rload の両端は ~5.1 V に保たれます。"
+        },
+        "demo_npn_switch": {
+            "title": "NPN トランジスタ LED スイッチ",
+            "category": "半導体",
+            "difficulty": "中級",
+            "description": "ロジックスイッチから 4.7 kΩ ベース抵抗を介して 2N2222 NPN を飽和させ、9 V LED を駆動します。",
+            "learningObjectives": [
+                "Vbe ≈ 0.7 V と飽和時 Vce < 0.2 V を確認する",
+                "電流増幅率 Ic ≈ β·Ib を観察する"
+            ],
+            "whatToObserve": "ロジック入力 IN1 を 1 と 0 で切り替えると、Q1 が飽和して LED1 が点灯・消灯します。"
+        },
+        "demo_ce_amplifier": {
+            "title": "エミッタ接地増幅回路",
+            "category": "アナログ・増幅器",
+            "difficulty": "上級",
+            "description": "分圧バイアス付き A 級 NPN 増幅器で 20 mV の微弱な正弦波を反転増幅します。",
+            "learningObjectives": [
+                "DC 動作点と AC 電圧利得を観察する",
+                "オシロで位相反転した出力波形を確認する"
+            ],
+            "whatToObserve": "CH1 には微小な 20 mV 入力正弦波、CH2 には大きく増幅され 180° 反転したコレクタ波形が表示されます。"
+        },
+        "demo_opamp_inverting": {
+            "title": "オペアンプ反転増幅器 (Av = -5)",
+            "category": "アナログ・増幅器",
+            "difficulty": "中級",
+            "description": "Rin = 1 kΩ、Rf = 5 kΩ で構成し、1 V 正弦波を -5 倍に増幅する高精度反転増幅器。",
+            "learningObjectives": [
+                "反転入力 '-' の仮想接地を確認する",
+                "利得 Av = -Rf / Rin = -5 を検証する"
+            ],
+            "whatToObserve": "1 Vpk の入力信号 (CH1) が位相反転して 5 Vpk の出力 (CH2) へ増幅されます。"
+        },
+        "demo_555_astable": {
+            "title": "555 タイマー無安定発振器",
+            "category": "発振器・タイマー",
+            "difficulty": "中級",
+            "description": "NE555 無安定マルチバイブレータで連続方形波パルスを生成し、LED を点滅させます。",
+            "learningObjectives": [
+                "f = 1.44 / ((R1+2·R2)·C) を計算・検証する",
+                "コンデンサののこぎり波と OUT 方形波を比較する"
+            ],
+            "whatToObserve": "CH1 に 555 の方形波出力、CH2 に 1/3 Vcc (1.67 V) と 2/3 Vcc (3.33 V) の間を往復する充放電波形が見えます！"
+        },
+        "demo_half_adder": {
+            "title": "デジタル半加算器 (XOR + AND)",
+            "category": "デジタル回路",
+            "difficulty": "初級",
+            "description": "1 ビットの2進入力 A と B を XOR ゲート (和 Sum) と AND ゲート (桁上げ Carry) で加算します。",
+            "learningObjectives": [
+                "2進加算の真理値表 0+0=00, 1+0=01, 1+1=10 を確認する"
+            ],
+            "whatToObserve": "入力 A と B を切り替えると、両方 1 のときに Sum が 0、Carry が 1 になります！"
+        },
+        "demo_dff_divider": {
+            "title": "D フリップフロップ 2 分周器",
+            "category": "デジタル回路",
+            "difficulty": "中級",
+            "description": "立ち上がりエッジトリガの D フリップフロップで Q' を D に戻し、クロック周波数を 1/2 に分周。",
+            "learningObjectives": [
+                "エッジ駆動の順次帰還ループを理解する",
+                "出力のデューティ比 50% を確認する"
+            ],
+            "whatToObserve": "CH1 に 8 Hz のクロック、CH2 にきれいな 4 Hz の分周出力 Q が表示されます！"
+        },
+        "demo_4bit_counter": {
+            "title": "4 ビット2進カウンタと LED バー",
+            "category": "デジタル回路",
+            "difficulty": "中級",
+            "description": "クロック駆動 4 ビットカウンタで 220 Ω 経由の 4 連 LED バーとロジックアナライザを駆動。",
+            "learningObjectives": [
+                "0000 → 1111 の2進カウントをリアルタイム観察する",
+                "オシロで Q0..Q3 のタイミングを確認する"
+            ],
+            "whatToObserve": "LED が 4 Hz で 0〜15 を2進数で数え、ロジックアナライザが全 4 ビットを記録します。"
+        },
+        "demo_motor_hbridge": {
+            "title": "H ブリッジ DC モーター制御",
+            "category": "電気機械",
+            "difficulty": "中級",
+            "description": "L293D H ブリッジと 2 つのロジック入力で永久磁石 DC モーターを正転・逆転駆動します。",
+            "learningObjectives": [
+                "正転 (CW) / 逆転 (CCW) / ブレーキを制御する",
+                "回転数 RPM と電機子電流を観察する"
+            ],
+            "whatToObserve": "IN1=1, IN2=0 で正転、IN1=0, IN2=1 に反転するとモーターが逆回転します！"
+        },
+        "demo_arduino_blink": {
+            "title": "Arduino Uno Lチカ (ビヘイビアモデル)",
+            "category": "マイコン",
+            "difficulty": "初級",
+            "description": "「Blink (D13)」スケッチを実行するビヘイビア Arduino Uno が実抵抗 220 Ω と LED を駆動。",
+            "learningObjectives": [
+                "GPIO D13 から制限抵抗を通して GND へ配線する",
+                "PWM Fade やボタンスケッチを切り替えて試す"
+            ],
+            "whatToObserve": "LED1 が Blink ファームウェアに同期して点滅し、電流計とオシロが実際の GPIO 電流を表示します。"
+        }
+    },
+    "templates": {
+        "tpl_divider": {
+            "title": "分圧回路 (9V → 4.5V)",
+            "category": "直流の基礎",
+            "summary": "同じ値の 1 kΩ 抵抗 2 本とグラウンドで 9 V 電源を半分に分圧します。"
+        },
+        "tpl_led_driver": {
+            "title": "電流制限付き LED ドライバ",
+            "category": "直流の基礎",
+            "summary": "5 V 電源、220 Ω 電流制限抵抗、赤色 LED の基本構成です。"
+        },
+        "tpl_rc_lowpass": {
+            "title": "RC ローパスフィルタ (1 kHz)",
+            "category": "フィルタと交流",
+            "summary": "ファンクションジェネレータで駆動する 1 kΩ 抵抗と 150 nF コンデンサの回路です。"
+        },
+        "tpl_bjt_switch": {
+            "title": "NPN トランジスタスイッチ",
+            "category": "半導体",
+            "summary": "4.7 kΩ ベース抵抗と 330 Ω コレクタ負荷を持つ NPN BJT ローサイドドライバです。"
+        },
+        "tpl_opamp_noninv": {
+            "title": "非反転増幅回路 (利得 3倍)",
+            "category": "アナログ・オペアンプ",
+            "summary": "帰還抵抗 2 kΩ と接地抵抗 1 kΩ の負帰還オペアンプ回路 (G = 1 + Rf/Rg = 3)。"
+        },
+        "tpl_half_rectifier": {
+            "title": "半波整流回路 + 平滑フィルタ",
+            "category": "パワーエレクトロニクス",
+            "summary": "1N4007 ダイオードで交流正弦波を整流し、RC フィルタで平滑化する回路です。"
+        }
+    },
+    "starters": {
+        "starter_divider": {
+            "name": "スターター: 分圧回路",
+            "description": "1 kΩ と 2 kΩ の直列抵抗で 9 V 電源を分圧し、中点に正確に 6.0 V を生成します。"
+        },
+        "starter_led": {
+            "name": "スターター: 電池と LED",
+            "description": "9 V 電池、トグルスイッチ、330 Ω 抵抗、高輝度赤色 LED をリアル表示で構成した回路です。"
+        },
+        "starter_rc_scope": {
+            "name": "スターター: RCフィルタとオシロ",
+            "description": "25 Hz 方形波で駆動する 10 kΩ + 1 µF の RC 回路と 2 チャンネルオシロスコープです。"
+        }
+    },
+    "fonts": {
+        "plus_jakarta_sans": {
+            "subtitle": "視認性に優れたジオメトリックUIサンセリフ (標準)",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "space_grotesk": {
+            "subtitle": "エンジニアリング向けの技術系ディスプレイ書体",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "inter": {
+            "subtitle": "画面表示に最適化された高可読性UIフォント",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "poppins": {
+            "subtitle": "親しみやすい丸みのある幾何学サンセリフ",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "roboto": {
+            "subtitle": "クリーンなAndroid標準システム書体",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "roboto_condensed": {
+            "subtitle": "省スペースで情報量を確保する長体技術書体",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "open_sans": {
+            "subtitle": "ニュートラルで開放的なヒューマニスト書体",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "lato": {
+            "subtitle": "温かみがありバランスの良い半丸ゴシック調",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "montserrat": {
+            "subtitle": "力強く建築的な見出し向けスタイル",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "nunito": {
+            "subtitle": "柔らかく親しみやすい教育向け書体",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "nunito_sans": {
+            "subtitle": "すっきり整った学習向けサンセリフ",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "source_sans_3": {
+            "subtitle": "ドキュメントや教科書向けの明瞭なサンセリフ",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "ibm_plex_sans": {
+            "subtitle": "産業・科学ラボ向けの端正なサンセリフ",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "ubuntu": {
+            "subtitle": "作業台に映える個性的なエンジニアリング書体",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "dm_sans": {
+            "subtitle": "低コントラストのモダン幾何学サンセリフ",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "rubik": {
+            "subtitle": "わずかに角を丸めた技術ディスプレイ書体",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "merriweather": {
+            "subtitle": "教科書や技術記事に読みやすいセリフ体",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "playfair_display": {
+            "subtitle": "コントラストの美しいエディトリアルセリフ体",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "jetbrains_mono": {
+            "subtitle": "コードと回路表記に最適な等幅フォント",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "source_code_pro": {
+            "subtitle": "数値計測が見やすい高精度等幅フォント",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "ibm_plex_mono": {
+            "subtitle": "計測器表示向けのシャープな等幅フォント",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        }
+    },
+    "verifyCommon": {
+        "pass_generic": "検証に合格しました！",
+        "fail_generic": "診断を続けてもう一度お試しください。"
+    }
+}

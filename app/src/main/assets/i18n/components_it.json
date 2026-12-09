@@ -1,0 +1,3963 @@
+{
+    "resistor": {
+        "name": "Resistore",
+        "summary": "Resistore assiale fisso con codice colori visualizzato e modello secondo la legge di Ohm.",
+        "params": {
+            "resistance": {
+                "label": "Resistenza",
+                "helperText": "Supporta 1k, 4.7k, 1M"
+            },
+            "tolerance": {
+                "label": "Tolleranza"
+            },
+            "powerRating": {
+                "label": "Potenza nominale"
+            },
+            "tempCoeff": {
+                "label": "Coeff. termico"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Limita la corrente elettrica, partiziona tensioni, fissa punti di lavoro e dissipa energia in eccesso come calore.",
+            "operatingPrinciple": "Segue linearmente la legge di Ohm: la resistenza elettrica si oppone alla deriva dei portatori di carica attraverso un film resistivo, filo o impasto di carbone.",
+            "characteristics": [
+                "Relazione lineare ohmica I–V nell'intervallo operativo nominale",
+                "Caratterizzato da resistenza (Ω), tolleranza (%) e potenza nominale (W)",
+                "La codifica a bande colorate sui componenti assiali indica valore e tolleranza"
+            ],
+            "applications": [
+                "Limitazione corrente per LED",
+                "Partitori resistivi di tensione",
+                "Polarizzazione logica pull-up / pull-down",
+                "Reti di temporizzazione RC e retroazione per op-amp"
+            ],
+            "advantagesAndLimitations": "Affidabile, economico e prevedibile. Limitato dalla dissipazione termica (P = I²R) e dall'induttanza parassita ad alte frequenze RF.",
+            "equations": [
+                {
+                    "title": "Legge di Ohm",
+                    "formula": "V = I \\cdot R",
+                    "explanation": "La caduta di tensione equivale a corrente per resistenza."
+                },
+                {
+                    "title": "Potenza dissipata",
+                    "formula": "P = V \\cdot I = I^2 \\cdot R = \\frac{V^2}{R}",
+                    "explanation": "Calore generato dalla corrente nel resistore."
+                },
+                {
+                    "title": "Serie / Parallelo",
+                    "formula": "R_{\\text{eq}} = R_1 + R_2 \\quad\\mid\\quad \\frac{1}{R_{\\text{eq}}} = \\frac{1}{R_1} + \\frac{1}{R_2}",
+                    "explanation": "Regole della resistenza equivalente."
+                }
+            ],
+            "practicalExample": "Con 5 V e un LED rosso (Vf ≈ 2,0 V) mirando a 15 mA: R = (5 - 2) / 0,015 = 200 Ω (usa 220 Ω standard).",
+            "datasheetReference": "Serie standard a carbone e film metallico E12 / E24 (IEC 60062)"
+        }
+    },
+    "variable_resistor": {
+        "name": "Resistore variabile",
+        "summary": "Reostato regolabile a due terminali per tarare corrente o guadagno.",
+        "params": {
+            "maxResistance": {
+                "label": "Resistenza massima"
+            },
+            "wiperPos": {
+                "label": "Posizione cursore",
+                "helperText": "Da 0,01 a 1,0"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Limita la corrente elettrica, partiziona tensioni, fissa punti di lavoro e dissipa energia in eccesso come calore.",
+            "operatingPrinciple": "Segue linearmente la legge di Ohm: la resistenza elettrica si oppone alla deriva dei portatori di carica attraverso un film resistivo, filo o impasto di carbone.",
+            "characteristics": [
+                "Relazione lineare ohmica I–V nell'intervallo operativo nominale",
+                "Caratterizzato da resistenza (Ω), tolleranza (%) e potenza nominale (W)",
+                "La codifica a bande colorate sui componenti assiali indica valore e tolleranza"
+            ],
+            "applications": [
+                "Limitazione corrente per LED",
+                "Partitori resistivi di tensione",
+                "Polarizzazione logica pull-up / pull-down",
+                "Reti di temporizzazione RC e retroazione per op-amp"
+            ],
+            "advantagesAndLimitations": "Affidabile, economico e prevedibile. Limitato dalla dissipazione termica (P = I²R) e dall'induttanza parassita ad alte frequenze RF.",
+            "equations": [
+                {
+                    "title": "Legge di Ohm",
+                    "formula": "V = I \\cdot R",
+                    "explanation": "La caduta di tensione equivale a corrente per resistenza."
+                },
+                {
+                    "title": "Potenza dissipata",
+                    "formula": "P = V \\cdot I = I^2 \\cdot R = \\frac{V^2}{R}",
+                    "explanation": "Calore generato dalla corrente nel resistore."
+                },
+                {
+                    "title": "Serie / Parallelo",
+                    "formula": "R_{\\text{eq}} = R_1 + R_2 \\quad\\mid\\quad \\frac{1}{R_{\\text{eq}}} = \\frac{1}{R_1} + \\frac{1}{R_2}",
+                    "explanation": "Regole della resistenza equivalente."
+                }
+            ],
+            "practicalExample": "Con 5 V e un LED rosso (Vf ≈ 2,0 V) mirando a 15 mA: R = (5 - 2) / 0,015 = 200 Ω (usa 220 Ω standard).",
+            "datasheetReference": "Serie standard a carbone e film metallico E12 / E24 (IEC 60062)"
+        }
+    },
+    "potentiometer": {
+        "name": "Potenziometro",
+        "summary": "Partitore di tensione regolabile a tre terminali con cursore interattivo.",
+        "params": {
+            "resistance": {
+                "label": "Resistenza totale"
+            },
+            "wiperPos": {
+                "label": "Posizione cursore",
+                "helperText": "0,01 = A, 0,99 = B"
+            },
+            "taper": {
+                "label": "Curva"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Funge da partitore di tensione regolabile a tre terminali per volume, contrasto e regolazioni analogiche.",
+            "operatingPrinciple": "Un cursore scorrevole divide la resistenza totale R in R_AW = α·R e R_WB = (1-α)·R.",
+            "characteristics": [
+                "Regolazione fluida del rapporto α ∈ (0,1)",
+                "Curva lineare o logaritmica audio"
+            ],
+            "applications": [
+                "Ingresso di riferimento ADC",
+                "Controllo volume audio",
+                "Taratura offset op-amp"
+            ],
+            "advantagesAndLimitations": "Semplice regolazione analogica; il cursore meccanico si usura dopo decine di migliaia di cicli.",
+            "equations": [
+                {
+                    "title": "Partitore a vuoto",
+                    "formula": "V_{\\text{wiper}} = V_A + \\alpha \\left(V_B - V_A\\right)",
+                    "explanation": "Tensione d'uscita proporzionale."
+                }
+            ],
+            "practicalExample": "Un potenziometro da 10 kΩ su 5 V con cursore a 0,5 fornisce 2,5 V con impedenza equivalente di Thevenin da 2,5 kΩ."
+        }
+    },
+    "trimmer": {
+        "name": "Trimmer potenziometrico",
+        "summary": "Potenziometro multigiro di precisione da montaggio su PCB per taratura.",
+        "params": {
+            "resistance": {
+                "label": "Resistenza totale"
+            },
+            "wiperPos": {
+                "label": "Posizione di taratura"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Limita la corrente elettrica, partiziona tensioni, fissa punti di lavoro e dissipa energia in eccesso come calore.",
+            "operatingPrinciple": "Segue linearmente la legge di Ohm: la resistenza elettrica si oppone alla deriva dei portatori di carica attraverso un film resistivo, filo o impasto di carbone.",
+            "characteristics": [
+                "Relazione lineare ohmica I–V nell'intervallo operativo nominale",
+                "Caratterizzato da resistenza (Ω), tolleranza (%) e potenza nominale (W)",
+                "La codifica a bande colorate sui componenti assiali indica valore e tolleranza"
+            ],
+            "applications": [
+                "Limitazione corrente per LED",
+                "Partitori resistivi di tensione",
+                "Polarizzazione logica pull-up / pull-down",
+                "Reti di temporizzazione RC e retroazione per op-amp"
+            ],
+            "advantagesAndLimitations": "Affidabile, economico e prevedibile. Limitato dalla dissipazione termica (P = I²R) e dall'induttanza parassita ad alte frequenze RF.",
+            "equations": [
+                {
+                    "title": "Legge di Ohm",
+                    "formula": "V = I \\cdot R",
+                    "explanation": "La caduta di tensione equivale a corrente per resistenza."
+                },
+                {
+                    "title": "Potenza dissipata",
+                    "formula": "P = V \\cdot I = I^2 \\cdot R = \\frac{V^2}{R}",
+                    "explanation": "Calore generato dalla corrente nel resistore."
+                },
+                {
+                    "title": "Serie / Parallelo",
+                    "formula": "R_{\\text{eq}} = R_1 + R_2 \\quad\\mid\\quad \\frac{1}{R_{\\text{eq}}} = \\frac{1}{R_1} + \\frac{1}{R_2}",
+                    "explanation": "Regole della resistenza equivalente."
+                }
+            ],
+            "practicalExample": "Con 5 V e un LED rosso (Vf ≈ 2,0 V) mirando a 15 mA: R = (5 - 2) / 0,015 = 200 Ω (usa 220 Ω standard).",
+            "datasheetReference": "Serie standard a carbone e film metallico E12 / E24 (IEC 60062)"
+        }
+    },
+    "thermistor_ntc": {
+        "name": "Termistore (NTC)",
+        "summary": "Sensore a coefficiente di temperatura negativo la cui resistenza diminuisce all'aumentare della temperatura.",
+        "params": {
+            "r25": {
+                "label": "R a 25°C"
+            },
+            "beta": {
+                "label": "Costante Beta (β)"
+            },
+            "temperatureC": {
+                "label": "Temperatura"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Rileva la temperatura con precisione tramite variazione esponenziale di resistenza.",
+            "operatingPrinciple": "Le ceramiche semiconduttrici a ossidi metallici liberano più portatori di carica a temperature maggiori, riducendo la resistenza.",
+            "characteristics": [
+                "Alta sensibilità (da -3% a -5%/°C)",
+                "Curva non lineare di Steinhart–Hart / Beta"
+            ],
+            "applications": [
+                "Monitoraggio termico pacchi batterie",
+                "Estrusori per stampanti 3D",
+                "Limitazione corrente di spunto"
+            ],
+            "advantagesAndLimitations": "Economico e sensibile; richiede linearizzazione o tabella di lookup.",
+            "equations": [
+                {
+                    "title": "Equazione Beta",
+                    "formula": "R(T) = R_{25} \\cdot \\exp\\left(\\beta \\left(\\frac{1}{T} - \\frac{1}{298.15}\\right)\\right)",
+                    "explanation": "T in Kelvin."
+                }
+            ],
+            "practicalExample": "Un NTC da 10 kΩ (β=3950) scende a ~3,6 kΩ a 50°C."
+        }
+    },
+    "thermistor_ptc": {
+        "name": "Termistore (PTC)",
+        "summary": "Resistore a coefficiente di temperatura positivo la cui resistenza cresce con la temperatura.",
+        "params": {
+            "r25": {
+                "label": "R a 25°C"
+            },
+            "alpha": {
+                "label": "Coeff. termico α"
+            },
+            "temperatureC": {
+                "label": "Temperatura"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Limita la corrente elettrica, partiziona tensioni, fissa punti di lavoro e dissipa energia in eccesso come calore.",
+            "operatingPrinciple": "Segue linearmente la legge di Ohm: la resistenza elettrica si oppone alla deriva dei portatori di carica attraverso un film resistivo, filo o impasto di carbone.",
+            "characteristics": [
+                "Relazione lineare ohmica I–V nell'intervallo operativo nominale",
+                "Caratterizzato da resistenza (Ω), tolleranza (%) e potenza nominale (W)",
+                "La codifica a bande colorate sui componenti assiali indica valore e tolleranza"
+            ],
+            "applications": [
+                "Limitazione corrente per LED",
+                "Partitori resistivi di tensione",
+                "Polarizzazione logica pull-up / pull-down",
+                "Reti di temporizzazione RC e retroazione per op-amp"
+            ],
+            "advantagesAndLimitations": "Affidabile, economico e prevedibile. Limitato dalla dissipazione termica (P = I²R) e dall'induttanza parassita ad alte frequenze RF.",
+            "equations": [
+                {
+                    "title": "Legge di Ohm",
+                    "formula": "V = I \\cdot R",
+                    "explanation": "La caduta di tensione equivale a corrente per resistenza."
+                },
+                {
+                    "title": "Potenza dissipata",
+                    "formula": "P = V \\cdot I = I^2 \\cdot R = \\frac{V^2}{R}",
+                    "explanation": "Calore generato dalla corrente nel resistore."
+                },
+                {
+                    "title": "Serie / Parallelo",
+                    "formula": "R_{\\text{eq}} = R_1 + R_2 \\quad\\mid\\quad \\frac{1}{R_{\\text{eq}}} = \\frac{1}{R_1} + \\frac{1}{R_2}",
+                    "explanation": "Regole della resistenza equivalente."
+                }
+            ],
+            "practicalExample": "Con 5 V e un LED rosso (Vf ≈ 2,0 V) mirando a 15 mA: R = (5 - 2) / 0,015 = 200 Ω (usa 220 Ω standard).",
+            "datasheetReference": "Serie standard a carbone e film metallico E12 / E24 (IEC 60062)"
+        }
+    },
+    "ldr": {
+        "name": "Fotoresistenza (LDR)",
+        "summary": "Resistore dipendente dalla luce la cui resistenza diminuisce all'aumentare dell'illuminazione.",
+        "params": {
+            "lux": {
+                "label": "Illuminamento"
+            },
+            "r10Lux": {
+                "label": "R a 10 lux"
+            },
+            "gamma": {
+                "label": "Gamma (γ)"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Rileva la luminosità ambientale in lampioni automatici, luci notturne ed esposimetri.",
+            "operatingPrinciple": "I fotoni eccitano gli elettroni nel semiconduttore CdS nella banda di conduzione, riducendo la resistenza.",
+            "characteristics": [
+                "Resistenza al buio > 1 MΩ; in piena luce ~ 100–500 Ω",
+                "Risposta lenta (~10–50 ms)"
+            ],
+            "applications": [
+                "Luci notturne automatiche",
+                "Inseguitori solari",
+                "Esposimetri fotografici"
+            ],
+            "advantagesAndLimitations": "Facile da interfacciare con un partitore di tensione; più lenta dei fotodiodi.",
+            "equations": [
+                {
+                    "title": "Legge di potenza LDR",
+                    "formula": "R = R_{10} \\cdot \\left(\\frac{10}{\\text{Lux}}\\right)^\\gamma",
+                    "explanation": "Risposta logaritmica alla luce."
+                }
+            ],
+            "practicalExample": "Abbinala a un resistore fisso da 10 kΩ su 5 V per leggere il livello di luce su un ADC o comparatore."
+        }
+    },
+    "capacitor": {
+        "name": "Condensatore",
+        "summary": "Condensatore generico non polarizzato con carica/scarica transitoria e reattanza CA.",
+        "params": {
+            "capacitance": {
+                "label": "Capacità",
+                "helperText": "es. 10u, 100n, 22p"
+            },
+            "initialVoltage": {
+                "label": "Tensione iniziale"
+            },
+            "esr": {
+                "label": "ESR"
+            },
+            "leakageR": {
+                "label": "Resistenza di perdita"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Immagazzina energia elettrica in un campo elettrico tra due armature conduttrici separate da un dielettrico.",
+            "operatingPrinciple": "Blocca la corrente continua stazionaria lasciando passare i segnali CA. La corrente è proporzionale alla velocità di variazione della tensione ai capi.",
+            "characteristics": [
+                "Si oppone a variazioni brusche di tensione",
+                "L'impedenza diminuisce all'aumentare della frequenza (Xc = 1 / 2πfC)",
+                "Modellato con capacità C, tensione iniziale V0, ESR e perdita"
+            ],
+            "applications": [
+                "Livellamento e disaccoppiamento alimentazione",
+                "Filtri RC passa-basso e passa-alto",
+                "Reti di temporizzazione per timer 555 e oscillatori",
+                "Accoppiamento CA tra stadi amplificatori"
+            ],
+            "advantagesAndLimitations": "Essenziale per filtraggio e riserva di energia. I tipi elettrolitici sono polarizzati e non vanno polarizzati inversamente.",
+            "equations": [
+                {
+                    "title": "Corrente–Tensione",
+                    "formula": "i(t) = C \\cdot \\frac{dV}{dt}",
+                    "explanation": "Corrente dinamica proporzionale alla pendenza di tensione."
+                },
+                {
+                    "title": "Reattanza capacitiva",
+                    "formula": "X_C = \\frac{1}{2\\pi f C}",
+                    "explanation": "Opposizione alla CA inversamente proporzionale alla frequenza."
+                },
+                {
+                    "title": "Energia immagazzinata",
+                    "formula": "E = \\frac{1}{2} C V^2",
+                    "explanation": "Energia immagazzinata in Joule."
+                },
+                {
+                    "title": "Costante di tempo RC",
+                    "formula": "\\tau = R \\cdot C",
+                    "explanation": "Tempo per raggiungere il 63,2% della tensione finale."
+                }
+            ],
+            "practicalExample": "Un condensatore da 10 µF caricato tramite un resistore da 10 kΩ ha τ = 10k × 10µ = 0,1 s (carica completa in ~5τ = 0,5 s).",
+            "datasheetReference": "IEC 60384 Condensatori fissi per apparecchiature elettroniche"
+        }
+    },
+    "capacitor_electrolytic": {
+        "name": "Condensatore elettrolitico",
+        "summary": "Condensatore elettrolitico in alluminio polarizzato ad alta capacità per filtraggio di potenza.",
+        "params": {
+            "capacitance": {
+                "label": "Capacità"
+            },
+            "initialVoltage": {
+                "label": "Tensione iniziale"
+            },
+            "esr": {
+                "label": "ESR"
+            },
+            "ratedVoltage": {
+                "label": "Tensione nominale"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Immagazzina energia elettrica in un campo elettrico tra due armature conduttrici separate da un dielettrico.",
+            "operatingPrinciple": "Blocca la corrente continua stazionaria lasciando passare i segnali CA. La corrente è proporzionale alla velocità di variazione della tensione ai capi.",
+            "characteristics": [
+                "Si oppone a variazioni brusche di tensione",
+                "L'impedenza diminuisce all'aumentare della frequenza (Xc = 1 / 2πfC)",
+                "Modellato con capacità C, tensione iniziale V0, ESR e perdita"
+            ],
+            "applications": [
+                "Livellamento e disaccoppiamento alimentazione",
+                "Filtri RC passa-basso e passa-alto",
+                "Reti di temporizzazione per timer 555 e oscillatori",
+                "Accoppiamento CA tra stadi amplificatori"
+            ],
+            "advantagesAndLimitations": "Essenziale per filtraggio e riserva di energia. I tipi elettrolitici sono polarizzati e non vanno polarizzati inversamente.",
+            "equations": [
+                {
+                    "title": "Corrente–Tensione",
+                    "formula": "i(t) = C \\cdot \\frac{dV}{dt}",
+                    "explanation": "Corrente dinamica proporzionale alla pendenza di tensione."
+                },
+                {
+                    "title": "Reattanza capacitiva",
+                    "formula": "X_C = \\frac{1}{2\\pi f C}",
+                    "explanation": "Opposizione alla CA inversamente proporzionale alla frequenza."
+                },
+                {
+                    "title": "Energia immagazzinata",
+                    "formula": "E = \\frac{1}{2} C V^2",
+                    "explanation": "Energia immagazzinata in Joule."
+                },
+                {
+                    "title": "Costante di tempo RC",
+                    "formula": "\\tau = R \\cdot C",
+                    "explanation": "Tempo per raggiungere il 63,2% della tensione finale."
+                }
+            ],
+            "practicalExample": "Un condensatore da 10 µF caricato tramite un resistore da 10 kΩ ha τ = 10k × 10µ = 0,1 s (carica completa in ~5τ = 0,5 s).",
+            "datasheetReference": "IEC 60384 Condensatori fissi per apparecchiature elettroniche"
+        }
+    },
+    "capacitor_ceramic": {
+        "name": "Condensatore ceramico",
+        "summary": "Condensatore ceramico MLCC ad alta frequenza e bassa ESR per disaccoppiamento.",
+        "params": {
+            "capacitance": {
+                "label": "Capacità"
+            },
+            "initialVoltage": {
+                "label": "Tensione iniziale"
+            },
+            "esr": {
+                "label": "ESR"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Immagazzina energia elettrica in un campo elettrico tra due armature conduttrici separate da un dielettrico.",
+            "operatingPrinciple": "Blocca la corrente continua stazionaria lasciando passare i segnali CA. La corrente è proporzionale alla velocità di variazione della tensione ai capi.",
+            "characteristics": [
+                "Si oppone a variazioni brusche di tensione",
+                "L'impedenza diminuisce all'aumentare della frequenza (Xc = 1 / 2πfC)",
+                "Modellato con capacità C, tensione iniziale V0, ESR e perdita"
+            ],
+            "applications": [
+                "Livellamento e disaccoppiamento alimentazione",
+                "Filtri RC passa-basso e passa-alto",
+                "Reti di temporizzazione per timer 555 e oscillatori",
+                "Accoppiamento CA tra stadi amplificatori"
+            ],
+            "advantagesAndLimitations": "Essenziale per filtraggio e riserva di energia. I tipi elettrolitici sono polarizzati e non vanno polarizzati inversamente.",
+            "equations": [
+                {
+                    "title": "Corrente–Tensione",
+                    "formula": "i(t) = C \\cdot \\frac{dV}{dt}",
+                    "explanation": "Corrente dinamica proporzionale alla pendenza di tensione."
+                },
+                {
+                    "title": "Reattanza capacitiva",
+                    "formula": "X_C = \\frac{1}{2\\pi f C}",
+                    "explanation": "Opposizione alla CA inversamente proporzionale alla frequenza."
+                },
+                {
+                    "title": "Energia immagazzinata",
+                    "formula": "E = \\frac{1}{2} C V^2",
+                    "explanation": "Energia immagazzinata in Joule."
+                },
+                {
+                    "title": "Costante di tempo RC",
+                    "formula": "\\tau = R \\cdot C",
+                    "explanation": "Tempo per raggiungere il 63,2% della tensione finale."
+                }
+            ],
+            "practicalExample": "Un condensatore da 10 µF caricato tramite un resistore da 10 kΩ ha τ = 10k × 10µ = 0,1 s (carica completa in ~5τ = 0,5 s).",
+            "datasheetReference": "IEC 60384 Condensatori fissi per apparecchiature elettroniche"
+        }
+    },
+    "capacitor_film": {
+        "name": "Condensatore a film",
+        "summary": "Condensatore di precisione a film di polipropilene/poliestere per audio e temporizzazioni.",
+        "params": {
+            "capacitance": {
+                "label": "Capacità"
+            },
+            "initialVoltage": {
+                "label": "Tensione iniziale"
+            },
+            "esr": {
+                "label": "ESR"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Immagazzina energia elettrica in un campo elettrico tra due armature conduttrici separate da un dielettrico.",
+            "operatingPrinciple": "Blocca la corrente continua stazionaria lasciando passare i segnali CA. La corrente è proporzionale alla velocità di variazione della tensione ai capi.",
+            "characteristics": [
+                "Si oppone a variazioni brusche di tensione",
+                "L'impedenza diminuisce all'aumentare della frequenza (Xc = 1 / 2πfC)",
+                "Modellato con capacità C, tensione iniziale V0, ESR e perdita"
+            ],
+            "applications": [
+                "Livellamento e disaccoppiamento alimentazione",
+                "Filtri RC passa-basso e passa-alto",
+                "Reti di temporizzazione per timer 555 e oscillatori",
+                "Accoppiamento CA tra stadi amplificatori"
+            ],
+            "advantagesAndLimitations": "Essenziale per filtraggio e riserva di energia. I tipi elettrolitici sono polarizzati e non vanno polarizzati inversamente.",
+            "equations": [
+                {
+                    "title": "Corrente–Tensione",
+                    "formula": "i(t) = C \\cdot \\frac{dV}{dt}",
+                    "explanation": "Corrente dinamica proporzionale alla pendenza di tensione."
+                },
+                {
+                    "title": "Reattanza capacitiva",
+                    "formula": "X_C = \\frac{1}{2\\pi f C}",
+                    "explanation": "Opposizione alla CA inversamente proporzionale alla frequenza."
+                },
+                {
+                    "title": "Energia immagazzinata",
+                    "formula": "E = \\frac{1}{2} C V^2",
+                    "explanation": "Energia immagazzinata in Joule."
+                },
+                {
+                    "title": "Costante di tempo RC",
+                    "formula": "\\tau = R \\cdot C",
+                    "explanation": "Tempo per raggiungere il 63,2% della tensione finale."
+                }
+            ],
+            "practicalExample": "Un condensatore da 10 µF caricato tramite un resistore da 10 kΩ ha τ = 10k × 10µ = 0,1 s (carica completa in ~5τ = 0,5 s).",
+            "datasheetReference": "IEC 60384 Condensatori fissi per apparecchiature elettroniche"
+        }
+    },
+    "capacitor_variable": {
+        "name": "Condensatore variabile",
+        "summary": "Condensatore regolabile di sintonia per oscillatori LC e circuiti risonanti RF.",
+        "params": {
+            "capacitance": {
+                "label": "Capacità"
+            },
+            "initialVoltage": {
+                "label": "Tensione iniziale"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Immagazzina energia elettrica in un campo elettrico tra due armature conduttrici separate da un dielettrico.",
+            "operatingPrinciple": "Blocca la corrente continua stazionaria lasciando passare i segnali CA. La corrente è proporzionale alla velocità di variazione della tensione ai capi.",
+            "characteristics": [
+                "Si oppone a variazioni brusche di tensione",
+                "L'impedenza diminuisce all'aumentare della frequenza (Xc = 1 / 2πfC)",
+                "Modellato con capacità C, tensione iniziale V0, ESR e perdita"
+            ],
+            "applications": [
+                "Livellamento e disaccoppiamento alimentazione",
+                "Filtri RC passa-basso e passa-alto",
+                "Reti di temporizzazione per timer 555 e oscillatori",
+                "Accoppiamento CA tra stadi amplificatori"
+            ],
+            "advantagesAndLimitations": "Essenziale per filtraggio e riserva di energia. I tipi elettrolitici sono polarizzati e non vanno polarizzati inversamente.",
+            "equations": [
+                {
+                    "title": "Corrente–Tensione",
+                    "formula": "i(t) = C \\cdot \\frac{dV}{dt}",
+                    "explanation": "Corrente dinamica proporzionale alla pendenza di tensione."
+                },
+                {
+                    "title": "Reattanza capacitiva",
+                    "formula": "X_C = \\frac{1}{2\\pi f C}",
+                    "explanation": "Opposizione alla CA inversamente proporzionale alla frequenza."
+                },
+                {
+                    "title": "Energia immagazzinata",
+                    "formula": "E = \\frac{1}{2} C V^2",
+                    "explanation": "Energia immagazzinata in Joule."
+                },
+                {
+                    "title": "Costante di tempo RC",
+                    "formula": "\\tau = R \\cdot C",
+                    "explanation": "Tempo per raggiungere il 63,2% della tensione finale."
+                }
+            ],
+            "practicalExample": "Un condensatore da 10 µF caricato tramite un resistore da 10 kΩ ha τ = 10k × 10µ = 0,1 s (carica completa in ~5τ = 0,5 s).",
+            "datasheetReference": "IEC 60384 Condensatori fissi per apparecchiature elettroniche"
+        }
+    },
+    "inductor": {
+        "name": "Induttore",
+        "summary": "Bobina magnetica con inerzia transitoria di corrente e resistenza CC serie.",
+        "params": {
+            "inductance": {
+                "label": "Induttanza",
+                "helperText": "es. 10m, 470u"
+            },
+            "seriesResistance": {
+                "label": "Resistenza serie"
+            },
+            "initialCurrent": {
+                "label": "Corrente iniziale"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Immagazzina energia in un campo magnetico generato dalla corrente circolante.",
+            "operatingPrinciple": "Si oppone alle variazioni di corrente secondo le leggi di Faraday e Lenz inducendo una forza controelettromotrice proporzionale a dI/dt.",
+            "characteristics": [
+                "Si comporta come cortocircuito in CC stazionaria (salvo la resistenza dell'avvolgimento)",
+                "L'impedenza cresce linearmente con la frequenza (XL = 2πfL)",
+                "Può generare picchi di alta tensione se interrotto bruscamente"
+            ],
+            "applications": [
+                "Alimentatori switching buck/boost",
+                "Circuiti risonanti LC e filtri RF",
+                "Induttanze EMI e soppressione disturbi"
+            ],
+            "advantagesAndLimitations": "Trasferimento di energia ad alta efficienza negli SMPS; ingombrante a basse frequenze e soggetto a saturazione del nucleo.",
+            "equations": [
+                {
+                    "title": "Tensione indotta",
+                    "formula": "v(t) = L \\cdot \\frac{dI}{dt}",
+                    "explanation": "Si oppone a rapide transizioni di corrente."
+                },
+                {
+                    "title": "Reattanza induttiva",
+                    "formula": "X_L = 2\\pi f L",
+                    "explanation": "Aumenta con la frequenza."
+                },
+                {
+                    "title": "Energia magnetica immagazzinata",
+                    "formula": "E = \\frac{1}{2} L I^2",
+                    "explanation": "Energia in Joule."
+                }
+            ],
+            "practicalExample": "Un induttore da 10 mH con resistenza serie da 10 Ω ha costante di tempo τ = L/R = 1 ms.",
+            "datasheetReference": "Serie standard di induttori di potenza e RF"
+        }
+    },
+    "transformer": {
+        "name": "Trasformatore",
+        "summary": "Trasformatore CA isolato elevatore/abbassatore con rapporto spire configurabile.",
+        "params": {
+            "ratio": {
+                "label": "Rapporto spire (N1:N2)",
+                "helperText": "10 indica riduzione 10:1"
+            },
+            "windingR": {
+                "label": "Resistenza avvolgimento"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Eleva o abbassa la tensione CA garantendo isolamento galvanico tra primario e secondario.",
+            "operatingPrinciple": "La corrente alternata nel primario induce flusso magnetico nel nucleo, generando una FEM proporzionale nel secondario.",
+            "characteristics": [
+                "V₁/V₂ = N₁/N₂",
+                "I₂/I₁ = N₁/N₂ (conservazione ideale della potenza)"
+            ],
+            "applications": [
+                "Alimentatori abbassatori da rete CA",
+                "Adattamento d'impedenza",
+                "Isolamento galvanico"
+            ],
+            "advantagesAndLimitations": "Semplice e robusto; trasforma solo correnti variabili (CA) e satura in CC.",
+            "equations": [
+                {
+                    "title": "Rapporto spire",
+                    "formula": "\\frac{V_{\\text{sec}}}{V_{\\text{pri}}} = \\frac{N_2}{N_1}",
+                    "explanation": "La tensione scala inversamente al rapporto N1:N2."
+                }
+            ],
+            "practicalExample": "Un trasformatore 10:1 trasforma 120 Vrms in 12 Vrms prima di un ponte raddrizzatore."
+        }
+    },
+    "coupled_inductor": {
+        "name": "Induttore accoppiato",
+        "summary": "Coppia di avvolgimenti mutuamente accoppiati per convertitori flyback e filtri di modo comune.",
+        "params": {
+            "ratio": {
+                "label": "Rapporto di accoppiamento"
+            },
+            "windingR": {
+                "label": "Resistenza avvolgimento"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Immagazzina energia in un campo magnetico generato dalla corrente. Condivide il flusso del nucleo magnetico tra due avvolgimenti.",
+            "operatingPrinciple": "Si oppone alle variazioni di corrente secondo le leggi di Faraday e Lenz inducendo una forza controelettromotrice proporzionale a dI/dt.",
+            "characteristics": [
+                "Si comporta come cortocircuito in CC stazionaria (salvo la resistenza dell'avvolgimento)",
+                "L'impedenza cresce linearmente con la frequenza (XL = 2πfL)",
+                "Può generare picchi di alta tensione se interrotto bruscamente"
+            ],
+            "applications": [
+                "Alimentatori switching buck/boost",
+                "Circuiti risonanti LC e filtri RF",
+                "Induttanze EMI e soppressione disturbi"
+            ],
+            "advantagesAndLimitations": "Trasferimento di energia ad alta efficienza negli SMPS; ingombrante a basse frequenze e soggetto a saturazione del nucleo.",
+            "equations": [
+                {
+                    "title": "Tensione indotta",
+                    "formula": "v(t) = L \\cdot \\frac{dI}{dt}",
+                    "explanation": "Si oppone a rapide transizioni di corrente."
+                },
+                {
+                    "title": "Reattanza induttiva",
+                    "formula": "X_L = 2\\pi f L",
+                    "explanation": "Aumenta con la frequenza."
+                },
+                {
+                    "title": "Energia magnetica immagazzinata",
+                    "formula": "E = \\frac{1}{2} L I^2",
+                    "explanation": "Energia in Joule."
+                }
+            ],
+            "practicalExample": "Un induttore da 10 mH con resistenza serie da 10 Ω ha costante di tempo τ = L/R = 1 ms.",
+            "datasheetReference": "Serie standard di induttori di potenza e RF"
+        }
+    },
+    "ferrite_bead": {
+        "name": "Perla di ferrite",
+        "summary": "Soppressore di disturbi EMI ad alta frequenza con bassa resistenza CC.",
+        "params": {
+            "inductance": {
+                "label": "Induttanza AF"
+            },
+            "seriesResistance": {
+                "label": "DCR"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Immagazzina energia in un campo magnetico generato dalla corrente. Dissipa i disturbi RF ad alta frequenza lasciando passare pulita la CC.",
+            "operatingPrinciple": "Si oppone alle variazioni di corrente secondo le leggi di Faraday e Lenz inducendo una forza controelettromotrice proporzionale a dI/dt.",
+            "characteristics": [
+                "Si comporta come cortocircuito in CC stazionaria (salvo la resistenza dell'avvolgimento)",
+                "L'impedenza cresce linearmente con la frequenza (XL = 2πfL)",
+                "Può generare picchi di alta tensione se interrotto bruscamente"
+            ],
+            "applications": [
+                "Alimentatori switching buck/boost",
+                "Circuiti risonanti LC e filtri RF",
+                "Induttanze EMI e soppressione disturbi"
+            ],
+            "advantagesAndLimitations": "Trasferimento di energia ad alta efficienza negli SMPS; ingombrante a basse frequenze e soggetto a saturazione del nucleo.",
+            "equations": [
+                {
+                    "title": "Tensione indotta",
+                    "formula": "v(t) = L \\cdot \\frac{dI}{dt}",
+                    "explanation": "Si oppone a rapide transizioni di corrente."
+                },
+                {
+                    "title": "Reattanza induttiva",
+                    "formula": "X_L = 2\\pi f L",
+                    "explanation": "Aumenta con la frequenza."
+                },
+                {
+                    "title": "Energia magnetica immagazzinata",
+                    "formula": "E = \\frac{1}{2} L I^2",
+                    "explanation": "Energia in Joule."
+                }
+            ],
+            "practicalExample": "Un induttore da 10 mH con resistenza serie da 10 Ω ha costante di tempo τ = L/R = 1 ms.",
+            "datasheetReference": "Serie standard di induttori di potenza e RF"
+        }
+    },
+    "fuse": {
+        "name": "Fusibile",
+        "summary": "Elemento sacrificale di protezione da sovracorrente che si apre al superamento della portata.",
+        "params": {
+            "ratedCurrent": {
+                "label": "Corrente di intervento"
+            },
+            "blown": {
+                "label": "Stato intervenuto"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Protegge i circuiti da sovracorrenti e cortocircuiti fondendosi.",
+            "operatingPrinciple": "Quando |I| supera ratedCurrent, il riscaldamento per effetto Joule apre il filamento in un'interruzione ad alta impedenza.",
+            "characteristics": [
+                "Resistenza a integrità bassissima (~0,05 Ω)",
+                "Resta aperto fino al ripristino"
+            ],
+            "applications": [
+                "Protezione batterie e rete",
+                "Protezione ingresso corrente multimetri"
+            ],
+            "advantagesAndLimitations": "Protezione hardware fail-safe; va sostituito o ripristinato dopo il guasto.",
+            "equations": [
+                {
+                    "title": "Limite termico I²t",
+                    "formula": "E_{\\text{melt}} \\propto I^2 \\cdot R_{\\text{fuse}} \\cdot t",
+                    "explanation": "Correnti di guasto più elevate intervengono più velocemente."
+                }
+            ],
+            "practicalExample": "Un fusibile da 500 mA salta subito se una linea a 5 V va in corto verso massa tramite un carico da 2 Ω (2,5 A)."
+        }
+    },
+    "circuit_breaker": {
+        "name": "Interruttore magnetotermico",
+        "summary": "Dispositivo di protezione da sovracorrente ripristinabile che scatta automaticamente in caso di sovraccarico.",
+        "params": {
+            "ratedCurrent": {
+                "label": "Corrente di intervento"
+            },
+            "blown": {
+                "label": "Scattato"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Protezione da sovracorrente riutilizzabile che si apre su guasto ed è ripristinabile dalle proprietà.",
+            "operatingPrinciple": "Il meccanismo di sgancio magnetotermico apre i contatti quando la corrente supera ratedCurrent.",
+            "characteristics": [
+                "Ripristinabile senza sostituzione",
+                "Chiaro indicatore visivo di intervento"
+            ],
+            "applications": [
+                "Quadri di distribuzione elettrica",
+                "Protezione da sovraccarico motori"
+            ],
+            "advantagesAndLimitations": "Riutilizzabile; costo leggermente superiore ai fusibili in vetro.",
+            "equations": [
+                {
+                    "title": "Soglia di intervento",
+                    "formula": "|I_{\\text{branch}}| > I_{\\text{rated}}",
+                    "explanation": "Apre il circuito quando superata."
+                }
+            ],
+            "practicalExample": "Imposta la corrente di intervento a 0,5 A e prova un sovraccarico per vederlo aprire in sicurezza."
+        }
+    },
+    "diode": {
+        "name": "Diodo standard (1N4148)",
+        "summary": "Diodo a giunzione PN al silicio a commutazione rapida modellato con equazione esponenziale di Shockley.",
+        "params": {
+            "forwardVoltage": {
+                "label": "Caduta diretta Vf"
+            },
+            "saturationCurrent": {
+                "label": "Is"
+            },
+            "ideality": {
+                "label": "Idealità (n)"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Permette alla corrente di scorrere facilmente dall'Anodo (A) al Catodo (K) bloccando il flusso inverso. Ideale per commutazione rapida di segnale.",
+            "operatingPrinciple": "Una giunzione PN forma una barriera di svuotamento; una polarizzazione diretta > 0,7 V abbassa la barriera e conduce esponenzialmente.",
+            "characteristics": [
+                "Caduta diretta nominale ≈ 0,7 V",
+                "Curva I–V esponenziale di Shockley",
+                "Blocco inverso fino alla tensione di breakdown"
+            ],
+            "applications": [
+                "Raddrizzamento",
+                "Protezione da inversione di polarità",
+                "Diodo di ricircolo (flyback)",
+                "Demodulazione di segnale"
+            ],
+            "advantagesAndLimitations": "Veloce e allo stato solido; introduce una perdita di potenza P = Vf·I dovuta alla caduta diretta.",
+            "equations": [
+                {
+                    "title": "Equazione di Shockley del diodo",
+                    "formula": "I = I_S \\left(\\exp\\left(\\frac{V_D}{n V_T}\\right) - 1\\right)",
+                    "explanation": "Vt ≈ 25,85 mV a 300 K."
+                }
+            ],
+            "practicalExample": "Con 5 V CC e un 1N4148 in serie a 1 kΩ, la tensione d'uscita è ~4,3 V e la corrente ~4,3 mA."
+        }
+    },
+    "rectifier_diode": {
+        "name": "Diodo raddrizzatore (1N4007)",
+        "summary": "Diodo raddrizzatore di potenza al silicio ad alta corrente 1 A / 1000 V.",
+        "params": {
+            "forwardVoltage": {
+                "label": "Caduta diretta Vf"
+            },
+            "saturationCurrent": {
+                "label": "Is"
+            },
+            "ideality": {
+                "label": "Idealità (n)"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Permette alla corrente di scorrere facilmente dall'Anodo (A) al Catodo (K) bloccando il flusso inverso. Progettato per il raddrizzamento di rete CA-CC.",
+            "operatingPrinciple": "Una giunzione PN forma una barriera di svuotamento; una polarizzazione diretta > 0,75 V abbassa la barriera e conduce esponenzialmente.",
+            "characteristics": [
+                "Caduta diretta nominale ≈ 0,75 V",
+                "Curva I–V esponenziale di Shockley",
+                "Blocco inverso fino alla tensione di breakdown"
+            ],
+            "applications": [
+                "Raddrizzamento",
+                "Protezione da inversione di polarità",
+                "Diodo di ricircolo (flyback)",
+                "Demodulazione di segnale"
+            ],
+            "advantagesAndLimitations": "Veloce e allo stato solido; introduce una perdita di potenza P = Vf·I dovuta alla caduta diretta.",
+            "equations": [
+                {
+                    "title": "Equazione di Shockley del diodo",
+                    "formula": "I = I_S \\left(\\exp\\left(\\frac{V_D}{n V_T}\\right) - 1\\right)",
+                    "explanation": "Vt ≈ 25,85 mV a 300 K."
+                }
+            ],
+            "practicalExample": "Con 5 V CC e un 1N4148 in serie a 1 kΩ, la tensione d'uscita è ~4,3 V e la corrente ~4,3 mA."
+        }
+    },
+    "schottky_diode": {
+        "name": "Diodo Schottky (1N5819)",
+        "summary": "Diodo a barriera metallo–semiconduttore con bassissima caduta diretta di ~0,3 V.",
+        "params": {
+            "forwardVoltage": {
+                "label": "Caduta diretta Vf"
+            },
+            "saturationCurrent": {
+                "label": "Is"
+            },
+            "ideality": {
+                "label": "Idealità (n)"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Permette alla corrente di scorrere facilmente dall'Anodo (A) al Catodo (K) bloccando il flusso inverso. Ritardo di recupero inverso nullo per convertitori switching.",
+            "operatingPrinciple": "Una giunzione forma una barriera di svuotamento; una polarizzazione diretta > 0,3 V abbassa la barriera e conduce esponenzialmente.",
+            "characteristics": [
+                "Caduta diretta nominale ≈ 0,3 V",
+                "Curva I–V esponenziale di Shockley",
+                "Blocco inverso fino alla tensione di breakdown"
+            ],
+            "applications": [
+                "Raddrizzamento",
+                "Protezione da inversione di polarità",
+                "Diodo di ricircolo (flyback)",
+                "Demodulazione di segnale"
+            ],
+            "advantagesAndLimitations": "Veloce e allo stato solido; introduce una perdita di potenza P = Vf·I dovuta alla caduta diretta.",
+            "equations": [
+                {
+                    "title": "Equazione di Shockley del diodo",
+                    "formula": "I = I_S \\left(\\exp\\left(\\frac{V_D}{n V_T}\\right) - 1\\right)",
+                    "explanation": "Vt ≈ 25,85 mV a 300 K."
+                }
+            ],
+            "practicalExample": "Con 5 V CC e un 1N4148 in serie a 1 kΩ, la tensione d'uscita è ~4,3 V e la corrente ~4,3 mA."
+        }
+    },
+    "zener_diode": {
+        "name": "Diodo Zener",
+        "summary": "Diodo stabilizzatore progettato per condurre in modo affidabile alla tensione inversa di breakdown Vz.",
+        "params": {
+            "zenerVoltage": {
+                "label": "Tensione Zener Vz"
+            },
+            "forwardVoltage": {
+                "label": "Caduta diretta Vf"
+            },
+            "zenerResistance": {
+                "label": "Impedenza dinamica Rz"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Limita e stabilizza una tensione di riferimento operando in breakdown inverso.",
+            "operatingPrinciple": "Polarizzato direttamente si comporta come un normale diodo (0,7 V), mentre in inversa fissa stabilmente la tensione vicino a Vz.",
+            "characteristics": [
+                "Ginocchio inverso netto di valanga/Zener a Vz",
+                "Richiede un resistore in serie limitatore di corrente"
+            ],
+            "applications": [
+                "Regolatori di tensione shunt",
+                "Protezione ESD contro sovratensioni",
+                "Riferimenti di tensione"
+            ],
+            "advantagesAndLimitations": "Regolatore semplice; poco efficiente ad alte correnti rispetto a regolatori lineari o buck.",
+            "equations": [
+                {
+                    "title": "Resistore serie",
+                    "formula": "R_s = \\frac{V_{\\text{in}} - V_Z}{I_Z + I_{\\text{load}}}",
+                    "explanation": "Assicura Iz ≥ 5 mA per una regolazione corretta."
+                }
+            ],
+            "practicalExample": "Uno Zener da 5,1 V con resistore da 220 Ω su 9 V mantiene ~5,1 V stabili sul carico."
+        }
+    },
+    "led": {
+        "name": "LED",
+        "summary": "Diodo a emissione luminosa la cui luminosità scala dinamicamente con la corrente diretta.",
+        "params": {
+            "color": {
+                "label": "Colore"
+            },
+            "forwardVoltage": {
+                "label": "Tensione diretta Vf"
+            },
+            "ratedCurrent": {
+                "label": "Corrente nominale"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Emette luce visibile proporzionale alla corrente diretta tramite elettroluminescenza.",
+            "operatingPrinciple": "Gli elettroni si ricombinano con le lacune in un semiconduttore a bandgap diretto, rilasciando fotoni di lunghezza d'onda fissata dal bandgap.",
+            "characteristics": [
+                "Rosso ≈ 1,8–2,0 V, Verde ≈ 2,2 V, Blu/Bianco ≈ 3,0–3,3 V",
+                "Usare SEMPRE un resistore in serie su sorgenti di tensione rigide"
+            ],
+            "applications": [
+                "Indicatori di stato",
+                "Collegamenti optoelettronici",
+                "Display a 7 segmenti e illuminazione"
+            ],
+            "advantagesAndLimitations": "Alta efficienza e lunga durata; danneggiato da sovracorrente o tensione inversa > 5 V.",
+            "equations": [
+                {
+                    "title": "Limitazione di corrente",
+                    "formula": "R = \\frac{V_{\\text{supply}} - V_f}{I_{\\text{LED}}}",
+                    "explanation": "Tipicamente puntare a 10–20 mA."
+                }
+            ],
+            "practicalExample": "Sorgente 5 V → 220 Ω → LED rosso (Vf=2,0 V) dà I = 3,0 / 220 ≈ 13,6 mA (luce intensa)."
+        }
+    },
+    "photodiode": {
+        "name": "Fotodiodo",
+        "summary": "Diodo sensore ottico che genera una fotocorrente proporzionale alla luce incidente in lux.",
+        "params": {
+            "lux": {
+                "label": "Livello di luce"
+            },
+            "sensitivity": {
+                "label": "Sensibilità"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Permette alla corrente di scorrere facilmente dall'Anodo (A) al Catodo (K) bloccando il flusso inverso. Genera una fotocorrente inversa proporzionale all'illuminamento.",
+            "operatingPrinciple": "Una giunzione PN forma una barriera di svuotamento; una polarizzazione diretta > 0,65 V abbassa la barriera e conduce esponenzialmente.",
+            "characteristics": [
+                "Caduta diretta nominale ≈ 0,65 V",
+                "Curva I–V esponenziale di Shockley",
+                "Blocco inverso fino alla tensione di breakdown"
+            ],
+            "applications": [
+                "Raddrizzamento",
+                "Protezione da inversione di polarità",
+                "Diodo di ricircolo (flyback)",
+                "Demodulazione di segnale"
+            ],
+            "advantagesAndLimitations": "Veloce e allo stato solido; introduce una perdita di potenza P = Vf·I dovuta alla caduta diretta.",
+            "equations": [
+                {
+                    "title": "Equazione di Shockley del diodo",
+                    "formula": "I = I_S \\left(\\exp\\left(\\frac{V_D}{n V_T}\\right) - 1\\right)",
+                    "explanation": "Vt ≈ 25,85 mV a 300 K."
+                }
+            ],
+            "practicalExample": "Con 5 V CC e un 1N4148 in serie a 1 kΩ, la tensione d'uscita è ~4,3 V e la corrente ~4,3 mA."
+        }
+    },
+    "npn_bjt": {
+        "name": "Transistor NPN (2N2222)",
+        "summary": "Transistor a giunzione bipolare NPN per commutazione lato basso e amplificazione lineare.",
+        "params": {
+            "beta": {
+                "label": "Guadagno di corrente (β / hFE)"
+            },
+            "vbeOn": {
+                "label": "Vbe(on)"
+            },
+            "isCurrent": {
+                "label": "Saturazione Is"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Amplifica piccole correnti di base in grandi correnti collettore–emettitore o funge da interruttore elettronico.",
+            "operatingPrinciple": "Polarizzando direttamente la giunzione Base–Emettitore (~0,7 V) si iniettano portatori nella base, lasciando scorrere β·Ib dal Collettore all'Emettitore.",
+            "characteristics": [
+                "Interdizione (Vbe < 0,5 V), Attiva (Ic = β·Ib), Saturazione (Vce ≈ 0,2 V)",
+                "Dispositivo controllato in corrente"
+            ],
+            "applications": [
+                "Amplificatori di tensione a emettitore comune",
+                "Driver lato basso per relè/LED/motori",
+                "Coppie differenziali"
+            ],
+            "advantagesAndLimitations": "Elevata transconduttanza e guadagno audio lineare; assorbe corrente continua di base a differenza dei MOSFET.",
+            "equations": [
+                {
+                    "title": "Corrente di collettore attiva",
+                    "formula": "I_C = \\beta \\cdot I_B",
+                    "explanation": "Quando Vce > Vce(sat)."
+                },
+                {
+                    "title": "Corrente di emettitore",
+                    "formula": "I_E = I_B + I_C = (\\beta + 1) I_B",
+                    "explanation": "Somma delle correnti di Kirchhoff."
+                }
+            ],
+            "practicalExample": "Pilota la bobina di un relè da 5 V da un GPIO da 3,3 V tramite un resistore di base da 1 kΩ: Ib ≈ 2,6 mA satura Q1."
+        }
+    },
+    "pnp_bjt": {
+        "name": "Transistor PNP (2N3906)",
+        "summary": "Transistor a giunzione bipolare PNP per commutazione lato alto e stadi complementari.",
+        "params": {
+            "beta": {
+                "label": "Guadagno di corrente (β)"
+            },
+            "vbeOn": {
+                "label": "Veb(on)"
+            },
+            "isCurrent": {
+                "label": "Saturazione Is"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Transistor complementare PNP che conduce dall'Emettitore al Collettore quando la Base è portata ~0,7 V sotto l'Emettitore.",
+            "operatingPrinciple": "La conduzione per lacune domina quando l'Emettitore è positivo rispetto alla Base.",
+            "characteristics": [
+                "Topologia interruttore sul lato alto",
+                "Attivo quando Ve > Vb + 0,7 V"
+            ],
+            "applications": [
+                "Stadi d'uscita push-pull in classe AB",
+                "Specchi di corrente",
+                "Commutazione carichi lato alto"
+            ],
+            "advantagesAndLimitations": "Si abbina direttamente ai BJT NPN; la base deve salire vicino a Vcc per interdire.",
+            "equations": [
+                {
+                    "title": "Corrente di collettore",
+                    "formula": "I_C = \\beta \\cdot I_B",
+                    "explanation": "L'emettitore fornisce Ie = Ib + Ic."
+                }
+            ],
+            "practicalExample": "Emettitore a +5 V; tirando la Base a 0 V tramite 4,7 kΩ il carico si accende."
+        }
+    },
+    "nmos": {
+        "name": "MOSFET a canale N",
+        "summary": "N-MOSFET a svuotamento/arricchimento controllato in tensione modellato con le equazioni di Shichman–Hodges.",
+        "params": {
+            "vth": {
+                "label": "Tensione di soglia Vth"
+            },
+            "kp": {
+                "label": "Transconduttanza Kp"
+            },
+            "rdsOn": {
+                "label": "Rds(on) min."
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Interruttore e amplificatore ad altissima efficienza controllato in tensione con corrente di gate a regime quasi nulla.",
+            "operatingPrinciple": "Una tensione positiva Gate–Source Vgs > Vth forma un canale N invertito tra Drain e Source.",
+            "characteristics": [
+                "Gate isolato (impedenza CC ~10¹² Ω)",
+                "Regioni di Interdizione, Triodo/Ohmica e Saturazione"
+            ],
+            "applications": [
+                "Regolazione PWM per motori e LED",
+                "Stadi di potenza SMPS",
+                "Invertitori logici CMOS"
+            ],
+            "advantagesAndLimitations": "Perdite di conduzione molto basse e corrente CC di gate nulla; sensibile alle scariche ESD sul gate.",
+            "equations": [
+                {
+                    "title": "Regione di saturazione",
+                    "formula": "I_D = \\frac{1}{2} K_p \\left(V_{\\text{GS}} - V_{\\text{th}}\\right)^2",
+                    "explanation": "Quando V_DS ≥ V_GS - V_th."
+                },
+                {
+                    "title": "Regione triodo",
+                    "formula": "I_D = K_p \\left(\\left(V_{\\text{GS}} - V_{\\text{th}}\\right) V_{\\text{DS}} - \\frac{1}{2} V_{\\text{DS}}^2\\right)",
+                    "explanation": "Regione ohmica a bassa V_DS."
+                }
+            ],
+            "practicalExample": "Con Vth = 2,0 V, applicando 5 V sul Gate il MOSFET entra pienamente in conduzione a bassa Rds(on)."
+        }
+    },
+    "pmos": {
+        "name": "MOSFET a canale P",
+        "summary": "P-MOSFET ad arricchimento controllato in tensione per commutazione sul lato alto.",
+        "params": {
+            "vth": {
+                "label": "Soglia |Vth|"
+            },
+            "kp": {
+                "label": "Transconduttanza Kp"
+            },
+            "rdsOn": {
+                "label": "Rds(on) min."
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Interruttore sul lato alto controllato in tensione che conduce quando il Gate scende sotto il Source di |Vth|.",
+            "operatingPrinciple": "Una Vgs negativa induce un canale conduttivo di tipo P dal Source al Drain.",
+            "characteristics": [
+                "Si accende quando V_S - V_G > |Vth|",
+                "Completa l'N-MOSFET nei circuiti CMOS"
+            ],
+            "applications": [
+                "Protezione contro inversione di polarità",
+                "Commutazione batterie sul lato alto",
+                "Porte logiche CMOS"
+            ],
+            "advantagesAndLimitations": "Rds(on) leggermente più alta rispetto agli N-MOSFET equivalenti per la minore mobilità delle lacune.",
+            "equations": [
+                {
+                    "title": "Condizione di conduzione",
+                    "formula": "V_{\\text{SG}} > |V_{\\text{th}}|",
+                    "explanation": "Source alla linea positiva, Drain verso il carico."
+                }
+            ],
+            "practicalExample": "Collega il Source a +12 V; portando il Gate a 0 V il carico si accende completamente."
+        }
+    },
+    "jfet_n": {
+        "name": "JFET a canale N",
+        "summary": "Transistor FET a giunzione a svuotamento per preamplificatori analogici a basso rumore e limitatori di corrente.",
+        "params": {
+            "idss": {
+                "label": "Idss"
+            },
+            "vp": {
+                "label": "Tensione di pinch-off |Vp|"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Transistor normalmente acceso interdetto polarizzando inversamente il Gate rispetto al Source.",
+            "operatingPrinciple": "Il canale conduttivo si restringe man mano che la regione di svuotamento si allarga con Vgs negativa.",
+            "characteristics": [
+                "Conduce Idss a Vgs = 0 V",
+                "Basso rumore flicker 1/f"
+            ],
+            "applications": [
+                "Preamplificatori per chitarra e microfono",
+                "Diodi a corrente costante"
+            ],
+            "advantagesAndLimitations": "Rumore audio estremamente basso; limitato a potenze per piccoli segnali.",
+            "equations": [
+                {
+                    "title": "Legge di Shockley del JFET",
+                    "formula": "I_D = I_{\\text{DSS}} \\left(1 - \\frac{V_{\\text{GS}}}{V_P}\\right)^2",
+                    "explanation": "Valida per V_P ≤ V_GS ≤ 0."
+                }
+            ],
+            "practicalExample": "Cortocircuita Gate e Source per ottenere un regolatore a corrente costante da ~10 mA."
+        }
+    },
+    "igbt": {
+        "name": "IGBT",
+        "summary": "Transistor bipolare a gate isolato che unisce pilotaggio MOSFET ed elevata corrente d'uscita BJT.",
+        "params": {
+            "vth": {
+                "label": "Soglia gate Vge(th)"
+            },
+            "vceSat": {
+                "label": "Vce(sat)"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Commuta alte tensioni e correnti in modo efficiente in inverter, riscaldatori a induzione e trazione EV.",
+            "operatingPrinciple": "Il gate MOSFET pilota uno stadio bipolare interno modulato in conducibilità.",
+            "characteristics": [
+                "Gate controllato in tensione",
+                "Bassa caduta di saturazione ad alte correnti"
+            ],
+            "applications": [
+                "Inverter VFD per motori",
+                "Inverter solari",
+                "Saldatura e potenza a induzione"
+            ],
+            "advantagesAndLimitations": "Gestisce kilowatt; coda di corrente in spegnimento più lenta rispetto ai MOSFET puri.",
+            "equations": [
+                {
+                    "title": "Perdita di conduzione",
+                    "formula": "P_{\\text{cond}} \\approx V_{\\text{CE(sat)}} \\cdot I_C",
+                    "explanation": "Caduta lineare anziché proporzionale a I²R."
+                }
+            ],
+            "practicalExample": "Pilota il gate con +12 V per commutare carichi su bus CC ad alta tensione."
+        }
+    },
+    "scr": {
+        "name": "SCR (Tiristore)",
+        "summary": "Raddrizzatore controllato al silicio che resta in conduzione dopo l'innesco sul Gate finché la corrente non scende sotto la soglia di mantenimento.",
+        "params": {
+            "triggerV": {
+                "label": "Trigger Gate Vgt"
+            },
+            "holdCurrent": {
+                "label": "Corrente di mantenimento Ih"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Interruttore di potenza unidirezionale a ritenuta per dimmer a controllo di fase e protezioni crowbar.",
+            "operatingPrinciple": "La retroazione rigenerativa PNPN mantiene la conduzione dopo l'innesco sul Gate finché la corrente anodica non scende sotto Ih.",
+            "characteristics": [
+                "Resta ON dopo un impulso di innesco",
+                "Si spegne naturalmente al passaggio per lo zero CA"
+            ],
+            "applications": [
+                "Circuiti crowbar di sovratensione",
+                "Raddrizzatori CC controllati"
+            ],
+            "advantagesAndLimitations": "Gestisce enormi correnti impulsive; non può essere spento dal gate nei circuiti CC.",
+            "equations": [
+                {
+                    "title": "Condizione di innesco",
+                    "formula": "V_{\\text{GK}} > V_{\\text{GT}} \\;\\land\\; V_{\\text{AK}} > 0.7\\,\\text{V}",
+                    "explanation": "Rimane ON finché I_A > I_h."
+                }
+            ],
+            "practicalExample": "In un circuito CC, manda un breve impulso al Gate per tenere accesa la lampada finché non interrompi l'alimentazione."
+        }
+    },
+    "triac": {
+        "name": "TRIAC",
+        "summary": "Tiristore bidirezionale CA per dimmer e regolazione velocità motori CA.",
+        "params": {
+            "triggerV": {
+                "label": "Trigger Gate Vgt"
+            },
+            "holdCurrent": {
+                "label": "Corrente di mantenimento"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Conduce corrente CA in entrambe le direzioni una volta innescato da un impulso sul gate.",
+            "operatingPrinciple": "La struttura a tiristori in antiparallelo si innesca sia nella semionda positiva sia in quella negativa della CA.",
+            "characteristics": [
+                "Conduzione CA bidirezionale",
+                "Si azzera ad ogni passaggio per lo zero CA"
+            ],
+            "applications": [
+                "Dimmer per illuminazione CA",
+                "Relè allo stato solido (SSR)",
+                "Regolatori di velocità per ventole CA"
+            ],
+            "advantagesAndLimitations": "Controllo di fase CA compatto a singolo dispositivo; richiede rete snubber su carichi induttivi.",
+            "equations": [
+                {
+                    "title": "Potenza in controllo di fase",
+                    "formula": "P \\propto \\frac{\\pi - \\alpha + \\frac{1}{2}\\sin(2\\alpha)}{2\\pi}",
+                    "explanation": "α è l'angolo di parzializzazione."
+                }
+            ],
+            "practicalExample": "Abbinalo a un DIAC e una rete di sfasamento RC per regolare la luminosità di una lampada CA."
+        }
+    },
+    "diac": {
+        "name": "DIAC",
+        "summary": "Diodo trigger bidirezionale che entra in conduzione simmetricamente a ±Vbo (~32 V).",
+        "params": {
+            "breakoverV": {
+                "label": "Tensione di breakover Vbo"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Fornisce un impulso di innesco bidirezionale netto quando la tensione del condensatore raggiunge ±Vbo.",
+            "operatingPrinciple": "La scarica a valanga simmetrica presenta resistenza differenziale negativa oltre Vbo.",
+            "characteristics": [
+                "Soglia bidirezionale non polarizzata",
+                "Impulso di accensione netto"
+            ],
+            "applications": [
+                "Innesco gate per TRIAC",
+                "Oscillatori a rilassamento"
+            ],
+            "advantagesAndLimitations": "Elimina l'asimmetria di isteresi nei circuiti dimmer CA.",
+            "equations": [
+                {
+                    "title": "Breakover",
+                    "formula": "|V| \\ge V_{\\text{BO}} \\implies \\text{ON}",
+                    "explanation": "Trigger CA simmetrico."
+                }
+            ],
+            "practicalExample": "Carica un condensatore da 100 nF tramite un potenziometro finché raggiunge 32 V e innesca il DIAC."
+        }
+    },
+    "bridge_rectifier": {
+        "name": "Ponte raddrizzatore",
+        "summary": "Raddrizzatore a onda intera a quattro diodi che converte l'ingresso CA in uscita CC pulsante.",
+        "params": {
+            "vfPerDiode": {
+                "label": "Vf del diodo"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Converte forme d'onda CA bidirezionali in CC unidirezionale a onda intera.",
+            "operatingPrinciple": "Quattro diodi interni indirizzano entrambe le semionde CA positive e negative verso i morsetti + e -.",
+            "characteristics": [
+                "Ripple a onda intera a 2× la frequenza di rete",
+                "Caduta di due diodi (~1,4 V totali) per semionda"
+            ],
+            "applications": [
+                "Alimentatori CC",
+                "Ingressi CC insensibili alla polarità"
+            ],
+            "advantagesAndLimitations": "Sfrutta il 100% della forma d'onda CA; perde ~1,4 V su due diodi.",
+            "equations": [
+                {
+                    "title": "Tensione CC di picco",
+                    "formula": "V_{\\text{DC(pk)}} = V_{\\text{AC(pk)}} - 2 V_f",
+                    "explanation": "Aggiungi un condensatore di filtro per livellare il ripple."
+                }
+            ],
+            "practicalExample": "Invia 12 V di picco CA su AC1/AC2 e collega un condensatore da 470 µF + carico da 1 kΩ su +/-."
+        }
+    },
+    "optocoupler": {
+        "name": "Fotoaccoppiatore (PC817)",
+        "summary": "Accoppiatore LED-fototransistor otticamente isolato per un sicuro isolamento dei segnali.",
+        "params": {
+            "ctr": {
+                "label": "CTR (%)"
+            },
+            "ledVf": {
+                "label": "Vf del LED"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Trasferisce segnali elettrici attraverso un traferro ottico con isolamento galvanico da kilovolt.",
+            "operatingPrinciple": "La corrente d'ingresso accende un LED IR interno i cui fotoni attivano il fototransistor d'uscita.",
+            "characteristics": [
+                "Rapporto di trasferimento corrente (CTR = Ic / If)",
+                "Interrompe i loop di massa"
+            ],
+            "applications": [
+                "Isolamento retroazione SMPS",
+                "Ingressi digitali PLC",
+                "Interfaccia microcontrollore verso rete elettrica"
+            ],
+            "advantagesAndLimitations": "Elevata tensione di isolamento; banda inferiore agli isolatori digitali.",
+            "equations": [
+                {
+                    "title": "Corrente d'uscita",
+                    "formula": "I_{C(\\max)} = \\frac{\\text{CTR}}{100} \\cdot I_F",
+                    "explanation": "Limitata dal circuito di carico."
+                }
+            ],
+            "practicalExample": "10 mA attraverso LED+ / LED- consentono fino a 10 mA attraverso il fototransistor isolato."
+        }
+    },
+    "opamp": {
+        "name": "Amplificatore operazionale",
+        "summary": "Macromodello di op-amp differenziale ad alto guadagno con saturazione ai rail e stabilità in retroazione.",
+        "params": {
+            "gain": {
+                "label": "Guadagno ad anello aperto"
+            },
+            "vSatPos": {
+                "label": "Linea V+ predefinita"
+            },
+            "vSatNeg": {
+                "label": "Linea V- predefinita"
+            },
+            "rOut": {
+                "label": "Resistenza d'uscita"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Amplifica la tensione differenziale; con retroazione negativa esegue guadagno di precisione, somma, filtraggio e integrazione.",
+            "operatingPrinciple": "Pilota V_out = A_OL · (V+ - V-), limitata tra le alimentazioni V+ e V- (o ±12 V predefiniti se i pin di alimentazione sono liberi).",
+            "characteristics": [
+                "Alta impedenza d'ingresso (10 MΩ)",
+                "Bassa impedenza d'uscita (50 Ω)",
+                "Cortocircuito virtuale V+ ≈ V- con retroazione negativa"
+            ],
+            "applications": [
+                "Amplificatori invertenti e non invertenti",
+                "Filtri attivi",
+                "Strumentazione differenziale",
+                "Inseguitori di tensione"
+            ],
+            "advantagesAndLimitations": "Fondamento dell'elettronica analogica; l'uscita satura vicino alle linee di alimentazione.",
+            "equations": [
+                {
+                    "title": "Guadagno invertente",
+                    "formula": "A_v = -\\frac{R_f}{R_{\\text{in}}}",
+                    "explanation": "Resistore di retroazione Rf su '-', ingresso Rin su '-'."
+                },
+                {
+                    "title": "Guadagno non invertente",
+                    "formula": "A_v = 1 + \\frac{R_f}{R_g}",
+                    "explanation": "Segnale applicato all'ingresso '+'."
+                }
+            ],
+            "practicalExample": "Collega Rf = 10 kΩ tra OUT e '-' e Rin = 1 kΩ da +1 V a '-' per ottenere -10 V in uscita."
+        }
+    },
+    "comparator": {
+        "name": "Comparatore (LM393)",
+        "summary": "Comparatore analogico veloce che commuta l'uscita su HIGH quando V+ > V-.",
+        "params": {
+            "vHigh": {
+                "label": "Vhigh predefinito"
+            },
+            "hysteresis": {
+                "label": "Isteresi"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Confronta due tensioni analogiche e produce un livello digitale netto HIGH o LOW.",
+            "operatingPrinciple": "Lo stadio di commutazione ad alto guadagno porta OUT a Vcc quando V+ > V-, o a GND quando V+ < V-.",
+            "characteristics": [
+                "Commutazione rail-to-rail",
+                "Isteresi opzionale contro il rumore"
+            ],
+            "applications": [
+                "Rilevatori di passaggio per lo zero",
+                "Soglie per termostati e luce",
+                "Comparatori a finestra"
+            ],
+            "advantagesAndLimitations": "Slew rate più rapido degli op-amp generici; non adatto a retroazione lineare.",
+            "equations": [
+                {
+                    "title": "Regola decisionale",
+                    "formula": "V_{\\text{out}} = V_{\\text{high}}\\;\\;(V_+ > V_-), \\quad 0\\,\\text{V}\\;\\;(V_+ < V_-)",
+                    "explanation": "Con banda di isteresi."
+                }
+            ],
+            "practicalExample": "Confronta un partitore LDR con un riferimento a potenziometro da 2,5 V per automatizzare un LED."
+        }
+    },
+    "timer_555": {
+        "name": "Timer 555 IC",
+        "summary": "Classico timer NE555 con veri comparatori 1/3–2/3 Vcc, latch RS, transistor di scarica e uscita push-pull.",
+        "params": {
+            "defaultVcc": {
+                "label": "VCC di ripiego"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Genera impulsi di precisione (monostabile), onde quadre continue (astabile) e forme d'onda PWM.",
+            "operatingPrinciple": "Tre resistori interni da 5 kΩ fissano le soglie a 1/3 Vcc (TRIG) e 2/3 Vcc (THRS), commutando un flip-flop SR interno che pilota OUT e il pin open-collector DISCH.",
+            "characteristics": [
+                "Funziona da 4,5 V a 16 V",
+                "Eroga/assorbe fino a 200 mA su OUT"
+            ],
+            "applications": [
+                "Lampeggiatori LED e oscillatori di clock",
+                "Generatori di toni / cicalini",
+                "Timer monostabili antirimbalzo"
+            ],
+            "advantagesAndLimitations": "Integrato robustissimo; il livello HIGH d'uscita su NE555 bipolare resta ~1,2 V sotto Vcc.",
+            "equations": [
+                {
+                    "title": "Frequenza astabile",
+                    "formula": "f = \\frac{1.44}{\\left(R_1 + 2 R_2\\right) C}",
+                    "explanation": "Frequenza di oscillazione continua."
+                },
+                {
+                    "title": "Duty Cycle",
+                    "formula": "D = \\frac{R_1 + R_2}{R_1 + 2 R_2}",
+                    "explanation": "Sempre > 50% nell'astabile standard."
+                },
+                {
+                    "title": "Impulso monostabile",
+                    "formula": "T = 1.1 \\cdot R \\cdot C",
+                    "explanation": "Larghezza impulso singolo."
+                }
+            ],
+            "practicalExample": "Con R1 = 1 kΩ, R2 = 10 kΩ, C = 10 µF: lampeggiatore LED a f ≈ 6,8 Hz."
+        }
+    },
+    "vreg_7805": {
+        "name": "Regolatore di tensione (7805)",
+        "summary": "Regolatore lineare positivo fisso che mantiene un'uscita CC stabile e regolata.",
+        "params": {
+            "vOut": {
+                "label": "Tensione regolata"
+            },
+            "dropout": {
+                "label": "Tensione di dropout"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Abbassa tensioni CC non regolate a una linea fissa pulita (es. 5,0 V o 3,3 V).",
+            "operatingPrinciple": "Il transistor di passo interno regola continuamente la propria caduta tramite un amplificatore d'errore bandgap.",
+            "characteristics": [
+                "Basso rumore ed elevata reiezione del ripple",
+                "Richiede Vin ≥ Vout + Vdropout"
+            ],
+            "applications": [
+                "Linee logiche a 5 V",
+                "Riferimenti analogici"
+            ],
+            "advantagesAndLimitations": "Semplice e pulito; dissipa P = (Vin - Vout)·Iload sotto forma di calore.",
+            "equations": [
+                {
+                    "title": "Dissipazione termica",
+                    "formula": "P = \\left(V_{\\text{in}} - V_{\\text{out}}\\right) \\cdot I_{\\text{load}}",
+                    "explanation": "Usa un dissipatore per correnti elevate."
+                }
+            ],
+            "practicalExample": "Una batteria da 9 V su IN produce 5,0 V stabilissimi su OUT."
+        }
+    },
+    "vreg_lm317": {
+        "name": "Regolatore regolabile (LM317)",
+        "summary": "Regolatore lineare regolabile che mantiene un riferimento da 1,25 V tra OUT e ADJ.",
+        "params": {
+            "vRef": {
+                "label": "Vref di riferimento"
+            },
+            "dropout": {
+                "label": "Tensione di dropout"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Imposta qualsiasi tensione d'uscita da 1,25 V a 37 V tramite due resistori esterni di retroazione.",
+            "operatingPrinciple": "Mantiene V_OUT - V_ADJ = 1,25 V ai capi del resistore R1.",
+            "characteristics": [
+                "Riferimento interno bandgap da 1,25 V",
+                "Fino a 1,5 A in uscita"
+            ],
+            "applications": [
+                "Alimentatori variabili da banco",
+                "Driver LED a corrente costante"
+            ],
+            "advantagesAndLimitations": "Versatile; la dissipazione lineare richiede raffreddamento con grandi cadute di tensione.",
+            "equations": [
+                {
+                    "title": "Tensione d'uscita",
+                    "formula": "V_{\\text{out}} = 1.25 \\left(1 + \\frac{R_2}{R_1}\\right)",
+                    "explanation": "Con R1 tra OUT e ADJ."
+                }
+            ],
+            "practicalExample": "R1 = 240 Ω e R2 = 720 Ω forniscono Vout = 1,25 × (1 + 3) = 5,0 V."
+        }
+    },
+    "pwm_controller": {
+        "name": "Controller PWM",
+        "summary": "Integrato driver PWM configurabile con frequenza e duty cycle regolabili.",
+        "params": {
+            "frequency": {
+                "label": "Frequenza PWM"
+            },
+            "dutyCycle": {
+                "label": "Duty Cycle"
+            },
+            "vHigh": {
+                "label": "Livello alto d'uscita"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Controlla la potenza media erogata a motori, LED e convertitori variando la larghezza d'impulso.",
+            "operatingPrinciple": "Commuta l'uscita nettamente tra 0 V e Vhigh a frequenza fissa con duty cycle D = Ton / T.",
+            "characteristics": [
+                "Controllo di commutazione ad alta efficienza",
+                "Tensione media Vavg = D · Vhigh"
+            ],
+            "applications": [
+                "Controllo velocità motori CC",
+                "Dimmerazione LED",
+                "Segnalazione servomotori"
+            ],
+            "advantagesAndLimitations": "Perdite di commutazione minime; richiede induttanza o inerzia del motore per livellare.",
+            "equations": [
+                {
+                    "title": "Tensione media",
+                    "formula": "V_{\\text{avg}} = \\frac{\\text{Duty}\\,\\%}{100} \\cdot V_{\\text{high}}",
+                    "explanation": "Scala di potenza lineare."
+                }
+            ],
+            "practicalExample": "Il 50% di duty a 5 V produce 2,5 V medi su un motore CC o filtro RC."
+        }
+    },
+    "hbridge_driver": {
+        "name": "Driver motore (L293D)",
+        "summary": "Driver motore a ponte H a doppio ingresso con controllo avanti, indietro, freno e folle.",
+        "params": {
+            "vmDefault": {
+                "label": "Alimentazione motore VM"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Pilota motori CC bidirezionali a partire da segnali logici a bassa potenza.",
+            "operatingPrinciple": "Quattro interruttori interni formano un ponte H: IN1=1,IN2=0 gira avanti; IN1=0,IN2=1 inverte.",
+            "characteristics": [
+                "Rotazione bidirezionale del motore",
+                "Isola i GPIO della MCU dall'elevata corrente del motore"
+            ],
+            "applications": [
+                "Ruote motrici per robotica",
+                "Attuatori",
+                "Avvolgimenti passo-passo"
+            ],
+            "advantagesAndLimitations": "Protegge i pin logici; l'L293D bipolare introduce una caduta di ~1,4 V rispetto ai driver a MOSFET.",
+            "equations": [
+                {
+                    "title": "Polarità del ponte",
+                    "formula": "V_{M1-M2} = \\pm V_M \\;\\;(\\text{IN}_1 \\neq \\text{IN}_2)",
+                    "explanation": "Freno a 0 V quando IN1 == IN2."
+                }
+            ],
+            "practicalExample": "Collega IN1 a +5 V e IN2 a GND per far ruotare avanti un motore CC alla piena tensione VM."
+        }
+    },
+    "adc_ic": {
+        "name": "ADC a 8 bit",
+        "summary": "Convertitore analogico-digitale che campiona Vin rispetto a Vref in un codice digitale live a 8 bit.",
+        "params": {
+            "defaultVref": {
+                "label": "Vref di ripiego"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Quantizza una tensione analogica continua in una rappresentazione binaria intera.",
+            "operatingPrinciple": "L'approssimazione successiva confronta Vin con i gradini Vref/2^N per calcolare Code = round(255 · Vin / Vref).",
+            "characteristics": [
+                "Risoluzione a 8 bit (256 livelli)",
+                "Mostra lettura live esadecimale e decimale"
+            ],
+            "applications": [
+                "Digitalizzazione di sensori",
+                "Acquisizione dati"
+            ],
+            "advantagesAndLimitations": "Passo di quantizzazione LSB = Vref / 256.",
+            "equations": [
+                {
+                    "title": "Codice ADC",
+                    "formula": "\\text{Code} = \\operatorname{clamp}\\left(\\operatorname{round}\\left(\\frac{255 \\cdot V_{\\text{in}}}{V_{\\text{ref}}}\\right),\\, 0,\\, 255\\right)",
+                    "explanation": "1 LSB = Vref / 256."
+                }
+            ],
+            "practicalExample": "Un ingresso di 2,5 V con Vref di 5,0 V produce il codice 128 (0x80)."
+        }
+    },
+    "dac_ic": {
+        "name": "DAC a 8 bit",
+        "summary": "Convertitore digitale-analogico che genera una tensione analogica di precisione da ingressi binari.",
+        "params": {
+            "vRef": {
+                "label": "Vref di riferimento"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Converte ingressi logici pesati binariamente a 3 pin in una tensione analogica a gradini.",
+            "operatingPrinciple": "La rete R-2R somma i bit pesati: Vout = Vref · (4·B3 + 2·B2 + B1) / 8.",
+            "characteristics": [
+                "Uscita a rapido assestamento",
+                "Gradini di tensione lineari"
+            ],
+            "applications": [
+                "Sintesi di forme d'onda",
+                "Riferimenti di tensione programmabili"
+            ],
+            "advantagesAndLimitations": "L'uscita a gradini richiede un filtro passa-basso di ricostruzione per audio fluido.",
+            "equations": [
+                {
+                    "title": "Uscita pesata",
+                    "formula": "V_{\\text{out}} = \\frac{V_{\\text{ref}} \\cdot \\text{Code}}{8}",
+                    "explanation": "Scala a pesi binari."
+                }
+            ],
+            "practicalExample": "Imposta MSB=HIGH, B2=LOW, B1=LOW per ottenere Vout = 2,5 V."
+        }
+    },
+    "counter_4bit": {
+        "name": "Contatore binario a 4 bit",
+        "summary": "Contatore binario sincrono a 4 bit sul fronte di salita (Q0–Q3) con pin di reset.",
+        "params": {
+            "vHigh": {
+                "label": "Livello logico alto"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Conta i fronti di salita del clock da 0 a 15 in binario su Q0..Q3.",
+            "operatingPrinciple": "Ogni fronte di salita su CLK incrementa il registro a 4 bit modulo 16; RST=HIGH azzera a 0.",
+            "characteristics": [
+                "Uscite binarie a 4 bit (divisore per 2/4/8/16)",
+                "Trigger sincrono sul fronte di salita"
+            ],
+            "applications": [
+                "Divisori di frequenza",
+                "Orologi digitali",
+                "Sequenze LED"
+            ],
+            "advantagesAndLimitations": "Pilota direttamente i LED tramite resistori o un decoder a 7 segmenti.",
+            "equations": [
+                {
+                    "title": "Divisione di frequenza",
+                    "formula": "f_{Q_n} = \\frac{f_{\\text{CLK}}}{2^{n+1}}",
+                    "explanation": "Q0 divide per 2, Q3 per 16."
+                }
+            ],
+            "practicalExample": "Collega un generatore di clock da 2 Hz a CLK e osserva Q0–Q3 contare 0..15 in binario."
+        }
+    },
+    "shift_register": {
+        "name": "Registro a scorrimento (74HC595)",
+        "summary": "Registro a scorrimento ingresso seriale / uscita parallela che espande 2 fili di segnale in 4 uscite parallele.",
+        "params": {
+            "vHigh": {
+                "label": "Livello logico alto"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Converte flussi seriali di bit in uscite parallele ad ogni fronte di salita del clock.",
+            "operatingPrinciple": "Ad ogni fronte di salita di CLK, Q3←Q2←Q1←Q0←DS.",
+            "characteristics": [
+                "Espansione seriale collegabile in cascata",
+                "Riduce il numero di pin del microcontrollore"
+            ],
+            "applications": [
+                "Matrici LED",
+                "Schede relè",
+                "Bus seriale-parallelo"
+            ],
+            "advantagesAndLimitations": "Richiede un numero di cicli di clock seriali proporzionale ai bit.",
+            "equations": [
+                {
+                    "title": "Aggiornamento scorrimento",
+                    "formula": "Q_n \\leftarrow Q_{n-1}, \\quad Q_0 \\leftarrow \\text{DS}",
+                    "explanation": "Sul fronte di salita di SHCP."
+                }
+            ],
+            "practicalExample": "Invia un treno di impulsi a DS e un clock a SHCP per vedere i pattern scorrere su Q0–Q3."
+        }
+    },
+    "mux_2to1": {
+        "name": "Multiplexer 2-a-1",
+        "summary": "Selettore digitale che instrada l'ingresso A (SEL=0) o B (SEL=1) all'uscita Y.",
+        "params": {
+            "vHigh": {
+                "label": "Livello logico alto"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Seleziona uno tra più segnali d'ingresso su una singola linea d'uscita.",
+            "operatingPrinciple": "Espressione booleana Y = (¬SEL · A) + (SEL · B).",
+            "characteristics": [
+                "Instradamento logico privo di glitch",
+                "Espandibile a bus più larghi"
+            ],
+            "applications": [
+                "Instradamento di bus",
+                "Selezione operandi ALU",
+                "Multiplexing a divisione di tempo"
+            ],
+            "advantagesAndLimitations": "Selettore logico unidirezionale.",
+            "equations": [
+                {
+                    "title": "Equazione booleana",
+                    "formula": "Y = \\left(\\overline{\\text{SEL}} \\land A\\right) \\lor \\left(\\text{SEL} \\land B\\right)",
+                    "explanation": "Selettore dati 2:1."
+                }
+            ],
+            "practicalExample": "Commuta SEL con un interruttore logico per alternare due diverse frequenze di clock su Y."
+        }
+    },
+    "demux_1to2": {
+        "name": "Demultiplexer 1-a-2",
+        "summary": "Instrada l'ingresso dati D verso Y0 (SEL=0) o Y1 (SEL=1).",
+        "params": {
+            "vHigh": {
+                "label": "Livello logico alto"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Distribuisce un singolo segnale su una di due linee di destinazione.",
+            "operatingPrinciple": "Y0 = D · ¬SEL, Y1 = D · SEL.",
+            "characteristics": [
+                "Doppia uscita mutuamente esclusiva"
+            ],
+            "applications": [
+                "Decodifica indirizzi",
+                "Selezione periferiche (chip select)"
+            ],
+            "advantagesAndLimitations": "Il canale inattivo resta LOW.",
+            "equations": [
+                {
+                    "title": "Uscite",
+                    "formula": "Y_0 = D \\cdot \\overline{\\text{SEL}}, \\quad Y_1 = D \\cdot \\text{SEL}",
+                    "explanation": "Instradamento di canale."
+                }
+            ],
+            "practicalExample": "Instrada un'onda PWM su uno di due LED usando un deviatore su SEL."
+        }
+    },
+    "decoder_2to4": {
+        "name": "Decoder da 2 a 4 linee",
+        "summary": "Attiva una delle quattro uscite (Y0–Y3) corrispondente all'indirizzo binario (A1, A0).",
+        "params": {
+            "vHigh": {
+                "label": "Livello logico alto"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Converte un indirizzo binario a N bit in 2^N linee di selezione one-hot.",
+            "operatingPrinciple": "Solo Y[2·A1 + A0] è HIGH; tutte le altre uscite sono LOW.",
+            "characteristics": [
+                "Codifica di uscita one-hot"
+            ],
+            "applications": [
+                "Selezione banchi di memoria",
+                "Scansione display a 7 segmenti e matrici"
+            ],
+            "advantagesAndLimitations": "Decodifica one-hot attiva-ALTA.",
+            "equations": [
+                {
+                    "title": "Regola One-Hot",
+                    "formula": "Y_i = 1 \\iff 2 A_1 + A_0 = i",
+                    "explanation": "Corrispondenza esatta dell'indirizzo."
+                }
+            ],
+            "practicalExample": "Collega Q0/Q1 di un contatore binario ad A0/A1 per creare un sequenziatore a 4 LED."
+        }
+    },
+    "encoder_4to2": {
+        "name": "Codificatore di priorità 4-a-2",
+        "summary": "Codifica l'ingresso attivo più prioritario (D0–D3) in uscita binaria a 2 bit (A1, A0).",
+        "params": {
+            "vHigh": {
+                "label": "Livello logico alto"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Comprime 4 linee di richiesta in un indice binario di priorità a 2 bit.",
+            "operatingPrinciple": "L'ingresso attivo con indice maggiore D3 > D2 > D1 > D0 determina (A1, A0).",
+            "characteristics": [
+                "Risoluzione deterministica della priorità"
+            ],
+            "applications": [
+                "Controller di interrupt",
+                "Scansione tastierini"
+            ],
+            "advantagesAndLimitations": "La priorità evita codici ambigui in caso di tasti premuti insieme.",
+            "equations": [
+                {
+                    "title": "Uscita prioritaria",
+                    "formula": "A_1 = D_3 \\lor D_2, \\quad A_0 = D_3 \\lor \\left(D_1 \\land \\overline{D_2}\\right)",
+                    "explanation": "Vince l'ingresso più alto."
+                }
+            ],
+            "practicalExample": "Premendo D3 si ottiene (A1=1, A0=1) indipendentemente da D0..D2."
+        }
+    },
+    "dc_voltage_source": {
+        "name": "Sorgente di tensione CC",
+        "summary": "Sorgente ideale di tensione CC costante con potenziale configurabile.",
+        "params": {
+            "voltage": {
+                "label": "Tensione"
+            },
+            "seriesR": {
+                "label": "Resistenza interna"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Fornisce una differenza di potenziale fissa V tra i morsetti positivo (+) e negativo (-).",
+            "operatingPrinciple": "Impone V(+) - V(-) = V_set ai nodi collegati indipendentemente dalla corrente di carico (meno una piccola resistenza interna).",
+            "characteristics": [
+                "Potenziale CC costante",
+                "Resistenza interna in serie configurabile"
+            ],
+            "applications": [
+                "Linee di alimentazione da banco",
+                "Alimentazioni duali per op-amp",
+                "Riferimenti di polarizzazione"
+            ],
+            "advantagesAndLimitations": "Alimentatore da banco idealizzato; evita di cortocircuitare + direttamente su - con 0 Ω.",
+            "equations": [
+                {
+                    "title": "Ramo KVL",
+                    "formula": "V_+ - V_- = V_{\\text{source}} - I \\cdot R_{\\text{int}}",
+                    "explanation": "Con R_int ≈ 0."
+                }
+            ],
+            "practicalExample": "Impostala a 9 V su un partitore 1 kΩ + 2 kΩ per verificare potenziali di nodo da 6 V e 3 V."
+        }
+    },
+    "battery": {
+        "name": "Batteria (Cella / 9V)",
+        "summary": "Cella/pacco batteria realistico con FEM nominale e resistenza interna ESR.",
+        "params": {
+            "preset": {
+                "label": "Tipo di batteria"
+            },
+            "voltage": {
+                "label": "Tensione FEM"
+            },
+            "internalR": {
+                "label": "Resistenza interna"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Sorgente elettrochimica portatile per alimentare circuiti autonomi.",
+            "operatingPrinciple": "La cella elettrochimica mantiene una FEM a vuoto E, cedendo sotto carico secondo V = E - I·R_int.",
+            "characteristics": [
+                "La ESR interna realistica modella il calo di tensione sotto carico elevato",
+                "Sicura contro singolarità ideali a zero ohm"
+            ],
+            "applications": [
+                "Elettronica portatile",
+                "Demo LED e microcontrollori",
+                "Carichi con pacco batterie"
+            ],
+            "advantagesAndLimitations": "Caduta di tensione ai morsetti finita con elevato assorbimento di corrente.",
+            "equations": [
+                {
+                    "title": "Tensione ai morsetti",
+                    "formula": "V_{\\text{term}} = E - I \\cdot R_{\\text{int}}",
+                    "explanation": "Cala all'aumentare della corrente di carico."
+                }
+            ],
+            "practicalExample": "Una batteria da 9 V con R interna da 1,5 Ω eroga ~8,85 V con un carico da 100 mA."
+        }
+    },
+    "battery_pack": {
+        "name": "Pacco batterie (4x AA)",
+        "summary": "Portabatterie multicella da 6 V / 4,8 V per motori, relè e microcontrollori.",
+        "params": {
+            "voltage": {
+                "label": "Tensione del pacco"
+            },
+            "internalR": {
+                "label": "ESR del pacco"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Combina celle in serie per aumentare la tensione ai morsetti sommando le resistenze interne.",
+            "operatingPrinciple": "Quattro celle da 1,5 V in serie forniscono 6,0 V a vuoto.",
+            "characteristics": [
+                "Celle collegate in serie",
+                "Modella la ESR multicella"
+            ],
+            "applications": [
+                "Alimentazione motori CC",
+                "Alimentazione Vin di Arduino"
+            ],
+            "advantagesAndLimitations": "Tensione maggiore rispetto a una singola cella; celle sbilanciate riducono la durata del pacco.",
+            "equations": [
+                {
+                    "title": "Pacco in serie",
+                    "formula": "V_{\\text{pack}} = N \\cdot V_{\\text{cell}}, \\quad R_{\\text{pack}} = N \\cdot R_{\\text{cell}}",
+                    "explanation": "Per N celle in serie."
+                }
+            ],
+            "practicalExample": "Alimenta direttamente motori CC e servomotori da 5 V–6 V."
+        }
+    },
+    "ac_voltage_source": {
+        "name": "Sorgente di tensione CA",
+        "summary": "Generatore CA sinusoidale che supporta sia forme d'onda transitorie sia scansioni in frequenza CA.",
+        "params": {
+            "amplitude": {
+                "label": "Ampiezza di picco"
+            },
+            "frequency": {
+                "label": "Frequenza"
+            },
+            "offset": {
+                "label": "Offset CC"
+            },
+            "phase": {
+                "label": "Fase"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Genera una tensione sinusoidale alternata per raddrizzatori, filtri, amplificatori e analisi in frequenza CA.",
+            "operatingPrinciple": "Fornisce v(t) = V_offset + V_peak · sin(2π·f·t + φ) in modalità transitoria e funge da sorgente di eccitazione CA 1∠0° nella scansione CA.",
+            "characteristics": [
+                "Vrms = Vpeak / √2",
+                "Controllo completo di frequenza e fase"
+            ],
+            "applications": [
+                "Alimentatori raddrizzatori",
+                "Test di Bode per filtri RC/RL/RLC",
+                "Preamplificatori audio"
+            ],
+            "advantagesAndLimitations": "Sorgente armonica sinusoidale pura.",
+            "equations": [
+                {
+                    "title": "Tensione sinusoidale",
+                    "formula": "v(t) = V_{\\text{DC}} + V_p \\sin\\left(2\\pi f t + \\phi\\right)",
+                    "explanation": "Forma d'onda istantanea nel tempo."
+                },
+                {
+                    "title": "Conversione RMS",
+                    "formula": "V_{\\text{rms}} = \\frac{V_{\\text{peak}}}{\\sqrt{2}} \\approx 0.707\\, V_{\\text{peak}}",
+                    "explanation": "Potenza termica CC equivalente."
+                }
+            ],
+            "practicalExample": "Applica 10 Vpk a 60 Hz a un ponte raddrizzatore + condensatore per osservare il ripple sull'oscilloscopio."
+        }
+    },
+    "dc_current_source": {
+        "name": "Sorgente di corrente CC",
+        "summary": "Sorgente di corrente CC costante che eroga una corrente fissa indipendentemente dal carico.",
+        "params": {
+            "current": {
+                "label": "Corrente",
+                "helperText": "Positiva uscente dal morsetto +"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Forza una corrente costante I attraverso il proprio ramo nella rete collegata.",
+            "operatingPrinciple": "Regola automaticamente la tensione ai morsetti per mantenere costante la corrente I.",
+            "characteristics": [
+                "Impedenza shunt di Norton infinita",
+                "Evitare di lasciarla a circuito aperto"
+            ],
+            "applications": [
+                "Verifica dell'equivalente di Norton",
+                "Pilotaggio LED a corrente costante",
+                "Polarizzazione di transistor"
+            ],
+            "advantagesAndLimitations": "Le sorgenti di corrente a circuito aperto generano tensioni estreme: fornisci sempre un percorso di ritorno.",
+            "equations": [
+                {
+                    "title": "Ramo di Norton",
+                    "formula": "I_{\\text{branch}} = I_{\\text{set}}",
+                    "explanation": "Indipendente dalla tensione del ramo."
+                }
+            ],
+            "practicalExample": "Inietta 10 mA in un resistore da 1 kΩ per osservare una caduta precisa di 10,0 V."
+        }
+    },
+    "ac_current_source": {
+        "name": "Sorgente di corrente CA",
+        "summary": "Sorgente di corrente alternata sinusoidale per l'analisi delle reti di Norton e in CA.",
+        "params": {
+            "amplitude": {
+                "label": "Corrente di picco"
+            },
+            "frequency": {
+                "label": "Frequenza"
+            },
+            "offset": {
+                "label": "Offset CC"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Inietta una corrente sinusoidale i(t) = I_dc + I_pk·sin(2πft) in un circuito.",
+            "operatingPrinciple": "Duale della sorgente di tensione CA per circuiti equivalenti di Norton.",
+            "characteristics": [
+                "Eccitazione CA coerente in fase"
+            ],
+            "applications": [
+                "Risonanza RLC parallelo",
+                "Modellazione della corrente di fotodiodo / sensore"
+            ],
+            "advantagesAndLimitations": "Deve disporre di un percorso di ritorno per la corrente CC/CA.",
+            "equations": [
+                {
+                    "title": "Corrente CA",
+                    "formula": "i(t) = I_{\\text{DC}} + I_p \\sin\\left(2\\pi f t\\right)",
+                    "explanation": "Corrente variabile nel tempo."
+                }
+            ],
+            "practicalExample": "Pilota un circuito risonante RLC parallelo con 1 mA CA per osservare il picco di impedenza alla risonanza."
+        }
+    },
+    "function_generator": {
+        "name": "Generatore di funzioni",
+        "summary": "Generatore di segnali multiforma: Sinusoide, Quadra, Triangolare, Dente di sega e Impulso.",
+        "params": {
+            "waveform": {
+                "label": "Forma d'onda"
+            },
+            "amplitude": {
+                "label": "Ampiezza di picco"
+            },
+            "frequency": {
+                "label": "Frequenza"
+            },
+            "offset": {
+                "label": "Offset CC"
+            },
+            "dutyCycle": {
+                "label": "Duty impulso %"
+            },
+            "phase": {
+                "label": "Fase"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Sorgente di segnale da banco per testare filtri, amplificatori, logica e risposta transitoria.",
+            "operatingPrinciple": "Sintetizza forme d'onda periodiche con ampiezza, offset CC, frequenza, fase e duty cycle programmabili.",
+            "characteristics": [
+                "5 forme d'onda",
+                "Compatibile con analisi Transitoria e Scansione CA"
+            ],
+            "applications": [
+                "Demo integratore/derivatore RC",
+                "Test audio e filtri",
+                "Eccitazione PWM/Clock"
+            ],
+            "advantagesAndLimitations": "Impedenza d'uscita 50 Ω selezionabile; sorgente di tensione ideale per default.",
+            "equations": [
+                {
+                    "title": "Armoniche dell'onda quadra",
+                    "formula": "v(t) = \\frac{4 V_p}{\\pi} \\sum_{k=1}^{\\infty} \\frac{\\sin\\left((2k-1)\\omega t\\right)}{2k - 1}",
+                    "explanation": "Ricco spettro di armoniche dispari."
+                }
+            ],
+            "practicalExample": "Invia un'onda quadra a 50 Hz in un filtro RC passa-basso per osservare le curve esponenziali di carica/scarica."
+        }
+    },
+    "clock_generator": {
+        "name": "Generatore di clock",
+        "summary": "Riferimento digitale a onda quadra che oscilla nettamente tra 0 V e Vhigh.",
+        "params": {
+            "frequency": {
+                "label": "Frequenza di clock"
+            },
+            "vHigh": {
+                "label": "Livello logico alto"
+            },
+            "dutyCycle": {
+                "label": "Duty Cycle"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Pilota flip-flop, contatori, registri a scorrimento e circuiti digitali sincroni.",
+            "operatingPrinciple": "Alterna tra 0 V e Vhigh con frequenza e duty cycle configurabili.",
+            "characteristics": [
+                "Transizioni logiche nette",
+                "Escursione unipolare 0..Vhigh"
+            ],
+            "applications": [
+                "Contatori digitali",
+                "Registri a scorrimento",
+                "Temporizzazione PWM"
+            ],
+            "advantagesAndLimitations": "Riferito al morsetto GND.",
+            "equations": [
+                {
+                    "title": "Periodo",
+                    "formula": "T = \\frac{1}{f}",
+                    "explanation": "Durata del ciclo di clock."
+                }
+            ],
+            "practicalExample": "Pilota un contatore a 4 bit a 5 Hz per avanzare fluidamente negli stati binari."
+        }
+    },
+    "pulse_generator": {
+        "name": "Generatore d'impulsi",
+        "summary": "Generatore di impulsi rettangolari singoli/periodici con duty cycle e livelli configurabili.",
+        "params": {
+            "vLow": {
+                "label": "Livello basso"
+            },
+            "vHigh": {
+                "label": "Livello alto"
+            },
+            "frequency": {
+                "label": "Frequenza ripetizione"
+            },
+            "dutyCycle": {
+                "label": "Larghezza impulso %"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Verifica risposta al gradino, sensibilità di trigger e media del duty cycle.",
+            "operatingPrinciple": "Fornisce Vhigh per D% di ogni periodo T = 1/f e Vlow per il resto.",
+            "characteristics": [
+                "Livelli di tensione basso e alto indipendenti",
+                "Duty cycle regolabile"
+            ],
+            "applications": [
+                "Risposta al gradino RLC",
+                "Impulsi di trigger per 555",
+                "Impulsi PWM per servomotori"
+            ],
+            "advantagesAndLimitations": "Ripetizione periodica.",
+            "equations": [
+                {
+                    "title": "Larghezza impulso",
+                    "formula": "t_{\\text{on}} = \\frac{\\text{Duty}\\,\\%}{100 \\cdot f}",
+                    "explanation": "Durata livello alto."
+                }
+            ],
+            "practicalExample": "Imposta 50 Hz e 7,5% di duty tra 0 V e 5 V per centrare un servomotore a 90°."
+        }
+    },
+    "spst_switch": {
+        "name": "Interruttore SPST",
+        "summary": "Interruttore interattivo a un polo e una via (tocca per aprire/chiudere).",
+        "params": {
+            "closed": {
+                "label": "Chiuso"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Chiude o apre manualmente un singolo percorso elettrico.",
+            "operatingPrinciple": "Conduce con ~0,01 Ω quando chiuso; apre a >100 MΩ quando aperto.",
+            "characteristics": [
+                "Commutabile dal vivo durante la simulazione"
+            ],
+            "applications": [
+                "Interruttori di alimentazione",
+                "Controllo lampade in serie"
+            ],
+            "advantagesAndLimitations": "Semplice isolamento meccanico.",
+            "equations": [
+                {
+                    "title": "Resistenza di contatto",
+                    "formula": "R_{\\text{on}} \\approx 10\\,\\text{m}\\Omega, \\quad R_{\\text{off}} \\approx 100\\,\\text{M}\\Omega",
+                    "explanation": "Ramo a due stati."
+                }
+            ],
+            "practicalExample": "Collegalo in serie con una batteria da 9 V, un resistore da 330 Ω e un LED."
+        }
+    },
+    "push_button": {
+        "name": "Pulsante (NA)",
+        "summary": "Pulsante tattile normalmente aperto.",
+        "params": {
+            "closed": {
+                "label": "Premuto"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Chiude momentaneamente il circuito quando premuto.",
+            "operatingPrinciple": "Contatti normalmente aperti con ritorno a molla che collegano pin 1 e pin 2 quando attivi.",
+            "characteristics": [
+                "Commutabile nell'ispettore o dall'azione rapida sul canvas"
+            ],
+            "applications": [
+                "Pulsanti di reset",
+                "Trigger monostabile 555",
+                "Ingressi digitali"
+            ],
+            "advantagesAndLimitations": "I pulsanti meccanici reali presentano rimbalzo dei contatti (~5 ms).",
+            "equations": [
+                {
+                    "title": "Ingresso pull-down",
+                    "formula": "V_{\\text{pin}} = V_{\\text{CC}}\\;\\;(\\text{ON}), \\quad 0\\,\\text{V}\\;\\;(\\text{OFF})",
+                    "explanation": "Usa pull-down da 10 kΩ."
+                }
+            ],
+            "practicalExample": "Attiva un timer 555 monostabile o un ingresso digitale di MCU."
+        }
+    },
+    "toggle_switch": {
+        "name": "Interruttore a levetta",
+        "summary": "Interruttore da pannello a posizione mantenuta per alimentazione e selezione modalità.",
+        "params": {
+            "closed": {
+                "label": "Attivo"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Mantiene la posizione di contatto ON o OFF fino a una nuova commutazione.",
+            "operatingPrinciple": "La levetta meccanica a scatto chiude o apre i terminali.",
+            "characteristics": [
+                "Stato mantenuto"
+            ],
+            "applications": [
+                "Controllo alimentazione principale",
+                "Abilitazione ramo circuitale"
+            ],
+            "advantagesAndLimitations": "Chiara posizione fisica della levetta.",
+            "equations": [
+                {
+                    "title": "Stato interruttore",
+                    "formula": "R_{\\text{ON}} = 0.01\\,\\Omega, \\quad R_{\\text{OFF}} = 100\\,\\text{M}\\Omega",
+                    "explanation": "Contatto idealizzato."
+                }
+            ],
+            "practicalExample": "Interrompe l'alimentazione verso una lampada o un motore."
+        }
+    },
+    "spdt_switch": {
+        "name": "Deviatore SPDT",
+        "summary": "Selettore a un polo e due vie che commuta il Comune tra il morsetto A e B.",
+        "params": {
+            "position": {
+                "label": "Via attiva"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Instrada una linea comune verso una di due uscite selezionabili.",
+            "operatingPrinciple": "Collega COM esclusivamente ad A (NA) o a B (NC).",
+            "characteristics": [
+                "Commutazione break-before-make"
+            ],
+            "applications": [
+                "Comando luce da due punti",
+                "Selezione sorgente",
+                "Deviatore carica/scarica condensatore"
+            ],
+            "advantagesAndLimitations": "Non può lasciare entrambe le uscite collegate.",
+            "equations": [
+                {
+                    "title": "Instradamento",
+                    "formula": "\\text{Pos}=A \\implies \\text{COM} \\leftrightarrow A, \\quad \\text{Pos}=B \\implies \\text{COM} \\leftrightarrow B",
+                    "explanation": "Via esclusiva."
+                }
+            ],
+            "practicalExample": "Commuta un condensatore tra la carica a +5 V (A) e la scarica attraverso un resistore (B)."
+        }
+    },
+    "dpst_switch": {
+        "name": "Interruttore DPST",
+        "summary": "Interruttore bipolare a una via che interrompe simultaneamente due linee isolate.",
+        "params": {
+            "closed": {
+                "label": "Chiuso"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Commuta simultaneamente due circuiti indipendenti (es. Fase + Neutro oppure +V e -V).",
+            "operatingPrinciple": "Contatti accoppiati meccanicamente che si azionano insieme.",
+            "characteristics": [
+                "Due poli isolati, singola via"
+            ],
+            "applications": [
+                "Isolamento alimentazione duale",
+                "Interruttori di alimentazione di rete"
+            ],
+            "advantagesAndLimitations": "Garantisce la disconnessione simultanea di entrambi i poli.",
+            "equations": [
+                {
+                    "title": "Doppio polo",
+                    "formula": "1A \\leftrightarrow 1B \\;\\land\\; 2A \\leftrightarrow 2B",
+                    "explanation": "Accoppiato meccanicamente."
+                }
+            ],
+            "practicalExample": "Disconnetti simultaneamente entrambe le linee +12 V e -12 V dell'op-amp."
+        }
+    },
+    "dpdt_switch": {
+        "name": "Deviatore DPDT",
+        "summary": "Commutatore doppio a doppia via (ideale per inversione manuale a ponte H di un motore).",
+        "params": {
+            "position": {
+                "label": "Posizione"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Due poli SPDT sincronizzati per inversione di polarità o instradamento a doppio canale.",
+            "operatingPrinciple": "Collega C1↔A1 e C2↔A2 in Pos A, oppure C1↔B1 e C2↔B2 in Pos B.",
+            "characteristics": [
+                "Doppio polo di commutazione"
+            ],
+            "applications": [
+                "Invertitore di marcia per motori CC",
+                "Selettore audio stereo"
+            ],
+            "advantagesAndLimitations": "Azionamento manuale.",
+            "equations": [
+                {
+                    "title": "Inversione polarità",
+                    "formula": "A_1 \\leftrightarrow B_2, \\quad B_1 \\leftrightarrow A_2",
+                    "explanation": "Classico invertitore per motori."
+                }
+            ],
+            "practicalExample": "Inverti la polarità della batteria ai capi di un motore CC."
+        }
+    },
+    "relay_spdt": {
+        "name": "Relè elettromagnetico (SPDT)",
+        "summary": "Interruttore elettromeccanico azionato da bobina che isola la bobina di controllo dai contatti di carico.",
+        "params": {
+            "coilR": {
+                "label": "Resistenza bobina"
+            },
+            "pullInV": {
+                "label": "Tensione di attrazione"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Usa una bobina elettromagnetica a bassa potenza per commutare contatti isolati NA/NC ad alta corrente.",
+            "operatingPrinciple": "Quando |V_coil| ≥ pullInV, la forza magnetica sposta l'ancora da NC a NA.",
+            "characteristics": [
+                "Isolamento galvanico tra bobina e contatti",
+                "Mostra lo stato energizzato dal vivo"
+            ],
+            "applications": [
+                "Commutazione carichi CA/CC da microcontrollore",
+                "Teleruttori e avviamento automotive",
+                "Interblocchi di sicurezza"
+            ],
+            "advantagesAndLimitations": "Elevato isolamento e bassa resistenza di contatto; velocità meccanica (~10 ms) e richiede diodo flyback.",
+            "equations": [
+                {
+                    "title": "Corrente bobina",
+                    "formula": "I_{\\text{coil}} = \\frac{V_{\\text{coil}}}{R_{\\text{coil}}}",
+                    "explanation": "Si attiva quando |V_coil| ≥ V_pullin."
+                }
+            ],
+            "practicalExample": "Pilota la bobina tramite un transistor NPN da 5 V + diodo flyback per commutare una lampada da 12 V."
+        }
+    },
+    "dc_motor": {
+        "name": "Motore CC",
+        "summary": "Motore CC a magneti permanenti con lettura live di RPM e animazione del rotore dalla corrente elettrica.",
+        "params": {
+            "armatureR": {
+                "label": "Resistenza d'armatura"
+            },
+            "kv": {
+                "label": "Costante di velocità (RPM/V)"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Converte l'energia elettrica CC in coppia e velocità di rotazione meccanica continua.",
+            "operatingPrinciple": "La corrente d'armatura crea coppia di Lorentz; la velocità scala con la tensione applicata e si inverte invertendo la polarità.",
+            "characteristics": [
+                "Rotazione bidirezionale (oraria / antioraria)",
+                "Rotore animato e lettura RPM dal vivo"
+            ],
+            "applications": [
+                "Ruote per robotica",
+                "Ventole e pompe",
+                "Demo di controllo motore con ponte ad H"
+            ],
+            "advantagesAndLimitations": "Controllo di velocità semplice in tensione; i collettori a spazzole generano rumore elettrico.",
+            "equations": [
+                {
+                    "title": "Velocità a regime",
+                    "formula": "\\text{RPM} \\approx K_v \\left(V - I \\cdot R_a\\right)",
+                    "explanation": "Inverte il segno con tensione V negativa."
+                }
+            ],
+            "practicalExample": "Collegalo tramite un driver L293D o un interruttore SPST a un pacco batterie da 6 V."
+        }
+    },
+    "servo_motor": {
+        "name": "Servomotore",
+        "summary": "Servo di posizione ad anello chiuso controllato da impulsi PWM a 50 Hz (0°–180°).",
+        "params": {
+            "loadCurrent": {
+                "label": "Corrente a vuoto/carico"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Ruota la squadretta con precisione a un angolo tra 0° e 180° in base alla durata dell'impulso.",
+            "operatingPrinciple": "Misura il duty PWM / tensione media di controllo sul pin SIG (1 ms = 0°, 1,5 ms = 90°, 2 ms = 180°).",
+            "characteristics": [
+                "Indicatore live dell'angolo della squadretta",
+                "Retroazione interna con potenziometro su riduttore"
+            ],
+            "applications": [
+                "Bracci robotici",
+                "Sterzo radiocomandato",
+                "Gimbal pan-tilt"
+            ],
+            "advantagesAndLimitations": "Controllo di posizione ad anello chiuso integrato; tipicamente limitato a 180°.",
+            "equations": [
+                {
+                    "title": "Angolo da impulso",
+                    "formula": "\\theta = \\operatorname{clamp}\\left(\\frac{t_{\\text{pulse}} - 1\\,\\text{ms}}{1\\,\\text{ms}} \\cdot 180^\\circ,\\, 0^\\circ,\\, 180^\\circ\\right)",
+                    "explanation": "Oppure proporzionale alla tensione analogica SIG."
+                }
+            ],
+            "practicalExample": "Pilota SIG con un generatore d'impulsi (50 Hz, duty 5–10%) o con Arduino in modalità Scansione servo."
+        }
+    },
+    "stepper_motor": {
+        "name": "Motore passo-passo (Bipolare)",
+        "summary": "Motore passo-passo bipolare a 4 fili che avanza per passi angolari in risposta agli impulsi sulle fasi.",
+        "params": {
+            "coilR": {
+                "label": "Resistenza bobina"
+            },
+            "stepAngle": {
+                "label": "Angolo di passo"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Si muove a passi angolari discreti per posizionamento di precisione ad anello aperto.",
+            "operatingPrinciple": "L'eccitazione alternata delle bobine A e B fa ruotare passo dopo passo il rotore dentato magnetico.",
+            "characteristics": [
+                "Doppie bobine isolate",
+                "Tracciamento live dell'angolo del rotore"
+            ],
+            "applications": [
+                "Stampanti 3D",
+                "Assi CNC",
+                "Slitte motorizzate per fotocamere"
+            ],
+            "advantagesAndLimitations": "Posizione precisa senza encoder; perde passi se sovraccarico.",
+            "equations": [
+                {
+                    "title": "Passi/giro",
+                    "formula": "N = \\frac{360^\\circ}{\\theta_{\\text{step}}}",
+                    "explanation": "Es. 200 passi/giro per 1,8°."
+                }
+            ],
+            "practicalExample": "Eccita la bobina A e la bobina B in quadratura per osservare una rotazione passo-passo fluida."
+        }
+    },
+    "lamp": {
+        "name": "Lampada ad incandescenza",
+        "summary": "Lampada a filamento la cui luminosità e bagliore caldo rispondono alla potenza dissipata.",
+        "params": {
+            "ratedV": {
+                "label": "Tensione nominale"
+            },
+            "ratedW": {
+                "label": "Potenza nominale"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Emette luce calda omnidirezionale quando riscaldata dalla corrente elettrica.",
+            "operatingPrinciple": "Il riscaldamento Joule porta il filamento all'incandescenza emettendo luce visibile; resistenza R = V_rated² / P_rated.",
+            "characteristics": [
+                "Carico non polarizzato",
+                "L'intensità luminosa scala con P / P_rated"
+            ],
+            "applications": [
+                "Demo di circuiti con interruttori",
+                "Confronto luminosità serie/parallelo"
+            ],
+            "advantagesAndLimitations": "Semplice carico resistivo; efficienza luminosa molto inferiore ai LED.",
+            "equations": [
+                {
+                    "title": "Resistenza nominale",
+                    "formula": "R = \\frac{V_{\\text{rated}}^2}{P_{\\text{rated}}}",
+                    "explanation": "Potenza P = V² / R."
+                }
+            ],
+            "practicalExample": "Collega due lampade in serie e poi in parallelo su 6 V per confrontare subito la luminosità."
+        }
+    },
+    "buzzer": {
+        "name": "Cicalino piezoelettrico",
+        "summary": "Cicalino acustico attivo che indica lo stato energizzato e la frequenza di pilotaggio.",
+        "params": {
+            "minV": {
+                "label": "Tensione min. attivazione"
+            },
+            "resistance": {
+                "label": "Impedenza"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Genera segnalazioni acustiche da circuiti CC o ad impulsi.",
+            "operatingPrinciple": "Il cristallo piezoelettrico flette quando viene alimentato oltre la tensione di attivazione.",
+            "characteristics": [
+                "Animazione visiva dell'onda sonora quando attivo"
+            ],
+            "applications": [
+                "Tester di continuità",
+                "Allarmi con timer",
+                "Circuiti sonori con 555"
+            ],
+            "advantagesAndLimitations": "Basso assorbimento di corrente.",
+            "equations": [
+                {
+                    "title": "Potenza",
+                    "formula": "P = \\frac{V^2}{R_{\\text{buzzer}}}",
+                    "explanation": "Attivo quando V_+ - V_- ≥ V_min."
+                }
+            ],
+            "practicalExample": "Pilotalo dall'uscita di un 555 astabile per generare un allarme acustico pulsante."
+        }
+    },
+    "speaker": {
+        "name": "Altoparlante (8 Ω)",
+        "summary": "Altoparlante a bobina mobile modellato come carico da 8 Ω con indicatore di escursione.",
+        "params": {
+            "impedance": {
+                "label": "Impedenza nominale"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Converte correnti audio elettriche alternate in onde di pressione acustica.",
+            "operatingPrinciple": "La corrente nella bobina immersa in un campo magnetico muove il cono proporzionalmente a I(t).",
+            "characteristics": [
+                "Bobina mobile standard da 8 Ω",
+                "Usa un condensatore di accoppiamento CA per bloccare la CC"
+            ],
+            "applications": [
+                "Carichi per amplificatori audio",
+                "Uscite per sirene / toni con 555"
+            ],
+            "advantagesAndLimitations": "Non applicare mai una forte corrente CC continua su un altoparlante da 8 Ω.",
+            "equations": [
+                {
+                    "title": "Potenza audio",
+                    "formula": "P_{\\text{avg}} = \\frac{V_{\\text{rms}}^2}{R_{\\text{speaker}}}",
+                    "explanation": "Es. 2,83 Vrms su 8 Ω = 1 W."
+                }
+            ],
+            "practicalExample": "Collega un condensatore da 100 µF in serie tra l'uscita OUT di un 555 e l'altoparlante da 8 Ω."
+        }
+    },
+    "microphone": {
+        "name": "Microfono a elettrete",
+        "summary": "Trasduttore acustico che genera un segnale CA in millivolt proporzionale alla pressione sonora SPL.",
+        "params": {
+            "amplitude": {
+                "label": "Livello del segnale"
+            },
+            "frequency": {
+                "label": "Freq. tono di prova"
+            },
+            "rOut": {
+                "label": "Impedenza sorgente"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Produce una piccola tensione CA che rappresenta le onde sonore per circuiti preamplificatori.",
+            "operatingPrinciple": "Le vibrazioni acustiche modulano la capacità della membrana generando una piccola tensione CA su ~2 kΩ.",
+            "characteristics": [
+                "Bassa ampiezza (~10–100 mV)",
+                "Richiede stadio preamplificatore"
+            ],
+            "applications": [
+                "Preamplificatori a emettitore comune e op-amp",
+                "Interruttori attivati dal suono"
+            ],
+            "advantagesAndLimitations": "Richiede amplificazione prima di pilotare altoparlanti o ADC.",
+            "equations": [
+                {
+                    "title": "Guadagno preamp richiesto",
+                    "formula": "A_v = \\frac{V_{\\text{out}}}{V_{\\text{mic}}}",
+                    "explanation": "Tipicamente da 20× a 100×."
+                }
+            ],
+            "practicalExample": "Invia tramite un condensatore di accoppiamento da 1 µF in un op-amp non invertente (guadagno = 50)."
+        }
+    },
+    "gate_and": {
+        "name": "Porta AND",
+        "summary": "Porta logica booleana AND a 2 ingressi: Y = A · B.",
+        "params": {
+            "vHigh": {
+                "label": "Livello logico alto"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Esegue l'operazione logica booleana AND su segnali analogici/digitali con soglia.",
+            "operatingPrinciple": "Gli ingressi ≥ V_IH (2,5 V) valgono Logico 1; ≤ V_IL (1,5 V) valgono Logico 0. L'uscita pilota 0 V o Vhigh.",
+            "characteristics": [
+                "Tavola di verità: Y=1 solo quando A=1 e B=1",
+                "Co-simulata senza soluzione di continuità con resistori, LED e ritardi RC"
+            ],
+            "applications": [
+                "Logica combinatoria",
+                "Interblocchi di controllo",
+                "Aritmetica e decodifica"
+            ],
+            "advantagesAndLimitations": "Le uscite possono pilotare direttamente LED tramite resistori limitatori.",
+            "equations": [
+                {
+                    "title": "Funzione booleana",
+                    "formula": "Y = A \\cdot B",
+                    "explanation": "Y=1 solo quando A=1 e B=1"
+                }
+            ],
+            "practicalExample": "Collega due interruttori logici ad A e B e un indicatore logico o LED+resistore su Y."
+        }
+    },
+    "gate_or": {
+        "name": "Porta OR",
+        "summary": "Porta logica booleana OR a 2 ingressi: Y = A + B.",
+        "params": {
+            "vHigh": {
+                "label": "Livello logico alto"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Esegue l'operazione logica booleana OR su segnali analogici/digitali con soglia.",
+            "operatingPrinciple": "Gli ingressi ≥ V_IH (2,5 V) valgono Logico 1; ≤ V_IL (1,5 V) valgono Logico 0. L'uscita pilota 0 V o Vhigh.",
+            "characteristics": [
+                "Tavola di verità: Y=1 quando A=1 oppure B=1",
+                "Co-simulata senza soluzione di continuità con resistori, LED e ritardi RC"
+            ],
+            "applications": [
+                "Logica combinatoria",
+                "Interblocchi di controllo",
+                "Aritmetica e decodifica"
+            ],
+            "advantagesAndLimitations": "Le uscite possono pilotare direttamente LED tramite resistori limitatori.",
+            "equations": [
+                {
+                    "title": "Funzione booleana",
+                    "formula": "Y = A + B",
+                    "explanation": "Y=1 quando A=1 oppure B=1"
+                }
+            ],
+            "practicalExample": "Collega due interruttori logici ad A e B e un indicatore logico o LED+resistore su Y."
+        }
+    },
+    "gate_not": {
+        "name": "Porta NOT (Invertitore)",
+        "summary": "Invertitore logico: Y = ¬A.",
+        "params": {
+            "vHigh": {
+                "label": "Livello logico alto"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Esegue l'operazione logica booleana NOT su segnali analogici/digitali con soglia.",
+            "operatingPrinciple": "Gli ingressi ≥ V_IH (2,5 V) valgono Logico 1; ≤ V_IL (1,5 V) valgono Logico 0. L'uscita pilota 0 V o Vhigh.",
+            "characteristics": [
+                "Tavola di verità: Inverte 0→1 e 1→0",
+                "Co-simulata senza soluzione di continuità con resistori, LED e ritardi RC"
+            ],
+            "applications": [
+                "Logica combinatoria",
+                "Interblocchi di controllo",
+                "Aritmetica e decodifica"
+            ],
+            "advantagesAndLimitations": "Le uscite possono pilotare direttamente LED tramite resistori limitatori.",
+            "equations": [
+                {
+                    "title": "Funzione booleana",
+                    "formula": "Y = \\overline{A}",
+                    "explanation": "Inverte 0→1 e 1→0"
+                }
+            ],
+            "practicalExample": "Collega due interruttori logici ad A e B e un indicatore logico o LED+resistore su Y."
+        }
+    },
+    "gate_nand": {
+        "name": "Porta NAND",
+        "summary": "Porta universale NAND a 2 ingressi: Y = ¬(A · B).",
+        "params": {
+            "vHigh": {
+                "label": "Livello logico alto"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Esegue l'operazione logica booleana NAND su segnali analogici/digitali con soglia.",
+            "operatingPrinciple": "Gli ingressi ≥ V_IH (2,5 V) valgono Logico 1; ≤ V_IL (1,5 V) valgono Logico 0. L'uscita pilota 0 V o Vhigh.",
+            "characteristics": [
+                "Tavola di verità: Y=0 solo quando A=1 e B=1",
+                "Co-simulata senza soluzione di continuità con resistori, LED e ritardi RC"
+            ],
+            "applications": [
+                "Logica combinatoria",
+                "Interblocchi di controllo",
+                "Aritmetica e decodifica"
+            ],
+            "advantagesAndLimitations": "Le uscite possono pilotare direttamente LED tramite resistori limitatori.",
+            "equations": [
+                {
+                    "title": "Funzione booleana",
+                    "formula": "Y = \\overline{A \\cdot B}",
+                    "explanation": "Y=0 solo quando A=1 e B=1"
+                }
+            ],
+            "practicalExample": "Collega due interruttori logici ad A e B e un indicatore logico o LED+resistore su Y."
+        }
+    },
+    "gate_nor": {
+        "name": "Porta NOR",
+        "summary": "Porta universale NOR a 2 ingressi: Y = ¬(A + B).",
+        "params": {
+            "vHigh": {
+                "label": "Livello logico alto"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Esegue l'operazione logica booleana NOR su segnali analogici/digitali con soglia.",
+            "operatingPrinciple": "Gli ingressi ≥ V_IH (2,5 V) valgono Logico 1; ≤ V_IL (1,5 V) valgono Logico 0. L'uscita pilota 0 V o Vhigh.",
+            "characteristics": [
+                "Tavola di verità: Y=1 solo quando A=0 e B=0",
+                "Co-simulata senza soluzione di continuità con resistori, LED e ritardi RC"
+            ],
+            "applications": [
+                "Logica combinatoria",
+                "Interblocchi di controllo",
+                "Aritmetica e decodifica"
+            ],
+            "advantagesAndLimitations": "Le uscite possono pilotare direttamente LED tramite resistori limitatori.",
+            "equations": [
+                {
+                    "title": "Funzione booleana",
+                    "formula": "Y = \\overline{A + B}",
+                    "explanation": "Y=1 solo quando A=0 e B=0"
+                }
+            ],
+            "practicalExample": "Collega due interruttori logici ad A e B e un indicatore logico o LED+resistore su Y."
+        }
+    },
+    "gate_xor": {
+        "name": "Porta XOR",
+        "summary": "Porta OR esclusivo: Y = A ⊕ B (uscita 1 quando gli ingressi differiscono).",
+        "params": {
+            "vHigh": {
+                "label": "Livello logico alto"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Esegue l'operazione logica booleana XOR su segnali analogici/digitali con soglia.",
+            "operatingPrinciple": "Gli ingressi ≥ V_IH (2,5 V) valgono Logico 1; ≤ V_IL (1,5 V) valgono Logico 0. L'uscita pilota 0 V o Vhigh.",
+            "characteristics": [
+                "Tavola di verità: Y=1 quando A ≠ B (somma del semi-sommatore)",
+                "Co-simulata senza soluzione di continuità con resistori, LED e ritardi RC"
+            ],
+            "applications": [
+                "Logica combinatoria",
+                "Interblocchi di controllo",
+                "Aritmetica e decodifica"
+            ],
+            "advantagesAndLimitations": "Le uscite possono pilotare direttamente LED tramite resistori limitatori.",
+            "equations": [
+                {
+                    "title": "Funzione booleana",
+                    "formula": "Y = A \\oplus B",
+                    "explanation": "Y=1 quando A ≠ B (somma del semi-sommatore)"
+                }
+            ],
+            "practicalExample": "Collega due interruttori logici ad A e B e un indicatore logico o LED+resistore su Y."
+        }
+    },
+    "gate_xnor": {
+        "name": "Porta XNOR",
+        "summary": "Porta di equivalenza: Y = ¬(A ⊕ B) (uscita 1 quando gli ingressi coincidono).",
+        "params": {
+            "vHigh": {
+                "label": "Livello logico alto"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Esegue l'operazione logica booleana XNOR su segnali analogici/digitali con soglia.",
+            "operatingPrinciple": "Gli ingressi ≥ V_IH (2,5 V) valgono Logico 1; ≤ V_IL (1,5 V) valgono Logico 0. L'uscita pilota 0 V o Vhigh.",
+            "characteristics": [
+                "Tavola di verità: Y=1 quando A == B",
+                "Co-simulata senza soluzione di continuità con resistori, LED e ritardi RC"
+            ],
+            "applications": [
+                "Logica combinatoria",
+                "Interblocchi di controllo",
+                "Aritmetica e decodifica"
+            ],
+            "advantagesAndLimitations": "Le uscite possono pilotare direttamente LED tramite resistori limitatori.",
+            "equations": [
+                {
+                    "title": "Funzione booleana",
+                    "formula": "Y = \\overline{A \\oplus B}",
+                    "explanation": "Y=1 quando A == B"
+                }
+            ],
+            "practicalExample": "Collega due interruttori logici ad A e B e un indicatore logico o LED+resistore su Y."
+        }
+    },
+    "gate_buffer": {
+        "name": "Buffer digitale",
+        "summary": "Driver logico non invertente che rinforza segnali digitali deboli.",
+        "params": {
+            "vHigh": {
+                "label": "Livello logico alto"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Esegue l'operazione logica Buffer su segnali analogici/digitali con soglia.",
+            "operatingPrinciple": "Gli ingressi ≥ V_IH (2,5 V) valgono Logico 1; ≤ V_IL (1,5 V) valgono Logico 0. L'uscita pilota 0 V o Vhigh.",
+            "characteristics": [
+                "Tavola di verità: Isola e aumenta il fan-out",
+                "Co-simulata senza soluzione di continuità con resistori, LED e ritardi RC"
+            ],
+            "applications": [
+                "Logica combinatoria",
+                "Interblocchi di controllo",
+                "Aritmetica e decodifica"
+            ],
+            "advantagesAndLimitations": "Le uscite possono pilotare direttamente LED tramite resistori limitatori.",
+            "equations": [
+                {
+                    "title": "Funzione booleana",
+                    "formula": "Y = A",
+                    "explanation": "Isola e aumenta il fan-out"
+                }
+            ],
+            "practicalExample": "Collega due interruttori logici ad A e B e un indicatore logico o LED+resistore su Y."
+        }
+    },
+    "gate_tristate": {
+        "name": "Buffer Tri-State",
+        "summary": "Buffer di bus che pilota Y=A quando EN=1, o alta impedenza Hi-Z quando EN=0.",
+        "params": {
+            "vHigh": {
+                "label": "Livello logico alto"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Consente a più uscite logiche di condividere in sicurezza una singola linea bus.",
+            "operatingPrinciple": "Quando EN è HIGH, Y segue A; quando EN è LOW, Y si scollega in Hi-Z (>10 MΩ).",
+            "characteristics": [
+                "3 stati d'uscita: 0, 1, Hi-Z"
+            ],
+            "applications": [
+                "Bus dati condivisi di CPU",
+                "Abilitazioni uscita memorie"
+            ],
+            "advantagesAndLimitations": "Non abilitare mai contemporaneamente due driver in conflitto sullo stesso bus.",
+            "equations": [
+                {
+                    "title": "Tri-State",
+                    "formula": "Y = A\\;\\;(\\text{EN}=1), \\quad \\text{Hi-Z}\\;\\;(\\text{EN}=0)",
+                    "explanation": "Multiplexing su bus."
+                }
+            ],
+            "practicalExample": "Collega due buffer tri-state a un LED condiviso con segnali EN complementari."
+        }
+    },
+    "flipflop_d": {
+        "name": "Flip-Flop D",
+        "summary": "Flip-Flop di tipo D sul fronte di salita che memorizza 1 bit di stato (Q, ¬Q).",
+        "params": {
+            "vHigh": {
+                "label": "Livello logico alto"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Cattura l'ingresso D sul fronte di salita di CLK e lo mantiene fino al fronte di clock successivo.",
+            "operatingPrinciple": "Il latch master-slave sul fronte previene condizioni di race-around.",
+            "characteristics": [
+                "Uscite complementari Q e Q'",
+                "Collega Q' a D per ottenere un divisore per 2!"
+            ],
+            "applications": [
+                "Registri",
+                "Divisori di frequenza",
+                "Sincronizzatori"
+            ],
+            "advantagesAndLimitations": "Cella di memoria sequenziale fondamentale.",
+            "equations": [
+                {
+                    "title": "Equazione caratteristica",
+                    "formula": "Q_{\\text{next}} = D \\;\\;(\\uparrow\\text{CLK})",
+                    "explanation": "Mantiene lo stato tra i fronti."
+                }
+            ],
+            "practicalExample": "Collega Q' a D e invia un clock da 4 Hz su CLK per ottenere un'onda quadra pulita da 2 Hz al 50% su Q."
+        }
+    },
+    "flipflop_jk": {
+        "name": "Flip-Flop JK",
+        "summary": "Versatile Flip-Flop JK sul fronte che supporta Mantenimento, Set, Reset e Toggle (J=K=1).",
+        "params": {
+            "vHigh": {
+                "label": "Livello logico alto"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Flip-flop universale sincrono che supporta Mantenimento (0,0), Reset (0,1), Set (1,0) e Toggle (1,1).",
+            "operatingPrinciple": "Valuta J e K ad ogni fronte di salita di CLK.",
+            "characteristics": [
+                "Nessuno stato d'ingresso non valido",
+                "Commuta (toggle) nettamente quando J=K=1"
+            ],
+            "applications": [
+                "Contatori asincroni",
+                "Macchine a stati"
+            ],
+            "advantagesAndLimitations": "Più flessibile dei latch SR.",
+            "equations": [
+                {
+                    "title": "Equazione caratteristica",
+                    "formula": "Q_{\\text{next}} = J\\overline{Q} + \\overline{K}Q",
+                    "explanation": "Sul fronte di salita del clock."
+                }
+            ],
+            "practicalExample": "Collega J e K a +5 V per commutare Q ad ogni impulso di clock."
+        }
+    },
+    "latch_sr": {
+        "name": "Latch SR",
+        "summary": "Latch bistabile asincrono Set-Reset.",
+        "params": {
+            "vHigh": {
+                "label": "Livello logico alto"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Memorizza 1 bit in modo asincrono tramite impulsi di Set e Reset.",
+            "operatingPrinciple": "S=1 imposta Q=1; R=1 azzera Q=0; S=R=0 mantiene lo stato precedente.",
+            "characteristics": [
+                "Memorizzazione asincrona sensibile al livello"
+            ],
+            "applications": [
+                "Antirimbalzo per interruttori",
+                "Memorizzazione guasti"
+            ],
+            "advantagesAndLimitations": "Evita S=R=1 contemporaneamente.",
+            "equations": [
+                {
+                    "title": "Stato del latch",
+                    "formula": "S=1 \\implies Q=1, \\quad R=1 \\implies Q=0",
+                    "explanation": "Mantiene con 0,0."
+                }
+            ],
+            "practicalExample": "Usa due pulsanti su S e R per realizzare un latch marcia/arresto."
+        }
+    },
+    "logic_switch": {
+        "name": "Interruttore logico (0 / 1)",
+        "summary": "Sorgente d'ingresso digitale interattiva che commuta nettamente tra 0 V (LOW) e 5 V (HIGH).",
+        "params": {
+            "state": {
+                "label": "Stato logico"
+            },
+            "vHigh": {
+                "label": "Tensione alta"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Fornisce uno 0 o 1 digitale pulito e privo di rimbalzi per testare porte e integrati.",
+            "operatingPrinciple": "Pilota OUT a Vhigh quando ON o a 0 V quando OFF rispetto a massa.",
+            "characteristics": [
+                "Commutazione con un tocco nell'editor"
+            ],
+            "applications": [
+                "Verifica tavole di verità",
+                "Ingressi di controllo digitali"
+            ],
+            "advantagesAndLimitations": "Riferito alla massa globale.",
+            "equations": [
+                {
+                    "title": "Uscita",
+                    "formula": "V_{\\text{out}} \\in \\{0\\,\\text{V},\\; V_{\\text{high}}\\}",
+                    "explanation": "Linea digitale ideale."
+                }
+            ],
+            "practicalExample": "Posiziona due interruttori logici agli ingressi di una porta XOR."
+        }
+    },
+    "logic_indicator": {
+        "name": "Indicatore logico",
+        "summary": "Sonda digitale ad alta impedenza che mostra lo stato live 0 / 1 / Flottante.",
+        "params": {
+            "threshold": {
+                "label": "Soglia logica"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Visualizza lo stato digitale HIGH (1) rispetto a LOW (0) senza caricare il circuito.",
+            "operatingPrinciple": "Assorbe < 1 µA e si illumina di verde/ciano brillante quando V_in ≥ soglia.",
+            "characteristics": [
+                "Alta impedenza d'ingresso (10 MΩ)",
+                "Lettura live 1 / 0"
+            ],
+            "applications": [
+                "Debug di porte logiche",
+                "Monitoraggio uscite contatori"
+            ],
+            "advantagesAndLimitations": "Non richiede un resistore esterno in serie.",
+            "equations": [
+                {
+                    "title": "Livello logico alto",
+                    "formula": "\\text{State} = 1 \\iff V_{\\text{in}} \\ge V_{\\text{th}}",
+                    "explanation": "Sonda a carico nullo."
+                }
+            ],
+            "practicalExample": "Collega a Q0..Q3 di un contatore o alle uscite delle porte logiche."
+        }
+    },
+    "seven_segment": {
+        "name": "Display a 7 segmenti",
+        "summary": "Display LED numerico a 7 segmenti a catodo comune pilotato dai segmenti a–g o BCD a 4 bit.",
+        "params": {
+            "color": {
+                "label": "Colore LED"
+            },
+            "vf": {
+                "label": "Vf segmento"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Mostra cifre esadecimali 0–9 e motivi personalizzati usando sette segmenti LED indipendenti.",
+            "operatingPrinciple": "I segmenti A–G a catodo comune si accendono quando alimentati sopra Vf rispetto a COM.",
+            "characteristics": [
+                "7 segmenti LED simulati singolarmente",
+                "Cifre luminose realistiche"
+            ],
+            "applications": [
+                "Orologi digitali",
+                "Letture di frequenza e tensione",
+                "Contatori"
+            ],
+            "advantagesAndLimitations": "Usa resistori limitatori di corrente quando piloti da linee di tensione rigide.",
+            "equations": [
+                {
+                    "title": "Corrente di segmento",
+                    "formula": "I_{\\text{seg}} = \\frac{V_{\\text{pin}} - V_{\\text{COM}} - V_f}{R}",
+                    "explanation": "Obiettivo ~10 mA."
+                }
+            ],
+            "practicalExample": "Pilota i segmenti A–G da interruttori logici o pin GPIO della MCU."
+        }
+    },
+    "led_array": {
+        "name": "Barra LED a 4 segmenti",
+        "summary": "Quattro indicatori LED in parallelo con catodo comune verso massa.",
+        "params": {
+            "vf": {
+                "label": "Vf del LED"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Mostra in modo ordinato conteggi binari a 4 bit, livelli VU meter o sequenze effetto scia da MCU.",
+            "operatingPrinciple": "Quattro diodi indipendenti condividono un terminale catodo comune.",
+            "characteristics": [
+                "Uscita ottica compatta a 4 canali"
+            ],
+            "applications": [
+                "Uscita contatore binario",
+                "Demo GPIO Arduino"
+            ],
+            "advantagesAndLimitations": "Risparmia spazio rispetto a 4 LED discreti.",
+            "equations": [
+                {
+                    "title": "Luminosità canale",
+                    "formula": "L_i \\propto I_i",
+                    "explanation": "Proporzionale alla corrente del segmento."
+                }
+            ],
+            "practicalExample": "Collega a un contatore binario a 4 bit o ai pin D10–D13 di Arduino."
+        }
+    },
+    "digital_io_pin": {
+        "name": "Pin I/O digitale",
+        "summary": "Pin porta ingresso/uscita digitale configurabile per sottocircuiti modulari.",
+        "params": {
+            "direction": {
+                "label": "Direzione"
+            },
+            "level": {
+                "label": "Livello di uscita"
+            },
+            "vHigh": {
+                "label": "Livello logico alto"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Funge da pin digitale con nome in modalità Input (monitor) o Output (pilotaggio).",
+            "operatingPrinciple": "In modalità Output pilota Vhigh/0V; in modalità Input rileva lo stato logico del nodo.",
+            "characteristics": [
+                "Direzione Input/Output commutabile"
+            ],
+            "applications": [
+                "Collaudo sottoblocchi",
+                "Monitoraggio bus digitali"
+            ],
+            "advantagesAndLimitations": "Porta digitale a singolo bit.",
+            "equations": [
+                {
+                    "title": "Soglia logica",
+                    "formula": "V_{\\text{IH}} \\ge 2.2\\,\\text{V}",
+                    "explanation": "Soglia compatibile CMOS."
+                }
+            ],
+            "practicalExample": "Usalo come ingresso pulito per circuiti logici combinatori."
+        }
+    },
+    "voltmeter": {
+        "name": "Voltmetro",
+        "summary": "Voltmetro differenziale CC/CA con impedenza d'ingresso da 10 MΩ e lettura digitale live.",
+        "params": {
+            "rIn": {
+                "label": "Impedenza d'ingresso"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Misura la differenza di potenziale V(+) - V(-) tra due nodi senza caricare il circuito.",
+            "operatingPrinciple": "Collegato in PARALLELO ai capi del componente o dei nodi di interesse tramite impedenza di misura da 10 MΩ.",
+            "characteristics": [
+                "Altissima impedenza da 10 MΩ",
+                "Display tensione con segno dal vivo"
+            ],
+            "applications": [
+                "Verifica partitori di tensione",
+                "Controllo cadute sui nodi"
+            ],
+            "advantagesAndLimitations": "Va collegato in parallelo, mai in serie con un carico.",
+            "equations": [
+                {
+                    "title": "Misura",
+                    "formula": "V_{\\text{read}} = V_+ - V_-",
+                    "explanation": "Carico minimo <1 µA."
+                }
+            ],
+            "practicalExample": "Collega + e - ai capi del resistore inferiore di un partitore per confermare la tensione d'uscita."
+        }
+    },
+    "ammeter": {
+        "name": "Amperometro",
+        "summary": "Misuratore di corrente in linea con shunt a basso carico da 1 mΩ che mostra la corrente istantanea del ramo.",
+        "params": {
+            "rShunt": {
+                "label": "Resistenza di shunt"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Misura la corrente elettrica che scorre in un ramo in Ampere / mA.",
+            "operatingPrinciple": "Collegato in SERIE al ramo; calcola I = (V_in - V_out) / R_shunt.",
+            "characteristics": [
+                "Tensione di caduta quasi nulla",
+                "Indicazione del verso con segno"
+            ],
+            "applications": [
+                "Controllo corrente LED",
+                "Monitoraggio corrente totale di alimentazione"
+            ],
+            "advantagesAndLimitations": "Non collegare mai direttamente ai capi di una sorgente di tensione (causa cortocircuito!).",
+            "equations": [
+                {
+                    "title": "Legge dello shunt",
+                    "formula": "I = \\frac{V_{\\text{shunt}}}{R_{\\text{shunt}}}",
+                    "explanation": "In serie con il carico."
+                }
+            ],
+            "practicalExample": "Inseriscilo tra una sorgente da 5 V e un ramo LED + 220 Ω per leggere ~13,6 mA."
+        }
+    },
+    "ohmmeter": {
+        "name": "Ohmmetro",
+        "summary": "Misuratore di resistenza e continuità che inietta una corrente sicura da 1 mA per calcolare R = V / I.",
+        "params": {
+            "testCurrent": {
+                "label": "Corrente di prova"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Misura la resistenza equivalente di reti resistive passive.",
+            "operatingPrinciple": "Inietta una corrente nota di 1 mA e misura la tensione risultante V per calcolare R = V / I_test.",
+            "characteristics": [
+                "Resistenza equivalente reale calcolata via MNA",
+                "Rileva continuità (< 10 Ω)"
+            ],
+            "applications": [
+                "Verifica reti serie/parallelo",
+                "Verifiche di continuità"
+            ],
+            "advantagesAndLimitations": "Usare solo su reti passive non alimentate.",
+            "equations": [
+                {
+                    "title": "Calcolo resistenza",
+                    "formula": "R_{\\text{eq}} = \\frac{V_+ - V_-}{I_{\\text{test}}}",
+                    "explanation": "Esatta resistenza R di Thevenin della rete."
+                }
+            ],
+            "practicalExample": "Collegalo ai capi di due resistori da 1 kΩ in parallelo (con un'estremità a massa) per leggere 500 Ω."
+        }
+    },
+    "multimeter": {
+        "name": "Multimetro digitale",
+        "summary": "Strumento da banco selezionabile come Voltmetro / Amperometro / Ohmmetro / Continuità.",
+        "params": {
+            "mode": {
+                "label": "Modalità"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Multimetro da banco completo che misura Tensione (10 MΩ), Corrente (shunt 5 mΩ), Resistenza, Continuità o Vf di diodi.",
+            "operatingPrinciple": "Configura dinamicamente la propria impedenza MNA in base al selettore scelto.",
+            "characteristics": [
+                "4 modalità di misura",
+                "Display live sul componente e sul pannello DMM"
+            ],
+            "applications": [
+                "Ricerca guasti generale sui circuiti",
+                "Verifiche di laboratorio"
+            ],
+            "advantagesAndLimitations": "Passa alla modalità Corrente solo se collegato in serie.",
+            "equations": [
+                {
+                    "title": "Legge di Ohm",
+                    "formula": "V = I \\cdot R",
+                    "explanation": "Governa tutte le modalità del DMM."
+                }
+            ],
+            "practicalExample": "Imposta su Tensione per sondare le linee di alimentazione, o su Resistenza su reti resistive disalimentate."
+        }
+    },
+    "wattmeter": {
+        "name": "Wattmetro",
+        "summary": "Misuratore di potenza attiva a 4 terminali che calcola P = V · I istantanea e media.",
+        "educationalInfo": {
+            "purpose": "Misura la potenza elettrica reale P = V · I erogata a un carico.",
+            "operatingPrinciple": "Combina la misura serie della corrente (da I+ a I-) con la misura parallelo della tensione (da V+ a V-).",
+            "characteristics": [
+                "Mostra direttamente Watt / mW"
+            ],
+            "applications": [
+                "Rendimento degli amplificatori",
+                "Collaudo alimentatori sotto carico"
+            ],
+            "advantagesAndLimitations": "Richiede sia il collegamento serie di corrente sia quello parallelo di tensione.",
+            "equations": [
+                {
+                    "title": "Potenza elettrica",
+                    "formula": "P = \\left(V_+ - V_-\\right) \\cdot I_{\\text{sense}}",
+                    "explanation": "Watt (J/s)."
+                }
+            ],
+            "practicalExample": "Collega I+→I- in serie al carico e V+→V- in parallelo ai capi del carico."
+        }
+    },
+    "oscilloscope": {
+        "name": "Oscilloscopio (2 canali)",
+        "summary": "Oscilloscopio a doppio canale che cattura tensioni CH1 e CH2 in tempo reale nel pannello Oscilloscopio.",
+        "educationalInfo": {
+            "purpose": "Traccia le forme d'onda di tensione CH1 e CH2 nel tempo con trigger, cursori, Vpp, Vrms e frequenza.",
+            "operatingPrinciple": "Ingressi ad alta impedenza (10 MΩ) campionano le tensioni transitorie di nodo nell'analizzatore interattivo.",
+            "characteristics": [
+                "2 canali sonda dedicati",
+                "Cursori automatici Vpp, Vrms, frequenza e Δt"
+            ],
+            "applications": [
+                "Transitori RC/RLC",
+                "Forme d'onda dell'oscillatore 555",
+                "Ispezione del clipping negli amplificatori"
+            ],
+            "advantagesAndLimitations": "Riferisci sempre la sonda GND alla massa del circuito.",
+            "equations": [
+                {
+                    "title": "Vrms",
+                    "formula": "V_{\\text{rms}} = \\sqrt{\\frac{1}{N} \\sum_{k=1}^{N} v_k^2}",
+                    "explanation": "Calcolato sulla finestra visibile."
+                }
+            ],
+            "practicalExample": "Sonda il generatore di funzioni su CH1 e la tensione sul condensatore su CH2 in un filtro RC."
+        }
+    },
+    "logic_analyzer": {
+        "name": "Analizzatore logico (4 ch)",
+        "summary": "Analizzatore temporale digitale a 4 canali che traccia le transizioni logiche D0–D3 nella vista Oscilloscopio.",
+        "params": {
+            "threshold": {
+                "label": "Soglia"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Acquisisce diagrammi temporali digitali multicanale simultanei.",
+            "operatingPrinciple": "Campiona D0–D3 rispetto alla soglia logica e invia le forme d'onda alla vista Oscilloscopio/Analizzatore.",
+            "characteristics": [
+                "4 canali digitali simultanei"
+            ],
+            "applications": [
+                "Temporizzazione contatori e flip-flop",
+                "Verifica registri a scorrimento"
+            ],
+            "advantagesAndLimitations": "Misura le temporizzazioni rispetto alla massa del circuito.",
+            "equations": [
+                {
+                    "title": "Stato campionato",
+                    "formula": "\\text{Bit} = 1 \\iff V \\ge V_{\\text{th}}",
+                    "explanation": "Temporizzazione digitale."
+                }
+            ],
+            "practicalExample": "Collega D0–D3 a Q0–Q3 di un contatore a 4 bit."
+        }
+    },
+    "frequency_counter": {
+        "name": "Frequenzimetro",
+        "summary": "Misura la frequenza del segnale in Hz / kHz tramite attraversamenti ascendenti di soglia/zero.",
+        "params": {
+            "threshold": {
+                "label": "Livello di trigger"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Calcola la frequenza di un segnale periodico dagli intervalli tra fronti transitori.",
+            "operatingPrinciple": "Rileva attraversamenti ascendenti successivi del livello di trigger e calcola f = 1 / ΔT.",
+            "characteristics": [
+                "Lettura live in Hz / kHz"
+            ],
+            "applications": [
+                "Taratura oscillatori 555",
+                "Verifica dei clock"
+            ],
+            "advantagesAndLimitations": "Richiede almeno 2 cicli nella finestra transitoria.",
+            "equations": [
+                {
+                    "title": "Frequenza",
+                    "formula": "f = \\frac{1}{T_{\\text{period}}}",
+                    "explanation": "Misurato tra attraversamenti ascendenti."
+                }
+            ],
+            "practicalExample": "Collegalo al pin OUT di un timer 555 per confermare f = 1,44 / ((R1+2R2)C)."
+        }
+    },
+    "voltage_probe": {
+        "name": "Sonda di tensione",
+        "summary": "Sonda di test a singolo pin che invia il segnale all'Oscilloscopio e mostra la V dal vivo.",
+        "params": {
+            "channelName": {
+                "label": "Etichetta oscilloscopio"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Sonda compatta a singolo filo per ispezionare la tensione di nodo e tracciarla sull'Oscilloscopio.",
+            "operatingPrinciple": "Campiona il potenziale del nodo rispetto alla massa globale del circuito.",
+            "characteristics": [
+                "Carico nullo sul circuito",
+                "Invia direttamente all'Oscilloscopio"
+            ],
+            "applications": [
+                "Sondaggio rapido dei nodi",
+                "Confronto di forme d'onda multipunto"
+            ],
+            "advantagesAndLimitations": "Richiede un riferimento di massa nel circuito.",
+            "equations": [
+                {
+                    "title": "Potenziale di nodo",
+                    "formula": "V_{\\text{probe}} = V_{\\text{node}} - V_{\\text{GND}}",
+                    "explanation": "Lettura nodale diretta."
+                }
+            ],
+            "practicalExample": "Posiziona una sonda di tensione su qualsiasi nodo per tracciarne la forma d'onda."
+        }
+    },
+    "current_probe": {
+        "name": "Sonda di corrente",
+        "summary": "Sensore di corrente compatto in linea che traccia la corrente del ramo in Ampere/mA.",
+        "educationalInfo": {
+            "purpose": "Misura e traccia la corrente di ramo senza l'ingombro grafico di un multimetro.",
+            "operatingPrinciple": "Sensore in linea a bassa impedenza da 5 mΩ che rileva l'esatta corrente MNA del ramo.",
+            "characteristics": [
+                "Caduta di tensione trascurabile",
+                "Indicatore live mA/A"
+            ],
+            "applications": [
+                "Corrente di spunto dei condensatori",
+                "Rampe di corrente negli induttori"
+            ],
+            "advantagesAndLimitations": "Inserire in serie al ramo da misurare.",
+            "equations": [
+                {
+                    "title": "Corrente di ramo",
+                    "formula": "I = \\frac{V_1 - V_2}{0.005\\,\\Omega}",
+                    "explanation": "Sonda di corrente in serie."
+                }
+            ],
+            "practicalExample": "Posizionala in serie a un induttore per visualizzare forme d'onda triangolari/esponenziali."
+        }
+    },
+    "arduino_uno": {
+        "name": "Arduino Uno",
+        "summary": "Modello firmware comportamentale di Arduino Uno (GPIO 5 V, PWM D9, LED D13, ingresso analogico A0).",
+        "params": {
+            "firmware": {
+                "label": "Sketch firmware"
+            },
+            "blinkHz": {
+                "label": "Clock / Frequenza Hz"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Modello di microcontrollore comportamentale che esegue sketch embedded selezionabili pilotando reali pin elettrici GPIO.",
+            "operatingPrinciple": "NOTA: Esegue un motore firmware comportamentale deterministico (non emulazione del set di istruzioni AVR). I pin D9/D12/D13 pilotano reali sorgenti elettriche a 5 V verso LED, resistori, transistor o servi; D2 e A0 leggono reali tensioni di nodo.",
+            "characteristics": [
+                "Linea regolata a 5 V e GND",
+                "6 sketch integrati selezionabili",
+                "Carico elettrico reale sui GPIO"
+            ],
+            "applications": [
+                "Lampeggio e dissolvenza LED",
+                "Attuatori attivati da sensori",
+                "Demo di scansione servo"
+            ],
+            "advantagesAndLimitations": "Solo preset firmware comportamentali — non compila sketch C++ arbitrari.",
+            "equations": [
+                {
+                    "title": "Pilotaggio GPIO",
+                    "formula": "V_{\\text{OH}} = 5.0\\,\\text{V}, \\quad V_{\\text{OL}} = 0\\,\\text{V}, \\quad R_{\\text{out}} \\approx 25\\,\\Omega",
+                    "explanation": "Pilotaggio elettrico reale dei pin."
+                }
+            ],
+            "practicalExample": "Collega D13 → 220 Ω → LED → GND ed esegui 'Lampeggio (D13)' oppure collega un pulsante a D2 con 'Pulsante → LED'."
+        }
+    },
+    "arduino_nano": {
+        "name": "Arduino Nano",
+        "summary": "Arduino Nano comportamentale compatto (5 V) con sketch GPIO e PWM selezionabili.",
+        "params": {
+            "firmware": {
+                "label": "Sketch firmware"
+            },
+            "blinkHz": {
+                "label": "Frequenza Hz"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Modulo MCU comportamentale a 5 V adatto a breadboard per prototipi embedded compatti.",
+            "operatingPrinciple": "Modello firmware comportamentale che pilota reali pin elettrici GPIO a 5 V.",
+            "characteristics": [
+                "Logica a 5 V",
+                "Preset firmware comportamentali"
+            ],
+            "applications": [
+                "Dispositivi indossabili",
+                "Nodi sensore compatti"
+            ],
+            "advantagesAndLimitations": "Solo simulazione comportamentale (sketch preimpostati).",
+            "equations": [
+                {
+                    "title": "Soglia ADC",
+                    "formula": "D_{13} = 1 \\iff V_{A0} \\ge 2.5\\,\\text{V}",
+                    "explanation": "In modalità Soglia analogica."
+                }
+            ],
+            "practicalExample": "Collega un partitore LDR + 10 kΩ ad A0 e un LED a D13 in modalità Soglia analogica."
+        }
+    },
+    "arduino_mega": {
+        "name": "Arduino Mega",
+        "summary": "Scheda MCU comportamentale estesa a 5 V con uscite GPIO multicanale.",
+        "params": {
+            "firmware": {
+                "label": "Sketch firmware"
+            },
+            "blinkHz": {
+                "label": "Frequenza ciclo Hz"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Scheda comportamentale multi-pin a 5 V adatta a semafori multi-LED e interfacce motore.",
+            "operatingPrinciple": "Esegue macchine a stati comportamentali che pilotano elettricamente i pin GPIO.",
+            "characteristics": [
+                "GPIO a 5 V",
+                "Modello firmware comportamentale"
+            ],
+            "applications": [
+                "Sequenziamento multicanale",
+                "Robotica"
+            ],
+            "advantagesAndLimitations": "Solo sketch comportamentali preimpostati.",
+            "equations": [
+                {
+                    "title": "Sequenza semaforo",
+                    "formula": "D_9 \\to D_{12} \\to D_{13}",
+                    "explanation": "Ciclo di stato a 3 fasi."
+                }
+            ],
+            "practicalExample": "Collega LED verde, giallo e rosso con resistori da 220 Ω a D9, D12 e D13."
+        }
+    },
+    "esp32": {
+        "name": "ESP32 DevKit",
+        "summary": "Modello di scheda MCU comportamentale dual-core Wi-Fi/IoT a 3,3 V con preset GPIO e PWM.",
+        "params": {
+            "firmware": {
+                "label": "Sketch firmware"
+            },
+            "blinkHz": {
+                "label": "Frequenza Hz"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Modella il comportamento GPIO LVCMOS a 3,3 V dell'ESP32 per pilotare elettronica esterna.",
+            "operatingPrinciple": "Simulatore comportamentale GPIO e ADC a 3,3 V (la radio Wi-Fi non è simulata).",
+            "characteristics": [
+                "Livello logico 3,3 V",
+                "Soglia analogica 1,65 V"
+            ],
+            "applications": [
+                "Interfacciamento sensori a 3,3 V",
+                "Pilotaggio gate MOSFET a bassa tensione"
+            ],
+            "advantagesAndLimitations": "Solo simulazione comportamentale GPIO; i protocolli wireless non sono modellati.",
+            "equations": [
+                {
+                    "title": "Logica 3,3V",
+                    "formula": "V_{\\text{OH}} = 3.3\\,\\text{V}, \\quad V_{\\text{OL}} = 0\\,\\text{V}",
+                    "explanation": "Uscita LVCMOS."
+                }
+            ],
+            "practicalExample": "Verifica come si comporta un GPIO a 3,3 V con un LED blu rispetto a un LED rosso."
+        }
+    },
+    "rpi_pico": {
+        "name": "Raspberry Pi Pico",
+        "summary": "Scheda microcontrollore comportamentale RP2040 a 3,3 V con pin GP e PWM.",
+        "params": {
+            "firmware": {
+                "label": "Sketch firmware"
+            },
+            "blinkHz": {
+                "label": "Frequenza Hz"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Modello di scheda RP2040 comportamentale a 3,3 V per circuiti LED, PWM e sensori.",
+            "operatingPrinciple": "Macchina a stati comportamentale stile MicroPython/C che pilota nodi GPIO a 3,3 V.",
+            "characteristics": [
+                "GPIO a 3,3 V",
+                "Simulazione comportamentale"
+            ],
+            "applications": [
+                "Dimmerazione PWM",
+                "Soglie per sensori"
+            ],
+            "advantagesAndLimitations": "Solo preset comportamentali.",
+            "equations": [
+                {
+                    "title": "Uscita PWM",
+                    "formula": "D_{\\text{GP15}} \\in [0\\%,\\, 100\\%]",
+                    "explanation": "Dissolvenza LED fluida."
+                }
+            ],
+            "practicalExample": "Collega GP15 tramite 100 Ω a un LED e seleziona 'Dissolvenza PWM (D9)'."
+        }
+    },
+    "generic_mcu": {
+        "name": "MCU / GPIO generico",
+        "summary": "Blocco microcontrollore comportamentale generico configurabile 3,3 V / 5 V.",
+        "params": {
+            "vLogic": {
+                "label": "Tensione logica"
+            },
+            "firmware": {
+                "label": "Comportamento"
+            },
+            "blinkHz": {
+                "label": "Frequenza Hz"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Blocco MCU generico configurabile per esperimenti logici da 1,8 V–12 V.",
+            "operatingPrinciple": "Controller GPIO comportamentale collegato a nodi MNA reali.",
+            "characteristics": [
+                "Tensione logica regolabile"
+            ],
+            "applications": [
+                "Esperimenti embedded personalizzati"
+            ],
+            "advantagesAndLimitations": "Firmware comportamentale preimpostato.",
+            "equations": [
+                {
+                    "title": "GPIO",
+                    "formula": "V_{\\text{OH}} = V_{\\text{logic}}, \\quad R_{\\text{out}} \\approx 25\\,\\Omega",
+                    "explanation": "Impedenza d'uscita 25 Ω."
+                }
+            ],
+            "practicalExample": "Regola la tensione logica per confrontare il pilotaggio gate di un MOSFET a 3,3 V rispetto a 5 V."
+        }
+    },
+    "ground": {
+        "name": "Massa (GND)",
+        "summary": "Nodo di riferimento a 0 V richiesto dall'analisi nodale del circuito.",
+        "educationalInfo": {
+            "purpose": "Stabilisce il potenziale di riferimento a 0,0 V per tutti i calcoli delle tensioni nodali.",
+            "operatingPrinciple": "Tutti i simboli di massa in un circuito appartengono allo stesso nodo elettrico di riferimento (Rete 0).",
+            "characteristics": [
+                "Obbligatoria per una simulazione MNA valida"
+            ],
+            "applications": [
+                "Ogni circuito schematico"
+            ],
+            "advantagesAndLimitations": "Più simboli GND si collegano automaticamente tra loro.",
+            "equations": [
+                {
+                    "title": "Riferimento",
+                    "formula": "V_{\\text{GND}} \\equiv 0.000\\,\\text{V}",
+                    "explanation": "Per definizione."
+                }
+            ],
+            "practicalExample": "Collega al morsetto negativo dell'alimentatore."
+        }
+    },
+    "power_rail": {
+        "name": "Linea di alimentazione (VCC)",
+        "summary": "Terminale globale di alimentazione CC (+5V, +3,3V, +9V, +12V) riferito a Massa.",
+        "params": {
+            "voltage": {
+                "label": "Tensione di linea"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Etichetta di alimentazione pulita sullo schema riferita direttamente alla massa globale (0 V).",
+            "operatingPrinciple": "Mantiene la rete collegata alla tensione di linea fissa rispetto a GND.",
+            "characteristics": [
+                "Elimina lunghi collegamenti di alimentazione sullo schema"
+            ],
+            "applications": [
+                "Alimentazione logica digitale Vcc",
+                "Linee +/- per op-amp"
+            ],
+            "advantagesAndLimitations": "Richiede un nodo GND altrove nel circuito.",
+            "equations": [
+                {
+                    "title": "Potenziale di linea",
+                    "formula": "V_{\\text{node}} = V_{\\text{rail}}",
+                    "explanation": "Rispetto a GND."
+                }
+            ],
+            "practicalExample": "Usa linee di alimentazione +5 V per alimentare in modo pulito i resistori di pull-up."
+        }
+    },
+    "junction": {
+        "name": "Giunzione di collegamento",
+        "summary": "Punto di saldatura elettrico a 4 vie per diramare in modo ordinato i fili.",
+        "educationalInfo": {
+            "purpose": "Unisce tre o più segmenti di filo in un unico nodo elettrico.",
+            "operatingPrinciple": "Connessione saldata a resistenza nulla; inserita automaticamente toccando un filo esistente.",
+            "characteristics": [
+                "Singola rete elettrica condivisa"
+            ],
+            "applications": [
+                "Rami in parallelo",
+                "Prese di retroazione"
+            ],
+            "advantagesAndLimitations": "I fili che si incrociano senza nodo di giunzione restano elettricamente isolati.",
+            "equations": [
+                {
+                    "title": "KCL al nodo",
+                    "formula": "\\sum_k I_k = 0",
+                    "explanation": "La corrente netta entrante è nulla."
+                }
+            ],
+            "practicalExample": "Trascina un filo sopra un altro oppure posiziona una giunzione per diramare una linea."
+        }
+    },
+    "terminal_block": {
+        "name": "Morsettiera (2 pin)",
+        "summary": "Morsettiera a vite per collegamenti esterni di alimentazione o carico su scheda.",
+        "params": {
+            "labelText": {
+                "label": "Nota"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Contrassegna punti di connessione filo esterni su un PCB o prototipo.",
+            "operatingPrinciple": "Pin di terminazione passivi per un'organizzazione pulita dello schema.",
+            "characteristics": [
+                "2 morsetti a vite isolati"
+            ],
+            "applications": [
+                "Ingresso alimentazione esterna",
+                "Connettori per sensori"
+            ],
+            "advantagesAndLimitations": "Connettore meccanico passivo.",
+            "equations": [
+                {
+                    "title": "Connettività",
+                    "formula": "R_{1-2} \\to \\infty",
+                    "explanation": "Collegare esternamente tramite fili."
+                }
+            ],
+            "practicalExample": "Usala per etichettare le porte di ingresso e uscita di uno stadio amplificatore."
+        }
+    },
+    "breadboard_mini": {
+        "name": "Striscia Breadboard (5 fori)",
+        "summary": "Striscia conduttiva per breadboard a 5 fori che unisce i terminali collegati su un unico nodo.",
+        "educationalInfo": {
+            "purpose": "Modella una striscia di collegamento a 5 fori per breadboard senza saldatura: tutti i 5 fori sono cortocircuitati internamente.",
+            "operatingPrinciple": "Le molle di contatto collegano i fori 1–5 in un unico nodo elettrico.",
+            "characteristics": [
+                "Tutti i 5 fori condividono la stessa rete elettrica"
+            ],
+            "applications": [
+                "Prototipazione su breadboard stile Tinkercad",
+                "Giunzioni a più terminali"
+            ],
+            "advantagesAndLimitations": "Non collegare entrambi i terminali dello stesso componente nella medesima striscia a 5 fori!",
+            "equations": [
+                {
+                    "title": "Bus equipotenziale",
+                    "formula": "V_1 = V_2 = V_3 = V_4 = V_5",
+                    "explanation": "Molla di contatto interna."
+                }
+            ],
+            "practicalExample": "Inserisci un filo di alimentazione, due terminali di resistori e una sonda nei fori 1–4."
+        }
+    },
+    "test_point": {
+        "name": "Punto di test",
+        "summary": "Piazzola di test passiva su PCB che visualizza la tensione di nodo dal vivo durante la simulazione.",
+        "educationalInfo": {
+            "purpose": "Fornisce un punto dedicato per ispezionare la tensione di nodo del circuito.",
+            "operatingPrinciple": "Nodo passante a carico nullo che visualizza il potenziale di nodo live.",
+            "characteristics": [
+                "Etichetta di tensione non intrusiva"
+            ],
+            "applications": [
+                "Punti di test e taratura"
+            ],
+            "advantagesAndLimitations": "Richiede un riferimento GND nel circuito.",
+            "equations": [
+                {
+                    "title": "Lettura del nodo",
+                    "formula": "V_{\\text{TP}} = V_{\\text{node}}",
+                    "explanation": "Misurato rispetto a GND."
+                }
+            ],
+            "practicalExample": "Collegalo all'uscita di un regolatore di tensione."
+        }
+    },
+    "custom_subcircuit_2pin": {
+        "name": "Blocco personalizzato a 2 pin",
+        "summary": "Modulo elettrico riutilizzabile a 2 terminali definito dall'utente.",
+        "params": {
+            "behavior": {
+                "label": "Comportamento"
+            },
+            "resistanceOhms": {
+                "label": "Resistenza"
+            },
+            "voltageVolts": {
+                "label": "Tensione"
+            },
+            "forwardDropVolts": {
+                "label": "Caduta diretta"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Incapsula il comportamento di un sottocircuito a due terminali definito dall'utente.",
+            "operatingPrinciple": "Risolve in base al macromodello resistivo, a caduta di tensione o limitatore configurato.",
+            "characteristics": [
+                "Riutilizzabile in più circuiti",
+                "Parametri modificabili"
+            ],
+            "applications": [
+                "Sensori personalizzati",
+                "Carichi equivalenti",
+                "Blocchi riutilizzabili"
+            ],
+            "advantagesAndLimitations": "Crea e personalizza nella scheda Libreria → Blocchi personalizzati.",
+            "equations": [
+                {
+                    "title": "Modello del blocco",
+                    "formula": "V = f\\left(I, R, V_f\\right)",
+                    "explanation": "Blocco comportamentale parametrizzato."
+                }
+            ],
+            "practicalExample": "Definisci un modulo di carico sicuro per LED da 330 Ω o un regolatore da 3,3 V."
+        }
+    },
+    "custom_subcircuit_3pin": {
+        "name": "Modulo personalizzato a 3 pin",
+        "summary": "Modulo sottocircuito partitore/attenuatore a 3 terminali definito dall'utente.",
+        "params": {
+            "behavior": {
+                "label": "Comportamento"
+            },
+            "resistanceOhms": {
+                "label": "Resistenza totale"
+            },
+            "dividerRatio": {
+                "label": "Rapporto di uscita"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Incapsula una rete personalizzata di partizione o attenuazione di tensione a 3 terminali.",
+            "operatingPrinciple": "Scala IN rispetto a GND secondo R_total e il rapporto del partitore.",
+            "characteristics": [
+                "Impedenza di carico reale",
+                "Blocco personalizzato riutilizzabile"
+            ],
+            "applications": [
+                "Condizionamento sensori",
+                "Attenuatori personalizzati"
+            ],
+            "advantagesAndLimitations": "Tiene conto automaticamente dell'impedenza del carico a valle.",
+            "equations": [
+                {
+                    "title": "Uscita a vuoto",
+                    "formula": "V_{\\text{out}} = \\alpha \\cdot V_{\\text{in}}",
+                    "explanation": "Rete partitrice esatta."
+                }
+            ],
+            "practicalExample": "Modella una sonda oscilloscopio 10:1 o un ponte per sensori."
+        }
+    }
+}

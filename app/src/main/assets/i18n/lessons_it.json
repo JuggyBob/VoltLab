@@ -1,0 +1,2261 @@
+{
+    "l1_01": {
+        "title": "Carica elettrica e circuiti chiusi",
+        "summary": "Comprendi perché la corrente scorre solo quando gli elettroni hanno un percorso di ritorno completo verso la sorgente.",
+        "objectives": [
+            "Distinguere un circuito aperto da un anello chiuso",
+            "Osservare la corrente che scorre lungo un percorso CC completo",
+            "Identificare i terminali positivo (+) e negativo (-) della sorgente"
+        ],
+        "introduction": "L'elettricità alimenta i dispositivi solo quando le cariche viaggiano in un anello continuo dalla sorgente, attraverso un carico, fino al terminale negativo della sorgente.",
+        "theory": "Una batteria elettrica genera una forza elettromotrice (FEM) che spinge i portatori di carica dal potenziale maggiore a quello minore. Interrompendo l'anello in qualsiasi punto, la corrente scende a zero ovunque in quel ramo in serie.",
+        "equations": [
+            {
+                "title": "Carica e corrente",
+                "formula": "I = \\frac{\\Delta Q}{\\Delta t}",
+                "explanation": "1 Ampere equivale a 1 Coulomb di carica che attraversa una sezione ogni secondo."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Ispeziona la batteria",
+                "instruction": "Tocca BAT1 per osservare la sua FEM di 6,0 V che spinge la carica da + verso AM1.",
+                "hint": "6 V fanno scorrere ~250 mA attraverso questa lampada a filamento."
+            },
+            {
+                "title": "Segui il percorso",
+                "instruction": "La corrente esce da BAT1.+, attraversa l'amperometro AM1 ed entra nella lampada LP1.",
+                "hint": "Gli amperometri si collegano in serie in modo che ogni elettrone li attraversi."
+            },
+            {
+                "title": "Avvia la simulazione in tempo reale",
+                "instruction": "Tocca Simula nella barra degli strumenti e osserva il filamento illuminarsi e le particelle di corrente scorrere.",
+                "hint": "Prova Carica modello base se vuoi cablare tu stesso l'ultimo tratto di ritorno!"
+            }
+        ],
+        "experimentPrompts": [
+            "Elimina il filo w3 (o carica il modello base) e simula: noterai che la corrente scende subito a 0,00 A.",
+            "Tocca BAT1 -> Valore e aumenta la tensione da 6 V a 9 V per vedere la lampada brillare più intensamente."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Cosa succede quando si scollega un singolo filo in un circuito ad anello singolo?",
+                "options": [
+                    "La corrente si dimezza",
+                    "La corrente si arresta completamente (0 A)",
+                    "La tensione raddoppia",
+                    "La lampada brilla di più"
+                ],
+                "explanation": "Le cariche non possono accumularsi all'infinito; interrompere l'anello ferma la corrente ovunque nel percorso in serie."
+            },
+            {
+                "prompt": "Quale unità misura la corrente elettrica?",
+                "options": [
+                    "Volt (V)",
+                    "Ohm (Ω)",
+                    "Ampere (A)",
+                    "Watt (W)"
+                ],
+                "explanation": "La corrente elettrica è la velocità di flusso della carica misurata in Ampere (Coulomb al secondo)."
+            }
+        ],
+        "conclusion": "Ogni circuito funzionante forma un percorso chiuso completo dalla sorgente al carico fino al riferimento di massa."
+    },
+    "l1_02": {
+        "title": "Sorgenti di tensione e riferimento di massa",
+        "summary": "Scopri perché i simulatori nodali richiedono un nodo di riferimento Massa (GND) a 0 V per definire tutte le tensioni.",
+        "objectives": [
+            "Posizionare e collegare un simbolo di Massa (GND)",
+            "Interpretare le tensioni dei nodi rispetto a 0,0 V",
+            "Leggere potenziali multi-nodo con i voltmetri"
+        ],
+        "introduction": "La tensione è sempre una differenza di potenziale tra due punti. Definire un nodo come Massa (0,0 V) assegna a ogni altro punto dello schema un valore di tensione univoco.",
+        "theory": "L'Analisi Nodale Modificata (MNA) risolve la KCL in ogni nodo rispetto alla Massa (Rete 0). Senza almeno un componente GND, i potenziali dei nodi restano matematicamente flottanti e il risolutore non può calcolare valori univoci.",
+        "equations": [
+            {
+                "title": "Differenza di potenziale",
+                "formula": "\\Delta V_{AB} = V_A - V_B",
+                "explanation": "Tensione misurata tra A e B."
+            },
+            {
+                "title": "Riferimento di massa",
+                "formula": "V_{\\text{GND}} \\equiv 0.000\\,\\text{V}",
+                "explanation": "Tutte le tensioni delle sonde fanno riferimento a GND."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Individua la Massa (GND)",
+                "instruction": "Nota GND collegata direttamente al terminale negativo di V1.",
+                "hint": "Questo assegna V(-) = 0,00 V."
+            },
+            {
+                "title": "Controlla le sonde di tensione",
+                "instruction": "V_TOP misura +12,0 V e V_MID misura la metà, +6,0 V.",
+                "hint": "Le sonde misurano automaticamente rispetto a GND."
+            }
+        ],
+        "experimentPrompts": [
+            "Cambia V1 a 5 V tramite Valore rapido e verifica che V_MID diventi 2,50 V."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Quale potenziale rappresenta sempre il simbolo GND nell'analisi nodale?",
+                "options": [
+                    "+5.0 V",
+                    "-5.0 V",
+                    "Riferimento 0,0 V",
+                    "Punto medio della batteria"
+                ],
+                "explanation": "GND definisce la rete di riferimento a 0,0 V rispetto alla quale vengono misurate tutte le tensioni nodali."
+            },
+            {
+                "prompt": "Se V1 = 12 V e R1 = R2 = 1 kΩ, quanto vale V_MID rispetto a GND?",
+                "options": [
+                    "12 V",
+                    "6 V",
+                    "3 V",
+                    "0 V"
+                ],
+                "explanation": "Metà della resistenza totale lascia cadere metà della tensione totale: 6,0 V."
+            }
+        ],
+        "conclusion": "Includi sempre un simbolo di Massa sul bus di ritorno affinché sonde e circuiti integrati condividano un riferimento a 0 V comune."
+    },
+    "l1_03": {
+        "title": "Resistori e legge di Ohm (V = I·R)",
+        "summary": "Padroneggia l'equazione più importante dell'elettronica che lega tensione, corrente e resistenza.",
+        "objectives": [
+            "Calcolare la corrente con I = V / R",
+            "Osservare come raddoppiando R la corrente si dimezzi",
+            "Verificare la potenza dissipata P = V · I"
+        ],
+        "introduction": "I resistori limitano la corrente in modo prevedibile. Georg Ohm scoprì che la corrente in un resistore cresce linearmente con la tensione applicata e diminuisce in modo inversamente proporzionale alla resistenza.",
+        "theory": "Quando una tensione V è applicata a una resistenza R, la corrente stazionaria vale I = V / R. Aumentare la resistenza da 1 kΩ a 2 kΩ a 10 V riduce la corrente da 10 mA a 5 mA.",
+        "equations": [
+            {
+                "title": "Legge di Ohm",
+                "formula": "V = I \\cdot R \\quad\\mid\\quad I = \\frac{V}{R}",
+                "explanation": "Relazione lineare fondamentale del resistore."
+            },
+            {
+                "title": "Potenza termica per effetto Joule",
+                "formula": "P = V \\cdot I = I^2 \\cdot R",
+                "explanation": "Potenza elettrica convertita in calore espressa in Watt."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Esegui la simulazione a 10 V / 1 kΩ",
+                "instruction": "Simula per confermare che AM1 legga 10,0 mA e VM1 legga 10,0 V.",
+                "hint": "I = 10 V / 1000 Ω = 0.010 A = 10 mA."
+            },
+            {
+                "title": "Prova 2 kΩ tramite Valore rapido",
+                "instruction": "Tocca R1 -> Valore, scegli 2 e kΩ, quindi Applica.",
+                "hint": "Osserva AM1 scendere esattamente a 5,00 mA!"
+            }
+        ],
+        "experimentPrompts": [
+            "Imposta R1 = 500 Ω e verifica che AM1 raddoppi a 20,0 mA.",
+            "Tocca Nodi nella barra inferiore per vedere la potenza dissipata: P = 10 V × 10 mA = 100 mW."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Se si applicano 12 V ai capi di un resistore da 4 kΩ, quanta corrente scorre?",
+                "options": [
+                    "48 mA",
+                    "3.0 mA",
+                    "0.33 mA",
+                    "12 mA"
+                ],
+                "explanation": "I = V / R = 12 V / 4000 Ω = 0.003 A = 3.0 mA."
+            },
+            {
+                "prompt": "Quanta potenza dissipa R1 a 10 V e 10 mA?",
+                "options": [
+                    "1.0 W",
+                    "10 mW",
+                    "100 mW",
+                    "100 W"
+                ],
+                "explanation": "P = V · I = 10 V × 0.010 A = 0.10 W = 100 mW."
+            }
+        ],
+        "conclusion": "La legge di Ohm (I = V / R) permette di dimensionare con sicurezza i resistori prima di costruire qualsiasi circuito reale."
+    },
+    "l1_04": {
+        "title": "Controllo dell'alimentazione con interruttori",
+        "summary": "Controlla manualmente i percorsi di corrente usando interruttori SPST e SPDT nella simulazione live.",
+        "objectives": [
+            "Commutare in tempo reale un interruttore SPST tra aperto e chiuso",
+            "Instradare l'alimentazione tra due carichi con un selettore SPDT",
+            "Comprendere la resistenza di contatto rispetto all'isolamento aperto"
+        ],
+        "introduction": "Gli interruttori inseriscono meccanicamente un cortocircuito a resistenza quasi nulla (chiuso) oppure un isolante in aria (aperto) per accendere, spegnere o instradare i circuiti.",
+        "theory": "Un interruttore SPST ha 2 terminali (unipolare a una via). Un interruttore SPDT collega il terminale comune (COM) alternativamente al contatto A (NO) o al contatto B (NC).",
+        "equations": [
+            {
+                "title": "Modello dell'interruttore",
+                "formula": "R_{\\text{closed}} \\approx 10\\,\\text{m}\\Omega \\quad\\mid\\quad R_{\\text{open}} > 100\\,\\text{M}\\Omega",
+                "explanation": "Contatto ideale a due stati."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simula la posizione A",
+                "instruction": "Avvia la simulazione per vedere LED_A verde accendersi mentre LED_B resta spento.",
+                "hint": "COM è collegato a NO (pin A)."
+            },
+            {
+                "title": "Doppio tocco su SW1",
+                "instruction": "Tocca due volte SW1 (oppure selezionalo e tocca Commuta) per passare alla posizione B.",
+                "hint": "Guarda LED_B illuminarsi all'istante!"
+            }
+        ],
+        "experimentPrompts": [
+            "Prova a inserire un interruttore SPST in serie a BAT1.+ come sezionatore generale."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Che cosa significa la sigla 'SPDT'?",
+                "options": [
+                    "Terminale diretto monofase",
+                    "Singolo polo, doppia via (deviatore)",
+                    "Doppio transistor serie-parallelo",
+                    "Trigger a diodo di potenza"
+                ],
+                "explanation": "SPDT indica 1 contatto mobile (Single-Pole) commutabile su 2 uscite possibili (Double-Throw)."
+            }
+        ],
+        "conclusion": "Gli interruttori offrono un controllo meccanico sicuro e senza perdite su alimentazione e segnali."
+    },
+    "l1_05": {
+        "title": "Limitazione sicura della corrente nei LED",
+        "summary": "Calcola l'esatto resistore in serie necessario per accendere intensamente un LED senza bruciarlo.",
+        "objectives": [
+            "Identificare Anodo (+) e Catodo (-) del LED",
+            "Usare R = (V_supply - V_f) / I_led",
+            "Capire perché collegare un LED senza resistore lo sovraccarica"
+        ],
+        "introduction": "A differenza delle lampadine a incandescenza, i LED sono semiconduttori la cui corrente cresce esponenzialmente appena la tensione supera la soglia diretta Vf (~2,0 V per il rosso, ~3,2 V per il blu).",
+        "theory": "Per mantenere la corrente del LED intorno a 10–20 mA da una batteria da 9 V, inserisci un resistore in serie che assorba i restanti (9 V - 2 V) = 7 V: R = 7 V / 0,02 A = 350 Ω (valore standard 330 Ω).",
+        "equations": [
+            {
+                "title": "Dimensionamento del resistore in serie",
+                "formula": "R = \\frac{V_{\\text{supply}} - V_f}{I_{\\text{target}}}",
+                "explanation": "Rosso standard Vf ≈ 2,0 V, obiettivo 15–20 mA."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simula con 330 Ω",
+                "instruction": "Avvia la simulazione e leggi AM1 (~21 mA).",
+                "hint": "LED1 brilla intensamente senza sovracorrente."
+            },
+            {
+                "title": "Prova un resistore da 1 kΩ",
+                "instruction": "Usa Valore rapido su R_LIM per passare a 1 kΩ.",
+                "hint": "La corrente scende a ~7 mA e il LED si attenua dolcemente."
+            }
+        ],
+        "experimentPrompts": [
+            "Imposta BAT1 a 5 V e R_LIM a 220 Ω per ottenere ~13,6 mA.",
+            "Osserva le bande colore su R_LIM nella vista Realistica!"
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Hai un'alimentazione a 5 V e un LED rosso (Vf = 2,0 V). Quale resistore limita la corrente a 15 mA?",
+                "options": [
+                    "100 Ω",
+                    "200 Ω",
+                    "470 Ω",
+                    "1 kΩ"
+                ],
+                "explanation": "R = (5,0 - 2,0) / 0,015 = 3,0 / 0,015 = 200 Ω (valore standard 220 Ω)."
+            },
+            {
+                "prompt": "Quale terminale del LED si collega verso il potenziale più positivo dell'alimentazione?",
+                "options": [
+                    "Catodo (K)",
+                    "Anodo (A)",
+                    "Gate (G)",
+                    "Base (B)"
+                ],
+                "explanation": "La corrente diretta entra dall'Anodo (A) ed esce dal Catodo (K)."
+            }
+        ],
+        "conclusion": "Abbina sempre ai LED un resistore in serie dimensionato per proteggere sia il diodo sia la linea di alimentazione."
+    },
+    "l1_06": {
+        "title": "Circuiti in serie e resistenza totale",
+        "summary": "Osserva come i componenti in serie condividano la stessa corrente dividendo la tensione della sorgente su ciascun elemento.",
+        "objectives": [
+            "Calcolare la resistenza equivalente R_totale = R1 + R2",
+            "Osservare la corrente identica lungo tutta la catena in serie",
+            "Misurare le cadute di tensione parziali la cui somma è Vin"
+        ],
+        "introduction": "In una catena in serie i componenti sono collegati uno dopo l'altro lungo un solo percorso. Ogni elettrone che attraversa R1 deve attraversare anche R2.",
+        "theory": "Poiché la corrente è identica in tutti gli elementi in serie, le resistenze si sommano direttamente (R_eq = R1 + R2 + ...) e ciascun resistore assorbe una quota di tensione proporzionale al proprio valore.",
+        "equations": [
+            {
+                "title": "Resistenza in serie",
+                "formula": "R_{\\text{eq}} = R_1 + R_2 + \\cdots + R_n",
+                "explanation": "Le resistenze si sommano lungo un unico ramo."
+            },
+            {
+                "title": "Stessa corrente",
+                "formula": "I_{\\text{total}} = I_1 = I_2",
+                "explanation": "Esiste un solo percorso."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Somma la catena",
+                "instruction": "Tre resistori da 1 kΩ in serie equivalgono a R_eq = 3 kΩ.",
+                "hint": "La corrente totale vale 9 V / 3 kΩ = 3,0 mA."
+            },
+            {
+                "title": "Simula e verifica",
+                "instruction": "Tocca Simula per leggere AM1 = 3,00 mA e V_after_R1 = 6,00 V.",
+                "hint": "Ogni resistore da 1 kΩ produce una caduta di 3,0 V."
+            }
+        ],
+        "experimentPrompts": [
+            "Cambia R3 a 3 kΩ così R_eq diventa 5 kΩ e verifica che la corrente totale scenda a 1,80 mA."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Due resistori (470 Ω e 530 Ω) sono collegati in serie. Quanto vale R_eq?",
+                "options": [
+                    "250 Ω",
+                    "500 Ω",
+                    "1000 Ω (1 kΩ)",
+                    "60 Ω"
+                ],
+                "explanation": "Le resistenze in serie si sommano direttamente: 470 + 530 = 1000 Ω."
+            }
+        ],
+        "conclusion": "Il collegamento in serie somma le resistenze e impone un'unica corrente comune."
+    },
+    "l1_07": {
+        "title": "Rami in parallelo e tensione uguale",
+        "summary": "Scopri perché le prese domestiche e i carichi in parallelo ricevono l'intera tensione di sorgente suddividendo la corrente.",
+        "objectives": [
+            "Calcolare la resistenza in parallelo 1/Req = 1/R1 + 1/R2",
+            "Osservare le correnti indipendenti nei rami",
+            "Verificare che R_eq in parallelo sia sempre minore del ramo più piccolo"
+        ],
+        "introduction": "In un circuito in parallelo ogni ramo è collegato direttamente tra le stesse due linee di tensione, proprio come le lampade collegate alle prese di casa.",
+        "theory": "Aggiungere un altro percorso in parallelo offre ai portatori di carica una via aggiuntiva: così la resistenza equivalente DIMINUISCE e la corrente totale AUMENTA, mentre ogni ramo mantiene l'intera tensione di alimentazione.",
+        "equations": [
+            {
+                "title": "Due resistori in parallelo",
+                "formula": "R_{\\text{eq}} = \\frac{R_1 \\cdot R_2}{R_1 + R_2}",
+                "explanation": "Per resistori uguali R, R_eq = R / 2."
+            },
+            {
+                "title": "Correnti di ramo",
+                "formula": "I_{\\text{total}} = I_1 + I_2",
+                "explanation": "La corrente totale è la somma delle correnti di tutti i rami."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Ispeziona i rami in parallelo",
+                "instruction": "Sia R1 (1 kΩ) sia R2 (2 kΩ) ricevono l'intera tensione di 10,0 V.",
+                "hint": "R1 assorbe 10 mA e R2 assorbe 5 mA."
+            },
+            {
+                "title": "Simula la corrente totale",
+                "instruction": "Tocca Simula per vedere AM_TOT segnare 15,0 mA (= 10 mA + 5 mA).",
+                "hint": "R_eq = (1k·2k)/(3k) = 666.7 Ω."
+            }
+        ],
+        "experimentPrompts": [
+            "Imposta R2 a 1 kΩ: guarda la corrente totale salire a 20,0 mA (R_eq = 500 Ω)."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Qual è la resistenza equivalente di due resistori da 1 kΩ collegati in parallelo?",
+                "options": [
+                    "2 kΩ",
+                    "1 kΩ",
+                    "500 Ω",
+                    "250 Ω"
+                ],
+                "explanation": "Due rami uguali da 1 kΩ danno R_eq = 1000 / 2 = 500 Ω."
+            }
+        ],
+        "conclusion": "Il collegamento in parallelo mantiene l'intera tensione su ogni carico distribuendo la corrente totale."
+    },
+    "l1_08": {
+        "title": "Misurare la tensione in sicurezza (parallelo)",
+        "summary": "Impara il corretto collegamento in parallelo del voltmetro con altissima impedenza d'ingresso da 10 MΩ.",
+        "objectives": [
+            "Collegare un voltmetro in parallelo ai capi di un componente",
+            "Capire perché i voltmetri hanno resistenza d'ingresso di ~10 MΩ",
+            "Leggere la polarità con segno (puntale + rispetto a -)"
+        ],
+        "introduction": "Per misurare la tensione ai capi di un componente, il voltmetro tocca entrambi i capi in PARALLELO campionando la differenza di potenziale senza sottrarre corrente al circuito.",
+        "theory": "Un voltmetro ideale ha impedenza infinita. Il voltmetro di VoltLab utilizza un'impedenza realistica di 10 MΩ, assorbendo meno di 1 µA a 10 V.",
+        "equations": [
+            {
+                "title": "Regola del voltmetro",
+                "formula": "V_{\\text{meter}} = V_+ - V_-",
+                "explanation": "Un'alta R_in da 10 MΩ evita di caricare il circuito."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Verifica i puntali in parallelo",
+                "instruction": "VM1.+ è collegato sopra R2 e VM1.- sotto R2.",
+                "hint": "In parallelo ai capi di R2!"
+            },
+            {
+                "title": "Simula e leggi 6,00 V",
+                "instruction": "Avvia la simulazione per vedere VM1 misurare 6,00 V ai capi del resistore da 6 kΩ.",
+                "hint": "I restanti 3,00 V cadono su R1."
+            }
+        ],
+        "experimentPrompts": [
+            "Sposta VM1 ai capi di R1 (tocca R1.p1 e R1.p2) con Tocca per collegare e misura direttamente 3,00 V."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Perché un voltmetro deve avere una resistenza interna molto elevata (~10 MΩ)?",
+                "options": [
+                    "Per aumentare la corrente nel circuito",
+                    "Per evitare di deviare corrente e alterare la tensione misurata",
+                    "Per generare calore",
+                    "Per fungere da fusibile"
+                ],
+                "explanation": "L'alta impedenza assicura che scorra una corrente trascurabile nello strumento, preservando le tensioni reali."
+            }
+        ],
+        "conclusion": "I voltmetri si collegano sempre in PARALLELO tra i due punti di cui vuoi misurare la differenza di potenziale."
+    },
+    "l1_09": {
+        "title": "Misurare la corrente in sicurezza (serie)",
+        "summary": "Impara l'inserimento corretto in serie per amperometri e sonde di corrente.",
+        "objectives": [
+            "Aprire un ramo e inserire un amperometro in serie",
+            "Capire perché gli amperometri hanno uno shunt quasi nullo (~5 mΩ)",
+            "Sapere perché cortocircuitare un amperometro su una batteria è pericoloso"
+        ],
+        "introduction": "Per contare le auto che percorrono una corsia, il casello sta IN LINEA con la strada. Allo stesso modo l'amperometro va inserito IN SERIE dentro il ramo da misurare.",
+        "theory": "Poiché un amperometro usa un minuscolo resistore di shunt da ~5 mΩ, collegarlo per errore in parallelo ai capi di una sorgente crea un cortocircuito quasi netto!",
+        "equations": [
+            {
+                "title": "Misura su shunt",
+                "formula": "I = \\frac{V_{\\text{shunt}}}{R_{\\text{shunt}}}",
+                "explanation": "R_shunt ≈ 5 mΩ introduce una caduta di tensione quasi nulla."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Ispeziona il percorso in serie",
+                "instruction": "Tutta la corrente che esce da V1.+ entra in AM1.IN+ ed esce da AM1.OUT- verso R_LOAD.",
+                "hint": "AM1 aggiunge solo 5 mΩ = 0,005 Ω all'anello da 250 Ω."
+            },
+            {
+                "title": "Avvia la simulazione",
+                "instruction": "Tocca Simula per verificare che AM1 indichi 20,0 mA.",
+                "hint": "5.0 V / 250 Ω = 0.020 A."
+            }
+        ],
+        "experimentPrompts": [
+            "Inserisci una Sonda di corrente in serie su un altro ramo con + Aggiungi parte -> Collega."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Cosa accade se colleghi per sbaglio un amperometro in parallelo direttamente ai capi di una batteria da 9 V?",
+                "options": [
+                    "Legge esattamente 9 V",
+                    "Non scorre alcuna corrente",
+                    "Un'enorme corrente di cortocircuito attraversa lo shunt da 5 mΩ (bruciando i fusibili!)",
+                    "La resistenza sale a 10 MΩ"
+                ],
+                "explanation": "Gli amperometri hanno resistenza interna quasi nulla: collegarli su una linea di tensione rigida provoca un cortocircuito pericoloso."
+            }
+        ],
+        "conclusion": "Voltmetro = Parallelo (R alta); Amperometro = Serie (R quasi nulla)."
+    },
+    "l1_10": {
+        "title": "Velocità del motore CC e inversione di polarità",
+        "summary": "Alimenta un motore CC a magneti permanenti e invertine il senso di rotazione scambiando la polarità.",
+        "objectives": [
+            "Pilotare un motore CC e osservare gli RPM dal vivo",
+            "Regolare la velocità variando la tensione di alimentazione",
+            "Invertire la rotazione oraria ↔ antioraria tramite DPDT o tensione negativa"
+        ],
+        "introduction": "I motori CC trasformano la corrente elettrica in coppia meccanica rotante. Invertire la polarità di tensione inverte la forza di Lorentz e fa ruotare l'albero in senso opposto.",
+        "theory": "Un motore CC a magneti permanenti a vuoto ruota a una velocità proporzionale alla costante Kv (RPM/V) per la tensione ai capi: RPM ≈ Kv · (V - I·Ra).",
+        "equations": [
+            {
+                "title": "Velocità del motore",
+                "formula": "\\text{RPM} \\approx K_v \\left(V_{\\text{term}} - I \\cdot R_a\\right)",
+                "explanation": "V positiva ruota in senso orario; V negativa inverte in senso antiorario."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simula la rotazione diretta",
+                "instruction": "Tocca Simula per vedere M1 ruotare fluidamente e controlla il valore live in RPM.",
+                "hint": "A 6 V la velocità si attesta vicino a ~1800 RPM."
+            },
+            {
+                "title": "Inverti la polarità!",
+                "instruction": "Usa Valore rapido su V_PWR e imposta la tensione a -6 V.",
+                "hint": "Guarda la freccia del rotore invertire il senso di marcia!"
+            }
+        ],
+        "experimentPrompts": [
+            "Abbassa V_PWR a 3,0 V e verifica che gli RPM si dimezzino esattamente."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Come si inverte il senso di rotazione di un motore CC a spazzole con magneti permanenti?",
+                "options": [
+                    "Aggiungendo un resistore in serie",
+                    "Invertendo la polarità della tensione CC applicata",
+                    "Collegando un filo di massa all'albero",
+                    "Raddoppiando la tensione"
+                ],
+                "explanation": "Invertire la polarità della tensione inverte la corrente d'armatura e la coppia magnetica."
+            }
+        ],
+        "conclusion": "Hai completato il Livello 1 Basi! Nel Livello 2 esplorerai KVL, KCL, partitori, condensatori e induttori."
+    },
+    "l2_01": {
+        "title": "Legge delle tensioni di Kirchhoff (KVL)",
+        "summary": "Verifica la conservazione dell'energia lungo ogni maglia chiusa: le tensioni fornite eguagliano la somma delle cadute.",
+        "objectives": [
+            "Verificare ΣV_maglia = 0",
+            "Misurare i potenziali ai nodi lungo una maglia a 3 resistori"
+        ],
+        "introduction": "La legge delle tensioni di Kirchhoff afferma che percorrendo interamente qualsiasi maglia chiusa si ritorna allo stesso identico potenziale elettrico: ogni Volt guadagnato alla sorgente viene speso sui carichi.",
+        "theory": "In una maglia con sorgente da 12 V e tre resistori R1 (1 kΩ), R2 (2 kΩ) e R3 (3 kΩ), R_totale = 6 kΩ e I = 2 mA. Le cadute sono 2 V + 4 V + 6 V = 12 V.",
+        "equations": [
+            {
+                "title": "Legge di Kirchhoff delle tensioni",
+                "formula": "\\sum_k V_k = 0",
+                "explanation": "V_supply = V_R1 + V_R2 + V_R3."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simula le tensioni nodali",
+                "instruction": "Tocca Simula: N1 = 10,0 V (caduta di 2 V su R1) e N2 = 6,0 V (caduta di 4 V su R2).",
+                "hint": "I restanti 6,0 V cadono su R3 verso i 0 V di GND."
+            },
+            {
+                "title": "Verifica la somma di maglia",
+                "instruction": "2 V + 4 V + 6 V = 12 V = V1!",
+                "hint": "Apri la scheda Nodi per controllare ogni caduta."
+            }
+        ],
+        "experimentPrompts": [
+            "Imposta R2 a 5 kΩ e verifica che la somma della maglia resti sempre uguale a 12,0 V."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "In una singola maglia con batteria da 9 V e due resistori che presentano cadute di 3,5 V e V2, quanto vale V2?",
+                "options": [
+                    "3.5 V",
+                    "5.5 V",
+                    "9.0 V",
+                    "12.5 V"
+                ],
+                "explanation": "Per la KVL: 9,0 V - 3,5 V = 5,5 V."
+            }
+        ],
+        "conclusion": "La KVL vale in ogni maglia chiusa, indipendentemente da componenti lineari o non lineari."
+    },
+    "l2_02": {
+        "title": "Legge delle correnti di Kirchhoff (KCL)",
+        "summary": "Conferma la conservazione della carica in ogni nodo: le correnti entranti eguagliano le correnti uscenti.",
+        "objectives": [
+            "Osservare la suddivisione esatta della corrente in una giunzione",
+            "Verificare I_in = I_b1 + I_b2"
+        ],
+        "introduction": "La carica elettrica non può sparire né accumularsi in una giunzione saldata. Ogni milliampere che entra in un nodo deve uscirne attraverso i rami collegati.",
+        "theory": "Al nodo J1 alimentato da AM_IN, la corrente totale si ripartisce in ragione inversa alla resistenza del ramo: 1 kΩ trasporta il doppio della corrente rispetto a 2 kΩ.",
+        "equations": [
+            {
+                "title": "Legge di Kirchhoff delle correnti",
+                "formula": "\\sum I_{\\text{in}} = \\sum I_{\\text{out}}",
+                "explanation": "Conservazione della carica in qualsiasi nodo."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Avvia la simulazione",
+                "instruction": "AM_IN legge 9,00 mA, AM_B1 legge 6,00 mA e AM_B2 legge 3,00 mA.",
+                "hint": "Nota che 6,00 + 3,00 = 9,00 mA!"
+            }
+        ],
+        "experimentPrompts": [
+            "Cambia R2 a 1 kΩ così entrambi i rami condividono 6 mA ciascuno (12 mA totali)."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Se 15 mA entrano in un nodo e 9 mA escono dal ramo A, quanta corrente esce dal ramo B?",
+                "options": [
+                    "24 mA",
+                    "9 mA",
+                    "6 mA",
+                    "3 mA"
+                ],
+                "explanation": "Per la KCL: I_B = 15 mA - 9 mA = 6 mA."
+            }
+        ],
+        "conclusion": "Insieme, KCL e KVL formano la spina dorsale matematica di ogni risolutore nodale."
+    },
+    "l2_03": {
+        "title": "Il partitore di tensione resistivo",
+        "summary": "Scala con precisione qualsiasi tensione CC con due resistori e osserva come l'impedenza di carico lo influenza.",
+        "objectives": [
+            "Calcolare Vout = Vin · R2 / (R1 + R2)",
+            "Osservare il calo di tensione con carico elevato"
+        ],
+        "introduction": "I partitori di tensione scalano i segnali dei sensori o creano soglie di riferimento usando solo due resistori.",
+        "theory": "A vuoto vale Vout = Vin · R2/(R1+R2). Se si collega un carico RL a bassa resistenza in parallelo a R2, questo riduce la resistenza equivalente e abbassa Vout: è l'effetto di carico!",
+        "equations": [
+            {
+                "title": "Partitore a vuoto",
+                "formula": "V_{\\text{out}} = V_{\\text{in}} \\cdot \\frac{R_2}{R_1 + R_2}",
+                "explanation": "Valido quando R_load >> R₂."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Misura 6,00 V",
+                "instruction": "Simula per osservare V_OUT = 9 × 2k / 3k = 6,00 V.",
+                "hint": "Rapporto esatto 2:3."
+            },
+            {
+                "title": "Regola a 4,50 V",
+                "instruction": "Modifica rapidamente R2 a 1 kΩ in modo che R1 = R2 e V_OUT diventi 4,50 V.",
+                "hint": "Resistori uguali dimezzano sempre la tensione."
+            }
+        ],
+        "experimentPrompts": [
+            "Progetta un partitore che trasformi 5,0 V in 3,3 V con R1 = 1,7 kΩ e R2 = 3,3 kΩ."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Con Vin = 10 V, R1 = 3 kΩ e R2 = 1 kΩ, quanto vale Vout a vuoto?",
+                "options": [
+                    "7.5 V",
+                    "5.0 V",
+                    "2.5 V",
+                    "3.3 V"
+                ],
+                "explanation": "Vout = 10 × 1k / (3k + 1k) = 2,5 V."
+            }
+        ],
+        "conclusion": "Ricorda: i partitori resistivi servono per segnali in tensione, non per alimentare carichi pesanti."
+    },
+    "l2_04": {
+        "title": "Controllo variabile con potenziometri",
+        "summary": "Varia con continuità il cursore di un potenziometro rotativo a 3 terminali da 0 V a 5 V.",
+        "objectives": [
+            "Collegare correttamente i pin A, W e B",
+            "Variare la posizione del cursore α da 0,01 a 0,99"
+        ],
+        "introduction": "Un potenziometro racchiude un intero partitore di tensione regolabile in una manopola rotativa.",
+        "theory": "Quando A è collegato a 5 V e B a GND, il cursore W fornisce continuamente V_W = α · 5 V ruotando la manopola.",
+        "equations": [
+            {
+                "title": "Tensione del cursore",
+                "formula": "V_W = V_B + \\alpha \\left(V_A - V_B\\right)",
+                "explanation": "α ∈ (0.01, 0.99)."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simula a α = 0,60",
+                "instruction": "Tocca Simula per vedere V_WIPER leggere 2,00 V (0,4 da p1 oppure 0,6 verso A a seconda dell'orientamento).",
+                "hint": "Usa Valore rapido su POT1 per trascinare il cursore!"
+            }
+        ],
+        "experimentPrompts": [
+            "Tocca POT1 -> Valore e sposta Posizione cursore al 25% e all'80%."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Quale terminale di un potenziometro a 3 pin costituisce la presa d'uscita scorrevole?",
+                "options": [
+                    "Terminale A",
+                    "Terminale B",
+                    "Cursore / Wiper (W)",
+                    "Massa (GND)"
+                ],
+                "explanation": "Il pin cursore (Wiper) scorre elettricamente lungo la pista resistiva tra A e B."
+            }
+        ],
+        "conclusion": "I potenziometri offrono una regolazione analogica immediata per luminosità, volume e soglie."
+    },
+    "l2_05": {
+        "title": "Rilevamento luce con fotoresistore (LDR)",
+        "summary": "Converti i livelli di luce ambientale (lux) in tensioni analogiche pulite tramite un partitore LDR.",
+        "objectives": [
+            "Capire come la resistenza dell'LDR diminuisca all'aumentare della luce",
+            "Leggere la tensione del partitore in luce intensa vs buio"
+        ],
+        "introduction": "I fotoresistori al solfuro di cadmio cambiano resistenza di ordini di grandezza tra buio completo (>500 kΩ) e luce intensa (<1 kΩ).",
+        "theory": "Collegando un LDR in serie a un resistore fisso da 10 kΩ su 5 V si trasformano le variazioni di luce in un segnale 0,2 V–4,8 V leggibile da microcontrollori o comparatori.",
+        "equations": [
+            {
+                "title": "Risposta LDR",
+                "formula": "R(\\text{lux}) = R_{10} \\left(\\frac{10}{\\text{lux}}\\right)^\\gamma",
+                "explanation": "Il buio alza R; la luce intensa abbassa R."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simula luce ambiente (300 lux)",
+                "instruction": "Avvia la simulazione e nota che V_SENS è bassa (~0,8 V) perché la luce abbassa la resistenza dell'LDR.",
+                "hint": "Ora prova il buio!"
+            },
+            {
+                "title": "Simula buio (2 lux)",
+                "instruction": "Apri Proprietà su LDR1 e imposta Illuminamento a 2 lux.",
+                "hint": "V_SENS sale sopra 4,0 V: tensione più alta al buio!"
+            }
+        ],
+        "experimentPrompts": [
+            "Scambia le posizioni di R_FIX e LDR1 in modo che la luce intensa faccia SALIRE V_SENS anziché scendere."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Quando la luce che colpisce un LDR diventa più intensa, la sua resistenza:",
+                "options": [
+                    "Aumenta nettamente",
+                    "Diminuisce nettamente",
+                    "Resta costante",
+                    "Diventa induttiva"
+                ],
+                "explanation": "I fotoni liberano ulteriori portatori di carica nel semiconduttore dell'LDR, riducendo la resistenza."
+            }
+        ],
+        "conclusion": "I partitori con sensori collegano il mondo fisico (luce, calore) alle tensioni elettriche."
+    },
+    "l2_06": {
+        "title": "Rilevamento temperatura (termistore NTC)",
+        "summary": "Misura il calore elettricamente utilizzando un termistore a coefficiente di temperatura negativo (NTC).",
+        "objectives": [
+            "Osservare la curva esponenziale Beta tra temperatura e resistenza",
+            "Confrontare la tensione del partitore a 25°C rispetto a 75°C"
+        ],
+        "introduction": "I termistori NTC riducono rapidamente la resistenza al crescere della temperatura, risultando ideali per la sicurezza termica delle batterie e le stampanti 3D.",
+        "theory": "A 25°C un partitore con NTC da 10 kΩ e resistore fisso da 10 kΩ su 5 V fornisce esattamente 2,50 V. Riscaldare l'NTC ne abbassa la resistenza e sposta il punto medio.",
+        "equations": [
+            {
+                "title": "Modello Beta Steinhart",
+                "formula": "R(T) = R_{25} \\cdot \\exp\\left(\\beta \\left(\\frac{1}{T} - \\frac{1}{298.15}\\right)\\right)",
+                "explanation": "T espressa in Kelvin."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Riferimento a 25°C",
+                "instruction": "Simula per confermare V_TEMP = 2,50 V poiché R_NTC = R_REF = 10 kΩ.",
+                "hint": "Divisione esatta 50/50 a temperatura ambiente."
+            },
+            {
+                "title": "Riscalda a 75°C",
+                "instruction": "Seleziona NTC1 -> Proprietà e imposta Temperatura a 75 °C.",
+                "hint": "Osserva V_TEMP scendere sotto 0,8 V al diminuire di R_NTC!"
+            }
+        ],
+        "experimentPrompts": [
+            "Prova una lettura a freddo di -10°C in Proprietà per vedere V_TEMP salire sopra i 4 V."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Cosa succede alla resistenza di un termistore NTC quando viene riscaldato?",
+                "options": [
+                    "Sale esponenzialmente",
+                    "Scende esponenzialmente",
+                    "Diventa subito zero",
+                    "Resta 10 kΩ"
+                ],
+                "explanation": "NTC significa Negative Temperature Coefficient: temperature maggiori danno resistenze minori."
+            }
+        ],
+        "conclusion": "I partitori con NTC offrono alta sensibilità da -20°C a +120°C con soli due componenti."
+    },
+    "l2_07": {
+        "title": "Conduzione del diodo e blocco inverso",
+        "summary": "Osserva un diodo al silicio agire come valvola unidirezionale con caduta diretta di ~0,7 V.",
+        "objectives": [
+            "Osservare la caduta diretta di ~0,7 V su 1N4148",
+            "Confermare che la polarità inversa blocca la corrente"
+        ],
+        "introduction": "I diodi sono valvole di non ritorno dell'elettronica: conducono fortemente dall'Anodo al Catodo superata la polarizzazione diretta di ~0,7 V, bloccando il flusso inverso.",
+        "theory": "Nel risolutore MNA di VoltLab i diodi usano l'equazione non lineare di Shockley, convergendo iterativamente alla caduta diretta esatta al millivolt.",
+        "equations": [
+            {
+                "title": "Diodo di Shockley",
+                "formula": "I = I_S \\left(\\exp\\left(\\frac{V_D}{n V_T}\\right) - 1\\right)",
+                "explanation": "Vf ≈ 0,7 V per il silicio."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simula polarizzazione diretta",
+                "instruction": "Avvia la simulazione: V_LOAD è intorno a ~4,30 V e AM1 segna ~4,3 mA perché D1 assorbe ~0,7 V.",
+                "hint": "5.0 V - 0.7 V = 4.3 V."
+            },
+            {
+                "title": "Prova polarizzazione inversa",
+                "instruction": "Porta V1 a -5 V tramite Valore rapido: AM1 scende a ~0 mA perché D1 blocca la corrente inversa!",
+                "hint": "Protezione dall'inversione di polarità in azione."
+            }
+        ],
+        "experimentPrompts": [
+            "Sostituisci D1 con un diodo Schottky (Vf ≈ 0,3 V) per confrontarne l'efficienza."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Se 5,0 V alimentano un diodo al silicio (Vf ≈ 0,7 V) in serie con un resistore da 1 kΩ, quanta tensione cade sul resistore?",
+                "options": [
+                    "5.0 V",
+                    "4.3 V",
+                    "0.7 V",
+                    "2.5 V"
+                ],
+                "explanation": "5,0 V meno 0,7 V di caduta sul diodo = 4,3 V sul carico."
+            }
+        ],
+        "conclusion": "I diodi proteggono i dispositivi dalle batterie invertite e raddrizzano la CA in CC."
+    },
+    "l2_08": {
+        "title": "Carica del condensatore e costante di tempo RC τ",
+        "summary": "Osserva le curve esponenziali di carica sull'oscilloscopio governate da τ = R · C.",
+        "objectives": [
+            "Calcolare τ = R · C = 10 ms",
+            "Confrontare onda quadra e carica esponenziale sull'oscilloscopio"
+        ],
+        "introduction": "I condensatori accumulano energia in un campo elettrico, quindi la loro tensione non può cambiare istantaneamente: la carica rallenta esponenzialmente avvicinandosi al valore finale.",
+        "theory": "Dopo 1 costante di tempo τ = R·C, un condensatore raggiunge il 63,2% della variazione a gradino. Dopo 5τ supera il 99% del valore finale.",
+        "equations": [
+            {
+                "title": "Costante di tempo",
+                "formula": "\\tau = R \\cdot C",
+                "explanation": "10 kΩ × 1 µF = 10 ms."
+            },
+            {
+                "title": "Curva di carica",
+                "formula": "v_C(t) = V_{\\text{target}} \\left(1 - e^{-t/\\tau}\\right)",
+                "explanation": "Salita esponenziale graduale."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simula il transitorio",
+                "instruction": "Tocca Simula, poi apri Oscilloscopio nella barra inferiore per vedere CH1 (quadra) e CH2 (curva del condensatore).",
+                "hint": "τ = 10 ms si adatta perfettamente al semiperiodo di 20 ms."
+            },
+            {
+                "title": "Raddoppia la capacità",
+                "instruction": "Modifica rapidamente C1 a 4,7 µF e guarda la curva rallentare nettamente!",
+                "hint": "Una C maggiore accumula più carica, rallentando la salita di tensione."
+            }
+        ],
+        "experimentPrompts": [
+            "Prova C1 = 100 nF (τ = 1 ms) e osserva un assestamento rapido e netto."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Qual è la costante di tempo τ di un resistore da 10 kΩ e un condensatore da 10 µF?",
+                "options": [
+                    "1 ms",
+                    "10 ms",
+                    "100 ms",
+                    "1 s"
+                ],
+                "explanation": "τ = 10.000 Ω × 0,000010 F = 0,10 s = 100 ms."
+            }
+        ],
+        "conclusion": "Le reti RC attenuano il ripple, generano ritardi e modellano le forme d'onda in tutta l'elettronica."
+    },
+    "l2_09": {
+        "title": "Corrente nell'induttore e picco induttivo",
+        "summary": "Osserva gli induttori opporsi alle rapide variazioni di corrente (τ = L/R) e comprendi la protezione flyback.",
+        "objectives": [
+            "Osservare la rampa esponenziale di corrente in un induttore",
+            "Collegare v = L·dI/dt alla forza contro-elettromotrice"
+        ],
+        "introduction": "Dove i condensatori si oppongono ai salti bruschi di tensione, gli induttori resistono alle variazioni improvvise di CORRENTE accumulando energia in un campo magnetico.",
+        "theory": "Pilotare un induttore + resistore con un generatore di impulsi crea una rampa di corrente con costante di tempo τ = L / R.",
+        "equations": [
+            {
+                "title": "Tensione sull'induttore",
+                "formula": "v(t) = L \\cdot \\frac{dI}{dt}",
+                "explanation": "Genera picchi di tensione se la corrente viene interrotta bruscamente."
+            },
+            {
+                "title": "Costante di tempo RL",
+                "formula": "\\tau = \\frac{L}{R}",
+                "explanation": "100 mH / 100 Ω = 1 ms."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simula transitorio RL",
+                "instruction": "Simula e apri l'oscilloscopio: nota che CH2 (su R1, proporzionale alla corrente) sale esponenzialmente in ~5 ms.",
+                "hint": "τ = 0.1 H / 100 Ω = 1 ms."
+            }
+        ],
+        "experimentPrompts": [
+            "Aumenta L1 da 100 mH a 500 mH tramite Valore rapido per rallentare la rampa di 5×."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "In regime CC stazionario (corrente costante, dI/dt = 0), un induttore ideale si comporta come:",
+                "options": [
+                    "Un circuito aperto",
+                    "Un cortocircuito (esclusa la resistenza dell'avvolgimento)",
+                    "Una batteria",
+                    "Un diodo Zener"
+                ],
+                "explanation": "Con corrente costante (dI/dt = 0), v = L·dI/dt = 0 V: una bobina ideale equivale a un filo."
+            }
+        ],
+        "conclusion": "Gli induttori livellano la corrente proprio come i condensatori livellano la tensione: insieme alimentano convertitori switching e filtri RF."
+    },
+    "l2_10": {
+        "title": "Protezione da sovracorrente con fusibili e interruttori",
+        "summary": "Proteggi batterie e cablaggi facendo intervenire un fusibile da 500 mA durante un sovraccarico accidentale.",
+        "objectives": [
+            "Osservare il funzionamento normale al di sotto della corrente nominale",
+            "Provocare l'intervento del fusibile oltre 500 mA"
+        ],
+        "introduction": "Cortocircuiti o componenti guasti possono assorbire correnti pericolose che fondono i cavi e surriscaldano le batterie. I fusibili sacrificano un sottile filo metallico per aprire automaticamente il circuito.",
+        "theory": "Finché la corrente resta sotto ratedCurrent (es. 500 mA), il fusibile conduce a ~0,05 Ω. Superare la soglia apre il fusibile in modo permanente fino al ripristino.",
+        "equations": [
+            {
+                "title": "Condizione d'intervento del fusibile",
+                "formula": "|I_{\\text{branch}}| > I_{\\text{rated}}",
+                "explanation": "Si blocca aperto in caso di guasto da sovracorrente."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simula carico sicuro (400 mA)",
+                "instruction": "Con carico da 25 Ω a 10 V, I = 400 mA < 500 mA, quindi F1 resta integro!",
+                "hint": "Funzionamento continuo normale."
+            },
+            {
+                "title": "Provoca un sovraccarico (10 Ω)",
+                "instruction": "Imposta rapidamente RLOAD a 10 Ω (richiesta 1,0 A) e simula: guarda F1 intervenire e portare la corrente a 0 A!",
+                "hint": "Ripristina 'Stato intervento' nelle Proprietà di F1 dopo aver corretto RLOAD."
+            }
+        ],
+        "experimentPrompts": [
+            "Sostituisci F1 con un Interruttore magnetotermico tarato a 0,25 A e testa un sovraccarico."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Se un circuito assorbe normalmente 350 mA, qual è la taratura migliore per il fusibile?",
+                "options": [
+                    "100 mA",
+                    "250 mA",
+                    "500 mA",
+                    "10 A"
+                ],
+                "explanation": "Scegli un fusibile con margine sicuro sopra il carico normale (500 mA), ma ben sotto i livelli di guasto."
+            }
+        ],
+        "conclusion": "Hai completato il Livello 2! Nel Livello 3 affronterai semiconduttori attivi, Zener, transistor e operazionali."
+    },
+    "l3_01": {
+        "title": "Regolazione shunt di tensione con Zener",
+        "summary": "Stabilizza un'alimentazione rumorosa da 12 V su un riferimento stabile a 5,1 V sfruttando la rottura inversa dello Zener.",
+        "objectives": [
+            "Collegare un diodo Zener in inversa in parallelo a un carico",
+            "Dimensionare Rs in serie per una corrente Zener sicura"
+        ],
+        "introduction": "I diodi normali si danneggiano se spinti nella rottura inversa. I diodi Zener sono progettati appositamente per mantenere costante una tensione precisa Vz conducendo in inversa.",
+        "theory": "Quando la tensione d'ingresso supera Vz, lo Zener devia la corrente in eccesso attraverso il resistore in serie Rs mantenendo l'uscita ancorata intorno a 5,1 V.",
+        "equations": [
+            {
+                "title": "Resistore di caduta in serie",
+                "formula": "R_s = \\frac{V_{\\text{in}} - V_Z}{I_Z + I_{\\text{load}}}",
+                "explanation": "Assicurati che I_z ≥ 5 mA."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simula la regolazione",
+                "instruction": "Avvia la simulazione: V_REG resta stabile attorno a 5,1 V anche con 12 V in ingresso.",
+                "hint": "Nota che il Catodo punta VERSO L'ALTO verso +V!"
+            },
+            {
+                "title": "Varia VIN (9 V → 15 V)",
+                "instruction": "Varia rapidamente VIN tra 9 V e 15 V e verifica che V_REG rimanga ancorata attorno a ~5,1–5,3 V.",
+                "hint": "Rs assorbe l'escursione di tensione in eccesso."
+            }
+        ],
+        "experimentPrompts": [
+            "Tocca ZD1 -> Valore e cambia la tensione Zener Vz a 3,3 V o 6,8 V."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Come va orientato un diodo Zener per regolare una linea positiva rispetto a GND?",
+                "options": [
+                    "Anodo a +V, Catodo a GND",
+                    "Catodo a +V, Anodo a GND",
+                    "La polarità non ha importanza",
+                    "In serie senza Rs"
+                ],
+                "explanation": "Uno Zener regola in rottura inversa, perciò il Catodo si collega al nodo positivo regolato."
+            }
+        ],
+        "conclusion": "Gli stabilizzatori shunt con Zener forniscono riferimenti stabili e semplici protezioni da sovratensione."
+    },
+    "l3_02": {
+        "title": "Raddrizzamento a ponte a onda intera",
+        "summary": "Converti onde sinusoidali CA bidirezionali in CC pulsante unidirezionale con un ponte a 4 diodi.",
+        "objectives": [
+            "Osservare CA rispetto a CC raddrizzata sull'oscilloscopio",
+            "Notare la caduta di conduzione di 1,4 V su due diodi"
+        ],
+        "introduction": "I trasformatori di rete forniscono corrente alternata CA. Prima che l'elettronica possa usarla, un ponte a quattro diodi indirizza entrambe le semionde nello stesso verso.",
+        "theory": "In ogni semionda conducono in serie due diodi del ponte, perdendo ~1,4 V e generando semionde positive a frequenza doppia rispetto alla rete CA.",
+        "equations": [
+            {
+                "title": "Picco CC raddrizzato",
+                "formula": "V_{\\text{DC(pk)}} = V_{\\text{AC(pk)}} - 2 V_f",
+                "explanation": "Conducono due diodi per ciclo."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simula l'uscita a onda intera",
+                "instruction": "Tocca Simula e apri l'oscilloscopio: CH1 mostra ±10 V CA mentre CH2 mostra impulsi positivi a 100 Hz con picco a ~8,6 V!",
+                "hint": "Le semionde negative vengono ribaltate verso l'alto."
+            }
+        ],
+        "experimentPrompts": [
+            "Nota la differenza di picco di 1,4 V tra CH1 e CH2 dovuta alla caduta diretta di due diodi."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Con un ingresso CA a 50 Hz in un ponte raddrizzatore a onda intera, qual è la frequenza degli impulsi in uscita?",
+                "options": [
+                    "25 Hz",
+                    "50 Hz",
+                    "100 Hz",
+                    "0 Hz"
+                ],
+                "explanation": "Entrambe le metà di ogni ciclo da 50 Hz producono un impulso positivo, raddoppiando la frequenza di ripple a 100 Hz."
+            }
+        ],
+        "conclusion": "Il raddrizzamento a onda intera recupera entrambe le semionde CA; ora livelleremo questi impulsi in CC continua."
+    },
+    "l3_03": {
+        "title": "Livellamento capacitivo e ripple CC",
+        "summary": "Aggiungi un condensatore elettrolitico di filtro dopo il ponte raddrizzatore per eliminare i vuoti pulsanti.",
+        "objectives": [
+            "Comprendere carica di picco e scarica lenta RC",
+            "Calcolare il ripple ΔV ≈ I_load / (2·f·C)"
+        ],
+        "introduction": "La CC pulsante scende a zero 100 volte al secondo: nessun amplificatore o MCU può funzionare così! Un grosso condensatore elettrolitico in parallelo mantiene la carica tra un picco e l'altro.",
+        "theory": "Una capacità C maggiore o un carico di corrente minore riduce l'ondulazione residua picco-picco (ripple).",
+        "equations": [
+            {
+                "title": "Ripple a onda intera",
+                "formula": "V_{\\text{ripple(pp)}} \\approx \\frac{I_{\\text{load}}}{2 f C}",
+                "explanation": "La frequenza doppia dimezza il ripple rispetto al semionda."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Confronta il ripple sull'oscilloscopio",
+                "instruction": "Simula e osserva CH2 sull'oscilloscopio: la tensione resta stabile attorno a ~10,4 V CC con un piccolo ripple di ~0,5 V!",
+                "hint": "Prova CFILT = 22 µF tramite Valore rapido per osservare un ampio ripple a dente di sega."
+            }
+        ],
+        "experimentPrompts": [
+            "Confronta rapidamente CFILT tra 22 µF e 470 µF per vedere il ripple ridursi drasticamente."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Se la corrente di carico raddoppia mantenendo lo stesso condensatore di filtro, la tensione di ripple:",
+                "options": [
+                    "Si dimezza",
+                    "Raddoppia",
+                    "Resta zero",
+                    "Diventa negativa"
+                ],
+                "explanation": "Una corrente maggiore scarica il condensatore due volte più velocemente tra i picchi, raddoppiando ΔV."
+            }
+        ],
+        "conclusion": "Trasformatore → Ponte raddrizzatore → Condensatore di filtro costituisce lo stadio d'ingresso di ogni alimentatore lineare classico."
+    },
+    "l3_04": {
+        "title": "Interruttore elettronico low-side a BJT NPN",
+        "summary": "Usa una minuscola corrente di base (< 1 mA) per pilotare un carico LED/relè ben più grande sul collettore con un 2N2222 NPN.",
+        "objectives": [
+            "Verificare la soglia di conduzione Vbe ≈ 0,7 V",
+            "Controllare Vce di saturazione < 0,2 V"
+        ],
+        "introduction": "I transistor a giunzione bipolare (BJT) amplificano la corrente: appena 0,9 mA in Base consentono fino a β · Ib (spesso >100 mA) tra Collettore ed Emettitore.",
+        "theory": "Inserisci sempre un resistore di base Rb tra un pin logico a 5 V e la Base B affinché Vbe ≈ 0,7 V non cortocircuiti il segnale.",
+        "equations": [
+            {
+                "title": "Corrente di base",
+                "formula": "I_B = \\frac{V_{\\text{in}} - 0.7\\,\\text{V}}{R_B}",
+                "explanation": "Scegli I_b > I_load / 10 per una saturazione netta."
+            },
+            {
+                "title": "Guadagno di corrente",
+                "formula": "I_C \\le \\beta \\cdot I_B",
+                "explanation": "Limitata dal carico in saturazione."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simula in saturazione ON",
+                "instruction": "Simula per vedere ~20 mA attraversare LED1 pilotati da meno di 1 mA nella Base di Q1.",
+                "hint": "Apri la scheda Nodi per verificare Vce < 0,2 V!"
+            },
+            {
+                "title": "Doppio tocco su IN1",
+                "instruction": "Commuta IN1 su OFF (0 V) e verifica che LED1 si spenga completamente.",
+                "hint": "Corrente di base = 0 → interdizione del collettore."
+            }
+        ],
+        "experimentPrompts": [
+            "Sostituisci LED1 con un motore CC o un relè per vedere i BJT pilotare carichi impegnativi."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Perché si inserisce un resistore in serie Rb alla Base di un transistor NPN usato come interruttore?",
+                "options": [
+                    "Per aumentare Vce",
+                    "Per limitare in sicurezza la corrente del diodo Base-Emettitore",
+                    "Per invertire la polarità",
+                    "Per bloccare la CA"
+                ],
+                "explanation": "La giunzione Base-Emettitore si comporta come un diodo da 0,7 V; senza Rb, un pin logico a 5 V brucerebbe la giunzione."
+            }
+        ],
+        "conclusion": "Gli interruttori NPN low-side permettono a microcontrollori deboli di pilotare carichi ad alta tensione a 9 V o 12 V."
+    },
+    "l3_05": {
+        "title": "Interruttore controllato in tensione a N-MOSFET",
+        "summary": "Commuta carichi elevati con corrente di gate a regime praticamente NULLA usando un N-MOSFET a svuotamento/arricchimento.",
+        "objectives": [
+            "Comprendere la soglia di gate Vgs > Vth",
+            "Confrontare il pilotaggio in tensione del MOSFET con quello in corrente del BJT"
+        ],
+        "introduction": "A differenza dei BJT che richiedono corrente continua di base, il Gate dei MOSFET poggia dietro un sottilissimo isolante in ossido di vetro: rileva la TENSIONE senza consumare corrente CC.",
+        "theory": "Quando la tensione Gate-Source Vgs supera la soglia Vth (2,0 V), si forma un canale N tra Drain e Source con bassa resistenza Rds(on).",
+        "equations": [
+            {
+                "title": "Condizione MOSFET",
+                "formula": "V_{\\text{GS}} > V_{\\text{th}} \\implies \\text{ON} \\quad\\mid\\quad I_G \\approx 0\\,\\text{A}",
+                "explanation": "Potenza di pilotaggio del gate bassissima."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simula Gate ON (5 V)",
+                "instruction": "5 V > Vth (2 V), quindi M1 conduce intensamente e accende la lampada LP1 da 12 V!",
+                "hint": "R_PD garantisce che il Gate torni pulitamente a 0 V se l'ingresso resta flottante."
+            },
+            {
+                "title": "Alza Vth a 6 V",
+                "instruction": "Tocca M1 -> Proprietà e imposta Vth = 6,0 V: con soli 5 V sul Gate, M1 rimane SPENTO!",
+                "hint": "Scegli sempre MOSFET 'logic-level' quando li piloti a 3,3 V o 5 V."
+            }
+        ],
+        "experimentPrompts": [
+            "Commuta GATE_IN su OFF per spegnere pulitamente la lampada da 12 V."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Perché si collega spesso un resistore pull-down da 10 kΩ tra Gate e Source/Massa di un MOSFET?",
+                "options": [
+                    "Per aumentare la corrente di gate",
+                    "Per scaricare in sicurezza il gate isolato quando scollegato affinché il MOSFET si spenga",
+                    "Per raddoppiare la tensione di Drain",
+                    "Per polarizzare un diodo"
+                ],
+                "explanation": "Poiché il gate del MOSFET è isolato, cariche residue lo manterrebbero acceso senza un pull-down."
+            }
+        ],
+        "conclusion": "I MOSFET dominano l'elettronica di potenza moderna, i driver motore e i microprocessori."
+    },
+    "l3_06": {
+        "title": "Filtro passa-basso RC e risposta AC di Bode",
+        "summary": "Lascia passare le basse frequenze e attenua le alte frequenze, verificandolo direttamente sul diagramma di Bode AC.",
+        "objectives": [
+            "Calcolare la frequenza di taglio f_c = 1 / (2πRC)",
+            "Eseguire uno sweep AC e individuare il punto a -3 dB"
+        ],
+        "introduction": "Poiché la reattanza capacitiva Xc = 1 / (2πfC) cala alle alte frequenze, un condensatore in parallelo devia a massa i disturbi veloci lasciando passare i segnali lenti.",
+        "theory": "Alla frequenza di taglio f_c = 1 / (2π·R·C), l'ampiezza d'uscita scende a 0,707× l'ingresso (-3,01 dB) e attenua di -20 dB/decade oltre f_c.",
+        "equations": [
+            {
+                "title": "Frequenza di taglio",
+                "formula": "f_c = \\frac{1}{2\\pi R C}",
+                "explanation": "1,59 kΩ + 100 nF → f_c ≈ 1,00 kHz."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Esegui sweep in frequenza AC",
+                "instruction": "Tocca Simula per aprire automaticamente il diagramma di Bode!",
+                "hint": "Osserva il guadagno (dB) restare vicino a 0 dB fino a 1 kHz, toccare -3 dB a 1 kHz e scendere verso -20 dB a 10 kHz."
+            }
+        ],
+        "experimentPrompts": [
+            "Modifica rapidamente R1 a 15,9 kΩ e riesegui lo sweep AC: guarda f_c spostarsi 10× più in basso a 100 Hz!"
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Alla frequenza di taglio f_c di un filtro passa-basso RC del 1° ordine, di quanto cala il guadagno in uscita?",
+                "options": [
+                    "-0 dB",
+                    "-3 dB (0.707×)",
+                    "-20 dB (0.1×)",
+                    "-40 dB"
+                ],
+                "explanation": "A f_c vale Xc = R, quindi |H| = 1/√2 = 0,707 = -3,01 dB."
+            }
+        ],
+        "conclusion": "Gli sweep di Bode AC rivelano all'istante frequenze di taglio e pendenze di attenuazione."
+    },
+    "l3_07": {
+        "title": "Filtro passa-alto RC e accoppiamento AC",
+        "summary": "Blocca gli offset CC lasciando passare i segnali AC ponendo C in serie e R verso massa.",
+        "objectives": [
+            "Invertire le posizioni di R e C per ottenere un filtro passa-alto",
+            "Osservare blocco della CC e banda passante AC"
+        ],
+        "introduction": "Scambiare resistore e condensatore trasforma un passa-basso in un passa-alto: la CC stazionaria non attraversa le armature del condensatore, mentre l'AC passa dritta al carico.",
+        "theory": "I preamplificatori audio usano condensatori di accoppiamento in serie tra gli stadi così ciascuno mantiene la propria polarizzazione CC senza distorcere lo stadio successivo.",
+        "equations": [
+            {
+                "title": "Taglio passa-alto",
+                "formula": "f_c = \\frac{1}{2\\pi R C}",
+                "explanation": "Le frequenze f >> f_c passano a 0 dB."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Esegui sweep AC",
+                "instruction": "Simula per vedere le basse frequenze attenuate mentre le frequenze > 1 kHz passano piatte vicino a 0 dB!",
+                "hint": "Esatto specchio del diagramma di Bode passa-basso."
+            }
+        ],
+        "experimentPrompts": [
+            "Passa alla modalità Transitorio con un offset CC di 5 V su una sinusoide per vedere la componente CC eliminata."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Quale componente blocca la CC stazionaria lasciando passare i segnali AC?",
+                "options": [
+                    "Un induttore in serie",
+                    "Un condensatore in serie",
+                    "Un ponte di filo in parallelo",
+                    "Un fusibile"
+                ],
+                "explanation": "I condensatori presentano impedenza infinita alla CC stazionaria (0 Hz) mentre lasciano passare l'AC."
+            }
+        ],
+        "conclusion": "Scambiare semplicemente R e C trasforma un soppressore passa-basso in un accoppiatore AC passa-alto."
+    },
+    "l3_08": {
+        "title": "Amplificatore invertente a operazionale",
+        "summary": "Ottieni un guadagno di tensione esatto dato dal rapporto resistivo Av = -Rf / Rin tramite retroazione negativa.",
+        "objectives": [
+            "Comprendere la massa virtuale su V-",
+            "Confermare Av = -Rf / Rin = -4×"
+        ],
+        "introduction": "Gli amplificatori operazionali hanno un guadagno grezzo enorme (~100.000×). Collegare un resistore di retroazione Rf da OUT al pin '-' doma l'operazionale in un blocco di guadagno di precisione!",
+        "theory": "Con '+' a massa, la retroazione negativa costringe V- a restare vicino a 0 V ('massa virtuale'). Tutta la corrente d'ingresso VIN / Rin scorre attraverso Rf, fornendo VOUT = -VIN · (Rf / Rin).",
+        "equations": [
+            {
+                "title": "Guadagno invertente",
+                "formula": "A_v = \\frac{V_{\\text{out}}}{V_{\\text{in}}} = -\\frac{R_f}{R_{\\text{in}}}",
+                "explanation": "10 kΩ / 2.5 kΩ = -4.0×."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simula guadagno = -4×",
+                "instruction": "Avvia la simulazione e apri l'oscilloscopio: 1 Vpk in ingresso su CH1 genera un'onda invertita da 4 Vpk su CH2!",
+                "hint": "Controlla che i picchi abbiano segno opposto (sfasamento di 180°)."
+            },
+            {
+                "title": "Raddoppia il guadagno a -8×",
+                "instruction": "Modifica rapidamente Rf da 10 kΩ a 20 kΩ e osserva l'uscita oscillare fino a ±8 V.",
+                "hint": "Non superare i binari di alimentazione ±12 V o si verificherà saturazione (clipping)!"
+            }
+        ],
+        "experimentPrompts": [
+            "Imposta Rf = 40 kΩ e osserva l'uscita tagliarsi nettamente ai binari di saturazione ±12 V dell'operazionale!"
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Se Rin = 1 kΩ e Rf = 10 kΩ in un op-amp invertente, qual è il guadagno in tensione?",
+                "options": [
+                    "+10×",
+                    "+11×",
+                    "-10×",
+                    "-0.1×"
+                ],
+                "explanation": "Av = -Rf / Rin = -10k / 1k = -10×."
+            }
+        ],
+        "conclusion": "La retroazione negativa fa dipendere il guadagno unicamente da resistori precisi anziché dalle tolleranze dei transistor."
+    },
+    "l3_09": {
+        "title": "Amplificatore non invertente a operazionale",
+        "summary": "Amplifica i segnali in fase con altissima impedenza d'ingresso usando Av = 1 + Rf / Rg.",
+        "objectives": [
+            "Applicare il segnale al pin '+'",
+            "Confermare Av = 1 + Rf/Rg = +3×",
+            "Comprendere gli inseguitori di tensione a guadagno unitario"
+        ],
+        "introduction": "Quando serve un'amplificazione positiva (non invertita) che assorba corrente quasi nulla da un sensore delicato, invia il segnale direttamente all'ingresso '+' dell'operazionale.",
+        "theory": "La retroazione negativa mantiene V- ≈ V+ = Vin, fissando la corrente Vin / Rg nel partitore di retroazione così che Vout = Vin · (1 + Rf / Rg).",
+        "equations": [
+            {
+                "title": "Guadagno non invertente",
+                "formula": "A_v = 1 + \\frac{R_f}{R_g}",
+                "explanation": "Con Rf = 2 kΩ, Rg = 1 kΩ → Av = +3×."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simula guadagno +3×",
+                "instruction": "Simula per vedere V_OUT = 2,0 V × (1 + 2k/1k) = 6,00 V!",
+                "hint": "Stesso segno dell'ingresso VIN."
+            }
+        ],
+        "experimentPrompts": [
+            "Cambia Rf a 9 kΩ per guadagno +10× (guarda 2 V × 10 = 20 V limitati in sicurezza al binario +12 V!)."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Per un amplificatore non invertente con Rf = 4 kΩ e Rg = 1 kΩ, qual è il guadagno?",
+                "options": [
+                    "4×",
+                    "-4×",
+                    "5×",
+                    "1.25×"
+                ],
+                "explanation": "Guadagno = 1 + (Rf / Rg) = 1 + 4 = +5×."
+            }
+        ],
+        "conclusion": "Gli op-amp commutano con facilità tra topologie invertenti (-Rf/Rin) e non invertenti ad alta impedenza (1 + Rf/Rg)."
+    },
+    "l3_10": {
+        "title": "Soglie con comparatore di tensione",
+        "summary": "Usa un comparatore LM393 per trasformare tensioni analogiche continue in decisioni digitali nette 0 V / 5 V.",
+        "objectives": [
+            "Confrontare V+ con un riferimento fisso V-",
+            "Osservare la commutazione rail-to-rail alla soglia"
+        ],
+        "introduction": "A differenza degli op-amp in retroazione negativa, i comparatori lavorano ad anello aperto portando l'uscita a HIGH (+5 V) quando V+ > V- oppure a LOW (0 V) quando V+ < V-.",
+        "theory": "I comparatori fanno da ponte tra sensori analogici (termistori, LDR, controllo batteria) e attuatori digitali o microcontrollori.",
+        "equations": [
+            {
+                "title": "Logica del comparatore",
+                "formula": "V_{\\text{OUT}} = 5\\,\\text{V}\\;\\;(V_+ > V_-), \\quad 0\\,\\text{V}\\;\\;(V_+ < V_-)",
+                "explanation": "Una piccola isteresi di ~20 mV evita oscillazioni spurie."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simula sopra la soglia",
+                "instruction": "Simula per verificare che CMP1 esca a +5 V e accenda il LED verde IND_LED.",
+                "hint": "Il cursore di POT è sopra 2,5 V."
+            },
+            {
+                "title": "Scendi sotto 2,5 V",
+                "instruction": "Imposta rapidamente Posizione cursore di POT_IN sotto il 40%: IND_LED si spegne di colpo!",
+                "hint": "Commutazione digitale netta a soglia."
+            }
+        ],
+        "experimentPrompts": [
+            "Sostituisci POT_IN con un partitore LDR per creare un allarme automatico crepuscolare!"
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Se V+ = 2,1 V e V- = 2,5 V su un comparatore LM393 alimentato a 5 V / GND, quanto vale OUT?",
+                "options": [
+                    "5.0 V (HIGH)",
+                    "2.3 V",
+                    "0.0 V (LOW)",
+                    "-2.5 V"
+                ],
+                "explanation": "Poiché V+ < V-, il comparatore porta nettamente OUT a GND (0 V)."
+            }
+        ],
+        "conclusion": "Livello 3 completato! Ora padroneggi diodi, transistor, op-amp, comparatori e filtri AC."
+    },
+    "l4_01": {
+        "title": "Risonanza RLC serie e oscillazioni smorzate",
+        "summary": "Accorda L e C per risuonare nettamente a f₀ = 1 / (2π√LC) sia nel Transitorio sia nello Sweep AC di Bode.",
+        "objectives": [
+            "Calcolare f₀ = 1 / (2π√LC) ≈ 1,59 kHz",
+            "Osservare il ringing transitorio sottosmorzato"
+        ],
+        "introduction": "Induttori e condensatori accumulano energia in forme duali: corrente magnetica e tensione elettrica. Accoppiati insieme, l'energia rimbalza avanti e indietro alla frequenza naturale di risonanza f₀.",
+        "theory": "Alla risonanza f₀, la reattanza induttiva XL eguaglia la reattanza capacitiva Xc, lasciando solo la resistenza serie R. Ridurre R aumenta il fattore di qualità Q = (1/R)√(L/C).",
+        "equations": [
+            {
+                "title": "Frequenza di risonanza",
+                "formula": "f_0 = \\frac{1}{2\\pi \\sqrt{L C}}",
+                "explanation": "10 mH + 1 µF → f₀ ≈ 1,59 kHz."
+            },
+            {
+                "title": "Fattore di qualità",
+                "formula": "Q = \\frac{1}{R} \\sqrt{\\frac{L}{C}}",
+                "explanation": "Determina l'acutezza del picco e lo smorzamento delle oscillazioni."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Osserva il ringing transitorio",
+                "instruction": "Simula e apri l'oscilloscopio su CH2 per vedere oscillazioni smorzate a 1,6 kHz su ogni fronte quadro!",
+                "hint": "R1 = 22 Ω produce ringing sottosmorzato."
+            },
+            {
+                "title": "Passa allo sweep AC",
+                "instruction": "Tocca il selettore modalità nella barra superiore -> Sweep AC -> Simula per vedere il netto picco di Bode a 1,6 kHz!",
+                "hint": "Prova visiva diretta della risonanza passa-banda."
+            }
+        ],
+        "experimentPrompts": [
+            "Porta R1 a 330 Ω per vedere uno smorzamento sovrasmorzato senza sovraelongazioni."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Alla frequenza di risonanza f₀ di un circuito RLC serie, cosa vale per XL e Xc?",
+                "options": [
+                    "XL >> Xc",
+                    "XL == Xc (si annullano a vicenda)",
+                    "Xc = 0",
+                    "La corrente diventa zero"
+                ],
+                "explanation": "Reattanze uguali e opposte si cancellano a f₀, lasciando solo la resistenza pura R."
+            }
+        ],
+        "conclusion": "La risonanza RLC alimenta sintonizzatori radio, filtri RF e bobine per ricarica wireless."
+    },
+    "l4_02": {
+        "title": "Oscillatore astabile a onda quadra con timer 555",
+        "summary": "Costruisci il generatore di clock più iconico al mondo con un NE555, due resistori e un condensatore.",
+        "objectives": [
+            "Calcolare f = 1,44 / ((R1 + 2·R2) · C)",
+            "Osservare la rampa triangolare tra 1/3 Vcc e 2/3 Vcc su C1"
+        ],
+        "introduction": "Dentro il timer 555 tre resistori da 5 kΩ generano soglie esatte a 1/3 Vcc e 2/3 Vcc, pilotando un flip-flop interno e un transistor di scarica.",
+        "theory": "C1 si carica attraverso R1 + R2 verso 2/3 Vcc, poi DISCH si attiva e scarica C1 attraverso R2 fino a 1/3 Vcc, oscillando continuamente.",
+        "equations": [
+            {
+                "title": "Frequenza astabile 555",
+                "formula": "f = \\frac{1.44}{\\left(R_1 + 2 R_2\\right) C}",
+                "explanation": "R1=1k, R2=10k, C=10µF → ~6,86 Hz."
+            },
+            {
+                "title": "Duty Cycle",
+                "formula": "D = \\frac{R_1 + R_2}{R_1 + 2 R_2}",
+                "explanation": "Sempre leggermente > 50%."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simula lampeggiatore live",
+                "instruction": "Simula per vedere LED1 lampeggiare continuamente e apri l'oscilloscopio per vedere CH2 salire e scendere tra 1,67 V e 3,33 V!",
+                "hint": "1/3 Vcc = 1.67 V, 2/3 Vcc = 3.33 V."
+            }
+        ],
+        "experimentPrompts": [
+            "Modifica rapidamente C1 a 4,7 µF per raddoppiare la frequenza di lampeggio!"
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Tra quali due soglie di tensione oscilla il condensatore di temporizzazione in un 555 astabile a 6 V?",
+                "options": [
+                    "Da 0 V a 6 V",
+                    "Da 1 V a 5 V",
+                    "Da 2 V a 4 V (da 1/3 a 2/3 Vcc)",
+                    "Da 0,7 V a 3,3 V"
+                ],
+                "explanation": "Il partitore interno a 3 resistori fissa le soglie a 1/3 Vcc (2 V) e 2/3 Vcc (4 V)."
+            }
+        ],
+        "conclusion": "Il timer 555 genera onde quadre affidabili senza alcun codice per microcontrollore."
+    },
+    "l4_03": {
+        "title": "Impulso singolo monostabile 555",
+        "summary": "Genera un singolo impulso temporizzato preciso T = 1,1 · R · C a ogni fronte di trigger discendente.",
+        "objectives": [
+            "Collegare il 555 in configurazione monostabile one-shot",
+            "Misurare la durata dell'impulso T = 1,1 · R · C"
+        ],
+        "introduction": "Serve un temporizzatore che tenga accesa una luce per 10 secondi o elimini i rimbalzi di un pulsante? Configura il 555 in modalità monostabile!",
+        "theory": "Normalmente DISCH mantiene C1 scarico a 0 V. Portare TRIG sotto 1/3 Vcc porta OUT a HIGH mentre C1 si carica attraverso R verso 2/3 Vcc, terminando dopo T = 1,1 · R · C.",
+        "equations": [
+            {
+                "title": "Durata impulso monostabile",
+                "formula": "T_{\\text{pulse}} = 1.1 \\cdot R \\cdot C",
+                "explanation": "Con R = 10 kΩ, C = 10 µF → T ≈ 110 ms."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simula l'allungamento monostabile",
+                "instruction": "Tocca Simula e apri l'oscilloscopio: brevi impulsi negativi di trigger su CH1 si estendono in netti impulsi HIGH da ~110 ms su CH2!",
+                "hint": "Ogni trigger avvia un intervallo temporizzato preciso."
+            }
+        ],
+        "experimentPrompts": [
+            "Imposta rapidamente R_TIME a 20 kΩ per raddoppiare la durata dell'impulso a ~220 ms."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Qual è la durata T dell'impulso di un 555 monostabile con R = 100 kΩ e C = 10 µF?",
+                "options": [
+                    "0.11 s",
+                    "1.1 s",
+                    "11 s",
+                    "0.55 s"
+                ],
+                "explanation": "T = 1,1 × 100k × 10µ = 1,1 secondi."
+            }
+        ],
+        "conclusion": "I monostabili trasformano eventi brevi e rumorosi in impulsi puliti di durata esatta."
+    },
+    "l4_04": {
+        "title": "Inverter a BJT e commutazione logica digitale",
+        "summary": "Scopri come un singolo transistor NPN costruisca la porta NOT fondamentale dell'informatica digitale.",
+        "objectives": [
+            "Invertire 5 V → 0 V e 0 V → 5 V con un BJT",
+            "Osservare pull-up attivo vs pull-down low-side"
+        ],
+        "introduction": "Prima dei circuiti integrati gli ingegneri costruivano porte logiche con transistor discreti. Un singolo NPN con resistore di pull-up sul collettore forma una porta logica NOT completa (inverter)!",
+        "theory": "Quando VIN = 5 V, Q1 satura e porta OUT vicino a 0 V (Logico 0). Quando VIN = 0 V, Q1 si interdice e Rc porta OUT a 5 V (Logico 1).",
+        "equations": [
+            {
+                "title": "Tabella dell'inverter",
+                "formula": "\\text{OUT} = \\overline{\\text{IN}}",
+                "explanation": "5 V in → ~0,1 V out; 0 V in → 5 V out."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simula IN = 1 → OUT = 0",
+                "instruction": "Simula con IN_A = 1: Q1 porta OUT_NOT a Logico 0!",
+                "hint": "Tocca due volte IN_A per portarlo a 0 e guarda OUT_NOT passare a Logico 1!"
+            }
+        ],
+        "experimentPrompts": [
+            "Aggiungi un secondo stadio NPN su OUT_NOT per realizzare un buffer a doppio inverter."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Quando l'ingresso IN_A è 0 V in un inverter BJT a emettitore comune, l'uscita si trova a:",
+                "options": [
+                    "0 V",
+                    "0.7 V",
+                    "Alimentazione VCC (~5 V) tramite Rc",
+                    "-5 V"
+                ],
+                "explanation": "Con Q1 interdetto non scorre corrente in Rc, quindi OUT resta a +5 V."
+            }
+        ],
+        "conclusion": "Ogni computer digitale si riduce in ultima analisi a miliardi di interruttori a transistor che invertono e combinano segnali."
+    },
+    "l4_05": {
+        "title": "Porte combinatorie booleane AND e OR",
+        "summary": "Verifica le tavole di verità interattive AND e OR a 2 ingressi usando interruttori logici e indicatori.",
+        "objectives": [
+            "Verificare tutte e 4 le combinazioni delle porte AND e OR",
+            "Ispezionare i livelli analogici dei segnali logici 0/1"
+        ],
+        "introduction": "Le porte digitali valutano tensioni continue rispetto a soglie logiche (HIGH ≥ 2,5 V, LOW ≤ 1,5 V) generando uscite nette a 0 V o 5 V.",
+        "theory": "Una porta AND dà 1 SOLO quando entrambi gli ingressi sono 1. Una porta OR dà 1 ogni volta che ALMENO un ingresso è 1.",
+        "equations": [
+            {
+                "title": "AND",
+                "formula": "Y = A \\cdot B",
+                "explanation": "1 solo se A=1 e B=1."
+            },
+            {
+                "title": "OR",
+                "formula": "Y = A + B",
+                "explanation": "1 se A=1 oppure B=1 (o entrambi)."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Prova (A=1, B=0)",
+                "instruction": "Simula: A_AND_B = 0 mentre A_OR_B = 1!",
+                "hint": "Ora porta B su ON per verificare (1, 1)."
+            }
+        ],
+        "experimentPrompts": [
+            "Scorri tutti e 4 gli stati (00, 01, 10, 11) toccando due volte gli interruttori A e B."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Quale porta logica dà LOW (0) SOLO quando ENTRAMBI gli ingressi sono LOW (0)?",
+                "options": [
+                    "AND",
+                    "OR",
+                    "NAND",
+                    "XOR"
+                ],
+                "explanation": "OR dà 1 se A oppure B vale 1, quindi è 0 solo quando entrambi sono 0."
+            }
+        ],
+        "conclusion": "Le porte combinatorie calcolano logica booleana istantanea dagli ingressi attuali."
+    },
+    "l4_06": {
+        "title": "Porta universale NAND e legge di De Morgan",
+        "summary": "Scopri perché NAND è una 'porta universale' capace di costruire NOT, AND e OR.",
+        "objectives": [
+            "Collegare insieme gli ingressi di una NAND per usarla come inverter",
+            "Verificare l'equivalenza di De Morgan"
+        ],
+        "introduction": "Gli ingegneri chiamano NAND (e NOR) 'porte universali' perché QUALSIASI circuito booleano — persino un'intera CPU — può essere costruito con sole porte NAND!",
+        "theory": "Collegare entrambi gli ingressi di una NAND ad A calcola ¬(A · A) = ¬A (NOT). Invertendo l'uscita di una NAND si ottiene AND.",
+        "equations": [
+            {
+                "title": "De Morgan",
+                "formula": "\\overline{A \\cdot B} = \\overline{A} + \\overline{B}",
+                "explanation": "NAND = AND invertito = OR di ingressi invertiti."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simula NOT con ingressi uniti",
+                "instruction": "Con A=1 e B=1, NOT_NAND dà 0 (invertendo A) e NAND2 dà 0.",
+                "hint": "Porta A=0 per verificare che entrambe passino a 1!"
+            }
+        ],
+        "experimentPrompts": [
+            "Aggiungi una seconda NOT-NAND dopo NAND2 per costruire una porta AND da due NAND!"
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Cosa restituisce una porta NAND a 2 ingressi quando entrambi gli ingressi sono collegati insieme al segnale A?",
+                "options": [
+                    "Sempre 1",
+                    "Sempre 0",
+                    "¬A (Inverter)",
+                    "A"
+                ],
+                "explanation": "¬(A · A) = ¬A, rendendo una NAND con ingressi uniti un inverter esatto."
+            }
+        ],
+        "conclusion": "Le porte NAND semplificano la produzione dei chip al silicio perché ogni blocco usa celle identiche."
+    },
+    "l4_07": {
+        "title": "Porta XOR e semisommatore binario a 1 bit",
+        "summary": "Esegui aritmetica binaria hardware usando XOR per la Somma e AND per il Riporto.",
+        "objectives": [
+            "Verificare la tavola di verità XOR (1 quando gli ingressi differiscono)",
+            "Calcolare 1 + 1 = 10₂ su LED/Indicatori"
+        ],
+        "introduction": "In ogni ALU di processore l'addizione inizia dal semisommatore (Half-Adder): XOR calcola il bit Somma (0+1=1, 1+1=0) mentre AND rileva il Riporto (1+1=1).",
+        "theory": "Osserva il binario 1 + 1 = 2 (10₂): Somma = A ⊕ B = 0 e Riporto = A · B = 1.",
+        "equations": [
+            {
+                "title": "Bit di somma",
+                "formula": "S = A \\oplus B",
+                "explanation": "1 quando A ≠ B."
+            },
+            {
+                "title": "Bit di riporto",
+                "formula": "C = A \\cdot B",
+                "explanation": "1 solo quando A=1 e B=1."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Somma 1 + 1",
+                "instruction": "Simula con A=1 e B=1: BIT1_CRY = 1 e BIT0_SUM = 0 → binario 10 (= 2)!",
+                "hint": "Imposta B=0 per provare 1 + 0 = 01!"
+            }
+        ],
+        "experimentPrompts": [
+            "Collega BIT0_SUM a un LED + resistore da 220 Ω per vedere illuminarsi l'aritmetica hardware."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "In un semisommatore a 1 bit, quando A = 1 e B = 1, quanto valgono (Riporto, Somma)?",
+                "options": [
+                    "(0, 1)",
+                    "(1, 1)",
+                    "(1, 0)",
+                    "(0, 0)"
+                ],
+                "explanation": "1 + 1 = 2 in binario (10), quindi Riporto = 1 e Somma = 0."
+            }
+        ],
+        "conclusion": "Collegare in cascata semisommatori in sommatori completi scala fino a processori a 8, 32 e 64 bit!"
+    },
+    "l4_08": {
+        "title": "Memoria Flip-Flop D e divisore per 2",
+        "summary": "Cattura 1 bit di memoria sequenziale sui fronti di salita del clock e dividi la frequenza esattamente per 2.",
+        "objectives": [
+            "Comprendere la memoria sensibile al fronte (↑CLK)",
+            "Costruire un divisore toggle collegando Q' → D"
+        ],
+        "introduction": "A differenza delle porte combinatorie, i Flip-Flop RICORDANO lo stato precedente! Ignorano gli ingressi fino all'esatto microsecondo di un fronte di salita su CLK.",
+        "theory": "Riportare l'uscita invertita Q' in D obbliga il Flip-Flop a commutare 0→1→0 a ogni fronte di salita, dimezzando esattamente la frequenza con duty cycle del 50%.",
+        "equations": [
+            {
+                "title": "Divisore toggle",
+                "formula": "f_Q = \\frac{f_{\\text{CLK}}}{2}",
+                "explanation": "D ← Q' commuta stato a ogni ↑CLK."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simula divisione per 2",
+                "instruction": "Avvia la simulazione e guarda l'oscilloscopio: CH2 (Q) cambia stato solo sui fronti di salita di CH1 (CLK), a frequenza dimezzata!",
+                "hint": "Q_OUT lampeggia visibilmente a 4 Hz."
+            }
+        ],
+        "experimentPrompts": [
+            "Metti in cascata un secondo Flip-Flop D (Q1 → CLK2, Q2' → D2) per dividere per 4!"
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Con Q' collegata a D su un Flip-Flop D sul fronte di salita pilotato da un clock a 10 Hz, qual è la frequenza su Q?",
+                "options": [
+                    "20 Hz",
+                    "10 Hz",
+                    "5 Hz",
+                    "2.5 Hz"
+                ],
+                "explanation": "Ogni periodo di Q richiede due fronti di salita di CLK, dando f_out = 10 / 2 = 5 Hz."
+            }
+        ],
+        "conclusion": "I flip-flop creano registri della CPU, celle RAM e divisori di frequenza sincroni."
+    },
+    "l4_09": {
+        "title": "Contatore binario a 4 bit e sequenziamento",
+        "summary": "Osserva i numeri binari da 0000 a 1111 contare in avanti in tempo reale su una barra a 4 LED.",
+        "objectives": [
+            "Leggere i valori binari live su Q0..Q3",
+            "Usare RST per azzerare il conteggio a 0000"
+        ],
+        "introduction": "Concatenare quattro flip-flop forma un contatore a 4 bit che conta da 0 a 15 (0000₂ a 1111₂) prima di ripartire da zero.",
+        "theory": "Q0 commuta a f/2 (LSB, peso 1), Q1 a f/4 (peso 2), Q2 a f/8 (peso 4) e Q3 a f/16 (MSB, peso 8).",
+        "equations": [
+            {
+                "title": "Valore binario",
+                "formula": "N = Q_0 + 2 Q_1 + 4 Q_2 + 8 Q_3",
+                "explanation": "Contatore modulo 16 (0..15)."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simula conteggio binario",
+                "instruction": "Simula per vedere i LED 1–4 accendersi in sequenza da 0000 a 1111!",
+                "hint": "Attiva RST in qualsiasi momento per resettare a 0000."
+            }
+        ],
+        "experimentPrompts": [
+            "Collega un Analizzatore logico (LA) a Q0..Q3 per vedere tutte e 4 le tracce insieme sull'oscilloscopio!"
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Quanti stati distinti (da 0 al massimo) può rappresentare un contatore binario a 4 bit?",
+                "options": [
+                    "4",
+                    "8",
+                    "15",
+                    "16 (0..15)"
+                ],
+                "explanation": "2⁴ = 16 stati distinti da 0000 (0) a 1111 (15)."
+            }
+        ],
+        "conclusion": "I contatori pilotano orologi digitali, divisori di frequenza e sequenziatori di indirizzi di memoria."
+    },
+    "l4_10": {
+        "title": "Potenza PWM da duty-cycle e media RC",
+        "summary": "Controlla la potenza CC media senza sprecare calore usando la modulazione di larghezza d'impulso (PWM) ad alta frequenza.",
+        "objectives": [
+            "Calcolare V_avg = Duty% × V_high",
+            "Livellare il PWM in CC analogica stabile tramite filtro RC"
+        ],
+        "introduction": "I resistori lineari dissipano in calore la tensione in eccesso. I circuiti a commutazione passano rapidamente da tutto ON a tutto OFF mantenendo perdite minime e regolando la potenza tramite la larghezza d'impulso!",
+        "theory": "A 500 Hz e duty al 25% su 5 V la tensione media è 0,25 × 5 V = 1,25 V; al 75% è 3,75 V.",
+        "equations": [
+            {
+                "title": "Tensione media PWM",
+                "formula": "V_{\\text{avg}} = \\frac{\\text{Duty}\\,\\%}{100} \\cdot V_{\\text{high}}",
+                "explanation": "Livellata da RC o dall'inerzia del motore."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simula Duty 50% → 2,50 V",
+                "instruction": "Simula e guarda l'oscilloscopio: CH1 pulsa tra 0–5 V mentre CH2 filtrata si assesta esattamente a 2,50 V!",
+                "hint": "Tecnica classica PWM DAC."
+            },
+            {
+                "title": "Porta il Duty all'80%",
+                "instruction": "Tocca PWM1 -> Proprietà, imposta Duty Cycle all'80% e vedrai CH2 salire fluidamente a 4,00 V!",
+                "hint": "Nessuna perdita di calore su resistore nell'interruttore."
+            }
+        ],
+        "experimentPrompts": [
+            "Pilota un motore CC direttamente con PWM1 per regolarne la velocità senza scatti!"
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Un segnale PWM a 5 V ha duty cycle del 30%. Qual è la sua tensione CC media?",
+                "options": [
+                    "0.5 V",
+                    "1.5 V",
+                    "2.5 V",
+                    "3.5 V"
+                ],
+                "explanation": "V_avg = 0,30 × 5,0 V = 1,50 V."
+            }
+        ],
+        "conclusion": "Livello 4 completato! Sei pronto per il Livello 5: veri progetti ingegneristici completi."
+    },
+    "l5_01": {
+        "title": "Alimentatore CC regolato completo da 5 V",
+        "summary": "Combina sorgente CA, ponte raddrizzatore, condensatore di accumulo e regolatore lineare 7805 in un alimentatore da banco pulito.",
+        "objectives": [
+            "Seguire CA → CC pulsante → CC filtrata → 5,0 V regolati",
+            "Verificare la reiezione del ripple attraverso il 7805"
+        ],
+        "introduction": "Questa architettura classica ha alimentato milioni di dispositivi da banco: raddrizza CA in CC, livella con un elettrolitico e poi elimina il ripple residuo con un regolatore 7805.",
+        "theory": "Finché la tensione non regolata filtrata rimane sopra Vout + Vdropout (~6,8 V), il 7805 eroga una linea piatta impeccabile a 5,00 V!",
+        "equations": [
+            {
+                "title": "Margine richiesto (Headroom)",
+                "formula": "V_{\\text{in(min)}} \\ge V_{\\text{out}} + V_{\\text{dropout}} \\approx 6.8\\,\\text{V}",
+                "explanation": "Altrimenti il 7805 esce dalla regolazione."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Osserva la reiezione del ripple sull'oscilloscopio",
+                "instruction": "Simula e apri l'oscilloscopio: CH1 mostra ~10,5 V CC grezzi con ripple, mentre CH2 è stabilissima a 5,00 V!",
+                "hint": "Stadio completo da CA a 5 V continui."
+            }
+        ],
+        "experimentPrompts": [
+            "Abbassa rapidamente C_BULK a 47 µF e nota le valli del ripple scendere sotto il dropout, facendo cedere i 5 V!"
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Se la CC grezza prima di un regolatore 7805 scende a 5,5 V, cosa succede all'uscita da 5,0 V?",
+                "options": [
+                    "Sale a 10 V",
+                    "Esce dalla regolazione (~3,7 V) perché Vin < Vout + dropout",
+                    "Inverte la polarità",
+                    "Resta a 5,00 V"
+                ],
+                "explanation": "Un 7805 richiede ~1,8 V di margine di dropout sopra i 5,0 V per regolare correttamente."
+            }
+        ],
+        "conclusion": "Hai costruito e verificato da zero un classico alimentatore lineare multi-stadio da banco."
+    },
+    "l5_02": {
+        "title": "Sensore crepuscolare automatico per lampione",
+        "summary": "Progetta una luce notturna automatica con partitore LDR e interruttore a transistor NPN che si accende al buio.",
+        "objectives": [
+            "Polarizzare la Base NPN da un partitore con LDR",
+            "Accendere il LED al buio (bassi lux) e spegnerlo alla luce del giorno"
+        ],
+        "introduction": "Le lampade solari da giardino non usano timer: sfruttano un partitore con fotoresistore che fa condurre il transistor solo dopo il tramonto.",
+        "theory": "Di giorno la resistenza dell'LDR crolla (<1 kΩ), portando la Base di Q1 vicino a 0 V (OFF). Di notte l'LDR supera >100 kΩ, quindi R_PU porta la Base oltre 0,7 V accendendo il lampione!",
+        "equations": [
+            {
+                "title": "Punto di commutazione",
+                "formula": "V_{\\text{base}} = V_{\\text{CC}} \\cdot \\frac{R_{\\text{LDR}}}{R_{\\text{PU}} + R_{\\text{LDR}}} \\ge 0.7\\,\\text{V}",
+                "explanation": "Il buio aumenta R_LDR oltre la soglia."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simula il crepuscolo (5 lux)",
+                "instruction": "Simula a 5 lux: LAMP_LED si accende automaticamente con luce intensa!",
+                "hint": "Il buio lascia R_LDR alta, quindi R_PU pilota Q1."
+            },
+            {
+                "title": "Simula pieno giorno (1000 lux)",
+                "instruction": "Apri Proprietà su LDR1, imposta Illuminamento a 1000 lux e guarda LAMP_LED spegnersi del tutto!",
+                "hint": "Spegnimento automatico all'alba."
+            }
+        ],
+        "experimentPrompts": [
+            "Regola R_PU tra 10 kΩ e 100 kΩ per tarare il livello di lux al quale si accende il lampione."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Perché il LED si spegne in pieno giorno in questo circuito?",
+                "options": [
+                    "La batteria si inverte",
+                    "La luce intensa abbassa molto R_LDR, portando la Base di Q1 sotto 0,7 V",
+                    "Il LED assorbe luce solare",
+                    "R_PU si apre"
+                ],
+                "explanation": "Una bassa resistenza dell'LDR mantiene la Base vicina a 0 V, lasciando Q1 interdetto."
+            }
+        ],
+        "conclusion": "I trigger analogici autonomi con sensori consumano quasi zero potenza e non richiedono codice."
+    },
+    "l5_03": {
+        "title": "Allarme sovratemperatura e controller ventola",
+        "summary": "Realizza un rilevatore di surriscaldamento con comparatore LM393 + termistore NTC che attiva un cicalino d'allarme.",
+        "objectives": [
+            "Confrontare il partitore di temperatura NTC live con il setpoint",
+            "Attivare l'allarme oltre ~55°C"
+        ],
+        "introduction": "Caricabatterie al litio e CPU monitorano continuamente il calore: quando la temperatura supera una soglia di sicurezza, un comparatore aziona ventola o cicalino.",
+        "theory": "A 60°C il nostro NTC da 10 kΩ scende a ~2,5 kΩ. Attenzione alla polarità: collegare l'NTC sul ramo SUPERIORE fa SALIRE la tensione del partitore al crescere del calore.",
+        "equations": [
+            {
+                "title": "Partitore termico",
+                "formula": "V_{\\text{sens}} = V_{\\text{CC}} \\cdot \\frac{R_{\\text{fix}}}{R_{\\text{NTC}}(T) + R_{\\text{fix}}}",
+                "explanation": "Sale man mano che l'NTC si scalda!"
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simula sovratemperatura (70°C)",
+                "instruction": "A 70°C, R_NTC cala abbastanza da portare V+ > 2,5 V attivando ALARM!",
+                "hint": "Osserva l'icona delle onde sonore attiva su ALARM."
+            },
+            {
+                "title": "Raffredda a 25°C",
+                "instruction": "Imposta la Temperatura di NTC_SENS nelle Proprietà a 25°C: ALARM tace immediatamente!",
+                "hint": "Temperatura ambiente sicura."
+            }
+        ],
+        "experimentPrompts": [
+            "Sostituisci Rref2 con un potenziometro da 10 kΩ per regolare la temperatura esatta d'intervento."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Per far SALIRE la tensione del partitore quando un termistore NTC si riscalda, dove va collegato l'NTC?",
+                "options": [
+                    "Sul ramo inferiore verso GND",
+                    "Sul ramo superiore collegato a VCC",
+                    "In parallelo al cicalino",
+                    "Scollegato"
+                ],
+                "explanation": "Mentre la resistenza dell'NTC caldo cala sul ramo superiore, una quota maggiore di VCC raggiunge il nodo intermedio."
+            }
+        ],
+        "conclusion": "Gli allarmi a comparatore hardware intervengono istantaneamente anche se il software si blocca."
+    },
+    "l5_04": {
+        "title": "Ponte H per controllo motore bidirezionale",
+        "summary": "Comanda marcia avanti, retromarcia e freno dinamico su un motore CC robotico tramite ponte H L293D.",
+        "objectives": [
+            "Gestire la tavola di verità IN1/IN2 dell'L293D",
+            "Invertire la rotazione live senza ricablare"
+        ],
+        "introduction": "I robot devono avanzare e retrocedere sotto controllo logico. Un ponte H dispone quattro interruttori a forma di 'H' attorno al motore per scambiarne elettronicamente la polarità.",
+        "theory": "IN1=1, IN2=0 fa girare avanti (+VM); IN1=0, IN2=1 inverte (-VM); ingressi uguali (0,0 o 1,1) cortocircuitano entrambi i capi del motore frenandolo!",
+        "equations": [
+            {
+                "title": "Modalità del ponte H",
+                "formula": "(1,0) \\to \\text{FWD}, \\quad (0,1) \\to \\text{REV}, \\quad (0,0)/(1,1) \\to \\text{BRAKE}",
+                "explanation": "La logica isola il controllo a 5 V dal motore a 9 V."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Avvia in avanti (IN1=1, IN2=0)",
+                "instruction": "Simula per vedere M1 girare in senso orario con RPM positivi dal vivo.",
+                "hint": "Ora inverti il verso!"
+            },
+            {
+                "title": "Rotazione inversa (IN1=0, IN2=1)",
+                "instruction": "Tocca due volte IN1 su OFF e IN2 su ON: guarda M1 ruotare in senso antiorario!",
+                "hint": "Prova (1,1) per osservare la frenata istantanea a 0 RPM."
+            }
+        ],
+        "experimentPrompts": [
+            "Sostituisci IN1 con un Controller PWM per regolare la velocità delle ruote del robot!"
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Su un ponte H L293D, cosa succede quando IN1 = HIGH e IN2 = HIGH?",
+                "options": [
+                    "Il motore gira a velocità doppia",
+                    "Il motore frena / si ferma (0 V differenziali)",
+                    "La linea di alimentazione va in corto a massa",
+                    "Il motore gira al contrario"
+                ],
+                "explanation": "Sia M1 che M2 vengono mantenuti alti, lasciando differenza di potenziale nulla ai capi del motore."
+            }
+        ],
+        "conclusion": "I ponti H sono essenziali per robot su ruote, attuatori lineari e driver passo-passo."
+    },
+    "l5_05": {
+        "title": "Interruttore bistabile a Flip-Flop con pulsante",
+        "summary": "Trasforma un impulso momentaneo di clock/pulsante in un interruttore stabile ON/OFF con LED complementari.",
+        "objectives": [
+            "Realizzare un circuito di commutazione con doppio indicatore",
+            "Ispezionare le uscite complementari Q e Q'"
+        ],
+        "introduction": "Come fa un singolo pulsante ad accendere un dispositivo alla prima pressione e spegnerlo alla seconda? Dando il clock a un Flip-Flop D configurato come toggle!",
+        "theory": "Collegare Q' → D fa invertire Q a ogni salita di CLK; poiché Q e Q' sono sempre opposte, due LED si alternano come un semaforo di passaggio a livello.",
+        "equations": [
+            {
+                "title": "Uscite alternate",
+                "formula": "Q' = \\overline{Q}",
+                "explanation": "Un LED brilla mentre l'altro riposa."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Osserva i LED complementari alternarsi",
+                "instruction": "Simula per vedere RED_Q e GRN_QN lampeggiare esattamente in opposizione di fase a 1,5 Hz!",
+                "hint": "Uno è sempre HIGH quando l'altro è LOW."
+            }
+        ],
+        "experimentPrompts": [
+            "Aumenta CLK_3Hz a 6 Hz tramite Valore rapido per lampeggi più veloci."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Perché RED_Q e GRN_QN non possono mai essere entrambi accesi contemporaneamente a regime?",
+                "options": [
+                    "I resistori bloccano la corrente",
+                    "Le uscite Q e Q' del Flip-Flop D sono complementi logici",
+                    "I LED si annullano a vicenda",
+                    "La frequenza di clock è troppo alta"
+                ],
+                "explanation": "Q' è sempre l'inverso booleano di Q."
+            }
+        ],
+        "conclusion": "Le uscite complementari dei flip-flop semplificano driver alternati e controllo del tempo morto nei ponti H."
+    },
+    "l5_06": {
+        "title": "Driver di isolamento ad alto carico con relè",
+        "summary": "Pilota in sicurezza un relè elettromagnetico SPDT tramite transistor NPN + diodo di ricircolo (flyback) per commutare una lampada da 12 V.",
+        "objectives": [
+            "Isolare la logica di controllo a 5 V dal circuito lampada a 12 V",
+            "Includere un diodo flyback inverso ai capi della bobina del relè"
+        ],
+        "introduction": "I pin dei microcontrollori non reggono 12 V o ampere di una lampada. Usare segnale logico 5 V → transistor NPN → relè elettromagnetico consente a un minuscolo segnale di commutare carichi pesanti isolati!",
+        "theory": "D_FLY è montato in inversa sulla bobina così quando Q1 si spegne, il picco induttivo circola innocuo in D_FLY invece di distruggere Q1.",
+        "equations": [
+            {
+                "title": "Eccitazione della bobina",
+                "formula": "I_{\\text{coil}} = \\frac{V_{\\text{CC}}}{R_{\\text{coil}}}",
+                "explanation": "Eccitato quando V_coil ≥ V_pullin (3,6 V)."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simula relè eccitato",
+                "instruction": "Simula con CTRL = 1: Q1 fa scorrere ~35 mA nella bobina di RLY1, scattando COM → NO e accendendo la lampada da 12 V!",
+                "hint": "Metti CTRL su OFF per vedere NO aprirsi nettamente."
+            }
+        ],
+        "experimentPrompts": [
+            "Sposta LP_12V sul pin NC per realizzare una luce di sicurezza normalmente chiusa!"
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Qual è lo scopo di D_FLY collegato in inversa ai capi della bobina del relè?",
+                "options": [
+                    "Elevare 5 V a 12 V",
+                    "Limitare in sicurezza i picchi di tensione induttiva quando il transistor si spegne",
+                    "Velocizzare l'eccitazione della bobina",
+                    "Polarizzare la lampada"
+                ],
+                "explanation": "I relè hanno bobine induttive; senza un diodo flyback, spegnere Q1 genera un enorme picco distruttivo."
+            }
+        ],
+        "conclusion": "I relè abbinati a driver NPN e diodi flyback sono interruttori industriali estremamente affidabili."
+    },
+    "l5_07": {
+        "title": "Regolatore da banco regolabile LM317",
+        "summary": "Programma qualsiasi linea CC di precisione tra 1,25 V e 12 V con due resistori di retroazione su un LM317.",
+        "objectives": [
+            "Calcolare Vout = 1,25 · (1 + R2 / R1)",
+            "Verificare configurazioni d'uscita a 5,00 V e 9,00 V"
+        ],
+        "introduction": "Ti serve una tensione personalizzata da 3,3 V, 5,0 V o 7,5 V che i regolatori fissi non offrono? L'LM317 regola esattamente Vout a 1,25 · (1 + R2/R1).",
+        "theory": "Un op-amp interno mantiene esattamente 1,25 V sul resistore R1 (tra OUT e ADJ), creando una corrente nota 1,25/R1 che scorre in R2 verso massa.",
+        "equations": [
+            {
+                "title": "Formula uscita LM317",
+                "formula": "V_{\\text{out}} = 1.25 \\left(1 + \\frac{R_2}{R_1}\\right)",
+                "explanation": "Con R1 = 240 Ω, R2 = 720 Ω → Vout = 5,00 V."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simula uscita a 5,00 V",
+                "instruction": "Tocca Simula per vedere V_OUT misurare esattamente 5,00 V!",
+                "hint": "1.25 × (1 + 720 / 240) = 1.25 × 4 = 5.00 V."
+            },
+            {
+                "title": "Imposta 3,30 V",
+                "instruction": "Modifica rapidamente R2_720 a 394 Ω e guarda V_OUT stabilizzarsi esattamente a 3,30 V!",
+                "hint": "Vero alimentatore da laboratorio programmabile."
+            }
+        ],
+        "experimentPrompts": [
+            "Prova R2 = 1,2 kΩ per ottenere un'uscita di 7,50 V."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Quale tensione di riferimento fissa mantiene un LM317 tra i pin OUT e ADJ?",
+                "options": [
+                    "5.0 V",
+                    "3.3 V",
+                    "1.25 V",
+                    "0.7 V"
+                ],
+                "explanation": "L'LM317 regola V_OUT - V_ADJ = 1,25 V qualunque sia la tensione d'uscita impostata."
+            }
+        ],
+        "conclusion": "I regolatori regolabili offrono qualsiasi tensione CC stabile su richiesta con un solo integrato versatile."
+    },
+    "l5_08": {
+        "title": "Lampeggio Arduino embedded e dimensionamento carico",
+        "summary": "Unisci uno sketch comportamentale di Arduino Uno con la limitazione reale di corrente GPIO e un LED in uscita.",
+        "objectives": [
+            "Collegare Arduino Uno D13 → Resistore → LED → GND",
+            "Verificare che la corrente GPIO resti sotto i 20 mA"
+        ],
+        "introduction": "Anche lavorando con i microcontrollori, le leggi elettriche restano valide! I pin digitali di Arduino erogano 5 V e vanno protetti con resistori limitatori in serie.",
+        "theory": "Il nostro Arduino Uno comportamentale pilota vere sorgenti MNA a 5 V / 0 V sui pin D9, D12 e D13 leggendo in tempo reale D2 e A0.",
+        "equations": [
+            {
+                "title": "Corrente GPIO LED",
+                "formula": "I_{D13} = \\frac{5.0\\,\\text{V} - V_f}{R + 25\\,\\Omega}",
+                "explanation": "Mantieni sotto i 20 mA per pin."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simula lampeggio comportamentale",
+                "instruction": "Tocca Simula per vedere LED1 lampeggiare a 2 Hz pilotato da D13!",
+                "hint": "Controlla V_D13 commutare nettamente tra 0 V e ~5 V."
+            }
+        ],
+        "experimentPrompts": [
+            "Apri Proprietà di UNO1 e cambia Firmware su 'Dissolvenza PWM (D9)', spostando R1 su D9~!"
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Perché bisogna sempre mettere un resistore da ~220 Ω in serie a un LED su Arduino D13?",
+                "options": [
+                    "Per accelerare il clock",
+                    "Per limitare in sicurezza la corrente del pin sotto ~20 mA",
+                    "Per memorizzare il firmware",
+                    "Per far lampeggiare più veloce il LED"
+                ],
+                "explanation": "Senza resistore, un pin a 5 V su un LED da 2 V assorbe troppa corrente danneggiando lo stadio GPIO."
+            }
+        ],
+        "conclusion": "Il firmware dei microcontrollori incontra senza attriti la fisica elettrica MNA reale."
+    },
+    "l5_09": {
+        "title": "Sistema a soglia analogica con sensore su Arduino",
+        "summary": "Invia un potenziometro analogico ad Arduino A0 e attiva l'uscita D13 quando la tensione supera 2,5 V.",
+        "objectives": [
+            "Leggere la tensione analogica su Arduino A0",
+            "Attivare il LED su D13 tramite firmware comportamentale Soglia analogica"
+        ],
+        "introduction": "I sistemi embedded brillano quando uniscono sensori analogici e decisioni digitali: leggere continuamente A0, confrontare con 2,5 V e comandare un indicatore o attuatore su D13!",
+        "theory": "Con Firmware impostato su 'Soglia analogica (A0→D13)', Arduino campiona V(A0) a ogni passo e porta D13 HIGH quando V(A0) ≥ 2,5 V.",
+        "equations": [
+            {
+                "title": "Decisione ADC",
+                "formula": "D_{13} = 1 \\iff V_{A0} \\ge 2.5\\,\\text{V}",
+                "explanation": "Soglia a metà scala 5 V / 2."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simula sopra 2,5 V",
+                "instruction": "Con il cursore del potenziometro a 0,3 (p1=5V, p2=0V → V_wiper = 3,5 V > 2,5 V!), simula e vedrai accendersi STATUS_LED!",
+                "hint": "Ora scendi sotto 2,5 V su V_A0."
+            },
+            {
+                "title": "Scendi sotto 2,5 V",
+                "instruction": "Imposta rapidamente Posizione cursore di POT_A0 a 0,75 (V_wiper = 1,25 V) e guarda STATUS_LED spegnersi!",
+                "hint": "Anello chiuso sensore-microcontrollore."
+            }
+        ],
+        "experimentPrompts": [
+            "Prova a collegare un partitore LDR + 10 kΩ ad A0 al posto del potenziometro!"
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "In modalità 'Soglia analogica (A0→D13)' su un Arduino Uno a 5 V, quale tensione su A0 porta D13 a HIGH?",
+                "options": [
+                    "≥ 0.5 V",
+                    "≥ 2.5 V",
+                    "Solo esattamente 5,0 V",
+                    "< 1.0 V"
+                ],
+                "explanation": "Il valore di metà scala 2,5 V funge da soglia analogica sul pin ADC 0–5 V."
+            }
+        ],
+        "conclusion": "Ora sai collegare veri stadi analogici direttamente ai pin dei sistemi embedded."
+    },
+    "l5_10": {
+        "title": "Clock 555 a segnale misto su barra binaria",
+        "summary": "Progetto finale: combina un oscillatore astabile analogico 555 direttamente con un contatore digitale a 4 bit e barra LED!",
+        "objectives": [
+            "Dare il clock a un integrato digitale a 4 bit da un timer analogico NE555",
+            "Ispezionare le tempistiche miste tra dominio analogico e digitale"
+        ],
+        "introduction": "I sistemi reali uniscono oscillatori analogici e macchine a stati digitali. In questo progetto finale, un oscillatore RC 555 invia impulsi a un contatore binario sincrono a 4 bit che pilota 4 LED!",
+        "theory": "OUT del 555 oscilla tra ~0 V e ~3,8 V, superando pulitamente la soglia di salita CMOS/TTL da 2,2 V del contatore a ogni ciclo.",
+        "equations": [
+            {
+                "title": "Frequenza clock segnale misto",
+                "formula": "f_{555} = \\frac{1.44}{\\left(R_1 + 2 R_2\\right) C_1}",
+                "explanation": "Conta 0..15 su BAR1."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simula conteggio analogico-digitale",
+                "instruction": "Tocca Simula! Ogni impulso analogico RC di U1_555 fa avanzare CNT1 in binario su BAR1!",
+                "hint": "Prova a regolare C1 per velocizzare o rallentare il conteggio."
+            }
+        ],
+        "experimentPrompts": [
+            "Modifica rapidamente C1 a 2,2 µF per raddoppiare la velocità di conteggio, oppure attiva RST per azzerare BAR1 a 0000!"
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Se l'oscillatore 555 genera 14 impulsi al secondo verso CNT1, a quale frequenza lampeggia Q3 (MSB)?",
+                "options": [
+                    "14 Hz",
+                    "7 Hz",
+                    "3.5 Hz",
+                    "14 / 16 ≈ 0.875 Hz"
+                ],
+                "explanation": "Q3 divide il clock d'ingresso per 2⁴ = 16."
+            }
+        ],
+        "conclusion": "Congratulazioni! Hai completato tutti e 5 i livelli dell'apprendimento guidato VoltLab, dalla carica elettrica ai sistemi a segnale misto."
+    }
+}

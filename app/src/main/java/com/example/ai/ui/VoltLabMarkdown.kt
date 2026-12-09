@@ -1,0 +1,547 @@
+package com.example.ai.ui
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Memory
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.ai.model.AiComponentRef
+import com.example.ui.components.VoltLabDisplayFormula
+import com.example.ui.components.formatInlineMathAnnotated
+import com.example.ui.theme.VoltLabThemeTokens
+
+private sealed interface MdBlock {
+  data class Heading(val level: Int, val text: String) : MdBlock
+  data class Paragraph(val text: String) : MdBlock
+  data class BulletList(val items: List<String>) : MdBlock
+  data class OrderedList(val items: List<Pair<Int, String>>) : MdBlock
+  data class CodeBlock(val language: String, val code: String) : MdBlock
+  data class DisplayMath(val latex: String) : MdBlock
+  data class BlockQuote(val text: String) : MdBlock
+  data class Table(val headers: List<String>, val rows: List<List<String>>) : MdBlock
+  data object Rule : MdBlock
+}
+
+@Composable
+fun VoltLabMarkdown(
+  markdown: String,
+  modifier: Modifier = Modifier,
+  textColor: Color = VoltLabThemeTokens.current.textPrimary,
+  secondaryColor: Color = VoltLabThemeTokens.current.textSecondary,
+) {
+  val tokens = VoltLabThemeTokens.current
+  val blocks = remember(markdown) { parseMarkdownBlocks(markdown) }
+
+  Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    blocks.forEach { block ->
+      when (block) {
+        is MdBlock.Heading -> {
+          val style =
+            when (block.level) {
+              1 -> MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+              2 -> MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
+              else -> MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
+            }
+          InlineMarkdownText(
+            text = block.text,
+            style = style,
+            baseColor = textColor,
+            accentColor = MaterialTheme.colorScheme.primary,
+          )
+        }
+        is MdBlock.Paragraph -> {
+          InlineMarkdownText(
+            text = block.text,
+            style = MaterialTheme.typography.bodyMedium,
+            baseColor = textColor,
+            accentColor = MaterialTheme.colorScheme.primary,
+          )
+        }
+        is MdBlock.BulletList -> {
+          Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            block.items.forEach { item ->
+              Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.Top,
+              ) {
+                Text(
+                  text = "•",
+                  style = MaterialTheme.typography.bodyMedium,
+                  color = MaterialTheme.colorScheme.primary,
+                  modifier = Modifier.padding(top = 1.dp),
+                )
+                InlineMarkdownText(
+                  text = item,
+                  style = MaterialTheme.typography.bodyMedium,
+                  baseColor = textColor,
+                  accentColor = MaterialTheme.colorScheme.primary,
+                  modifier = Modifier.weight(1f),
+                )
+              }
+            }
+          }
+        }
+        is MdBlock.OrderedList -> {
+          Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            block.items.forEach { (num, item) ->
+              Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.Top,
+              ) {
+                Text(
+                  text = "$num.",
+                  style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                  color = MaterialTheme.colorScheme.primary,
+                )
+                InlineMarkdownText(
+                  text = item,
+                  style = MaterialTheme.typography.bodyMedium,
+                  baseColor = textColor,
+                  accentColor = MaterialTheme.colorScheme.primary,
+                  modifier = Modifier.weight(1f),
+                )
+              }
+            }
+          }
+        }
+        is MdBlock.BlockQuote -> {
+          Row(
+            modifier =
+              Modifier
+                .fillMaxWidth()
+                .height(IntrinsicSize.Min)
+                .clip(RoundedCornerShape(8.dp))
+                .background(tokens.surfaceMuted.copy(alpha = 0.7f)),
+          ) {
+            Box(
+              modifier =
+                Modifier
+                  .width(3.dp)
+                  .fillMaxHeight()
+                  .background(MaterialTheme.colorScheme.primary)
+            )
+            InlineMarkdownText(
+              text = block.text,
+              style = MaterialTheme.typography.bodyMedium,
+              baseColor = secondaryColor,
+              accentColor = MaterialTheme.colorScheme.primary,
+              modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            )
+          }
+        }
+        is MdBlock.CodeBlock -> {
+          Surface(
+            color = tokens.canvasBg,
+            border = BorderStroke(1.dp, tokens.borderSubtle),
+            shape = RoundedCornerShape(8.dp),
+            modifier = Modifier.fillMaxWidth(),
+          ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+              if (block.language.isNotBlank()) {
+                Text(
+                  text = block.language.uppercase(),
+                  style = MaterialTheme.typography.labelSmall,
+                  color = tokens.textSecondary,
+                  modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                )
+                HorizontalDivider(color = tokens.borderSubtle)
+              }
+              Text(
+                text = block.code,
+                style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace, fontSize = 12.sp),
+                color = textColor,
+                modifier = Modifier.horizontalScroll(rememberScrollState()).padding(10.dp),
+              )
+            }
+          }
+        }
+        is MdBlock.DisplayMath -> {
+          Surface(
+            color = tokens.canvasBg,
+            border = BorderStroke(1.dp, tokens.borderSubtle),
+            shape = RoundedCornerShape(8.dp),
+            modifier = Modifier.fillMaxWidth(),
+          ) {
+            VoltLabDisplayFormula(
+              latex = block.latex,
+              color = textColor,
+              fontSize = 16.sp,
+              modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            )
+          }
+        }
+        is MdBlock.Table -> {
+          Surface(
+            color = tokens.surfaceMuted.copy(alpha = 0.45f),
+            border = BorderStroke(1.dp, tokens.borderSubtle),
+            shape = RoundedCornerShape(8.dp),
+            modifier = Modifier.fillMaxWidth(),
+          ) {
+            Column(modifier = Modifier.horizontalScroll(rememberScrollState())) {
+              Row(
+                modifier = Modifier.background(tokens.surfaceElevated).padding(horizontal = 10.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+              ) {
+                block.headers.forEach { header ->
+                  Text(
+                    text = header,
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.width(108.dp),
+                  )
+                }
+              }
+              HorizontalDivider(color = tokens.borderSubtle)
+              block.rows.forEachIndexed { idx, row ->
+                Row(
+                  modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                  horizontalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                  block.headers.indices.forEach { cIdx ->
+                    val cell = row.getOrNull(cIdx).orEmpty()
+                    InlineMarkdownText(
+                      text = cell,
+                      style = MaterialTheme.typography.bodySmall,
+                      baseColor = textColor,
+                      accentColor = MaterialTheme.colorScheme.primary,
+                      modifier = Modifier.width(108.dp),
+                    )
+                  }
+                }
+                if (idx < block.rows.lastIndex) {
+                  HorizontalDivider(color = tokens.borderSubtle.copy(alpha = 0.6f))
+                }
+              }
+            }
+          }
+        }
+        MdBlock.Rule -> HorizontalDivider(color = tokens.borderSubtle)
+      }
+    }
+  }
+}
+
+@Composable
+private fun InlineMarkdownText(
+  text: String,
+  style: TextStyle,
+  baseColor: Color,
+  accentColor: Color,
+  modifier: Modifier = Modifier,
+) {
+  val tokens = VoltLabThemeTokens.current
+  val annotated =
+    remember(text, baseColor, accentColor, tokens.surfaceElevated) {
+      buildInlineMarkdownAnnotated(text, baseColor, accentColor, tokens.surfaceElevated)
+    }
+  Text(text = annotated, style = style, modifier = modifier)
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun VoltLabComponentRefChips(
+  refs: List<AiComponentRef>,
+  onClickComponent: (AiComponentRef) -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val tokens = VoltLabThemeTokens.current
+  if (refs.isEmpty()) return
+  FlowRow(
+    modifier = modifier.fillMaxWidth(),
+    horizontalArrangement = Arrangement.spacedBy(6.dp),
+    verticalArrangement = Arrangement.spacedBy(6.dp),
+  ) {
+    refs.forEach { ref ->
+      Surface(
+        onClick = { onClickComponent(ref) },
+        shape = RoundedCornerShape(8.dp),
+        color = tokens.accentSoftFill,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+        modifier = Modifier.testTag("ai_comp_ref_${ref.componentId}"),
+      ) {
+        Row(
+          modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+          Icon(
+            Icons.Rounded.Memory,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(13.dp),
+          )
+          Text(
+            text = ref.label,
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.primary,
+          )
+        }
+      }
+    }
+  }
+}
+
+private fun buildInlineMarkdownAnnotated(
+  input: String,
+  baseColor: Color,
+  accentColor: Color,
+  codeBg: Color,
+): AnnotatedString {
+  return buildAnnotatedString {
+    var i = 0
+    while (i < input.length) {
+      // Inline math $...$ or \(...\)
+      if (input[i] == '$' && (i + 1 < input.length && input[i + 1] != '$')) {
+        val end = input.indexOf('$', i + 1)
+        if (end > i + 1) {
+          append(formatInlineMathAnnotated(input.substring(i, end + 1), baseColor, accentColor))
+          i = end + 1
+          continue
+        }
+      }
+      if (input.startsWith("\\(", i)) {
+        val end = input.indexOf("\\)", i + 2)
+        if (end > i + 2) {
+          append(formatInlineMathAnnotated(input.substring(i, end + 2), baseColor, accentColor))
+          i = end + 2
+          continue
+        }
+      }
+      // Inline code `...`
+      if (input[i] == '`') {
+        val end = input.indexOf('`', i + 1)
+        if (end > i + 1) {
+          withStyle(
+            SpanStyle(
+              fontFamily = FontFamily.Monospace,
+              background = codeBg,
+              color = accentColor,
+              fontSize = 12.5.sp,
+            )
+          ) {
+            append(" ${input.substring(i + 1, end)} ")
+          }
+          i = end + 1
+          continue
+        }
+      }
+      // Bold **...**
+      if (input.startsWith("**", i)) {
+        val end = input.indexOf("**", i + 2)
+        if (end > i + 2) {
+          withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = baseColor)) {
+            append(buildInlineMarkdownAnnotated(input.substring(i + 2, end), baseColor, accentColor, codeBg))
+          }
+          i = end + 2
+          continue
+        }
+      }
+      // Italic *...* (single *)
+      if (input[i] == '*' && !input.startsWith("**", i)) {
+        val end = input.indexOf('*', i + 1)
+        if (end > i + 1 && input[i + 1] != ' ') {
+          withStyle(SpanStyle(fontStyle = FontStyle.Italic, color = baseColor)) {
+            append(input.substring(i + 1, end))
+          }
+          i = end + 1
+          continue
+        }
+      }
+      withStyle(SpanStyle(color = baseColor)) {
+        append(input[i])
+      }
+      i++
+    }
+  }
+}
+
+private fun parseMarkdownBlocks(raw: String): List<MdBlock> {
+  val lines = raw.replace("\r\n", "\n").split('\n')
+  val blocks = mutableListOf<MdBlock>()
+  var idx = 0
+
+  while (idx < lines.size) {
+    val line = lines[idx]
+    val trimmed = line.trim()
+
+    if (trimmed.isEmpty()) {
+      idx++
+      continue
+    }
+
+    // Fenced code block
+    if (trimmed.startsWith("```")) {
+      val lang = trimmed.removePrefix("```").trim()
+      idx++
+      val codeLines = mutableListOf<String>()
+      while (idx < lines.size && !lines[idx].trim().startsWith("```")) {
+        codeLines += lines[idx]
+        idx++
+      }
+      if (idx < lines.size) idx++
+      blocks += MdBlock.CodeBlock(lang, codeLines.joinToString("\n"))
+      continue
+    }
+
+    // Multi-line or single-line display math $$...$$ or \[...\]
+    if (trimmed.startsWith("$$") || trimmed.startsWith("\\[")) {
+      val isDollar = trimmed.startsWith("$$")
+      val closeToken = if (isDollar) "$$" else "\\]"
+      val startContent = trimmed.drop(2).trim()
+      if (startContent.endsWith(closeToken) && startContent.length >= closeToken.length) {
+        blocks += MdBlock.DisplayMath(startContent.dropLast(closeToken.length).trim())
+        idx++
+        continue
+      } else {
+        idx++
+        val mathBuf = StringBuilder(startContent)
+        while (idx < lines.size) {
+          val cur = lines[idx].trim()
+          if (cur.endsWith(closeToken)) {
+            val part = cur.dropLast(closeToken.length).trim()
+            if (part.isNotEmpty()) {
+              if (mathBuf.isNotEmpty()) mathBuf.append(" ")
+              mathBuf.append(part)
+            }
+            idx++
+            break
+          }
+          if (mathBuf.isNotEmpty()) mathBuf.append(" ")
+          mathBuf.append(cur)
+          idx++
+        }
+        if (mathBuf.isNotBlank()) blocks += MdBlock.DisplayMath(mathBuf.toString())
+        continue
+      }
+    }
+
+    // Horizontal rule
+    if (trimmed == "---" || trimmed == "***") {
+      blocks += MdBlock.Rule
+      idx++
+      continue
+    }
+
+    // Heading
+    val headingMatch = Regex("^(#{1,4})\\s+(.+)$").matchEntire(trimmed)
+    if (headingMatch != null) {
+      blocks += MdBlock.Heading(headingMatch.groupValues[1].length, headingMatch.groupValues[2].trim())
+      idx++
+      continue
+    }
+
+    // Table
+    if (trimmed.startsWith("|") && idx + 1 < lines.size && lines[idx + 1].trim().contains("---")) {
+      val headers = trimmed.trim('|').split('|').map { it.trim() }
+      idx += 2
+      val rows = mutableListOf<List<String>>()
+      while (idx < lines.size && lines[idx].trim().startsWith("|")) {
+        rows += lines[idx].trim().trim('|').split('|').map { it.trim() }
+        idx++
+      }
+      blocks += MdBlock.Table(headers, rows)
+      continue
+    }
+
+    // Blockquote
+    if (trimmed.startsWith(">")) {
+      val quoteLines = mutableListOf<String>()
+      while (idx < lines.size && lines[idx].trim().startsWith(">")) {
+        quoteLines += lines[idx].trim().removePrefix(">").trim()
+        idx++
+      }
+      blocks += MdBlock.BlockQuote(quoteLines.joinToString("\n"))
+      continue
+    }
+
+    // Bullet list
+    if (trimmed.startsWith("- ") || trimmed.startsWith("* ") || trimmed.startsWith("• ")) {
+      val items = mutableListOf<String>()
+      while (idx < lines.size) {
+        val t = lines[idx].trim()
+        if (t.startsWith("- ") || t.startsWith("* ") || t.startsWith("• ")) {
+          items += t.drop(2).trim()
+          idx++
+        } else break
+      }
+      blocks += MdBlock.BulletList(items)
+      continue
+    }
+
+    // Ordered list
+    val ordRegex = Regex("^(\\d+)\\.\\s+(.+)$")
+    if (ordRegex.matches(trimmed)) {
+      val items = mutableListOf<Pair<Int, String>>()
+      while (idx < lines.size) {
+        val m = ordRegex.matchEntire(lines[idx].trim()) ?: break
+        items += (m.groupValues[1].toIntOrNull() ?: (items.size + 1)) to m.groupValues[2].trim()
+        idx++
+      }
+      blocks += MdBlock.OrderedList(items)
+      continue
+    }
+
+    // Paragraph (gather until blank line or structural block)
+    val paraLines = mutableListOf<String>()
+    while (idx < lines.size) {
+      val t = lines[idx].trim()
+      if (
+        t.isEmpty() ||
+        t.startsWith("```") ||
+        t.startsWith("$$") ||
+        t.startsWith("\\[") ||
+        t.startsWith("#") ||
+        t.startsWith(">") ||
+        t.startsWith("- ") ||
+        t.startsWith("* ") ||
+        ordRegex.matches(t)
+      ) {
+        break
+      }
+      paraLines += lines[idx].trim()
+      idx++
+    }
+    if (paraLines.isNotEmpty()) {
+      blocks += MdBlock.Paragraph(paraLines.joinToString("\n"))
+    }
+  }
+  return blocks
+}

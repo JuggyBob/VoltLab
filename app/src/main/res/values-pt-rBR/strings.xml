@@ -1,0 +1,16 @@
+<resources>
+    <string name="app_name">VoltLab</string>
+    <string name="nav_projects">Projetos</string>
+    <string name="nav_demos">Demos</string>
+    <string name="nav_library">Biblioteca</string>
+    <string name="nav_settings">Ajustes</string>
+    <string name="new_circuit">Novo circuito</string>
+    <string name="import_circuit">Importar</string>
+    <string name="export_circuit">Exportar</string>
+    <string name="simulate_start">Simular</string>
+    <string name="simulate_pause">Pausar</string>
+    <string name="simulate_stop">Parar</string>
+    <string name="simulate_reset">Redefinir</string>
+    <string name="mode_schematic">Esquemático</string>
+    <string name="mode_realistic">Realista</string>
+</resources>

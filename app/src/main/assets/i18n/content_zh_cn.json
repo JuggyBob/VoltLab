@@ -1,0 +1,840 @@
+{
+    "challenges": {
+        "tb_b1_dim_led": {
+            "title": "LED 微弱发光 — 限流电阻过大",
+            "category": "直流基础",
+            "symptomSummary": "即使已接入 5 V 电源，红色 LED 依然只有极其微弱的亮光 (~60 µA)。",
+            "expectedBehavior": "LED 应以 5 mA 至 25 mA 的正向电流明亮发光。",
+            "hints": [
+                "使用欧姆定律计算：I = (5 V - 1.9 V) / R1。",
+                "检查 R1 的阻值 — 47 kΩ 将电流限制在远低于 1 mA。",
+                "将 R1 设置在 150 Ω 到 560 Ω 之间（例如 220 Ω 或 330 Ω）。"
+            ],
+            "diagnosisOptions": {
+                "o1": "R1 为 47 kΩ — 阻值过大导致 LED1 电流不足",
+                "o2": "V1 电源极性接反",
+                "o3": "接地符号与 V1 断开"
+            },
+            "explanation": "当 Vf ≈ 1.9 V 时，47 kΩ 电阻仅提供约 66 µA 电流。将 R1 降至 220 Ω 可产生约 14 mA 电流，实现明亮且安全的照明。",
+            "verifyMessages": {
+                "pass": "LED 正向电流为 %.1f mA — 亮度充足且安全。",
+                "fail": "LED 电流为 %.2f mA（目标：5 mA 至 30 mA）。"
+            }
+        },
+        "tb_b2_open_wire": {
+            "title": "灯泡不亮 — 回路断路",
+            "category": "直流基础",
+            "symptomSummary": "12 V 灯泡引脚 1 已接到 +12 V，但电流仍为 0 A，灯泡完全不亮。",
+            "expectedBehavior": "电流必须流回电源负极形成闭合回路才能点亮灯泡。",
+            "hints": [
+                "仔细观察 LP1 的底部引脚 — 电路回路是否已闭合？",
+                "打开“电压分布图”叠加层：可以看到引脚悬空或存在未连接端子警告。",
+                "将 LP1 引脚 2 接回 V1 负极 / GND。"
+            ],
+            "diagnosisOptions": {
+                "o1": "开路故障：LP1 引脚 2 没有回到 V1(-) / GND 的导线",
+                "o2": "灯泡额定电压为 240 V",
+                "o3": "V1 需要改为交流电源"
+            },
+            "explanation": "电流只能在闭合回路中流动。把 LP1 引脚 2 接回电源负极即可接通回路。",
+            "verifyMessages": {
+                "pass": "闭合回路验证通过 — 灯泡电流 %.2f A，已正常点亮。",
+                "fail": "灯泡电流为 %.3f A。请确保存在返回 V1 负极的完整通路。"
+            }
+        },
+        "tb_b3_reversed_led": {
+            "title": "LED 极性接反",
+            "category": "二极管与 LED",
+            "symptomSummary": "5 V 电压加在 R1 (220 Ω) 与 LED1 两端，但电流表读数约为 0 mA 且 LED1 熄灭。",
+            "expectedBehavior": "正向偏置下，LED 应从阳极 (+) 向阴极 (-) 导通约 14 mA 电流。",
+            "hints": [
+                "LED 是具有极性的二极管：电流从阳极 (A) 流入，从阴极 (K) 流出。",
+                "利用电压分布图或引脚标签可见阴极被接在了正电源电阻一侧。",
+                "将 LED1 旋转 180°（或重新连接：阳极接 R1，阴极接 GND）。"
+            ],
+            "diagnosisOptions": {
+                "o1": "LED1 处于反向偏置（阴极朝向 +5 V 一侧）",
+                "o2": "R1 阻值 220 Ω 太小",
+                "o3": "5 V 电源无法点亮绿色 LED"
+            },
+            "explanation": "二极管会阻断反向电流。将 LED1 调转使阳极朝向正电源即可恢复正向导通。",
+            "verifyMessages": {
+                "pass": "LED 已正向导通，电流 %.1f mA！",
+                "fail": "LED 仍处于反偏或断开状态 (I = %.2f mA)。"
+            }
+        },
+        "tb_b4_missing_gnd": {
+            "title": "参考电位悬空 — 求解失败",
+            "category": "节点分析",
+            "symptomSummary": "电路缺少 0 V 参考节点，导致 9 V 分压电路无法求解。",
+            "expectedBehavior": "在 V1 负极添加接地参考 (0 V)，使中点电压稳定解出 6.0 V。",
+            "hints": [
+                "任何节点分析矩阵都必须包含一个 0 V 参考节点（接地）。",
+                "从元件面板放置一个接地符号 (GND)，并连接到 V1 的负极。"
+            ],
+            "diagnosisOptions": {
+                "o1": "缺少接地参考节点 (0 V 基准)",
+                "o2": "R1 和 R2 不能共用同一节点",
+                "o3": "分压电路必须加装电容"
+            },
+            "explanation": "电压永远是相对量。添加接地符号定义 V = 0 V 后，MNA 才能求解出唯一的节点电位。",
+            "verifyMessages": {
+                "pass": "参考地已连接 — 中点电压稳定在 %.2f V。",
+                "fail": "电路仍缺少接地参考，或中点未达到 6.0 V（当前为 %.2f V）。"
+            }
+        },
+        "tb_e1_low_source": {
+            "title": "12 V 灯泡供电不足",
+            "category": "功率与负载",
+            "symptomSummary": "这只 12 V 白炽灯仅微弱发出暗橙色光，亮度不足 5%。",
+            "expectedBehavior": "将电源电压提升至接近 12 V 额定值（亮度 > 70%）。",
+            "hints": [
+                "使用台式数字万用表测量 LP1 两端电压。",
+                "功率与 V²/R 成正比 — 在 2 V 下，12 V 灯泡获得的功率不到额定功率的 3%！",
+                "将 V1 调节到 10 V – 12 V。"
+            ],
+            "diagnosisOptions": {
+                "o1": "V1 被设为 2.0 V，远低于灯泡 12 V 的额定电压",
+                "o2": "灯泡引脚接反了",
+                "o3": "参考地应改接到正极"
+            },
+            "explanation": "由 P = V²/R 可知，在 2 V 下驱动 12 V 灯泡仅输出 (2/12)² = 2.8% 的额定功率。将 V1 恢复为 12 V 即可全亮。",
+            "verifyMessages": {
+                "pass": "灯泡明亮工作（亮度 %d%%）。",
+                "fail": "当前灯泡亮度为 %d%%（目标：≥ 70%%）。"
+            }
+        },
+        "tb_e2_blown_fuse": {
+            "title": "1 A 保护保险丝熔断",
+            "category": "保护与过流",
+            "symptomSummary": "由于 2 Ω 故障负载在 12 V 下拉取了 6 A 电流，保险丝 F1 已熔断，R_load 两端为 0 V。",
+            "expectedBehavior": "将 R_load 提高至 ≥ 20 Ω 并复位保险丝 F1 (blown = false)，使电流安全低于 1 A。",
+            "hints": [
+                "如果不先修复 2 Ω 过载就只重置 F1，合闸后会瞬间再次烧断 (12 V / 2 Ω = 6 A > 1 A)。",
+                "请先将 R_load 调至 ≥ 15 Ω（如 24 Ω），再打开 F1 属性将“已熔断”设为 false。"
+            ],
+            "diagnosisOptions": {
+                "o1": "R_load (2 Ω) 使 1 A 保险丝严重过载 — 须先修正负载阻值再复位 F1",
+                "o2": "12 V 电压太低无法通过保险丝",
+                "o3": "保险丝应与 R_load 并联"
+            },
+            "explanation": "保护器件熔断是为了防止线路过流损毁。在更换或复位保险丝前务必先排除过载隐患 (R ≥ 15 Ω 以控制电流 < 0.8 A)。",
+            "verifyMessages": {
+                "pass": "保险丝完好！负载电流安全稳定在 %.2f A。",
+                "fail": "保险丝熔断=%s，负载电流=%.2f A（目标：完好且 < 0.95 A）。"
+            }
+        },
+        "tb_e3_wrong_divider": {
+            "title": "分压输出仅 1 V 而非 5 V",
+            "category": "分压器",
+            "symptomSummary": "10 V 分压电路在 R2 两端仅输出 1.0 V，而非设计要求的 5.0 V 基准。",
+            "expectedBehavior": "调节 R1 和 R2，使 V(R2) 落在 5.0 V ± 0.25 V 范围内。",
+            "hints": [
+                "分压公式为 Vout = Vin · R2 / (R1 + R2)。",
+                "当前 R1 = 9 kΩ 且 R2 = 1 kΩ，输出仅为 10 V × 1/10 = 1.0 V。",
+                "使 R1 等于 R2（例如两者都设为 1 kΩ）。"
+            ],
+            "diagnosisOptions": {
+                "o1": "电阻比例误设为 9:1 而非 1:1 (R1 = 9 kΩ 对 R2 = 1 kΩ)",
+                "o2": "R2 对地短路",
+                "o3": "10 V 电源发生跌落"
+            },
+            "explanation": "要将 10 V 均匀分压为 5.0 V，上下两臂电阻阻值必须相等 (R1 = R2)。",
+            "verifyMessages": {
+                "pass": "中点电压为 %.2f V — 精准达标！",
+                "fail": "中点电压为 %.2f V（目标：4.75 V – 5.25 V）。"
+            }
+        },
+        "tb_e4_reversed_diode": {
+            "title": "被阻断的整流级",
+            "category": "二极管与整流器",
+            "symptomSummary": "9 V 直流电源经整流管 D1 通向 1 kΩ 负载 RL，但 RL 电压却为 0 V。",
+            "expectedBehavior": "正向偏置的 D1 应在 RL 上输出约 8.3 V (> 7.5 V)。",
+            "hints": [
+                "检查 D1 的阳极与阴极方向。",
+                "目前阴极朝向 +9 V，导致串联二极管彻底阻断了正向电流。",
+                "重新连接 D1，使其阳极接 V1(+)、阴极接 RL。"
+            ],
+            "diagnosisOptions": {
+                "o1": "整流二极管 D1 装反了（处于反向偏置）",
+                "o2": "1 kΩ 负载 RL 断路",
+                "o3": "整流电路必须串联电容才能通过直流"
+            },
+            "explanation": "串联防反接二极管仅在阳极电位高于阴极时导通，并产生约 0.7 V 的正向压降。",
+            "verifyMessages": {
+                "pass": "负载已正常得电，RL 两端电压为 %.2f V！",
+                "fail": "负载电压为 %.2f V（目标：≥ 7.5 V）。"
+            }
+        },
+        "tb_i1_npn_cutoff": {
+            "title": "处于截止区的 NPN 三极管级",
+            "category": "晶体管",
+            "symptomSummary": "Q1 集电极电流维持在 ~0 mA，导致集电极负载 Rc 从未得电工作。",
+            "expectedBehavior": "将基极电阻 Rb 偏置到 +9 V，使 Q1 进入放大/饱和导通状态 (Ic ≥ 15 mA)。",
+            "hints": [
+                "NPN 三极管需要 Vbe ≈ 0.7 V 来正向偏置发射结。",
+                "追踪基极电阻 Rb 左侧引脚 (p1) 的去向。",
+                "删除 Rb p1 到 GND 的连线，改为将 Rb p1 连接到 V1(+)。"
+            ],
+            "diagnosisOptions": {
+                "o1": "基极电阻 Rb 被误接到了 GND 而非 +9 V，导致 Vbe = 0 V",
+                "o2": "Rc = 220 Ω 对 9 V 而言过大",
+                "o3": "发射极应当悬空"
+            },
+            "explanation": "将 Rb 接地会把 Vbe 钳在 0 V 使 Q1 保持截止；将其接至 +9 V 可注入约 1.76 mA 基极电流使 Q1 充分导通。",
+            "verifyMessages": {
+                "pass": "NPN 强力导通：Ic = %.1f mA！",
+                "fail": "集电极负载电流为 %.2f mA（目标：≥ 15 mA）。"
+            }
+        },
+        "tb_i2_nmos_gate": {
+            "title": "栅压低于阈值的 NMOS 开关",
+            "category": "MOSFET 场效应管",
+            "symptomSummary": "功率 NMOS 管 M1 无法导通 12 V / 100 Ω 漏极负载 (Id ≈ 0 mA)。",
+            "expectedBehavior": "提高栅极电压 Vg 高于开启阈值 Vth (2.5 V)，使 M1 导通 ≥ 40 mA。",
+            "hints": [
+                "在属性检查器中查看 M1 的阈值电压 Vth。",
+                "当前 Vg = 1.0 V 且 Vth = 2.5 V，满足 Vgs < Vth，沟道处于夹断关闭状态。",
+                "将 Vg 提高到至少 5.0 V（例如 6 V 或 10 V）。"
+            ],
+            "diagnosisOptions": {
+                "o1": "栅极驱动电压 Vg (1.0 V) 低于 M1 的 2.5 V 开启阈值 Vth",
+                "o2": "源极必须连接到 +12 V",
+                "o3": "Rd (100 Ω) 阻断了栅极电流"
+            },
+            "explanation": "增强型 NMOS 需要 Vgs > Vth 才能感应出导电沟道。将 Vg 升至 6 V 即可令 M1 可靠导通。",
+            "verifyMessages": {
+                "pass": "NMOS 沟道已导通：Id = %.1f mA！",
+                "fail": "漏极电流为 %.2f mA（目标：≥ 40 mA）。"
+            }
+        },
+        "tb_i3_opamp_rail": {
+            "title": "锁死在电源轨的运放",
+            "category": "运放与反馈",
+            "symptomSummary": "原本设计为 3 倍同相放大器 (Vin = 2 V → Vout = 6 V)，但 U1 输出直接撞上电源轨！",
+            "expectedBehavior": "恢复负反馈连接，使 U1 将 Vin = 2 V 放大至 6.0 V (±0.5 V)。",
+            "hints": [
+                "线性放大必须将反馈引至反相输入端 (-) 构成负反馈。",
+                "目前 Rf/Rg 接到了同相端 in_p (+) 而非 in_n (-)，形成了双稳态正反馈锁存！",
+                "对调 U1 输入端连线：将 Vin 接至 in_p (+)，将 Rf/Rg 分压点接至 in_n (-)。"
+            ],
+            "diagnosisOptions": {
+                "o1": "U1 两个输入端接反 — 正反馈将输出直接推入饱和轨",
+                "o2": "Rf 应当改为 0 Ω",
+                "o3": "Vin (2 V) 超出了 ±12 V 供电轨"
+            },
+            "explanation": "反馈必须接入反相 (-) 端才能稳定工作。将 Rf/Rg 接回 in_n、Vin 接至 in_p，即可得到 Vout = 2 V × (1 + 2k/1k) = 6.0 V。",
+            "verifyMessages": {
+                "pass": "线性增益已恢复：V(out) = %.2f V (3.0× Vin)。",
+                "fail": "U1 输出为 %.2f V（目标：5.5 V – 6.5 V）。"
+            }
+        },
+        "tb_i4_rc_cutoff": {
+            "title": "过度衰减的音频低通滤波器",
+            "category": "交流与滤波",
+            "symptomSummary": "这个 RC 低通滤波器非但没有放行 1 kHz 信号，反而将其衰减到 -30 dB 以下！",
+            "expectedBehavior": "调整 R1 或 C1，使 1 kHz 在 AC 扫频中的通带增益高于 -3.5 dB。",
+            "hints": [
+                "截止频率公式为 fc = 1 / (2π · R · C)。",
+                "当前 R1 = 100 kΩ 且 C1 = 1 µF，算出 fc = 1.6 Hz — 把 1 kHz 音频信号几乎完全滤除！",
+                "将 R1 减小到 ≤ 150 Ω（或将 C1 减小到 ≤ 1 nF），使 fc 移至 1 kHz 以上。"
+            ],
+            "diagnosisOptions": {
+                "o1": "RC 时间常数过大（fc ≈ 1.6 Hz 而非 > 1 kHz）",
+                "o2": "电压探针给输出节点带来了过重负载",
+                "o3": "电容将所有交流信号对地短路"
+            },
+            "explanation": "将 R1 从 100 kΩ 降至 100 Ω，截止频率从 1.59 Hz 升至 1.59 kHz，1 kHz 信号即可以约 -1.4 dB 平稳通过。",
+            "verifyMessages": {
+                "pass": "1 kHz 频响为 %.2f dB — 通带清澈！",
+                "fail": "1 kHz 处交流增益为 %.1f dB（目标：≥ -3.5 dB）。请运行 AC 扫频查看波特图。"
+            }
+        },
+        "tb_a1_thermal_overload": {
+            "title": "过热烧毁的 24 V 泄放电阻",
+            "category": "热耗散与功率",
+            "symptomSummary": "接在 24 V 上的电阻 R1 功耗接近 58 W，在功耗热力图上呈刺眼高温红区！",
+            "expectedBehavior": "在保持负载电流 ≥ 15 mA 的同时，将 R1 功耗降至 ≤ 2.5 W。",
+            "hints": [
+                "功率 P = V² / R。在 24 V 下若 R = 10 Ω，则 P = 576 / 10 = 57.6 W！",
+                "计算限制条件：R_min = 24² / 2.5 = 230.4 Ω，而 R_max = 24 / 0.015 = 1600 Ω。",
+                "将 R1 设在 240 Ω 到 1.5 kΩ 之间（例如 470 Ω 对应 1.23 W 与 51 mA）。"
+            ],
+            "diagnosisOptions": {
+                "o1": "R1 = 10 Ω 在 24 V 下拉取 2.4 A (57.6 W) — 严重热过载",
+                "o2": "24 V 电压不能用于直流电阻",
+                "o3": "接地节点吸收了多余功率"
+            },
+            "explanation": "选用 R1 = 470 Ω 同时满足两项要求：P = 24² / 470 = 1.23 W（安全）且 I = 51.1 mA (≥ 15 mA)。",
+            "verifyMessages": {
+                "pass": "热余量安全：%.2f W，电流 %.1f mA。",
+                "fail": "功耗=%.2f W（目标 ≤ 2.5 W），电流=%.1f mA（目标 ≥ 15 mA）。"
+            }
+        },
+        "tb_a2_vreg_dropout": {
+            "title": "7805 线性稳压器压差不足 (Dropout)",
+            "category": "电源稳压",
+            "symptomSummary": "7805 5 V 稳压器向 1 kΩ 负载仅输出 3.7 V，无法维持稳定的 5.0 V。",
+            "expectedBehavior": "提供足够的输入压差余量 (Vin ≥ Vout + Vdropout)，使 RL 获得 4.8 V – 5.2 V。",
+            "hints": [
+                "线性稳压器需要满足 Vin ≥ Vout + Vdropout 才能正常稳压。",
+                "已知 Vout = 5.0 V、压差 1.8 V，最低需要 Vin = 6.8 V（目前只有 5.5 V！）。",
+                "将 Vin 提升到 8 V – 12 V（例如 9.0 V）。"
+            ],
+            "diagnosisOptions": {
+                "o1": "输入电压 5.5 V 未达到 7805 所需的 1.8 V 最小压差余量",
+                "o2": "RL (1 kΩ) 拉取电流超过了 7805 的输出极限",
+                "o3": "U_7805 的 GND 引脚必须接到 Vout"
+            },
+            "explanation": "7805 内部调整管存在约 1.8 V 压降，因此 Vin = 5.5 V 最高只能输出 3.7 V。改用 9 V 供电即可恢复纯净 5.0 V 稳压。",
+            "verifyMessages": {
+                "pass": "稳压器在 RL 上稳定输出 %.2f V！",
+                "fail": "负载电压为 %.2f V（目标：4.80 V – 5.20 V）。"
+            }
+        },
+        "tb_a3_comparator_threshold": {
+            "title": "反相接错的比较器翻转阈值",
+            "category": "电压比较器",
+            "symptomSummary": "尽管传感器信号已超过 3.0 V，报警比较器 CMP1 的输出依然卡在 0 V。",
+            "expectedBehavior": "调换输入或调整阈值，使 V(in+) > V(in-) 且 CMP1 输出 ≥ 4.0 V。",
+            "hints": [
+                "比较器在 V(in_p) > V(in_n) 时输出高电平。",
+                "检查输入端接入情况：Vsens (4 V) 接到了 in_n，而 Vref (3 V) 接到了 in_p。",
+                "互换 Vsens 与 Vref 连线，使 Vsens 驱动 in_p (+)、Vref 驱动 in_n (-)。"
+            ],
+            "diagnosisOptions": {
+                "o1": "CMP1 输入端的 Vsens 与 Vref 接反了（变为低电平有效而非高电平有效）",
+                "o2": "R_out 把输出拉地太死",
+                "o3": "比较器工作需要 12 V 的 VCC 供电"
+            },
+            "explanation": "把 Vsens (4 V) 接入 in_p、Vref (3 V) 接入 in_n 后，只要传感电压高于 3 V 就有 V+ > V-，驱动 CMP1 输出高电平 (~5 V)。",
+            "verifyMessages": {
+                "pass": "比较器成功翻转高电平：%.2f V！",
+                "fail": "比较器输出为 %.2f V（目标：≥ 4.0 V）。"
+            }
+        },
+        "tb_a4_zener_overload": {
+            "title": "过载烧毁的 5.1 V 稳压管电路",
+            "category": "稳压管稳压",
+            "symptomSummary": "5.1 V 并联稳压电路从 12 V 只串联了 1 Ω 电阻，导致电流高达近 7 A、功耗 > 80 W！",
+            "expectedBehavior": "合理选取限流电阻 R1，使稳压管稳定在 4.8 V – 5.4 V 且整机功耗 < 1.0 W。",
+            "hints": [
+                "流过稳压支路的电流为 I = (Vin - Vz) / R1 = (12 - 5.1) / R1。",
+                "当 R1 = 1 Ω 时，I = 6.9 A，会直接烧毁 R1 和 ZD1！",
+                "请选择 R1 ≥ 150 Ω（例如 330 Ω 对应 ~21 mA，总功耗仅 0.25 W）。"
+            ],
+            "diagnosisOptions": {
+                "o1": "串联限流电阻 R1 (1 Ω) 对 12 V → 5.1 V 稳压而言过小",
+                "o2": "ZD1 处于反向偏置，应改为正向接法",
+                "o3": "稳压值应设为 12 V"
+            },
+            "explanation": "并联稳压管依赖串联电阻限流。将 R1 增至 330 Ω 可使 ZD1 稳定偏置在 ~21 mA，总功耗控制在 0.25 W。",
+            "verifyMessages": {
+                "pass": "稳压管安全稳定在 %.2f V，总功耗 %.3f W。",
+                "fail": "Vz=%.2f V，总功耗=%.2f W（目标：4.8–5.4 V 且 < 1.0 W）。"
+            }
+        },
+        "tb_b5_dual_led_fault": {
+            "title": "双重故障：LED 反接且电阻过大",
+            "category": "直流基础",
+            "symptomSummary": "即使在 9 V 电源下流过 LED1 的电流仍为零 — 电阻取值与二极管极性看起来都有问题。",
+            "expectedBehavior": "纠正 LED1 极性并设定 R1，使正向电流安全处于 8 mA 到 30 mA 之间。",
+            "hints": [
+                "若只修正 LED 连线而保留 R1 = 10 kΩ，电流仍会低于 0.8 mA。",
+                "LED1 阴极朝向 +9 V（处于反向偏置），彻底阻断了电流。",
+                "重新连线：R1.p2 → LED1.anode、LED1.cathode → V1(-)，并将 R1 降至 330 Ω – 680 Ω。"
+            ],
+            "diagnosisOptions": {
+                "o1": "LED1 极性接反 且 R1 (10 kΩ) 对 9 V 来说阻值过大",
+                "o2": "只需要把 R1 降到 1 Ω 即可",
+                "o3": "参考地应移到 LED1 阳极"
+            },
+            "explanation": "两个故障互相掩盖：反接的 LED 彻底截断电流，而调正后 10 kΩ 又会限制电流。修正极性并取 R1 = 330 Ω 可得到约 20 mA。",
+            "verifyMessages": {
+                "pass": "双重故障已排除！LED 以 %.1f mA 稳定导通。",
+                "fail": "LED 正向电流为 %.2f mA（目标：8 mA – 30 mA）。"
+            }
+        },
+        "tb_e5_loaded_divider_multi": {
+            "title": "带载塌陷的传感器分压器",
+            "category": "分压器",
+            "symptomSummary": "按空载 ~5.7 V 设计的 12 V 分压器，在接入负载后输出抽头骤降至 0.23 V。",
+            "expectedBehavior": "在不将负载 RL 从中点断开的前提下，使 RL 两端获得 5.0 V – 6.3 V 电压。",
+            "hints": [
+                "RL 与 R2 构成并联关系：Req = (R2 || RL)。",
+                "在 R1 = 4.7 kΩ 且 RL = 100 Ω 时，重负载将 Vmid 拉低至 0.3 V 以下。",
+                "设置 R1 ≈ 1 kΩ（与 R2 匹配）并提高负载阻抗 RL 至 ≥ 10 kΩ。"
+            ],
+            "diagnosisOptions": {
+                "o1": "R1 阻值不匹配 (4.7 kΩ) 且过低的负载电阻 RL (100 Ω) 拖垮了分压输出",
+                "o2": "应当把 R2 直接对地短路",
+                "o3": "12 V 电源缺少交流耦合电容"
+            },
+            "explanation": "当负载阻抗不足下臂 R2 的 10 倍时，分压输出会剧烈跌落。将 R1 = R2 = 1 kΩ 并把 RL 升至 10 kΩ 可维持 Vout = 5.71 V。",
+            "verifyMessages": {
+                "pass": "带载分压稳定输出，RL 两端为 %.2f V！",
+                "fail": "负载电压 V(RL) = %.2f V（目标：连接 RL 时为 5.0 V – 6.3 V）。"
+            }
+        },
+        "tb_e6_inductor_coil_open": {
+            "title": "未吸合的继电器线圈回路",
+            "category": "电抗电路",
+            "symptomSummary": "电感线圈 L1 当前电流为 0 mA，即便闭合 SW1，电流依然远低于 100 mA 的吸合阈值。",
+            "expectedBehavior": "闭合控制开关 SW1 并调整 R1，使稳态线圈电流处于 100 mA 到 300 mA 之间。",
+            "hints": [
+                "双击 SW1（或编辑其 Closed 参数）以接通线圈供电路径。",
+                "SW1 闭合后若 R1 = 500 Ω，线圈电流也只有 10 V / 501 Ω ≈ 20 mA。",
+                "闭合 SW1 并将 R1 设为 33 Ω 到 90 Ω（例如 47 Ω 对应 ~208 mA）。"
+            ],
+            "diagnosisOptions": {
+                "o1": "SW1 处于断开状态 且 串联电阻 R1 (500 Ω) 将线圈电流限制在 100 mA 以下",
+                "o2": "电感 L1 (10 mH) 会阻断全部直流电流",
+                "o3": "GND 必须接在 R1 与 L1 之间"
+            },
+            "explanation": "直流稳态下电感仅等效为极小的绕组电阻 (1 Ω)。闭合 SW1 并将 R1 从 500 Ω 降至 47 Ω 即可得到约 208 mA。",
+            "verifyMessages": {
+                "pass": "线圈已充分励磁，电流 %.1f mA！",
+                "fail": "线圈电流为 %.1f mA（目标：100 mA – 300 mA）。"
+            }
+        },
+        "tb_i5_bjt_dual_bias_fault": {
+            "title": "偏置饥饿的共射放大 Q 点",
+            "category": "晶体管",
+            "symptomSummary": "Q1 几乎处于截止状态 (Ic < 1 mA)，同时集电极电阻 Rc 过小导致 Vce 无法进入放大区中部。",
+            "expectedBehavior": "将 Q1 偏置在线性放大区：Ic 在 8 mA 到 20 mA 之间，且 Vce 在 3.0 V 到 7.0 V 之间。",
+            "hints": [
+                "当 Beta = 100 且目标 Ic ≈ 14 mA 时，需要 Ib ≈ 0.14 mA → Rb ≈ (10 - 0.7) / 0.14 mA ≈ 68 kΩ。",
+                "当 Rc = 10 Ω 时，即使有 14 mA 也只产生 0.14 V 压降，Vce 被顶在 9.86 V！",
+                "设置 Rb ≈ 68 kΩ 且 Rc ≈ 330 Ω，使 Vce 居中在约 5.4 V。"
+            ],
+            "diagnosisOptions": {
+                "o1": "Rb (1 MΩ) 限制了基极驱动 且 Rc (10 Ω) 过小导致集电极缺乏压降空间",
+                "o2": "发射极需要直接串接 10 kΩ 到 +10 V",
+                "o3": "Beta = 100 对直流偏置来说太大"
+            },
+            "explanation": "设置 Rb = 68 kΩ 可确立 Ib ≈ 137 µA (Ic ≈ 13.7 mA)，配合 Rc = 330 Ω 产生约 4.5 V 压降，令 Vce 稳居线性放大区中心 (~5.5 V)。",
+            "verifyMessages": {
+                "pass": "放大区静态工作点锁定：Ic = %.1f mA, Vce = %.2f V。",
+                "fail": "Ic = %.2f mA（目标 8–20 mA），Vce = %.2f V（目标 3.0–7.0 V）。"
+            }
+        },
+        "tb_i6_opamp_inverting_gain": {
+            "title": "增益不足的反相放大器",
+            "category": "运放与反馈",
+            "symptomSummary": "当 Vin = +2.0 V、Rin = 1 kΩ 时，该反相放大器仅输出 -0.44 V，而非 -6.6 V。",
+            "expectedBehavior": "调整反馈电阻 Rf，使输出 Vout 落在 -7.5 V 到 -5.5 V 之间。",
+            "hints": [
+                "反相放大器闭环增益为 Av = -Rf / Rin。",
+                "当 Vin = 2.0 V、Rin = 1 kΩ 且 Rf = 220 Ω 时，增益仅为 Av = -0.22。",
+                "将 Rf 增至约 3.3 kΩ（范围 2.8 kΩ – 3.7 kΩ）即可获得 -6.6 V 输出。"
+            ],
+            "diagnosisOptions": {
+                "o1": "反馈电阻 Rf (220 Ω) 小于输入电阻 Rin (1 kΩ)，反而起到了衰减作用",
+                "o2": "同相输入端 in_p 必须从参考地断开",
+                "o3": "缺少正反馈电阻"
+            },
+            "explanation": "反相比例输出为 Vout = -(Rf / Rin)·Vin。将 Rf 从 220 Ω 升至 3.3 kΩ 可使 Av = -3.3×、Vout = -6.6 V。",
+            "verifyMessages": {
+                "pass": "反相放大级校准完成：V(out) = %.2f V。",
+                "fail": "V(out) 为 %.2f V（目标：-7.50 V 至 -5.50 V）。"
+            }
+        },
+        "tb_i7_rc_highpass_attenuation": {
+            "title": "容量过小的高通耦合电容",
+            "category": "交流与滤波",
+            "symptomSummary": "100 pF 耦合电容导致这级 1 kΩ 高通输入电路对 10 kHz 信号产生超过 -40 dB 的衰减。",
+            "expectedBehavior": "调整 C1 容量，在阻断直流的同时让 10 kHz 信号以 ≥ -2.5 dB 的增益无损通过。",
+            "hints": [
+                "高通截止频率为 fc = 1 / (2π · R1 · C1)。",
+                "C1 = 100 pF、R1 = 1 kΩ 时 fc ≈ 1.59 MHz — 把整个音频频段都挡在了通带之外！",
+                "将 C1 增至 ≥ 47 nF（如 100 nF 可将 fc 降至 1.59 kHz）。"
+            ],
+            "diagnosisOptions": {
+                "o1": "耦合电容 C1 (100 pF) 小了 1000 倍，使截止频率高达 1.59 MHz",
+                "o2": "R1 必须改成 1 Ω 才能通过高频",
+                "o3": "Vout 探针把交流信号短路到了地"
+            },
+            "explanation": "把 100 pF 换为 100 nF 后，高通转折频率从 1.59 MHz 降到 1.59 kHz，使 10 kHz 信号仅衰减 -0.1 dB。",
+            "verifyMessages": {
+                "pass": "10 kHz 耦合增益为 %.2f dB — 通带平坦！",
+                "fail": "10 kHz 处交流增益为 %.1f dB（目标：≥ -2.5 dB）。"
+            }
+        },
+        "tb_a5_dual_zener_load_fault": {
+            "title": "双重故障：正接稳压管与重负载",
+            "category": "稳压管稳压",
+            "symptomSummary": "RL = 220 Ω 负载上的 5.1 V 稳压轨跌落至 ~0.7 V，而仅翻转 ZD1 后依然不足 2.2 V！",
+            "expectedBehavior": "正确调转 ZD1 极性并重新计算 R1，在总功耗低于 1.2 W 下向 RL 提供稳定的 4.8 V – 5.4 V。",
+            "hints": [
+                "ZD1 被接成了正向导通（阳极在 R1 侧），把输出钳死在 ~0.7 V 而非 5.1 V。",
+                "翻转 ZD1（阴极接 R1）后，还必须核对空载分压 V = 12 × 220 / (R1 + 220) — 必须高于 5.1 V！",
+                "将 ZD1 阴极接 R1/RL、阳极接 GND，并把 R1 降至 ~100 Ω (≤ 220 Ω, ≥ 70 Ω)。"
+            ],
+            "diagnosisOptions": {
+                "o1": "ZD1 处于正向偏置 且 R1 (1 kΩ) 对 220 Ω 负载分压过大",
+                "o2": "应将 RL 直接短接到 V1(+)",
+                "o3": "稳压管只能在交流电路中导通"
+            },
+            "explanation": "将 ZD1 反转入反向击穿区并把 R1 降至 100 Ω，可提供约 69 mA 总电流（23 mA 给 RL、46 mA 经稳压管），在 0.85 W 内稳住 5.1 V。",
+            "verifyMessages": {
+                "pass": "5.1 V 稳压轨已恢复：V(RL) = %.2f V，功耗 %.2f W。",
+                "fail": "V(RL) = %.2f V，总功耗 = %.2f W（目标：4.8–5.6 V 且 < 1.2 W）。"
+            }
+        },
+        "tb_a6_nmos_multi_degeneration": {
+            "title": "双重故障：栅压不足与源极负反馈",
+            "category": "MOSFET 场效应管",
+            "symptomSummary": "由于栅极偏置低于 Vth 且 470 Ω 源极电阻通过负反馈压低了 Vgs，M1 几乎无法导通 (< 5 mA)。",
+            "expectedBehavior": "同时修正 Vg 与源极电阻 Rs，使 M1 经 100 Ω 漏极负载 Rd 驱动 ≥ 60 mA 电流。",
+            "hints": [
+                "Vgs = Vg - (Id × Rs)。过大的 Rs 会抬高源极电位并扼制 Vgs！",
+                "Vg = 2.0 V < Vth (2.5 V) 时管子完全关闭；即使 Vg = 8 V，Rs = 470 Ω 也会把 Id 限制在 ~11 mA。",
+                "提高 Vg ≥ 6.0 V（例如 8 V）且降低 Rs ≤ 22 Ω（例如 10 Ω）。"
+            ],
+            "diagnosisOptions": {
+                "o1": "Vg (2.0 V) 低于阈值 Vth 且 Rs (470 Ω) 引入了强烈的源极电流负反馈",
+                "o2": "应从漏极拆掉 Rd (100 Ω)",
+                "o3": "必须将 MOSFET 漏极与栅极短接"
+            },
+            "explanation": "源极负反馈电阻会削弱有效栅源过驱动电压 Vgs = Vg - Id·Rs。将 Vg 设为 8 V 并将 Rs 降至 10 Ω，即可驱动约 100 mA 流过 Rd。",
+            "verifyMessages": {
+                "pass": "大电流 MOSFET 开关已激活：Id = %.1f mA！",
+                "fail": "漏极负载电流为 %.1f mA（目标：≥ 60 mA）。"
+            }
+        }
+    },
+    "demos": {
+        "demo_voltage_divider": {
+            "title": "电阻分压器",
+            "category": "直流基础",
+            "difficulty": "入门",
+            "description": "经典 9 V 串联分压器，使用 1 kΩ 与 2 kΩ 电阻在中点得到精确 6.0 V。",
+            "learningObjectives": [
+                "应用欧姆定律与基尔霍夫电压定律",
+                "验证 Vout = Vin · R2 / (R1 + R2)"
+            ],
+            "whatToObserve": "电压表在中点测得精确的 6.00 V，回路电流为 3.00 mA。"
+        },
+        "demo_series_parallel": {
+            "title": "串并联混联网络",
+            "category": "直流基础",
+            "difficulty": "入门",
+            "description": "10 V 电源经 1 kΩ 串联电阻向两条并联 2 kΩ 支路（等效 1 kΩ）供电。",
+            "learningObjectives": [
+                "计算并联等效电阻 R_p = (R2·R3)/(R2+R3)",
+                "观察基尔霍夫电流定律的分流现象"
+            ],
+            "whatToObserve": "总电流为 5.00 mA，两条并联支路各分得 2.50 mA；中点电压为 5.00 V。"
+        },
+        "demo_led_circuit": {
+            "title": "LED 与限流电阻",
+            "category": "直流基础",
+            "difficulty": "入门",
+            "description": "在实物视图模式下体验 9 V 电池、开关、330 Ω 电阻与亮红色 LED。",
+            "learningObjectives": [
+                "使用 R = (Vbat - Vf)/I 计算限流电阻",
+                "实时拨动开关观察状态变化"
+            ],
+            "whatToObserve": "电流稳定在约 ~20 mA，LED 明亮发光。断开开关即可熄灭。"
+        },
+        "demo_switch_lamp": {
+            "title": "单刀双掷开关双灯控制",
+            "category": "机电控制",
+            "difficulty": "入门",
+            "description": "SPDT 转换开关在单盏 6 V 灯泡与一组并联双灯之间切换供电。",
+            "learningObjectives": [
+                "对比并联灯泡的亮度表现",
+                "操作单刀双掷转换开关"
+            ],
+            "whatToObserve": "两个触点均获得完整 6 V 电压，所有通电灯泡均以额定亮度发光。"
+        },
+        "demo_rc_transient": {
+            "title": "RC 充放电与方波滤波",
+            "category": "瞬态与滤波",
+            "difficulty": "入门",
+            "description": "10 kΩ + 1 µF 的 RC 网络由 25 Hz 方波激励，使用双通道示波器观察。",
+            "learningObjectives": [
+                "观察时间常数 τ = R·C = 10 ms 的指数充电过程",
+                "在示波器上对比 Vin 与 Vcap 波形"
+            ],
+            "whatToObserve": "打开示波器即可看到陡峭的方波输入 (CH1) 与平滑的电容指数充放电波形 (CH2)。"
+        },
+        "demo_rl_transient": {
+            "title": "RL 电感阶跃响应",
+            "category": "瞬态与滤波",
+            "difficulty": "中级",
+            "description": "100 mH 电感串联 100 Ω 电阻由 5 V 脉冲源激励 (τ = L/R = 1 ms)。",
+            "learningObjectives": [
+                "观察电感电流的指数爬升与反电动势尖峰"
+            ],
+            "whatToObserve": "查看电流探针与示波器，可观察到连续的指数电流上升曲线与 L1 两端的感生电压尖峰。"
+        },
+        "demo_rlc_resonance": {
+            "title": "串联 RLC 谐振电路",
+            "category": "瞬态与滤波",
+            "difficulty": "中级",
+            "description": "欠阻尼 RLC 谐振槽路 (10 mH, 1 µF, 22 Ω)，谐振频率 f₀ ≈ 1.59 kHz — 适合 AC 扫频与瞬态测试！",
+            "learningObjectives": [
+                "运行 AC 扫频观察波特图上的谐振峰值",
+                "在瞬态模式下观察欠阻尼衰减振荡"
+            ],
+            "whatToObserve": "切换至 AC 扫频可在 ~1.6 kHz 看到显著谐振峰，或在瞬态模式中观察阻尼正弦振荡。"
+        },
+        "demo_bridge_rectifier": {
+            "title": "全波桥式整流器",
+            "category": "电力电子",
+            "difficulty": "中级",
+            "description": "12 Vpk 50 Hz 交流源经四只二极管组成的整流桥整流，通过 100 µF 电容滤波向 1 kΩ 负载供电。",
+            "learningObjectives": [
+                "观察 100 Hz 全波整流纹波电压",
+                "理解两只串联二极管约 1.4 V 的正向压降"
+            ],
+            "whatToObserve": "CH1 显示 ±12 V 交流正弦波；CH2 显示平滑后的约 10.5 V 直流及微小纹波。"
+        },
+        "demo_zener_regulator": {
+            "title": "稳压管 5.1 V 稳压电路",
+            "category": "电力电子",
+            "difficulty": "入门",
+            "description": "并联型稳压电路将 12 V 输入钳位稳定在约 5.1 V，向 1 kΩ 负载供电。",
+            "learningObjectives": [
+                "理解稳压二极管的反向击穿稳压特性",
+                "计算串联限流电阻的消耗功率"
+            ],
+            "whatToObserve": "尽管输入电压高达 12 V，ZD1 与负载 Rload 两端仍稳定在约 5.1 V。"
+        },
+        "demo_npn_switch": {
+            "title": "NPN 三极管 LED 开关",
+            "category": "半导体",
+            "difficulty": "中级",
+            "description": "2N2222 NPN 三极管经 4.7 kΩ 基极电阻受逻辑开关控制进入饱和区，驱动 9 V LED。",
+            "learningObjectives": [
+                "验证 Vbe ≈ 0.7 V 与饱和压降 Vce < 0.2 V",
+                "观察电流放大关系 Ic ≈ β·Ib"
+            ],
+            "whatToObserve": "在 1 与 0 之间切换逻辑开关 IN1，观察 Q1 饱和导通并点亮 LED1。"
+        },
+        "demo_ce_amplifier": {
+            "title": "共发射极交流放大器",
+            "category": "模拟与放大器",
+            "difficulty": "高级",
+            "description": "分压偏置甲类 NPN 放大电路对 20 mV 正弦小信号进行反相放大。",
+            "learningObjectives": [
+                "观察直流静态工作点与交流电压增益",
+                "在示波器上检查反相后的输出波形"
+            ],
+            "whatToObserve": "CH1 显示微小的 20 mV 输入正弦波；CH2 显示集电极上放大且反相 180° 的波形。"
+        },
+        "demo_opamp_inverting": {
+            "title": "运放反相比例放大器 (Av = -5)",
+            "category": "模拟与放大器",
+            "difficulty": "中级",
+            "description": "高精度运算放大器配以 Rin = 1 kΩ 和 Rf = 5 kΩ，将 1 V 正弦波放大 -5 倍。",
+            "learningObjectives": [
+                "验证反相输入端 '-' 的虚地特性",
+                "确认闭环增益 Av = -Rf / Rin = -5"
+            ],
+            "whatToObserve": "1 Vpk 输入信号 (CH1) 在输出端被反相并放大为 5 Vpk (CH2)。"
+        },
+        "demo_555_astable": {
+            "title": "555 定时器无稳态振荡器",
+            "category": "振荡器与定时器",
+            "difficulty": "中级",
+            "description": "经典 NE555 无稳态多谐振荡器持续输出方波脉冲驱动 LED 闪烁。",
+            "learningObjectives": [
+                "验证振荡频率公式 f = 1.44 / ((R1+2·R2)·C)",
+                "观察电容充放电锯齿波与 OUT 方波输出"
+            ],
+            "whatToObserve": "CH1 显示 555 的方波输出，CH2 显示电容在 1/3 Vcc (1.67 V) 与 2/3 Vcc (3.33 V) 之间充放电！"
+        },
+        "demo_half_adder": {
+            "title": "数字半加器 (XOR + AND)",
+            "category": "数字逻辑",
+            "difficulty": "入门",
+            "description": "利用异或门（和 Sum）与与门（进位 Carry）实现两位 1-bit 二进制相加。",
+            "learningObjectives": [
+                "验证二进制加法真值表 0+0=00、1+0=01、1+1=10"
+            ],
+            "whatToObserve": "切换输入 A 和 B：当两者同时为 1 时，Sum 变为 0 而 Carry 变为 1！"
+        },
+        "demo_dff_divider": {
+            "title": "D 触发器二分频电路",
+            "category": "数字逻辑",
+            "difficulty": "中级",
+            "description": "上升沿触发的 D 触发器将 Q' 接回 D 端，实现输入时钟频率的二分频。",
+            "learningObjectives": [
+                "理解边沿触发时序逻辑反馈原理",
+                "验证输出 50% 占空比方波"
+            ],
+            "whatToObserve": "示波器 CH1 显示 8 Hz 时钟；CH2 显示 Q 以稳定的 4 Hz 翻转！"
+        },
+        "demo_4bit_counter": {
+            "title": "4 位二进制计数器与 LED 灯条",
+            "category": "数字逻辑",
+            "difficulty": "中级",
+            "description": "时钟驱动的 4 位计数器经 220 Ω 电阻驱动 4 颗 LED 灯条并连接逻辑分析仪。",
+            "learningObjectives": [
+                "实时观察 0000 → 1111 的二进制递增计数",
+                "在示波器查看 Q0..Q3 时序关系"
+            ],
+            "whatToObserve": "LED 以 4 Hz 频率从 0 到 15 进行二进制计数，同时逻辑分析仪完整记录 4 位波形。"
+        },
+        "demo_motor_hbridge": {
+            "title": "H 桥直流电机驱动电路",
+            "category": "机电控制",
+            "difficulty": "中级",
+            "description": "L293D H 桥集成电路通过两个逻辑开关控制永磁直流电机的正反转驱动。",
+            "learningObjectives": [
+                "控制电机正转 / 反转 / 制动状态",
+                "观察电机转速 RPM 与电枢电流变化"
+            ],
+            "whatToObserve": "IN1=1、IN2=0 时电机正转；切换为 IN1=0、IN2=1 即可反转旋转方向！"
+        },
+        "demo_arduino_blink": {
+            "title": "Arduino Uno 闪烁示例（行为级仿真）",
+            "category": "微控制器",
+            "difficulty": "入门",
+            "description": "行为级 Arduino Uno 运行“Blink (D13)”固件，驱动真实电气连接的 220 Ω 电阻与 LED。",
+            "learningObjectives": [
+                "将 GPIO D13 通过限流电阻连接到参考地",
+                "尝试切换 PWM 渐变与按键控制程序"
+            ],
+            "whatToObserve": "LED1 随 Blink 固件节拍闪烁，电流表与示波器同步测出真实的 GPIO 引脚电流。"
+        }
+    },
+    "templates": {
+        "tpl_divider": {
+            "title": "分压电路 (9V → 4.5V)",
+            "category": "直流基础",
+            "summary": "两个阻值相同的 1 kΩ 电阻将 9 V 电源对地对半分压。"
+        },
+        "tpl_led_driver": {
+            "title": "限流 LED 驱动电路",
+            "category": "直流基础",
+            "summary": "5 V 电源串联 220 Ω 限流电阻与红色 LED。"
+        },
+        "tpl_rc_lowpass": {
+            "title": "RC 低通滤波器 (1 kHz)",
+            "category": "滤波器与交流",
+            "summary": "由函数信号发生器驱动的 1 kΩ 电阻与 150 nF 电容低通网络。"
+        },
+        "tpl_bjt_switch": {
+            "title": "NPN 三极管开关",
+            "category": "半导体",
+            "summary": "NPN 双极型晶体管低侧驱动电路，基极电阻 4.7 kΩ，集电极负载 330 Ω。"
+        },
+        "tpl_opamp_noninv": {
+            "title": "同相比例运放 (增益 3x)",
+            "category": "模拟与运放",
+            "summary": "闭环运放电路，反馈电阻 2 kΩ 与接地电阻 1 kΩ (G = 1 + Rf/Rg = 3)。"
+        },
+        "tpl_half_rectifier": {
+            "title": "半波整流 + 滤波电路",
+            "category": "电力电子",
+            "summary": "交流正弦源经 1N4007 二极管整流后接入 RC 平滑滤波负载。"
+        }
+    },
+    "starters": {
+        "starter_divider": {
+            "name": "入门示例：分压电路",
+            "description": "经典 9 V 串联分压电路，1 kΩ 与 2 kΩ 电阻在中点产生精确的 6.0 V 电压。"
+        },
+        "starter_led": {
+            "name": "入门示例：电池与 LED",
+            "description": "9 V 电池、拨动开关、330 Ω 电阻与高亮红色 LED（实物视图模式）。"
+        },
+        "starter_rc_scope": {
+            "name": "入门示例：RC 滤波器与示波器",
+            "description": "由 25 Hz 方波驱动的 10 kΩ + 1 µF RC 网络，配有双通道数字示波器。"
+        }
+    },
+    "fonts": {
+        "plus_jakarta_sans": {
+            "subtitle": "清晰锐利的几何无衬线 UI 字体（默认）",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "space_grotesk": {
+            "subtitle": "工程技术感展示型无衬线字体",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "inter": {
+            "subtitle": "高可读性屏幕界面专用字体",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "poppins": {
+            "subtitle": "友好圆润的几何风格字体",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "roboto": {
+            "subtitle": "简洁标准的 Android 系统无衬线体",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "roboto_condensed": {
+            "subtitle": "节省空间的紧凑型技术无衬线体",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "open_sans": {
+            "subtitle": "中性开放的人文主义无衬线体",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "lato": {
+            "subtitle": "温和均衡的半圆角无衬线体",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "montserrat": {
+            "subtitle": "极具建筑感的醒目标题字体",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "nunito": {
+            "subtitle": "柔和易读的教学风格字体",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "nunito_sans": {
+            "subtitle": "清爽均衡的教育类无衬线体",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "source_sans_3": {
+            "subtitle": "适合技术文档与教材的清晰无衬线体",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "ibm_plex_sans": {
+            "subtitle": "工业科学实验室风格无衬线体",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "ubuntu": {
+            "subtitle": "特色鲜明的工程工作台无衬线体",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "dm_sans": {
+            "subtitle": "低对比度现代几何无衬线体",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "rubik": {
+            "subtitle": "微圆角技术展示字体",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "merriweather": {
+            "subtitle": "适合深度阅读的教材衬线体",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "playfair_display": {
+            "subtitle": "高对比度编辑排版衬线体",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "jetbrains_mono": {
+            "subtitle": "适用于代码与电路符号的等宽字体",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "source_code_pro": {
+            "subtitle": "适合精确测量读数的等宽字体",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "ibm_plex_mono": {
+            "subtitle": "锐利清晰的仪器仪表专用等宽体",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        }
+    },
+    "verifyCommon": {
+        "pass_generic": "验证通过！",
+        "fail_generic": "请继续排查故障并重试。"
+    }
+}

@@ -1,0 +1,23 @@
+# VoltLab Screenshots Guide
+
+Place real screenshots captured from a physical Android device or emulator in this directory using the filenames referenced by the root [`README.md`](../../README.md):
+
+| Filename | Suggested Screen & State |
+|---|---|
+| `01_workbench_home.png` | **Workbench Home**: Grid/List project cards, recent workspaces strip, New/Import actions |
+| `02_circuit_editor_schematic.png` | **Circuit Editor (Schematic)**: Multi-component schematic on CAD grid with live telemetry HUD |
+| `03_circuit_editor_realistic.png` | **Circuit Editor (Realistic)**: Realistic component packages with Voltage/Current flow overlay |
+| `04_oscilloscope_instrument.png` | **Virtual Oscilloscope**: Multi-channel waveforms, trigger controls, cursors, and measurements |
+| `05_analysis_studio_bode.png` | **Analysis Studio**: AC Frequency Sweep Bode magnitude/phase plot or Thevenin equivalent |
+| `06_component_library_math.png` | **Component Library & Equations**: Component info sheet displaying native LaTeX formulas |
+| `07_guided_learning_curriculum.png` | **Guided Learning Hub**: 5-level curriculum progress and lesson cards |
+| `08_guided_lesson_theory_quiz.png` | **Guided Lesson Lab**: Interactive step-by-step lab, rendered equations, or quiz screen |
+| `09_troubleshooting_lab.png` | **Troubleshooting Lab**: Fault challenge list and live Repair Bench verification |
+| `10_demo_circuits_gallery.png` | **Interactive Demos**: Filterable demo circuits with learning notes |
+| `11_settings_hub_themes.png` | **Lab Settings**: Consolidated settings hub, Light/Dark/AMOLED theme, or Language selector |
+| `12_typography_support.png` | **Typography & Support**: 21-font offline selector or Settings -> Support screen |
+
+## Capture Tips
+- Use a consistent portrait phone resolution (e.g., `1080x2400` or `412x915dp` xxhdpi) so the 3-column table in the root README aligns cleanly.
+- Capture a mix of Dark, AMOLED, and Light themes where appropriate (e.g., Light for `11` or `06`, AMOLED for `04` or `02`).
+- Avoid cropping navigation bars mid-text or capturing overlapping transient banners unless demonstrating them.

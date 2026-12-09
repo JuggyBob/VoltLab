@@ -1,0 +1,217 @@
+package com.example.model
+
+import java.util.Locale
+import kotlin.math.abs
+
+data class SiUnitChoice(
+  val suffix: String,
+  val label: String,
+  val multiplier: Double,
+)
+
+data class QuickPreset(
+  val label: String,
+  val rawValue: String,
+)
+
+data class PrimaryParamSpec(
+  val key: String,
+  val label: String,
+  val unitChoices: List<SiUnitChoice>,
+  val presets: List<QuickPreset>,
+)
+
+object EngineeringValueHelper {
+  private val resistanceUnits =
+    listOf(
+      SiUnitChoice("m", "mΩ", 1e-3),
+      SiUnitChoice("", "Ω", 1.0),
+      SiUnitChoice("k", "kΩ", 1e3),
+      SiUnitChoice("M", "MΩ", 1e6),
+    )
+  private val capacitanceUnits =
+    listOf(
+      SiUnitChoice("p", "pF", 1e-12),
+      SiUnitChoice("n", "nF", 1e-9),
+      SiUnitChoice("u", "µF", 1e-6),
+      SiUnitChoice("m", "mF", 1e-3),
+    )
+  private val inductanceUnits =
+    listOf(
+      SiUnitChoice("u", "µH", 1e-6),
+      SiUnitChoice("m", "mH", 1e-3),
+      SiUnitChoice("", "H", 1.0),
+    )
+  private val voltageUnits =
+    listOf(
+      SiUnitChoice("m", "mV", 1e-3),
+      SiUnitChoice("", "V", 1.0),
+    )
+  private val currentUnits =
+    listOf(
+      SiUnitChoice("u", "µA", 1e-6),
+      SiUnitChoice("m", "mA", 1e-3),
+      SiUnitChoice("", "A", 1.0),
+    )
+  private val frequencyUnits =
+    listOf(
+      SiUnitChoice("", "Hz", 1.0),
+      SiUnitChoice("k", "kHz", 1e3),
+      SiUnitChoice("M", "MHz", 1e6),
+    )
+
+  fun primaryParamFor(
+    definition: ComponentDefinition,
+    bundle: LocalizedCatalogBundle? = null,
+  ): PrimaryParamSpec? {
+    val firstDouble = definition.params.firstOrNull { it.type == ParamType.DOUBLE } ?: return null
+    val key = firstDouble.key
+    val resolvedLabel = bundle?.paramLabel(definition.typeId, firstDouble) ?: firstDouble.label
+    return when {
+      key == "resistance" || key == "maxResistance" || key == "r25" ->
+        PrimaryParamSpec(
+          key = key,
+          label = resolvedLabel,
+          unitChoices = resistanceUnits,
+          presets =
+            listOf(
+              QuickPreset("100 Ω", "100"),
+              QuickPreset("220 Ω", "220"),
+              QuickPreset("330 Ω", "330"),
+              QuickPreset("1 kΩ", "1000"),
+              QuickPreset("4.7 kΩ", "4700"),
+              QuickPreset("10 kΩ", "10000"),
+              QuickPreset("100 kΩ", "100000"),
+            ),
+        )
+      key == "capacitance" ->
+        PrimaryParamSpec(
+          key = key,
+          label = resolvedLabel,
+          unitChoices = capacitanceUnits,
+          presets =
+            listOf(
+              QuickPreset("22 pF", "22e-12"),
+              QuickPreset("100 nF", "100e-9"),
+              QuickPreset("1 µF", "1e-6"),
+              QuickPreset("10 µF", "10e-6"),
+              QuickPreset("100 µF", "100e-6"),
+              QuickPreset("470 µF", "470e-6"),
+            ),
+        )
+      key == "inductance" ->
+        PrimaryParamSpec(
+          key = key,
+          label = resolvedLabel,
+          unitChoices = inductanceUnits,
+          presets =
+            listOf(
+              QuickPreset("100 µH", "100e-6"),
+              QuickPreset("1 mH", "1e-3"),
+              QuickPreset("10 mH", "10e-3"),
+              QuickPreset("100 mH", "100e-3"),
+              QuickPreset("1 H", "1"),
+            ),
+        )
+      key in setOf("voltage", "amplitude", "zenerVoltage", "vOut", "forwardVoltage") ->
+        PrimaryParamSpec(
+          key = key,
+          label = resolvedLabel,
+          unitChoices = voltageUnits,
+          presets =
+            if (key == "zenerVoltage") {
+              listOf(
+                QuickPreset("3.3 V", "3.3"),
+                QuickPreset("5.1 V", "5.1"),
+                QuickPreset("6.8 V", "6.8"),
+                QuickPreset("9.1 V", "9.1"),
+                QuickPreset("12 V", "12"),
+              )
+            } else {
+              listOf(
+                QuickPreset("1.5 V", "1.5"),
+                QuickPreset("3.3 V", "3.3"),
+                QuickPreset("5.0 V", "5.0"),
+                QuickPreset("9.0 V", "9.0"),
+                QuickPreset("12 V", "12.0"),
+                QuickPreset("24 V", "24.0"),
+              )
+            },
+        )
+      key == "frequency" || key == "blinkHz" ->
+        PrimaryParamSpec(
+          key = key,
+          label = resolvedLabel,
+          unitChoices = frequencyUnits,
+          presets =
+            listOf(
+              QuickPreset("1 Hz", "1"),
+              QuickPreset("10 Hz", "10"),
+              QuickPreset("50 Hz", "50"),
+              QuickPreset("1 kHz", "1000"),
+              QuickPreset("10 kHz", "10000"),
+            ),
+        )
+      key == "current" || key == "ratedCurrent" ->
+        PrimaryParamSpec(
+          key = key,
+          label = resolvedLabel,
+          unitChoices = currentUnits,
+          presets =
+            listOf(
+              QuickPreset("1 mA", "0.001"),
+              QuickPreset("10 mA", "0.01"),
+              QuickPreset("20 mA", "0.02"),
+              QuickPreset("100 mA", "0.1"),
+              QuickPreset("500 mA", "0.5"),
+              QuickPreset("1 A", "1.0"),
+            ),
+        )
+      else ->
+        PrimaryParamSpec(
+          key = key,
+          label = resolvedLabel,
+          unitChoices = listOf(SiUnitChoice("", firstDouble.unit.ifBlank { "val" }, 1.0)),
+          presets = emptyList(),
+        )
+    }
+  }
+
+  fun splitValueAndUnit(
+    numericValue: Double,
+    choices: List<SiUnitChoice>,
+  ): Pair<String, SiUnitChoice> {
+    if (choices.isEmpty()) return formatPlainNumber(numericValue) to SiUnitChoice("", "", 1.0)
+    val absVal = abs(numericValue)
+    val bestUnit =
+      if (absVal == 0.0) {
+        choices.firstOrNull { it.multiplier == 1.0 } ?: choices.first()
+      } else {
+        choices
+          .sortedByDescending { it.multiplier }
+          .firstOrNull { absVal / it.multiplier >= 0.999 }
+          ?: choices.minBy { it.multiplier }
+      }
+    val scaled = numericValue / bestUnit.multiplier
+    return formatPlainNumber(scaled) to bestUnit
+  }
+
+  fun combineToRawValue(numberText: String, unit: SiUnitChoice): String? {
+    val num = numberText.trim().replace(',', '.').toDoubleOrNull() ?: return null
+    if (num.isNaN() || num.isInfinite()) return null
+    val base = num * unit.multiplier
+    return if (abs(base) >= 1e-3 && abs(base) < 1e7) {
+      val rounded = formatPlainNumber(base)
+      rounded
+    } else {
+      String.format(Locale.US, "%.6g", base)
+    }
+  }
+
+  fun formatPlainNumber(v: Double): String {
+    if (v.isNaN() || v.isInfinite()) return "0"
+    if (abs(v) < 1e-18) return "0"
+    val str = String.format(Locale.US, "%.4f", v)
+    return str.trimEnd('0').trimEnd('.')
+  }
+}

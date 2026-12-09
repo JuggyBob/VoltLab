@@ -1,0 +1,3963 @@
+{
+    "resistor": {
+        "name": "抵抗器",
+        "summary": "カラーコード表示とオームの法則モデルを備えた固定アキシャル抵抗器。",
+        "params": {
+            "resistance": {
+                "label": "抵抗",
+                "helperText": "1k, 4.7k, 1M 入力に対応"
+            },
+            "tolerance": {
+                "label": "許容差"
+            },
+            "powerRating": {
+                "label": "定格電力"
+            },
+            "tempCoeff": {
+                "label": "温度係数"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "電流の制限、電圧の分圧、バイアス動作点の設定、余剰エネルギーの熱放散を行います。",
+            "operatingPrinciple": "オームの法則に線形に従い、抵抗皮膜・巻線・炭素体中の電荷キャリア移動に抵抗します。",
+            "characteristics": [
+                "定格動作範囲内での線形オーム性電流–電圧特性",
+                "抵抗値（Ω）、許容差（%）、定格電力（W）で規定",
+                "アキシャル素子のカラーバンド表示が抵抗値と許容差を示します"
+            ],
+            "applications": [
+                "LED電流制限",
+                "抵抗分圧回路",
+                "プルアップ／プルダウン論理バイアス",
+                "RC時定数回路・オペアンプ帰還回路"
+            ],
+            "advantagesAndLimitations": "高信頼・低価格で予測が容易。熱定格（P = I²R）と高周波帯での寄生インダクタンスによる制約があります。",
+            "equations": [
+                {
+                    "title": "オームの法則",
+                    "formula": "V = I \\cdot R",
+                    "explanation": "電圧降下は電流と抵抗値の積に等しくなります。"
+                },
+                {
+                    "title": "消費電力",
+                    "formula": "P = V \\cdot I = I^2 \\cdot R = \\frac{V^2}{R}",
+                    "explanation": "抵抗を流れる電流で発生するジュール熱。"
+                },
+                {
+                    "title": "直列／並列",
+                    "formula": "R_{\\text{eq}} = R_1 + R_2 \\quad\\mid\\quad \\frac{1}{R_{\\text{eq}}} = \\frac{1}{R_1} + \\frac{1}{R_2}",
+                    "explanation": "合成抵抗の計算則。"
+                }
+            ],
+            "practicalExample": "5 V電源と赤色LED（Vf ≈ 2.0 V）で15 mA流す場合：R = (5 - 2) / 0.015 = 200 Ω（標準220 Ωを使用）。",
+            "datasheetReference": "標準 E12 / E24 カーボン・金属皮膜シリーズ（IEC 60062）"
+        }
+    },
+    "variable_resistor": {
+        "name": "可変抵抗器（レオスタット）",
+        "summary": "電流や利得を微調整する2端子可変抵抗器。",
+        "params": {
+            "maxResistance": {
+                "label": "最大抵抗値"
+            },
+            "wiperPos": {
+                "label": "ダイヤル位置",
+                "helperText": "0.01〜1.0"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "電流の制限、電圧の分圧、バイアス動作点の設定、余剰エネルギーの熱放散を行います。",
+            "operatingPrinciple": "オームの法則に線形に従い、抵抗皮膜・巻線・炭素体中の電荷キャリア移動に抵抗します。",
+            "characteristics": [
+                "定格動作範囲内での線形オーム性電流–電圧特性",
+                "抵抗値（Ω）、許容差（%）、定格電力（W）で規定",
+                "アキシャル素子のカラーバンド表示が抵抗値と許容差を示します"
+            ],
+            "applications": [
+                "LED電流制限",
+                "抵抗分圧回路",
+                "プルアップ／プルダウン論理バイアス",
+                "RC時定数回路・オペアンプ帰還回路"
+            ],
+            "advantagesAndLimitations": "高信頼・低価格で予測が容易。熱定格（P = I²R）と高周波帯での寄生インダクタンスによる制約があります。",
+            "equations": [
+                {
+                    "title": "オームの法則",
+                    "formula": "V = I \\cdot R",
+                    "explanation": "電圧降下は電流と抵抗値の積に等しくなります。"
+                },
+                {
+                    "title": "消費電力",
+                    "formula": "P = V \\cdot I = I^2 \\cdot R = \\frac{V^2}{R}",
+                    "explanation": "抵抗を流れる電流で発生するジュール熱。"
+                },
+                {
+                    "title": "直列／並列",
+                    "formula": "R_{\\text{eq}} = R_1 + R_2 \\quad\\mid\\quad \\frac{1}{R_{\\text{eq}}} = \\frac{1}{R_1} + \\frac{1}{R_2}",
+                    "explanation": "合成抵抗の計算則。"
+                }
+            ],
+            "practicalExample": "5 V電源と赤色LED（Vf ≈ 2.0 V）で15 mA流す場合：R = (5 - 2) / 0.015 = 200 Ω（標準220 Ωを使用）。",
+            "datasheetReference": "標準 E12 / E24 カーボン・金属皮膜シリーズ（IEC 60062）"
+        }
+    },
+    "potentiometer": {
+        "name": "ポテンショメータ（可変抵抗分圧器）",
+        "summary": "対話操作可能なワイパ比を備えた3端子可変分圧器。",
+        "params": {
+            "resistance": {
+                "label": "総抵抗値"
+            },
+            "wiperPos": {
+                "label": "ワイパ位置",
+                "helperText": "0.01 = A, 0.99 = B"
+            },
+            "taper": {
+                "label": "変化特性（カーブ）"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "音量調整、コントラスト、アナログ基準電圧設定に使う調整可能な3端子分圧器として機能します。",
+            "operatingPrinciple": "摺動ワイパが総抵抗Rを R_AW = α·R と R_WB = (1-α)·R に分割します。",
+            "characteristics": [
+                "比率 α ∈ (0,1) を連続調整可能",
+                "リニア特性またはオーディオ対数カーブ"
+            ],
+            "applications": [
+                "ADC基準入力",
+                "オーディオ音量調整",
+                "オペアンプオフセット調整"
+            ],
+            "advantagesAndLimitations": "手軽なアナログ調整；機械式摺動接点は数万回操作で摩耗します。",
+            "equations": [
+                {
+                    "title": "無負荷分圧出力",
+                    "formula": "V_{\\text{wiper}} = V_A + \\alpha \\left(V_B - V_A\\right)",
+                    "explanation": "比例した出力電圧。"
+                }
+            ],
+            "practicalExample": "5 V両端の10 kΩポテンショメータでワイパ位置0.5にすると、テブナン出力抵抗2.5 kΩで2.5 Vを出力します。"
+        }
+    },
+    "trimmer": {
+        "name": "トリマポテンショメータ（半固定抵抗）",
+        "summary": "基板実装用の多回転精密校正ポテンショメータ。",
+        "params": {
+            "resistance": {
+                "label": "総抵抗値"
+            },
+            "wiperPos": {
+                "label": "トリム位置"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "電流の制限、電圧の分圧、バイアス動作点の設定、余剰エネルギーの熱放散を行います。",
+            "operatingPrinciple": "オームの法則に線形に従い、抵抗皮膜・巻線・炭素体中の電荷キャリア移動に抵抗します。",
+            "characteristics": [
+                "定格動作範囲内での線形オーム性電流–電圧特性",
+                "抵抗値（Ω）、許容差（%）、定格電力（W）で規定",
+                "アキシャル素子のカラーバンド表示が抵抗値と許容差を示します"
+            ],
+            "applications": [
+                "LED電流制限",
+                "抵抗分圧回路",
+                "プルアップ／プルダウン論理バイアス",
+                "RC時定数回路・オペアンプ帰還回路"
+            ],
+            "advantagesAndLimitations": "高信頼・低価格で予測が容易。熱定格（P = I²R）と高周波帯での寄生インダクタンスによる制約があります。",
+            "equations": [
+                {
+                    "title": "オームの法則",
+                    "formula": "V = I \\cdot R",
+                    "explanation": "電圧降下は電流と抵抗値の積に等しくなります。"
+                },
+                {
+                    "title": "消費電力",
+                    "formula": "P = V \\cdot I = I^2 \\cdot R = \\frac{V^2}{R}",
+                    "explanation": "抵抗を流れる電流で発生するジュール熱。"
+                },
+                {
+                    "title": "直列／並列",
+                    "formula": "R_{\\text{eq}} = R_1 + R_2 \\quad\\mid\\quad \\frac{1}{R_{\\text{eq}}} = \\frac{1}{R_1} + \\frac{1}{R_2}",
+                    "explanation": "合成抵抗の計算則。"
+                }
+            ],
+            "practicalExample": "5 V電源と赤色LED（Vf ≈ 2.0 V）で15 mA流す場合：R = (5 - 2) / 0.015 = 200 Ω（標準220 Ωを使用）。",
+            "datasheetReference": "標準 E12 / E24 カーボン・金属皮膜シリーズ（IEC 60062）"
+        }
+    },
+    "thermistor_ntc": {
+        "name": "サーミスタ（NTC）",
+        "summary": "温度上昇に伴い抵抗値が低下する負温度係数（NTC）温度センサ。",
+        "params": {
+            "r25": {
+                "label": "25°C時抵抗値"
+            },
+            "beta": {
+                "label": "B定数 (β)"
+            },
+            "temperatureC": {
+                "label": "温度"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "指数関数的な抵抗変化により温度を高精度に検出します。",
+            "operatingPrinciple": "高温になると金属酸化物半導体セラミックからより多くのキャリアが放出され抵抗値が低下します。",
+            "characteristics": [
+                "高感度（-3%〜-5%/°C）",
+                "非線形なスタインハート・ハート／B定数カーブ"
+            ],
+            "applications": [
+                "電池パック温度監視",
+                "3Dプリンタホットエンド",
+                "突入電流制限"
+            ],
+            "advantagesAndLimitations": "安価で高感度；線形化やルックアップテーブルが必要です。",
+            "equations": [
+                {
+                    "title": "B定数方程式",
+                    "formula": "R(T) = R_{25} \\cdot \\exp\\left(\\beta \\left(\\frac{1}{T} - \\frac{1}{298.15}\\right)\\right)",
+                    "explanation": "Tは絶対温度（ケルビン）。"
+                }
+            ],
+            "practicalExample": "10 kΩ NTC（β=3950）は50°Cで約3.6 kΩまで低下します。"
+        }
+    },
+    "thermistor_ptc": {
+        "name": "サーミスタ（PTC）",
+        "summary": "温度上昇とともに抵抗値が増加する正温度係数（PTC）抵抗素子。",
+        "params": {
+            "r25": {
+                "label": "25°C時抵抗値"
+            },
+            "alpha": {
+                "label": "温度係数 α"
+            },
+            "temperatureC": {
+                "label": "温度"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "電流の制限、電圧の分圧、バイアス動作点の設定、余剰エネルギーの熱放散を行います。",
+            "operatingPrinciple": "オームの法則に線形に従い、抵抗皮膜・巻線・炭素体中の電荷キャリア移動に抵抗します。",
+            "characteristics": [
+                "定格動作範囲内での線形オーム性電流–電圧特性",
+                "抵抗値（Ω）、許容差（%）、定格電力（W）で規定",
+                "アキシャル素子のカラーバンド表示が抵抗値と許容差を示します"
+            ],
+            "applications": [
+                "LED電流制限",
+                "抵抗分圧回路",
+                "プルアップ／プルダウン論理バイアス",
+                "RC時定数回路・オペアンプ帰還回路"
+            ],
+            "advantagesAndLimitations": "高信頼・低価格で予測が容易。熱定格（P = I²R）と高周波帯での寄生インダクタンスによる制約があります。",
+            "equations": [
+                {
+                    "title": "オームの法則",
+                    "formula": "V = I \\cdot R",
+                    "explanation": "電圧降下は電流と抵抗値の積に等しくなります。"
+                },
+                {
+                    "title": "消費電力",
+                    "formula": "P = V \\cdot I = I^2 \\cdot R = \\frac{V^2}{R}",
+                    "explanation": "抵抗を流れる電流で発生するジュール熱。"
+                },
+                {
+                    "title": "直列／並列",
+                    "formula": "R_{\\text{eq}} = R_1 + R_2 \\quad\\mid\\quad \\frac{1}{R_{\\text{eq}}} = \\frac{1}{R_1} + \\frac{1}{R_2}",
+                    "explanation": "合成抵抗の計算則。"
+                }
+            ],
+            "practicalExample": "5 V電源と赤色LED（Vf ≈ 2.0 V）で15 mA流す場合：R = (5 - 2) / 0.015 = 200 Ω（標準220 Ωを使用）。",
+            "datasheetReference": "標準 E12 / E24 カーボン・金属皮膜シリーズ（IEC 60062）"
+        }
+    },
+    "ldr": {
+        "name": "フォトレジスタ（CdS / LDR）",
+        "summary": "照度が上がるほど抵抗値が減少する光依存性抵抗器。",
+        "params": {
+            "lux": {
+                "label": "照度"
+            },
+            "r10Lux": {
+                "label": "10ルクス時抵抗"
+            },
+            "gamma": {
+                "label": "Gamma (γ)"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "自動街灯、常夜灯、露出計で周囲の明るさを検出します。",
+            "operatingPrinciple": "光子がCdS半導体の電子を伝導帯へ励起し、電気抵抗を下げます。",
+            "characteristics": [
+                "暗時抵抗 > 1 MΩ；明時抵抗 約 100–500 Ω",
+                "応答速度が緩やか（約 10–50 ms）"
+            ],
+            "applications": [
+                "自動常夜灯",
+                "太陽光トラッカー",
+                "カメラ用露出計"
+            ],
+            "advantagesAndLimitations": "分圧回路で簡単に読み取れますが、フォトダイオードより低速です。",
+            "equations": [
+                {
+                    "title": "LDRべき乗則",
+                    "formula": "R = R_{10} \\cdot \\left(\\frac{10}{\\text{Lux}}\\right)^\\gamma",
+                    "explanation": "対数的な光応答特性。"
+                }
+            ],
+            "practicalExample": "5 V電源で10 kΩ固定抵抗と分圧し、ADCまたはコンパレータで照度を読み取りましょう。"
+        }
+    },
+    "capacitor": {
+        "name": "コンデンサ",
+        "summary": "過渡充放電およびACリアクタンスを備えた無極性の汎用コンデンサ。",
+        "params": {
+            "capacitance": {
+                "label": "静電容量",
+                "helperText": "例: 10u, 100n, 22p"
+            },
+            "initialVoltage": {
+                "label": "初期電圧"
+            },
+            "esr": {
+                "label": "ESR"
+            },
+            "leakageR": {
+                "label": "漏れ抵抗"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "誘電体を挟んだ2枚の導電板間の電界に電気エネルギーを蓄えます。",
+            "operatingPrinciple": "定常直流を遮断しつつ交流信号を通過させます。電流は両端電圧の時間変化率に比例します。",
+            "characteristics": [
+                "急激な電圧変化を妨げる性質",
+                "周波数が高いほどインピーダンスが低下（Xc = 1 / 2πfC）",
+                "静電容量C・初期電圧V0・ESR・漏れ抵抗をモデル化"
+            ],
+            "applications": [
+                "電源平滑・デカップリング",
+                "RCローパス／ハイパスフィルタ",
+                "555タイマーや発振器の時定数回路",
+                "増幅段間のACカップリング"
+            ],
+            "advantagesAndLimitations": "フィルタリングとエネルギーバッファに不可欠。電解タイプは極性があるため逆接続禁止です。",
+            "equations": [
+                {
+                    "title": "電流–電圧関係",
+                    "formula": "i(t) = C \\cdot \\frac{dV}{dt}",
+                    "explanation": "電圧スルーレートに比例する動的電流。"
+                },
+                {
+                    "title": "容量性リアクタンス",
+                    "formula": "X_C = \\frac{1}{2\\pi f C}",
+                    "explanation": "周波数に反比例する交流抵抗。"
+                },
+                {
+                    "title": "蓄積エネルギー",
+                    "formula": "E = \\frac{1}{2} C V^2",
+                    "explanation": "ジュール単位の蓄積エネルギー。"
+                },
+                {
+                    "title": "RC時定数",
+                    "formula": "\\tau = R \\cdot C",
+                    "explanation": "目標電圧の63.2%に達するまでの時間。"
+                }
+            ],
+            "practicalExample": "10 µFコンデンサを10 kΩ抵抗経由で充電すると τ = 10k × 10µ = 0.1 s（約5τ = 0.5 sで満充電）。",
+            "datasheetReference": "IEC 60384 電子機器用固定コンデンサ規格"
+        }
+    },
+    "capacitor_electrolytic": {
+        "name": "電解コンデンサ",
+        "summary": "電源フィルタ用の大容量有極アルミ電解コンデンサ。",
+        "params": {
+            "capacitance": {
+                "label": "静電容量"
+            },
+            "initialVoltage": {
+                "label": "初期電圧"
+            },
+            "esr": {
+                "label": "ESR"
+            },
+            "ratedVoltage": {
+                "label": "定格電圧"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "誘電体を挟んだ2枚の導電板間の電界に電気エネルギーを蓄えます。",
+            "operatingPrinciple": "定常直流を遮断しつつ交流信号を通過させます。電流は両端電圧の時間変化率に比例します。",
+            "characteristics": [
+                "急激な電圧変化を妨げる性質",
+                "周波数が高いほどインピーダンスが低下（Xc = 1 / 2πfC）",
+                "静電容量C・初期電圧V0・ESR・漏れ抵抗をモデル化"
+            ],
+            "applications": [
+                "電源平滑・デカップリング",
+                "RCローパス／ハイパスフィルタ",
+                "555タイマーや発振器の時定数回路",
+                "増幅段間のACカップリング"
+            ],
+            "advantagesAndLimitations": "フィルタリングとエネルギーバッファに不可欠。電解タイプは極性があるため逆接続禁止です。",
+            "equations": [
+                {
+                    "title": "電流–電圧関係",
+                    "formula": "i(t) = C \\cdot \\frac{dV}{dt}",
+                    "explanation": "電圧スルーレートに比例する動的電流。"
+                },
+                {
+                    "title": "容量性リアクタンス",
+                    "formula": "X_C = \\frac{1}{2\\pi f C}",
+                    "explanation": "周波数に反比例する交流抵抗。"
+                },
+                {
+                    "title": "蓄積エネルギー",
+                    "formula": "E = \\frac{1}{2} C V^2",
+                    "explanation": "ジュール単位の蓄積エネルギー。"
+                },
+                {
+                    "title": "RC時定数",
+                    "formula": "\\tau = R \\cdot C",
+                    "explanation": "目標電圧の63.2%に達するまでの時間。"
+                }
+            ],
+            "practicalExample": "10 µFコンデンサを10 kΩ抵抗経由で充電すると τ = 10k × 10µ = 0.1 s（約5τ = 0.5 sで満充電）。",
+            "datasheetReference": "IEC 60384 電子機器用固定コンデンサ規格"
+        }
+    },
+    "capacitor_ceramic": {
+        "name": "セラミックコンデンサ",
+        "summary": "デカップリング用の低ESR・高周波MLCC積層セラミックコンデンサ。",
+        "params": {
+            "capacitance": {
+                "label": "静電容量"
+            },
+            "initialVoltage": {
+                "label": "初期電圧"
+            },
+            "esr": {
+                "label": "ESR"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "誘電体を挟んだ2枚の導電板間の電界に電気エネルギーを蓄えます。",
+            "operatingPrinciple": "定常直流を遮断しつつ交流信号を通過させます。電流は両端電圧の時間変化率に比例します。",
+            "characteristics": [
+                "急激な電圧変化を妨げる性質",
+                "周波数が高いほどインピーダンスが低下（Xc = 1 / 2πfC）",
+                "静電容量C・初期電圧V0・ESR・漏れ抵抗をモデル化"
+            ],
+            "applications": [
+                "電源平滑・デカップリング",
+                "RCローパス／ハイパスフィルタ",
+                "555タイマーや発振器の時定数回路",
+                "増幅段間のACカップリング"
+            ],
+            "advantagesAndLimitations": "フィルタリングとエネルギーバッファに不可欠。電解タイプは極性があるため逆接続禁止です。",
+            "equations": [
+                {
+                    "title": "電流–電圧関係",
+                    "formula": "i(t) = C \\cdot \\frac{dV}{dt}",
+                    "explanation": "電圧スルーレートに比例する動的電流。"
+                },
+                {
+                    "title": "容量性リアクタンス",
+                    "formula": "X_C = \\frac{1}{2\\pi f C}",
+                    "explanation": "周波数に反比例する交流抵抗。"
+                },
+                {
+                    "title": "蓄積エネルギー",
+                    "formula": "E = \\frac{1}{2} C V^2",
+                    "explanation": "ジュール単位の蓄積エネルギー。"
+                },
+                {
+                    "title": "RC時定数",
+                    "formula": "\\tau = R \\cdot C",
+                    "explanation": "目標電圧の63.2%に達するまでの時間。"
+                }
+            ],
+            "practicalExample": "10 µFコンデンサを10 kΩ抵抗経由で充電すると τ = 10k × 10µ = 0.1 s（約5τ = 0.5 sで満充電）。",
+            "datasheetReference": "IEC 60384 電子機器用固定コンデンサ規格"
+        }
+    },
+    "capacitor_film": {
+        "name": "フィルムコンデンサ",
+        "summary": "オーディオ・時定数回路向け高精度ポリプロピレン／ポリエステルフィルムコンデンサ。",
+        "params": {
+            "capacitance": {
+                "label": "静電容量"
+            },
+            "initialVoltage": {
+                "label": "初期電圧"
+            },
+            "esr": {
+                "label": "ESR"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "誘電体を挟んだ2枚の導電板間の電界に電気エネルギーを蓄えます。",
+            "operatingPrinciple": "定常直流を遮断しつつ交流信号を通過させます。電流は両端電圧の時間変化率に比例します。",
+            "characteristics": [
+                "急激な電圧変化を妨げる性質",
+                "周波数が高いほどインピーダンスが低下（Xc = 1 / 2πfC）",
+                "静電容量C・初期電圧V0・ESR・漏れ抵抗をモデル化"
+            ],
+            "applications": [
+                "電源平滑・デカップリング",
+                "RCローパス／ハイパスフィルタ",
+                "555タイマーや発振器の時定数回路",
+                "増幅段間のACカップリング"
+            ],
+            "advantagesAndLimitations": "フィルタリングとエネルギーバッファに不可欠。電解タイプは極性があるため逆接続禁止です。",
+            "equations": [
+                {
+                    "title": "電流–電圧関係",
+                    "formula": "i(t) = C \\cdot \\frac{dV}{dt}",
+                    "explanation": "電圧スルーレートに比例する動的電流。"
+                },
+                {
+                    "title": "容量性リアクタンス",
+                    "formula": "X_C = \\frac{1}{2\\pi f C}",
+                    "explanation": "周波数に反比例する交流抵抗。"
+                },
+                {
+                    "title": "蓄積エネルギー",
+                    "formula": "E = \\frac{1}{2} C V^2",
+                    "explanation": "ジュール単位の蓄積エネルギー。"
+                },
+                {
+                    "title": "RC時定数",
+                    "formula": "\\tau = R \\cdot C",
+                    "explanation": "目標電圧の63.2%に達するまでの時間。"
+                }
+            ],
+            "practicalExample": "10 µFコンデンサを10 kΩ抵抗経由で充電すると τ = 10k × 10µ = 0.1 s（約5τ = 0.5 sで満充電）。",
+            "datasheetReference": "IEC 60384 電子機器用固定コンデンサ規格"
+        }
+    },
+    "capacitor_variable": {
+        "name": "可変コンデンサ（バリコン）",
+        "summary": "LC発振回路やRF同調回路用の可変同調コンデンサ。",
+        "params": {
+            "capacitance": {
+                "label": "静電容量"
+            },
+            "initialVoltage": {
+                "label": "初期電圧"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "誘電体を挟んだ2枚の導電板間の電界に電気エネルギーを蓄えます。",
+            "operatingPrinciple": "定常直流を遮断しつつ交流信号を通過させます。電流は両端電圧の時間変化率に比例します。",
+            "characteristics": [
+                "急激な電圧変化を妨げる性質",
+                "周波数が高いほどインピーダンスが低下（Xc = 1 / 2πfC）",
+                "静電容量C・初期電圧V0・ESR・漏れ抵抗をモデル化"
+            ],
+            "applications": [
+                "電源平滑・デカップリング",
+                "RCローパス／ハイパスフィルタ",
+                "555タイマーや発振器の時定数回路",
+                "増幅段間のACカップリング"
+            ],
+            "advantagesAndLimitations": "フィルタリングとエネルギーバッファに不可欠。電解タイプは極性があるため逆接続禁止です。",
+            "equations": [
+                {
+                    "title": "電流–電圧関係",
+                    "formula": "i(t) = C \\cdot \\frac{dV}{dt}",
+                    "explanation": "電圧スルーレートに比例する動的電流。"
+                },
+                {
+                    "title": "容量性リアクタンス",
+                    "formula": "X_C = \\frac{1}{2\\pi f C}",
+                    "explanation": "周波数に反比例する交流抵抗。"
+                },
+                {
+                    "title": "蓄積エネルギー",
+                    "formula": "E = \\frac{1}{2} C V^2",
+                    "explanation": "ジュール単位の蓄積エネルギー。"
+                },
+                {
+                    "title": "RC時定数",
+                    "formula": "\\tau = R \\cdot C",
+                    "explanation": "目標電圧の63.2%に達するまでの時間。"
+                }
+            ],
+            "practicalExample": "10 µFコンデンサを10 kΩ抵抗経由で充電すると τ = 10k × 10µ = 0.1 s（約5τ = 0.5 sで満充電）。",
+            "datasheetReference": "IEC 60384 電子機器用固定コンデンサ規格"
+        }
+    },
+    "inductor": {
+        "name": "インダクタ（コイル）",
+        "summary": "過渡電流の慣性と直列直流抵抗を持つ磁気コイル素子。",
+        "params": {
+            "inductance": {
+                "label": "インダクタンス",
+                "helperText": "例: 10m, 470u"
+            },
+            "seriesResistance": {
+                "label": "直列抵抗"
+            },
+            "initialCurrent": {
+                "label": "初期電流"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "流れる電流によって生じる磁界にエネルギーを蓄えます。",
+            "operatingPrinciple": "ファラデーおよびレンツの法則に従い、dI/dtに比例する逆起電力を誘導して電流変化に逆らいます。",
+            "characteristics": [
+                "定常直流に対しては短絡（巻線抵抗のみ）として動作",
+                "インピーダンスは周波数に比例して上昇（XL = 2πfL）",
+                "急遮断時に高電圧スパイクを発生する恐れあり"
+            ],
+            "applications": [
+                "昇降圧スイッチング電源",
+                "LC共振タンク回路・RFフィルタ",
+                "EMIチョークおよびノイズ抑制"
+            ],
+            "advantagesAndLimitations": "SMPSで高効率な電力伝送を実現；低周波では大型になり磁気飽和に注意が必要です。",
+            "equations": [
+                {
+                    "title": "誘導起電力",
+                    "formula": "v(t) = L \\cdot \\frac{dI}{dt}",
+                    "explanation": "急激な電流変化を妨げます。"
+                },
+                {
+                    "title": "誘導性リアクタンス",
+                    "formula": "X_L = 2\\pi f L",
+                    "explanation": "周波数とともに増加。"
+                },
+                {
+                    "title": "磁気蓄積エネルギー",
+                    "formula": "E = \\frac{1}{2} L I^2",
+                    "explanation": "ジュール単位のエネルギー。"
+                }
+            ],
+            "practicalExample": "直列抵抗10 Ωの10 mHインダクタは時定数 τ = L/R = 1 ms となります。",
+            "datasheetReference": "標準パワー・RFインダクタシリーズ"
+        }
+    },
+    "transformer": {
+        "name": "変圧器（トランス）",
+        "summary": "巻数比を設定可能な絶縁昇圧／降圧ACトランス。",
+        "params": {
+            "ratio": {
+                "label": "巻数比 (N1:N2)",
+                "helperText": "10は10:1降圧を意味します"
+            },
+            "windingR": {
+                "label": "巻線抵抗"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "一次側と二次側をガルバニック絶縁しながら交流電圧を昇圧または降圧します。",
+            "operatingPrinciple": "一次巻線の交流電流が鉄心に磁束を発生させ、二次巻線に比例した誘導起電力を生みます。",
+            "characteristics": [
+                "V₁/V₂ = N₁/N₂",
+                "I₂/I₁ = N₁/N₂（理想電力保存則）"
+            ],
+            "applications": [
+                "AC商用降圧電源",
+                "インピーダンス整合",
+                "ガルバニック絶縁"
+            ],
+            "advantagesAndLimitations": "シンプルで堅牢；変化する電流（AC）のみ変圧し、直流では磁気飽和します。",
+            "equations": [
+                {
+                    "title": "巻数比",
+                    "formula": "\\frac{V_{\\text{sec}}}{V_{\\text{pri}}} = \\frac{N_2}{N_1}",
+                    "explanation": "電圧はN1:N2比に反比例して変換されます。"
+                }
+            ],
+            "practicalExample": "10:1トランスは120 Vrmsをブリッジ整流器前で12 Vrmsへ降圧します。"
+        }
+    },
+    "coupled_inductor": {
+        "name": "結合インダクタ",
+        "summary": "フライバックコンバータやコモンモードチョーク用の2巻線磁気結合コイル。",
+        "params": {
+            "ratio": {
+                "label": "結合係数"
+            },
+            "windingR": {
+                "label": "巻線抵抗"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "流れる電流が作る磁界にエネルギーを蓄え、2つの巻線間で磁気コアの磁束を共有します。",
+            "operatingPrinciple": "ファラデーおよびレンツの法則に従い、dI/dtに比例する逆起電力を誘導して電流変化に逆らいます。",
+            "characteristics": [
+                "定常直流に対しては短絡（巻線抵抗のみ）として動作",
+                "インピーダンスは周波数に比例して上昇（XL = 2πfL）",
+                "急遮断時に高電圧スパイクを発生する恐れあり"
+            ],
+            "applications": [
+                "昇降圧スイッチング電源",
+                "LC共振タンク回路・RFフィルタ",
+                "EMIチョークおよびノイズ抑制"
+            ],
+            "advantagesAndLimitations": "SMPSで高効率な電力伝送を実現；低周波では大型になり磁気飽和に注意が必要です。",
+            "equations": [
+                {
+                    "title": "誘導起電力",
+                    "formula": "v(t) = L \\cdot \\frac{dI}{dt}",
+                    "explanation": "急激な電流変化を妨げます。"
+                },
+                {
+                    "title": "誘導性リアクタンス",
+                    "formula": "X_L = 2\\pi f L",
+                    "explanation": "周波数とともに増加。"
+                },
+                {
+                    "title": "磁気蓄積エネルギー",
+                    "formula": "E = \\frac{1}{2} L I^2",
+                    "explanation": "ジュール単位のエネルギー。"
+                }
+            ],
+            "practicalExample": "直列抵抗10 Ωの10 mHインダクタは時定数 τ = L/R = 1 ms となります。",
+            "datasheetReference": "標準パワー・RFインダクタシリーズ"
+        }
+    },
+    "ferrite_bead": {
+        "name": "フェライトビーズ",
+        "summary": "直流抵抗が低く高周波EMIノイズを抑えるノイズ対策素子。",
+        "params": {
+            "inductance": {
+                "label": "高周波インダクタンス"
+            },
+            "seriesResistance": {
+                "label": "直流抵抗（DCR）"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "流れる電流が作る磁界にエネルギーを蓄え、DCをそのまま通しつつ高周波RFノイズを熱として減衰させます。",
+            "operatingPrinciple": "ファラデーおよびレンツの法則に従い、dI/dtに比例する逆起電力を誘導して電流変化に逆らいます。",
+            "characteristics": [
+                "定常直流に対しては短絡（巻線抵抗のみ）として動作",
+                "インピーダンスは周波数に比例して上昇（XL = 2πfL）",
+                "急遮断時に高電圧スパイクを発生する恐れあり"
+            ],
+            "applications": [
+                "昇降圧スイッチング電源",
+                "LC共振タンク回路・RFフィルタ",
+                "EMIチョークおよびノイズ抑制"
+            ],
+            "advantagesAndLimitations": "SMPSで高効率な電力伝送を実現；低周波では大型になり磁気飽和に注意が必要です。",
+            "equations": [
+                {
+                    "title": "誘導起電力",
+                    "formula": "v(t) = L \\cdot \\frac{dI}{dt}",
+                    "explanation": "急激な電流変化を妨げます。"
+                },
+                {
+                    "title": "誘導性リアクタンス",
+                    "formula": "X_L = 2\\pi f L",
+                    "explanation": "周波数とともに増加。"
+                },
+                {
+                    "title": "磁気蓄積エネルギー",
+                    "formula": "E = \\frac{1}{2} L I^2",
+                    "explanation": "ジュール単位のエネルギー。"
+                }
+            ],
+            "practicalExample": "直列抵抗10 Ωの10 mHインダクタは時定数 τ = L/R = 1 ms となります。",
+            "datasheetReference": "標準パワー・RFインダクタシリーズ"
+        }
+    },
+    "fuse": {
+        "name": "ヒューズ",
+        "summary": "定格電流を超えると溶断して回路を保護する過電流保護素子。",
+        "params": {
+            "ratedCurrent": {
+                "label": "トリップ電流"
+            },
+            "blown": {
+                "label": "溶断状態"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "過電流や短絡時に溶断して回路を保護します。",
+            "operatingPrinciple": "|I|が定格値ratedCurrentを超えるとジュール熱によりフィラメントが溶断し高インピーダンス開放状態になります。",
+            "characteristics": [
+                "正常時は極低抵抗（約0.05 Ω）",
+                "リセットするまで遮断状態を保持"
+            ],
+            "applications": [
+                "電池・主電源保護",
+                "マルチメータ電流入力保護"
+            ],
+            "advantagesAndLimitations": "フェイルセーフなハードウェア保護；故障後は交換またはリセットが必要です。",
+            "equations": [
+                {
+                    "title": "I²t 熱限界",
+                    "formula": "E_{\\text{melt}} \\propto I^2 \\cdot R_{\\text{fuse}} \\cdot t",
+                    "explanation": "故障電流が大きいほど速く溶断。"
+                }
+            ],
+            "practicalExample": "5 V電源ラインが2 Ω負荷経由でGNDに短絡（2.5 A）すると500 mAヒューズは即座に溶断します。"
+        }
+    },
+    "circuit_breaker": {
+        "name": "遮断器（ブレーカ）",
+        "summary": "過負荷時に自動トリップして遮断する復帰可能な過電流保護スイッチ。",
+        "params": {
+            "ratedCurrent": {
+                "label": "トリップ電流"
+            },
+            "blown": {
+                "label": "トリップ状態"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "異常時に開路し、プロパティからリセットできる再利用可能な過電流保護素子。",
+            "operatingPrinciple": "電流が定格値ratedCurrentを超えると熱動・電磁トリップ機構が接点を開きます。",
+            "characteristics": [
+                "交換不要で復帰可能",
+                "明瞭なトリップ状態表示"
+            ],
+            "applications": [
+                "分電盤・配電保護",
+                "モータ過負荷保護"
+            ],
+            "advantagesAndLimitations": "再利用可能；ガラス管ヒューズよりやや高価です。",
+            "equations": [
+                {
+                    "title": "トリップしきい値",
+                    "formula": "|I_{\\text{branch}}| > I_{\\text{rated}}",
+                    "explanation": "超過すると回路を遮断。"
+                }
+            ],
+            "practicalExample": "トリップ電流を0.5 Aに設定し過負荷テストを行うと安全に遮断する様子を確認できます。"
+        }
+    },
+    "diode": {
+        "name": "標準ダイオード（1N4148）",
+        "summary": "ショックレー指数I–Vモデルを採用した高速スイッチングシリコンPN接合ダイオード。",
+        "params": {
+            "forwardVoltage": {
+                "label": "順方向降下 Vf"
+            },
+            "saturationCurrent": {
+                "label": "Is"
+            },
+            "ideality": {
+                "label": "理想係数 (n)"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "アノード(A)からカソード(K)へ電流を容易に通し、逆流を阻止します。高速信号スイッチングに最適です。",
+            "operatingPrinciple": "PN接合は空乏層障壁を形成し、0.7 V超の順バイアスで障壁が下がり指数関数的に導通します。",
+            "characteristics": [
+                "公称順方向電圧降下 ≈ 0.7 V",
+                "ショックレー指数I–V特性",
+                "降伏電圧まで逆方向阻止"
+            ],
+            "applications": [
+                "整流",
+                "逆極性保護",
+                "フライバッククランプ",
+                "信号復調"
+            ],
+            "advantagesAndLimitations": "高速な半導体素子；順電圧降下による電力損失 P = Vf·I が生じます。",
+            "equations": [
+                {
+                    "title": "ショックレーのダイオード方程式",
+                    "formula": "I = I_S \\left(\\exp\\left(\\frac{V_D}{n V_T}\\right) - 1\\right)",
+                    "explanation": "300 K にて Vt ≈ 25.85 mV。"
+                }
+            ],
+            "practicalExample": "5 V DCと1N4148＋1 kΩの直列回路では出力電圧約4.3 V、電流約4.3 mAになります。"
+        }
+    },
+    "rectifier_diode": {
+        "name": "整流ダイオード（1N4007）",
+        "summary": "高耐圧・大電流 1 A / 1000 V シリコン電力整流ダイオード。",
+        "params": {
+            "forwardVoltage": {
+                "label": "順方向降下 Vf"
+            },
+            "saturationCurrent": {
+                "label": "Is"
+            },
+            "ideality": {
+                "label": "理想係数 (n)"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "アノード(A)からカソード(K)へ電流を容易に通し逆流を阻止します。商用電源AC–DC整流向けに設計されています。",
+            "operatingPrinciple": "PN接合は空乏層障壁を形成し、0.75 V超の順バイアスで障壁が下がり指数関数的に導通します。",
+            "characteristics": [
+                "公称順方向電圧降下 ≈ 0.75 V",
+                "ショックレー指数I–V特性",
+                "降伏電圧まで逆方向阻止"
+            ],
+            "applications": [
+                "整流",
+                "逆極性保護",
+                "フライバッククランプ",
+                "信号復調"
+            ],
+            "advantagesAndLimitations": "高速な半導体素子；順電圧降下による電力損失 P = Vf·I が生じます。",
+            "equations": [
+                {
+                    "title": "ショックレーのダイオード方程式",
+                    "formula": "I = I_S \\left(\\exp\\left(\\frac{V_D}{n V_T}\\right) - 1\\right)",
+                    "explanation": "300 K にて Vt ≈ 25.85 mV。"
+                }
+            ],
+            "practicalExample": "5 V DCと1N4148＋1 kΩの直列回路では出力電圧約4.3 V、電流約4.3 mAになります。"
+        }
+    },
+    "schottky_diode": {
+        "name": "ショットキーダイオード（1N5819）",
+        "summary": "約0.3 Vの超低順方向電圧を持つ金属–半導体バリアダイオード。",
+        "params": {
+            "forwardVoltage": {
+                "label": "順方向降下 Vf"
+            },
+            "saturationCurrent": {
+                "label": "Is"
+            },
+            "ideality": {
+                "label": "理想係数 (n)"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "アノード(A)からカソード(K)へ電流を容易に通し逆流を阻止します。逆回復遅延ゼロでスイッチング電源に最適です。",
+            "operatingPrinciple": "接合部が障壁を形成し、0.3 V超の順バイアスで障壁が下がり指数関数的に導通します。",
+            "characteristics": [
+                "公称順方向電圧降下 ≈ 0.3 V",
+                "ショックレー指数I–V特性",
+                "降伏電圧まで逆方向阻止"
+            ],
+            "applications": [
+                "整流",
+                "逆極性保護",
+                "フライバッククランプ",
+                "信号復調"
+            ],
+            "advantagesAndLimitations": "高速な半導体素子；順電圧降下による電力損失 P = Vf·I が生じます。",
+            "equations": [
+                {
+                    "title": "ショックレーのダイオード方程式",
+                    "formula": "I = I_S \\left(\\exp\\left(\\frac{V_D}{n V_T}\\right) - 1\\right)",
+                    "explanation": "300 K にて Vt ≈ 25.85 mV。"
+                }
+            ],
+            "practicalExample": "5 V DCと1N4148＋1 kΩの直列回路では出力電圧約4.3 V、電流約4.3 mAになります。"
+        }
+    },
+    "zener_diode": {
+        "name": "ツェナーダイオード（定電圧ダイオード）",
+        "summary": "逆方向降伏電圧Vzで安定して導通するよう設計された電圧安定化ダイオード。",
+        "params": {
+            "zenerVoltage": {
+                "label": "ツェナー電圧 Vz"
+            },
+            "forwardVoltage": {
+                "label": "順方向降下 Vf"
+            },
+            "zenerResistance": {
+                "label": "動的インピーダンス Rz"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "逆方向降伏領域で動作することで基準電圧をクランプ・安定化します。",
+            "operatingPrinciple": "順方向では通常ダイオード（0.7 V）と同様に動作し、逆方向では電圧をVz付近に精密クランプします。",
+            "characteristics": [
+                "Vzにおける鋭いアバランシェ／ツェナー降伏特性",
+                "直列電流制限抵抗が必須"
+            ],
+            "applications": [
+                "シャント型定電圧レギュレータ",
+                "過電圧ESDクランプ保護",
+                "基準電圧源"
+            ],
+            "advantagesAndLimitations": "構成が簡単ですが、リニアICやバックコンバータに比べ大電流時の効率は低くなります。",
+            "equations": [
+                {
+                    "title": "直列制限抵抗",
+                    "formula": "R_s = \\frac{V_{\\text{in}} - V_Z}{I_Z + I_{\\text{load}}}",
+                    "explanation": "安定化のため Iz ≥ 5 mA を確保してください。"
+                }
+            ],
+            "practicalExample": "5.1 Vツェナーと220 Ω抵抗を9 V電源に繋ぐと負荷両端を約5.1 Vに安定化できます。"
+        }
+    },
+    "led": {
+        "name": "LED",
+        "summary": "順方向電流に応じて明るさが動的に変化する発光ダイオード（LED）。",
+        "params": {
+            "color": {
+                "label": "発光色"
+            },
+            "forwardVoltage": {
+                "label": "順方向電圧 Vf"
+            },
+            "ratedCurrent": {
+                "label": "定格電流"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "エレクトロルミネッセンスにより順方向電流に比例した可視光を発します。",
+            "operatingPrinciple": "直接遷移半導体の接合部で電子と正孔が再結合し、バンドギャップに応じた波長の光子を放出します。",
+            "characteristics": [
+                "赤 ≈ 1.8–2.0 V、緑 ≈ 2.2 V、青／白 ≈ 3.0–3.3 V",
+                "定電圧電源では必ず直列に電流制限抵抗を接続してください"
+            ],
+            "applications": [
+                "状態表示インジケータ",
+                "光電子リンク",
+                "7セグメント表示器・照明"
+            ],
+            "advantagesAndLimitations": "高効率で長寿命；過電流や5 V超の逆電圧で破損します。",
+            "equations": [
+                {
+                    "title": "電流制限",
+                    "formula": "R = \\frac{V_{\\text{supply}} - V_f}{I_{\\text{LED}}}",
+                    "explanation": "通常は 10–20 mA を目標に設定。"
+                }
+            ],
+            "practicalExample": "5 V電源 → 220 Ω → 赤色LED (Vf=2.0 V) で I = 3.0 / 220 ≈ 13.6 mA（明るく点灯）。"
+        }
+    },
+    "photodiode": {
+        "name": "フォトダイオード",
+        "summary": "入射光ルクスに比例した光電流を生成する光センサダイオード。",
+        "params": {
+            "lux": {
+                "label": "光レベル"
+            },
+            "sensitivity": {
+                "label": "感度"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "アノード(A)からカソード(K)へ電流を通し逆方向を阻止します。照度に比例した逆方向光電流を生成します。",
+            "operatingPrinciple": "PN接合は空乏層障壁を形成し、0.65 V超の順バイアスで障壁が下がり指数関数的に導通します。",
+            "characteristics": [
+                "公称順方向電圧降下 ≈ 0.65 V",
+                "ショックレー指数I–V特性",
+                "降伏電圧まで逆方向阻止"
+            ],
+            "applications": [
+                "整流",
+                "逆極性保護",
+                "フライバッククランプ",
+                "信号復調"
+            ],
+            "advantagesAndLimitations": "高速な半導体素子；順電圧降下による電力損失 P = Vf·I が生じます。",
+            "equations": [
+                {
+                    "title": "ショックレーのダイオード方程式",
+                    "formula": "I = I_S \\left(\\exp\\left(\\frac{V_D}{n V_T}\\right) - 1\\right)",
+                    "explanation": "300 K にて Vt ≈ 25.85 mV。"
+                }
+            ],
+            "practicalExample": "5 V DCと1N4148＋1 kΩの直列回路では出力電圧約4.3 V、電流約4.3 mAになります。"
+        }
+    },
+    "npn_bjt": {
+        "name": "NPNトランジスタ（2N2222）",
+        "summary": "ローサイドスイッチングや線形増幅に用いるNPNバイポーラ接合トランジスタ。",
+        "params": {
+            "beta": {
+                "label": "電流増幅率 (β / hFE)"
+            },
+            "vbeOn": {
+                "label": "Vbe(on)"
+            },
+            "isCurrent": {
+                "label": "飽和電流 Is"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "小さなベース電流を大きなコレクタ–エミッタ電流へ増幅、または電子スイッチとして動作します。",
+            "operatingPrinciple": "ベース–エミッタ接合を順バイアス（約0.7 V）するとベースへキャリアが注入され、コレクタからエミッタへβ·Ibが流れます。",
+            "characteristics": [
+                "遮断（Vbe < 0.5 V）、能動（Ic = β·Ib）、飽和（Vce ≈ 0.2 V）",
+                "電流制御型デバイス"
+            ],
+            "applications": [
+                "エミッタ接地電圧増幅回路",
+                "リレー／LED／モータ用ローサイドドライバ",
+                "差動対回路"
+            ],
+            "advantagesAndLimitations": "高い相互コンダクタンスと優れた線形性；MOSFETと異なり連続したベース電流を消費します。",
+            "equations": [
+                {
+                    "title": "能動領域コレクタ電流",
+                    "formula": "I_C = \\beta \\cdot I_B",
+                    "explanation": "Vce > Vce(sat) のとき。"
+                },
+                {
+                    "title": "エミッタ電流",
+                    "formula": "I_E = I_B + I_C = (\\beta + 1) I_B",
+                    "explanation": "キルヒホッフの電流則和。"
+                }
+            ],
+            "practicalExample": "3.3 V GPIOから1 kΩベース抵抗経由で5 Vリレーコイルを駆動：Ib ≈ 2.6 mAでQ1が飽和します。"
+        }
+    },
+    "pnp_bjt": {
+        "name": "PNPトランジスタ（2N3906）",
+        "summary": "ハイサイドスイッチングや相補出力段に用いるPNPバイポーラ接合トランジスタ。",
+        "params": {
+            "beta": {
+                "label": "電流増幅率 (β)"
+            },
+            "vbeOn": {
+                "label": "Veb(on)"
+            },
+            "isCurrent": {
+                "label": "飽和電流 Is"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "ベースがエミッタより約0.7 V低くなるとエミッタからコレクタへ導通する相補PNPトランジスタ。",
+            "operatingPrinciple": "ベースに対してエミッタが正のとき正孔伝導が支配的になります。",
+            "characteristics": [
+                "ハイサイドスイッチトポロジ",
+                "Ve > Vb + 0.7 V で動作"
+            ],
+            "applications": [
+                "AB級プッシュプル出力段",
+                "カレントミラー回路",
+                "ハイサイド負荷スイッチング"
+            ],
+            "advantagesAndLimitations": "NPN BJTと直結ペアを構成；オフにするにはベースをVcc付近まで引き上げる必要があります。",
+            "equations": [
+                {
+                    "title": "コレクタ電流",
+                    "formula": "I_C = \\beta \\cdot I_B",
+                    "explanation": "エミッタ電流は Ie = Ib + Ic。"
+                }
+            ],
+            "practicalExample": "エミッタを+5 Vに繋ぎ、4.7 kΩ経由でベースを0 Vへ引くと負荷がオンします。"
+        }
+    },
+    "nmos": {
+        "name": "Nチャネル MOSFET",
+        "summary": "Shichman–Hodges方程式でモデル化された電圧制御エンハンスメント型N-MOSFET。",
+        "params": {
+            "vth": {
+                "label": "しきい値電圧 Vth"
+            },
+            "kp": {
+                "label": "相互コンダクタンス定数 Kp"
+            },
+            "rdsOn": {
+                "label": "最小オン抵抗 Rds(on)"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "定常ゲート電流がほぼゼロで超高効率な電圧制御スイッチおよび増幅素子。",
+            "operatingPrinciple": "正のゲート–ソース間電圧 Vgs > Vth によりドレイン–ソース間に反転Nチャネルが形成されます。",
+            "characteristics": [
+                "絶縁ゲート（DCインピーダンス 約 10¹² Ω）",
+                "遮断領域、線形（三極管）領域、飽和領域"
+            ],
+            "applications": [
+                "PWMモータ・LED調光",
+                "SMPSパワーステージ",
+                "CMOS論理インバータ"
+            ],
+            "advantagesAndLimitations": "導通損失が非常に小さくゲートDC駆動電流ゼロ；ゲートは静電気（ESD）に敏感です。",
+            "equations": [
+                {
+                    "title": "飽和領域",
+                    "formula": "I_D = \\frac{1}{2} K_p \\left(V_{\\text{GS}} - V_{\\text{th}}\\right)^2",
+                    "explanation": "V_DS ≥ V_GS - V_th のとき。"
+                },
+                {
+                    "title": "非飽和（三極管）領域",
+                    "formula": "I_D = K_p \\left(\\left(V_{\\text{GS}} - V_{\\text{th}}\\right) V_{\\text{DS}} - \\frac{1}{2} V_{\\text{DS}}^2\\right)",
+                    "explanation": "低V_DSのオーミック領域。"
+                }
+            ],
+            "practicalExample": "Vth = 2.0 Vのときゲートに5 Vを印加すると低Rds(on)の完全導通状態になります。"
+        }
+    },
+    "pmos": {
+        "name": "Pチャネル MOSFET",
+        "summary": "ハイサイドスイッチング用の電圧制御エンハンスメント型P-MOSFET。",
+        "params": {
+            "vth": {
+                "label": "しきい値 |Vth|"
+            },
+            "kp": {
+                "label": "相互コンダクタンス定数 Kp"
+            },
+            "rdsOn": {
+                "label": "最小オン抵抗 Rds(on)"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "ゲートがソースより|Vth|以上低くなると導通する電圧制御ハイサイドスイッチ。",
+            "operatingPrinciple": "負のVgsによりソースからドレインへP型導電チャネルが誘起されます。",
+            "characteristics": [
+                "V_S - V_G > |Vth| のときオン",
+                "CMOS構成でN-MOSFETと相補ペアを形成"
+            ],
+            "applications": [
+                "逆極性接続保護",
+                "ハイサイド電源スイッチング",
+                "CMOS論理ゲート"
+            ],
+            "advantagesAndLimitations": "正孔の移動度が低いため同等N-MOSFETよりRds(on)がやや高めです。",
+            "equations": [
+                {
+                    "title": "導通条件",
+                    "formula": "V_{\\text{SG}} > |V_{\\text{th}}|",
+                    "explanation": "ソースを正電源レール、ドレインを負荷へ接続。"
+                }
+            ],
+            "practicalExample": "ソースを+12 Vに繋ぎ、ゲートを0 Vに引くと負荷が完全にオンになります。"
+        }
+    },
+    "jfet_n": {
+        "name": "Nチャネル JFET",
+        "summary": "低雑音アナログプリアンプや定電流制限用のデプレッション型接合FET。",
+        "params": {
+            "idss": {
+                "label": "Idss"
+            },
+            "vp": {
+                "label": "ピンチオフ |Vp|"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "通常オン状態で、ソースに対しゲートを逆バイアスすることでピンチオフさせるトランジスタ。",
+            "operatingPrinciple": "負のVgsにより空乏層が広がると導電チャネルが狭まります。",
+            "characteristics": [
+                "Vgs = 0 V で Idss が導通",
+                "低い 1/f フリッカ雑音"
+            ],
+            "applications": [
+                "ギター・マイクプリアンプ",
+                "定電流ダイオード（CRD）"
+            ],
+            "advantagesAndLimitations": "オーディオ帯域の雑音が極めて低い一方、小信号電力用途に限られます。",
+            "equations": [
+                {
+                    "title": "ショックレーのJFET式",
+                    "formula": "I_D = I_{\\text{DSS}} \\left(1 - \\frac{V_{\\text{GS}}}{V_P}\\right)^2",
+                    "explanation": "V_P ≤ V_GS ≤ 0 で成立。"
+                }
+            ],
+            "practicalExample": "ゲートとソースを短絡すると約10 mAの定電流レギュレータとして機能します。"
+        }
+    },
+    "igbt": {
+        "name": "IGBT",
+        "summary": "MOSFETのゲート駆動とBJTの大電流出力を併せ持つ絶縁ゲートバイポーラトランジスタ。",
+        "params": {
+            "vth": {
+                "label": "ゲートしきい値 Vge(th)"
+            },
+            "vceSat": {
+                "label": "Vce(sat)"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "インバータ、IH加熱、EV駆動回路において高電圧・大電流を高効率でスイッチングします。",
+            "operatingPrinciple": "MOSFET入力ゲートが内部の伝導度変調型バイポーラ出力段を駆動します。",
+            "characteristics": [
+                "電圧制御ゲート",
+                "大電流域での低い飽和電圧降下"
+            ],
+            "applications": [
+                "モータ用VFDインバータ",
+                "太陽光パワーコンディショナ",
+                "溶接・誘導加熱電源"
+            ],
+            "advantagesAndLimitations": "数kWを扱えますが、ターンオフ時のテール電流により純粋なMOSFETより低速です。",
+            "equations": [
+                {
+                    "title": "導通損失",
+                    "formula": "P_{\\text{cond}} \\approx V_{\\text{CE(sat)}} \\cdot I_C",
+                    "explanation": "I²Rではなく線形的な電圧降下。"
+                }
+            ],
+            "practicalExample": "ゲートを+12 Vで駆動して高圧DCバス負荷をスイッチングします。"
+        }
+    },
+    "scr": {
+        "name": "SCR（サイリスタ）",
+        "summary": "ゲートトリガで導通を保持し、保持電流以下に下がるまでオン状態を保つシリコン制御整流素子。",
+        "params": {
+            "triggerV": {
+                "label": "ゲートトリガ Vgt"
+            },
+            "holdCurrent": {
+                "label": "保持電流 Ih"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "位相制御調光器や過電圧クローバー保護に使う単方向ラッチ型パワースイッチ。",
+            "operatingPrinciple": "PNPN再生帰還により一度ゲートで点弧するとアノード電流がIhを下回るまで導通を維持します。",
+            "characteristics": [
+                "パルストリガ後にオン状態を保持",
+                "ACゼロクロスで自然にターンオフ"
+            ],
+            "applications": [
+                "過電圧クローバー保護回路",
+                "位相制御DC整流器"
+            ],
+            "advantagesAndLimitations": "大きなサージ電流に耐えますが、DC回路ではゲートからオフにできません。",
+            "equations": [
+                {
+                    "title": "保持条件",
+                    "formula": "V_{\\text{GK}} > V_{\\text{GT}} \\;\\land\\; V_{\\text{AK}} > 0.7\\,\\text{V}",
+                    "explanation": "I_A > I_h の間オンを維持。"
+                }
+            ],
+            "practicalExample": "DC回路ではゲートに一瞬パルスを与えると電源を遮断するまでランプが点灯し続けます。"
+        }
+    },
+    "triac": {
+        "name": "トライアック（TRIAC）",
+        "summary": "AC調光器やACモータ速度制御向けの双方向ACサイリスタスイッチ。",
+        "params": {
+            "triggerV": {
+                "label": "ゲートトリガ Vgt"
+            },
+            "holdCurrent": {
+                "label": "保持電流"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "ゲートパルスでトリガされると双方向に交流電流を導通します。",
+            "operatingPrinciple": "逆並列サイリスタ構造によりACの正負どちらの半サイクルでも点弧します。",
+            "characteristics": [
+                "双方向AC導通",
+                "各ACゼロクロスで自動リセット"
+            ],
+            "applications": [
+                "AC調光ライトディマー",
+                "ソリッドステートリレー（SSR）",
+                "ACファン速度制御器"
+            ],
+            "advantagesAndLimitations": "1素子でコンパクトなAC位相制御が可能；誘導負荷にはスナバ回路が必要です。",
+            "equations": [
+                {
+                    "title": "位相制御電力",
+                    "formula": "P \\propto \\frac{\\pi - \\alpha + \\frac{1}{2}\\sin(2\\alpha)}{2\\pi}",
+                    "explanation": "α は点弧角。"
+                }
+            ],
+            "practicalExample": "DIACとRC移相回路を組み合わせてACランプを調光しましょう。"
+        }
+    },
+    "diac": {
+        "name": "DIAC",
+        "summary": "±Vbo（約32 V）で対称的にブレークオーバする双方向トリガダイオード。",
+        "params": {
+            "breakoverV": {
+                "label": "ブレークオーバ電圧 Vbo"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "コンデンサ電圧が±Vboに達すると鋭い双方向トリガパルスを出力します。",
+            "operatingPrinciple": "対称なアバランシェ降伏によりVbo以上で負性抵抗特性を示します。",
+            "characteristics": [
+                "無極性の双方向しきい値",
+                "鋭いスナップオンパルス"
+            ],
+            "applications": [
+                "TRIACゲート点弧トリガ",
+                "弛張発振回路"
+            ],
+            "advantagesAndLimitations": "AC調光回路におけるヒステリシスの非対称性を解消します。",
+            "equations": [
+                {
+                    "title": "ブレークオーバ",
+                    "formula": "|V| \\ge V_{\\text{BO}} \\implies \\text{ON}",
+                    "explanation": "対称ACトリガ。"
+                }
+            ],
+            "practicalExample": "可変抵抗経由で100 nFコンデンサを充電し、32 Vに達した瞬間にDIACが導通します。"
+        }
+    },
+    "bridge_rectifier": {
+        "name": "ブリッジ整流器",
+        "summary": "4個のダイオードでAC入力を脈流DC出力に変換する全波整流器。",
+        "params": {
+            "vfPerDiode": {
+                "label": "ダイオードVf"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "双方向AC波形を単方向の全波整流DCに変換します。",
+            "operatingPrinciple": "内蔵の4個のダイオードがACの正・負両方の半サイクルを＋端子・－端子へ導きます。",
+            "characteristics": [
+                "電源周波数の2倍の全波リップル",
+                "半サイクルあたりダイオード2個分の電圧降下（計約1.4 V）"
+            ],
+            "applications": [
+                "直流電源装置",
+                "無極性DC入力保護"
+            ],
+            "advantagesAndLimitations": "AC波形の100%を利用；2個のダイオードで約1.4 V損失します。",
+            "equations": [
+                {
+                    "title": "ピークDC出力",
+                    "formula": "V_{\\text{DC(pk)}} = V_{\\text{AC(pk)}} - 2 V_f",
+                    "explanation": "平滑コンデンサを追加してリップルを抑えます。"
+                }
+            ],
+            "practicalExample": "AC1/AC2に12 VピークACを入力し、+/-間に470 µFコンデンサ＋1 kΩ負荷を接続してください。"
+        }
+    },
+    "optocoupler": {
+        "name": "フォトカプラ（PC817）",
+        "summary": "安全な信号絶縁を行う光学結合LED–フォトトランジスタカプラ。",
+        "params": {
+            "ctr": {
+                "label": "CTR (%)"
+            },
+            "ledVf": {
+                "label": "LED順電圧 Vf"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "キロボルト級のガルバニック絶縁を保ちながら光空間ギャップを介して電気信号を伝達します。",
+            "operatingPrinciple": "入力電流で内蔵IR LEDが発光し、その光子が出力フォトトランジスタをオンにします。",
+            "characteristics": [
+                "電流伝達率（CTR = Ic / If）",
+                "グラウンドループの遮断"
+            ],
+            "applications": [
+                "SMPS帰還ライン絶縁",
+                "PLCデジタル入力",
+                "マイコンと商用電源の絶縁インターフェース"
+            ],
+            "advantagesAndLimitations": "高い絶縁耐圧；デジタルアイソレータに比べ帯域幅は狭くなります。",
+            "equations": [
+                {
+                    "title": "出力電流",
+                    "formula": "I_{C(\\max)} = \\frac{\\text{CTR}}{100} \\cdot I_F",
+                    "explanation": "負荷回路側で制限されます。"
+                }
+            ],
+            "practicalExample": "LED+ / LED- に10 mA流すと絶縁されたフォトトランジスタ側に最大10 mA流せます。"
+        }
+    },
+    "opamp": {
+        "name": "オペアンプ（演算増幅器）",
+        "summary": "電源レール飽和と負帰還安定性を備えた高利得差動アナログオペアンプマクロモデル。",
+        "params": {
+            "gain": {
+                "label": "オープンループ利得"
+            },
+            "vSatPos": {
+                "label": "デフォルト V+ レール"
+            },
+            "vSatNeg": {
+                "label": "デフォルト V- レール"
+            },
+            "rOut": {
+                "label": "出力抵抗"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "差動電圧を増幅；負帰還と組み合わせて高精度増幅・加算・フィルタ・積分を実現します。",
+            "operatingPrinciple": "V_out = A_OL · (V+ - V-) を出力し、電源レールV+とV-（電源ピン未接続時は±12 V）でクランプされます。",
+            "characteristics": [
+                "高入力インピーダンス（10 MΩ）",
+                "低出力インピーダンス（50 Ω）",
+                "負帰還時のイマジナリショート（仮想短絡 V+ ≈ V-）"
+            ],
+            "applications": [
+                "反転／非反転増幅回路",
+                "アクティブフィルタ",
+                "差動計測回路",
+                "ボルテージフォロワ"
+            ],
+            "advantagesAndLimitations": "アナログ電子回路の基礎；出力は電源レール付近で飽和します。",
+            "equations": [
+                {
+                    "title": "反転増幅利得",
+                    "formula": "A_v = -\\frac{R_f}{R_{\\text{in}}}",
+                    "explanation": "帰還抵抗Rfと入力抵抗Rinを反転入力「-」へ接続。"
+                },
+                {
+                    "title": "非反転増幅利得",
+                    "formula": "A_v = 1 + \\frac{R_f}{R_g}",
+                    "explanation": "信号は非反転入力「+」へ印加。"
+                }
+            ],
+            "practicalExample": "OUTから「-」へRf = 10 kΩ、+1 Vから「-」へRin = 1 kΩを接続すると-10 V出力になります。"
+        }
+    },
+    "comparator": {
+        "name": "コンパレータ（LM393）",
+        "summary": "V+ > V- のとき出力をHIGHへ切り替える高速アナログ電圧比較器。",
+        "params": {
+            "vHigh": {
+                "label": "デフォルトVhigh"
+            },
+            "hysteresis": {
+                "label": "ヒステリシス"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "2つのアナログ電圧を比較し、明確なデジタルHIGHまたはLOWレベルを出力します。",
+            "operatingPrinciple": "高オープンループゲイン段により、V+ > V- でOUTをVccへ、V+ < V- でGNDへ駆動します。",
+            "characteristics": [
+                "レールツーレール出力スイッチング",
+                "ノイズ耐性を高めるオプションのヒステリシス"
+            ],
+            "applications": [
+                "ゼロクロス検出器",
+                "温度・照度しきい値判定",
+                "ウィンドウコンパレータ"
+            ],
+            "advantagesAndLimitations": "汎用オペアンプより高速なスルーレート；線形負帰還用途には不向きです。",
+            "equations": [
+                {
+                    "title": "判定ルール",
+                    "formula": "V_{\\text{out}} = V_{\\text{high}}\\;\\;(V_+ > V_-), \\quad 0\\,\\text{V}\\;\\;(V_+ < V_-)",
+                    "explanation": "ヒステリシス幅付き。"
+                }
+            ],
+            "practicalExample": "LDR分圧と2.5 Vポテンショメータ基準を比較してLEDを自動点灯させましょう。"
+        }
+    },
+    "timer_555": {
+        "name": "555タイマー IC",
+        "summary": "実1/3–2/3 Vccコンパレータ、RSラッチ、放電トランジスタ、プッシュプル出力を備えた定番NE555タイマー。",
+        "params": {
+            "defaultVcc": {
+                "label": "代替VCC"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "精密な単発パルス（単安定）、連続矩形波（非安定）、PWM波形を生成します。",
+            "operatingPrinciple": "内蔵の3本の5 kΩ抵抗が 1/3 Vcc (TRIG) と 2/3 Vcc (THRS) のしきい値を定め、内部SRフリップフロップを切り替えてOUTおよびオープンドレインDISCHピンを駆動します。",
+            "characteristics": [
+                "4.5 V〜16 Vで動作",
+                "OUTで最大200 mAのソース／シンク駆動"
+            ],
+            "applications": [
+                "LEDフラッシャ・クロック発振器",
+                "トーン／ブザー発振回路",
+                "単安定チャタリング防止タイマー"
+            ],
+            "advantagesAndLimitations": "定番の万能IC；バイポーラNE555のOUT HIGHはVccより約1.2 V低くなります。",
+            "equations": [
+                {
+                    "title": "非安定発振周波数",
+                    "formula": "f = \\frac{1.44}{\\left(R_1 + 2 R_2\\right) C}",
+                    "explanation": "連続発振周波数。"
+                },
+                {
+                    "title": "デューティ比",
+                    "formula": "D = \\frac{R_1 + R_2}{R_1 + 2 R_2}",
+                    "explanation": "標準非安定回路では常に > 50%。"
+                },
+                {
+                    "title": "単安定パルス幅",
+                    "formula": "T = 1.1 \\cdot R \\cdot C",
+                    "explanation": "ワンショット出力時間。"
+                }
+            ],
+            "practicalExample": "R1 = 1 kΩ, R2 = 10 kΩ, C = 10 µF のとき f ≈ 6.8 Hz のLED点滅回路になります。"
+        }
+    },
+    "vreg_7805": {
+        "name": "三端子電圧レギュレータ（7805）",
+        "summary": "安定したDC出力を維持する固定出力正電圧リニアレギュレータ。",
+        "params": {
+            "vOut": {
+                "label": "安定化出力電圧"
+            },
+            "dropout": {
+                "label": "ドロップアウト電圧"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "高めの非安定化DC電圧をクリーンな固定電源レール（5.0 Vや3.3 Vなど）へ降圧します。",
+            "operatingPrinciple": "内蔵パストランジスタがバンドギャップ誤差増幅器を通じて降下電圧を連続調整します。",
+            "characteristics": [
+                "低ノイズかつ高いリップル除去率",
+                "Vin ≥ Vout + Vdropout が必要"
+            ],
+            "applications": [
+                "5 V ロジック電源レール",
+                "アナログ基準電源"
+            ],
+            "advantagesAndLimitations": "シンプルで低雑音；余剰電力 P = (Vin - Vout)·Iload を熱として放散します。",
+            "equations": [
+                {
+                    "title": "発熱損失",
+                    "formula": "P = \\left(V_{\\text{in}} - V_{\\text{out}}\\right) \\cdot I_{\\text{load}}",
+                    "explanation": "大電流時はヒートシンクを使用してください。"
+                }
+            ],
+            "practicalExample": "INに9 V電池を繋ぐとOUTから安定した5.0 Vが得られます。"
+        }
+    },
+    "vreg_lm317": {
+        "name": "可変電圧レギュレータ（LM317）",
+        "summary": "OUT–ADJ間に1.25 Vの基準電位を保つ可変リニアレギュレータ。",
+        "params": {
+            "vRef": {
+                "label": "基準電圧 Vref"
+            },
+            "dropout": {
+                "label": "ドロップアウト電圧"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "2本の外付け帰還抵抗により1.25 V〜37 Vの任意の出力電圧を設定できます。",
+            "operatingPrinciple": "抵抗R1の両端で V_OUT - V_ADJ = 1.25 V を維持します。",
+            "characteristics": [
+                "内蔵 1.25 V バンドギャップ基準電圧",
+                "最大 1.5 A 出力"
+            ],
+            "applications": [
+                "可変ベンチ電源",
+                "定電流LEDドライバ"
+            ],
+            "advantagesAndLimitations": "汎用性が高い一方、電圧差が大きい場合は線形損失のため冷却が必要です。",
+            "equations": [
+                {
+                    "title": "出力電圧",
+                    "formula": "V_{\\text{out}} = 1.25 \\left(1 + \\frac{R_2}{R_1}\\right)",
+                    "explanation": "OUTとADJ間にR1を接続。"
+                }
+            ],
+            "practicalExample": "R1 = 240 Ω と R2 = 720 Ω で Vout = 1.25 × (1 + 3) = 5.0 V になります。"
+        }
+    },
+    "pwm_controller": {
+        "name": "PWMコントローラ",
+        "summary": "周波数とデューティ比を調整可能なPWMパルス幅変調ドライバIC。",
+        "params": {
+            "frequency": {
+                "label": "PWM周波数"
+            },
+            "dutyCycle": {
+                "label": "デューティ比"
+            },
+            "vHigh": {
+                "label": "High出力電圧"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "パルス幅を変化させてモータ、LED、コンバータへ供給する平均電力を制御します。",
+            "operatingPrinciple": "固定周波数・デューティ比 D = Ton / T で0 VとVhigh間をクリーンにスイッチングします。",
+            "characteristics": [
+                "高効率スイッチング制御",
+                "平均電圧 Vavg = D · Vhigh"
+            ],
+            "applications": [
+                "DCモータ速度制御",
+                "LED調光",
+                "サーボ制御信号"
+            ],
+            "advantagesAndLimitations": "スイッチング損失が極小；平滑化にはLまたはモータ慣性が必要です。",
+            "equations": [
+                {
+                    "title": "平均電圧",
+                    "formula": "V_{\\text{avg}} = \\frac{\\text{Duty}\\,\\%}{100} \\cdot V_{\\text{high}}",
+                    "explanation": "線形的な電力スケーリング。"
+                }
+            ],
+            "practicalExample": "5 V・デューティ50%でDCモータやRCフィルタ出力に平均2.5 Vを供給します。"
+        }
+    },
+    "hbridge_driver": {
+        "name": "モータドライバ（L293D）",
+        "summary": "正転・逆転・ブレーキ・空走制御が可能なデュアル入力Hブリッジモータドライバ。",
+        "params": {
+            "vmDefault": {
+                "label": "モータ電源 VM"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "低電力ロジック信号から双方向DCモータを駆動します。",
+            "operatingPrinciple": "内蔵4個のパワースイッチでHブリッジを構成：IN1=1,IN2=0で正転、IN1=0,IN2=1で逆転。",
+            "characteristics": [
+                "双方向モータ回転制御",
+                "MCU GPIOを大電流モータ負荷から分離"
+            ],
+            "applications": [
+                "ロボット駆動輪",
+                "アクチュエータ",
+                "ステッピングコイル"
+            ],
+            "advantagesAndLimitations": "ロジックピンを保護；バイポーラ型L293DはMOSFETドライバに比べ約1.4 Vの電圧降下があります。",
+            "equations": [
+                {
+                    "title": "ブリッジ極性",
+                    "formula": "V_{M1-M2} = \\pm V_M \\;\\;(\\text{IN}_1 \\neq \\text{IN}_2)",
+                    "explanation": "IN1 == IN2 のとき 0 Vブレーキ。"
+                }
+            ],
+            "practicalExample": "IN1を+5 V、IN2をGNDに繋ぐとDCモータがフルVM電圧で正転します。"
+        }
+    },
+    "adc_ic": {
+        "name": "8ビット ADC",
+        "summary": "VinをVref基準でサンプリングし、ライブの8ビットデジタルコードへ変換するA/Dコンバータ。",
+        "params": {
+            "defaultVref": {
+                "label": "代替Vref"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "連続アナログ電圧を整数の2進デジタル表現に量子化します。",
+            "operatingPrinciple": "逐次比較方式によりVinをVref/2^Nステップと比較し、Code = round(255 · Vin / Vref) を算出します。",
+            "characteristics": [
+                "8ビット分解能（256段階）",
+                "16進・10進のライブ表示"
+            ],
+            "applications": [
+                "センサ信号のデジタル化",
+                "データ計測（DAQ）"
+            ],
+            "advantagesAndLimitations": "量子化ステップ幅 LSB = Vref / 256。",
+            "equations": [
+                {
+                    "title": "ADCコード",
+                    "formula": "\\text{Code} = \\operatorname{clamp}\\left(\\operatorname{round}\\left(\\frac{255 \\cdot V_{\\text{in}}}{V_{\\text{ref}}}\\right),\\, 0,\\, 255\\right)",
+                    "explanation": "1 LSB = Vref / 256."
+                }
+            ],
+            "practicalExample": "Vref = 5.0 V で入力 2.5 V のときコード 128 (0x80) を出力します。"
+        }
+    },
+    "dac_ic": {
+        "name": "8ビット DAC",
+        "summary": "2進入力から高精度アナログ電圧を生成するD/Aコンバータ。",
+        "params": {
+            "vRef": {
+                "label": "基準電圧 Vref"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "3ピンの2進重み付けロジック入力を階段状アナログ電圧に変換します。",
+            "operatingPrinciple": "R-2Rラダーが重み付けビットを加算：Vout = Vref · (4·B3 + 2·B2 + B1) / 8。",
+            "characteristics": [
+                "高速整定出力",
+                "線形電圧ステップ"
+            ],
+            "applications": [
+                "波形合成",
+                "プログラマブル基準電圧源"
+            ],
+            "advantagesAndLimitations": "滑らかな音声出力には階段出力後にローパス再構成フィルタが必要です。",
+            "equations": [
+                {
+                    "title": "重み付け出力",
+                    "formula": "V_{\\text{out}} = \\frac{V_{\\text{ref}} \\cdot \\text{Code}}{8}",
+                    "explanation": "2進重み付けラダー。"
+                }
+            ],
+            "practicalExample": "MSB=HIGH、B2=LOW、B1=LOW で Vout = 2.5 V を出力します。"
+        }
+    },
+    "counter_4bit": {
+        "name": "4ビット2進カウンタ",
+        "summary": "リセットピン付き立ち上がりエッジトリガ同期式4ビットバイナリカウンタ（Q0–Q3）。",
+        "params": {
+            "vHigh": {
+                "label": "ロジックHIGH電圧"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "クロックの立ち上がりエッジを0から15まで2進数でQ0..Q3にカウントします。",
+            "operatingPrinciple": "CLKの立ち上がりエッジごとに4ビットレジスタをmod 16でインクリメント；RST=HIGHで0にリセット。",
+            "characteristics": [
+                "4ビット2進出力（2/4/8/16分周）",
+                "同期立ち上がりエッジトリガ"
+            ],
+            "applications": [
+                "分周器",
+                "デジタル時計",
+                "LEDチェイサー"
+            ],
+            "advantagesAndLimitations": "抵抗経由でLEDを、または7セグデコーダを直接駆動できます。",
+            "equations": [
+                {
+                    "title": "周波数分周",
+                    "formula": "f_{Q_n} = \\frac{f_{\\text{CLK}}}{2^{n+1}}",
+                    "explanation": "Q0は2分周、Q3は16分周。"
+                }
+            ],
+            "practicalExample": "2 HzクロックをCLKに接続し、Q0–Q3が0..15の2進数でカウントする様子を観察しましょう。"
+        }
+    },
+    "shift_register": {
+        "name": "シフトレジスタ（74HC595）",
+        "summary": "2本の信号線を4本の並列出力へ拡張するシリアル入力・パラレル出力シフトレジスタ。",
+        "params": {
+            "vHigh": {
+                "label": "ロジックHIGH電圧"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "クロック立ち上がりエッジごとにシリアルビット列を並列出力状態へ変換します。",
+            "operatingPrinciple": "CLK立ち上がりごとに Q3←Q2←Q1←Q0←DS とシフトします。",
+            "characteristics": [
+                "カスケード可能なシリアル拡張",
+                "マイコンの使用ピン数を削減"
+            ],
+            "applications": [
+                "LEDマトリクス",
+                "リレーボード",
+                "シリアル–パラレル変換バス"
+            ],
+            "advantagesAndLimitations": "ビット幅に比例したシリアルクロック数が必要です。",
+            "equations": [
+                {
+                    "title": "シフト更新",
+                    "formula": "Q_n \\leftarrow Q_{n-1}, \\quad Q_0 \\leftarrow \\text{DS}",
+                    "explanation": "SHCP立ち上がりエッジ時。"
+                }
+            ],
+            "practicalExample": "DSにパルス列、SHCPにクロックを入れてビットパターンがQ0–Q3へ送られる様子を見ましょう。"
+        }
+    },
+    "mux_2to1": {
+        "name": "2対1 マルチプレクサ",
+        "summary": "入力A（SEL=0）またはB（SEL=1）を選択して出力Yへ送るデジタルセレクタ。",
+        "params": {
+            "vHigh": {
+                "label": "ロジックHIGH電圧"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "複数の入力信号から1つを選択して単一の出力線へ送ります。",
+            "operatingPrinciple": "論理式 Y = (¬SEL · A) + (SEL · B)。",
+            "characteristics": [
+                "グリッチのない論理切替",
+                "多ビットバスへの拡張が容易"
+            ],
+            "applications": [
+                "バスルーティング",
+                "ALUオペランド選択",
+                "時分割多重化"
+            ],
+            "advantagesAndLimitations": "単方向ロジックセレクタ。",
+            "equations": [
+                {
+                    "title": "ブール方程式",
+                    "formula": "Y = \\left(\\overline{\\text{SEL}} \\land A\\right) \\lor \\left(\\text{SEL} \\land B\\right)",
+                    "explanation": "2:1 データセレクタ。"
+                }
+            ],
+            "practicalExample": "SELをロジックスイッチで切り替え、2種類のクロック周波数を出力Yで交互に選びましょう。"
+        }
+    },
+    "demux_1to2": {
+        "name": "1対2 デマルチプレクサ",
+        "summary": "データ入力DをY0（SEL=0）またはY1（SEL=1）へ振り分けます。",
+        "params": {
+            "vHigh": {
+                "label": "ロジックHIGH電圧"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "1つの信号を2本の出力先ラインのいずれか一方に分配します。",
+            "operatingPrinciple": "Y0 = D · ¬SEL, Y1 = D · SEL.",
+            "characteristics": [
+                "排他的な2出力"
+            ],
+            "applications": [
+                "アドレスデコード",
+                "周辺機器チップセレクト"
+            ],
+            "advantagesAndLimitations": "非選択チャンネルはLOWを維持。",
+            "equations": [
+                {
+                    "title": "出力",
+                    "formula": "Y_0 = D \\cdot \\overline{\\text{SEL}}, \\quad Y_1 = D \\cdot \\text{SEL}",
+                    "explanation": "チャンネル振り分け。"
+                }
+            ],
+            "practicalExample": "SELにトグルスイッチを繋いでPWM波形を2個のLEDのどちらかへ切り替えましょう。"
+        }
+    },
+    "decoder_2to4": {
+        "name": "2対4 ラインデコーダ",
+        "summary": "2進アドレス（A1, A0）に対応する4本の出力（Y0–Y3）のうち1本をアクティブにします。",
+        "params": {
+            "vHigh": {
+                "label": "ロジックHIGH電圧"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "Nビットの2進アドレスを2^N本のワンホット選択ラインへ変換します。",
+            "operatingPrinciple": "Y[2·A1 + A0] のみがHIGHになり、他のすべての出力はLOWになります。",
+            "characteristics": [
+                "ワンホット出力符号化"
+            ],
+            "applications": [
+                "メモリチップ選択",
+                "7セグ・マトリクススキャン"
+            ],
+            "advantagesAndLimitations": "アクティブHIGHのワンホットデコード。",
+            "equations": [
+                {
+                    "title": "ワンホット規則",
+                    "formula": "Y_i = 1 \\iff 2 A_1 + A_0 = i",
+                    "explanation": "厳密なアドレス一致。"
+                }
+            ],
+            "practicalExample": "2進カウンタのQ0/Q1をA0/A1に繋ぐと4灯順次LEDチェイサーが作れます。"
+        }
+    },
+    "encoder_4to2": {
+        "name": "4対2 プライオリティエンコーダ",
+        "summary": "最も優先度の高いアクティブ入力（D0–D3）を2ビット2進出力（A1, A0）へ符号化します。",
+        "params": {
+            "vHigh": {
+                "label": "ロジックHIGH電圧"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "4本のリクエスト線を2ビットの優先度インデックスに圧縮します。",
+            "operatingPrinciple": "最も上位のアクティブ入力 D3 > D2 > D1 > D0 が (A1, A0) を決定します。",
+            "characteristics": [
+                "決定論的な優先度解決"
+            ],
+            "applications": [
+                "割り込みコントローラ",
+                "キーパッドスキャン"
+            ],
+            "advantagesAndLimitations": "複数キー同時押し時の曖昧なコード出力を防ぎます。",
+            "equations": [
+                {
+                    "title": "優先度出力",
+                    "formula": "A_1 = D_3 \\lor D_2, \\quad A_0 = D_3 \\lor \\left(D_1 \\land \\overline{D_2}\\right)",
+                    "explanation": "最上位入力が優先。"
+                }
+            ],
+            "practicalExample": "D3を押すとD0..D2の状態にかかわらず (A1=1, A0=1) を出力します。"
+        }
+    },
+    "dc_voltage_source": {
+        "name": "直流電圧源",
+        "summary": "電位差を設定可能な理想定電圧DC電源。",
+        "params": {
+            "voltage": {
+                "label": "電圧"
+            },
+            "seriesR": {
+                "label": "内部抵抗"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "正(+)端子と負(-)端子の間に一定の電位差Vを供給します。",
+            "operatingPrinciple": "負荷電流によらず接続ノード間で V(+) - V(-) = V_set を維持します（微小内部抵抗を除く）。",
+            "characteristics": [
+                "安定したDC電位",
+                "内部直列抵抗を設定可能"
+            ],
+            "applications": [
+                "実験用ベンチ電源ライン",
+                "オペアンプ両電源",
+                "バイアス基準電圧"
+            ],
+            "advantagesAndLimitations": "理想化された安定化電源；0 Ωのまま＋と－を直結（短絡）しないでください。",
+            "equations": [
+                {
+                    "title": "KVL枝路",
+                    "formula": "V_+ - V_- = V_{\\text{source}} - I \\cdot R_{\\text{int}}",
+                    "explanation": "R_int ≈ 0 の場合。"
+                }
+            ],
+            "practicalExample": "9 Vに設定して1 kΩ＋2 kΩ分圧回路に接続すると、6 Vと3 Vのノード電位を確認できます。"
+        }
+    },
+    "battery": {
+        "name": "電池（セル / 9V）",
+        "summary": "公称起電力（EMF）と内部抵抗ESRを備えた現実的な電池モデル。",
+        "params": {
+            "preset": {
+                "label": "電池タイプ"
+            },
+            "voltage": {
+                "label": "起電力（EMF）"
+            },
+            "internalR": {
+                "label": "内部抵抗"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "独立回路に電力を供給する携帯用電気化学電源。",
+            "operatingPrinciple": "開放起電力Eを維持しつつ、負荷電流に応じて V = E - I·R_int の式で端子電圧が降下します。",
+            "characteristics": [
+                "内部ESRにより高負荷時の電圧降下を忠実に再現",
+                "理想ゼロオーム短絡による数値特異点を回避"
+            ],
+            "applications": [
+                "携帯電子機器",
+                "LED・マイコン回路デモ",
+                "電池駆動負荷テスト"
+            ],
+            "advantagesAndLimitations": "大電流消費時には端子電圧の降下が顕著になります。",
+            "equations": [
+                {
+                    "title": "端子電圧",
+                    "formula": "V_{\\text{term}} = E - I \\cdot R_{\\text{int}}",
+                    "explanation": "負荷電流が増えると電圧が低下します。"
+                }
+            ],
+            "practicalExample": "内部抵抗1.5 Ωの9 V電池は、100 mA負荷時に約8.85 Vを出力します。"
+        }
+    },
+    "battery_pack": {
+        "name": "電池ボックス（単3×4本）",
+        "summary": "モータ・リレー・マイコン向けの6 V / 4.8 V多セル電池ホルダ。",
+        "params": {
+            "voltage": {
+                "label": "パック電圧"
+            },
+            "internalR": {
+                "label": "パックESR"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "セルを直列接続して内部抵抗の和とともに端子電圧を昇圧します。",
+            "operatingPrinciple": "1.5 Vセル4本直列で開放電圧6.0 Vを得られます。",
+            "characteristics": [
+                "セル直列接続",
+                "多セル合計ESRをモデル化"
+            ],
+            "applications": [
+                "DCモータ電源",
+                "Arduino Vin電源"
+            ],
+            "advantagesAndLimitations": "単セルより高電圧；セル間の放電ばらつきは寿命低下につながります。",
+            "equations": [
+                {
+                    "title": "直列パック",
+                    "formula": "V_{\\text{pack}} = N \\cdot V_{\\text{cell}}, \\quad R_{\\text{pack}} = N \\cdot R_{\\text{cell}}",
+                    "explanation": "N個の直列セルに対して。"
+                }
+            ],
+            "practicalExample": "5 V–6 VのDCモータやサーボモータを直接駆動できます。"
+        }
+    },
+    "ac_voltage_source": {
+        "name": "交流電圧源",
+        "summary": "過渡波形とAC周波数スイープの両方に対応する正弦波ACジェネレータです。",
+        "params": {
+            "amplitude": {
+                "label": "ピーク振幅"
+            },
+            "frequency": {
+                "label": "周波数"
+            },
+            "offset": {
+                "label": "DCオフセット"
+            },
+            "phase": {
+                "label": "位相"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "整流回路、フィルタ、増幅回路、AC周波数解析向けに正弦波交流電圧を生成します。",
+            "operatingPrinciple": "過渡解析では v(t) = V_offset + V_peak · sin(2π·f·t + φ) を出力し、ACスイープでは 1∠0° の励振源として動作します。",
+            "characteristics": [
+                "Vrms = Vpeak / √2",
+                "周波数と位相を精密制御"
+            ],
+            "applications": [
+                "整流電源回路",
+                "RC/RL/RLCフィルタのボード線図測定",
+                "オーディオプリアンプ"
+            ],
+            "advantagesAndLimitations": "純粋な正弦波高調波源。",
+            "equations": [
+                {
+                    "title": "正弦波電圧",
+                    "formula": "v(t) = V_{\\text{DC}} + V_p \\sin\\left(2\\pi f t + \\phi\\right)",
+                    "explanation": "瞬時時間波形。"
+                },
+                {
+                    "title": "実効値（RMS）換算",
+                    "formula": "V_{\\text{rms}} = \\frac{V_{\\text{peak}}}{\\sqrt{2}} \\approx 0.707\\, V_{\\text{peak}}",
+                    "explanation": "等価な直流発熱電力。"
+                }
+            ],
+            "practicalExample": "10 Vpk・60 Hzをブリッジ整流器＋コンデンサに入力し、オシロスコープでリップルを確認しましょう。"
+        }
+    },
+    "dc_current_source": {
+        "name": "直流電流源",
+        "summary": "負荷インピーダンスにかかわらず一定電流を注入する定電流DC源。",
+        "params": {
+            "current": {
+                "label": "電流",
+                "helperText": "正の値は＋端子から流出"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "接続された回路網へ枝路を通して一定電流Iを強制的に流します。",
+            "operatingPrinciple": "電流Iを一定に保つため端子電圧を自動調整します。",
+            "characteristics": [
+                "無限大ノートン並列インピーダンス",
+                "開放状態にしないでください"
+            ],
+            "applications": [
+                "ノートン等価回路の検証",
+                "定電流LED駆動",
+                "トランジスタバイアス回路"
+            ],
+            "advantagesAndLimitations": "電流源を開放すると極端な高電圧が発生します—必ず電流の帰還経路を確保してください。",
+            "equations": [
+                {
+                    "title": "ノートン枝路",
+                    "formula": "I_{\\text{branch}} = I_{\\text{set}}",
+                    "explanation": "枝路電圧に依存しません。"
+                }
+            ],
+            "practicalExample": "1 kΩ抵抗に10 mAを注入すると厳密に10.0 Vの電圧降下が観察できます。"
+        }
+    },
+    "ac_current_source": {
+        "name": "交流電流源",
+        "summary": "ノートン等価回路およびAC回路解析用の正弦波交流電流源です。",
+        "params": {
+            "amplitude": {
+                "label": "ピーク電流"
+            },
+            "frequency": {
+                "label": "周波数"
+            },
+            "offset": {
+                "label": "DCオフセット"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "正弦波電流 i(t) = I_dc + I_pk·sin(2πft) を回路に注入します。",
+            "operatingPrinciple": "ノートン等価回路における交流電圧源の双対素子です。",
+            "characteristics": [
+                "位相コヒーレントAC励振"
+            ],
+            "applications": [
+                "並列RLC共振",
+                "フォトダイオード／センサ電流のモデリング"
+            ],
+            "advantagesAndLimitations": "直流／交流電流の帰還経路（リターンパス）が必要です。",
+            "equations": [
+                {
+                    "title": "交流電流",
+                    "formula": "i(t) = I_{\\text{DC}} + I_p \\sin\\left(2\\pi f t\\right)",
+                    "explanation": "時間変化する電流。"
+                }
+            ],
+            "practicalExample": "並列RLCタンクに1 mAの交流を流し、共振点でのインピーダンスピークを観察します。"
+        }
+    },
+    "function_generator": {
+        "name": "ファンクションジェネレータ",
+        "summary": "正弦波・矩形波・三角波・のこぎり波・パルスを生成する多波形信号発生器。",
+        "params": {
+            "waveform": {
+                "label": "波形"
+            },
+            "amplitude": {
+                "label": "ピーク振幅"
+            },
+            "frequency": {
+                "label": "周波数"
+            },
+            "offset": {
+                "label": "DCオフセット"
+            },
+            "dutyCycle": {
+                "label": "パルスデューティ %"
+            },
+            "phase": {
+                "label": "位相"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "フィルタ、アンプ、ロジック、過渡応答を評価する実験用ベンチ信号源。",
+            "operatingPrinciple": "振幅・DCオフセット・周波数・位相・デューティ比を設定可能な周期波形を合成します。",
+            "characteristics": [
+                "5種類の波形モード",
+                "過渡解析およびACスイープ解析に対応"
+            ],
+            "applications": [
+                "RC積分／微分回路デモ",
+                "オーディオ・フィルタ試験",
+                "PWM／クロック励振"
+            ],
+            "advantagesAndLimitations": "50 Ω出力インピーダンスを選択可能；初期状態では理想電圧源。",
+            "equations": [
+                {
+                    "title": "矩形波の高調波",
+                    "formula": "v(t) = \\frac{4 V_p}{\\pi} \\sum_{k=1}^{\\infty} \\frac{\\sin\\left((2k-1)\\omega t\\right)}{2k - 1}",
+                    "explanation": "奇数次高調波を豊富に含むスペクトル。"
+                }
+            ],
+            "practicalExample": "50 Hzの矩形波をRCローパスフィルタに入力して指数関数的充放電カーブを観察しましょう。"
+        }
+    },
+    "clock_generator": {
+        "name": "クロックジェネレータ",
+        "summary": "0 VとVhighの間を正確に発振するデジタル矩形波クロック基準源。",
+        "params": {
+            "frequency": {
+                "label": "クロック周波数"
+            },
+            "vHigh": {
+                "label": "ロジックHIGH電圧"
+            },
+            "dutyCycle": {
+                "label": "デューティ比"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "フリップフロップ、カウンタ、シフトレジスタ、同期デジタル回路を駆動します。",
+            "operatingPrinciple": "設定可能な周波数・デューティ比で0 VとVhighを交互に出力します。",
+            "characteristics": [
+                "鋭い論理遷移エッジ",
+                "単極性 0..Vhigh 振幅"
+            ],
+            "applications": [
+                "デジタルカウンタ",
+                "シフトレジスタ",
+                "PWMタイミング"
+            ],
+            "advantagesAndLimitations": "GND端子を基準に出力。",
+            "equations": [
+                {
+                    "title": "周期",
+                    "formula": "T = \\frac{1}{f}",
+                    "explanation": "クロック1周期の時間。"
+                }
+            ],
+            "practicalExample": "4ビットカウンタを5 Hzで駆動して2進カウント動作を観察しましょう。"
+        }
+    },
+    "pulse_generator": {
+        "name": "パルスジェネレータ",
+        "summary": "デューティ比と電圧レベルを設定可能な単発／周期矩形パルス発生器。",
+        "params": {
+            "vLow": {
+                "label": "Lowレベル"
+            },
+            "vHigh": {
+                "label": "Highレベル"
+            },
+            "frequency": {
+                "label": "繰返し周波数"
+            },
+            "dutyCycle": {
+                "label": "パルス幅 %"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "ステップ応答、トリガ感度、デューティ平均化の検証に使用します。",
+            "operatingPrinciple": "各周期 T = 1/f のD%期間にVhighを、残りでVlowを出力します。",
+            "characteristics": [
+                "独立したLow／High電圧レール設定",
+                "可変デューティ比"
+            ],
+            "applications": [
+                "RLCステップ応答",
+                "555トリガパルス",
+                "サーボPWMパルス"
+            ],
+            "advantagesAndLimitations": "周期的な繰り返し出力。",
+            "equations": [
+                {
+                    "title": "パルス幅",
+                    "formula": "t_{\\text{on}} = \\frac{\\text{Duty}\\,\\%}{100 \\cdot f}",
+                    "explanation": "High継続時間。"
+                }
+            ],
+            "practicalExample": "0 V〜5 Vで50 Hz・デューティ7.5%に設定するとサーボモータを90°中央位置にできます。"
+        }
+    },
+    "spst_switch": {
+        "name": "SPSTスイッチ",
+        "summary": "タップで開閉できる対話型単極単投トグルスイッチ。",
+        "params": {
+            "closed": {
+                "label": "閉成（オン）"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "単一の電気経路を手動で開閉します。",
+            "operatingPrinciple": "閉成時は約0.01 Ωで導通し、開放時は100 MΩ超で遮断します。",
+            "characteristics": [
+                "シミュレーション実行中にライブ切替可能"
+            ],
+            "applications": [
+                "電源スイッチ",
+                "直列ランプ制御"
+            ],
+            "advantagesAndLimitations": "シンプルな機械的絶縁。",
+            "equations": [
+                {
+                    "title": "接触抵抗",
+                    "formula": "R_{\\text{on}} \\approx 10\\,\\text{m}\\Omega, \\quad R_{\\text{off}} \\approx 100\\,\\text{M}\\Omega",
+                    "explanation": "2状態スイッチ枝路。"
+                }
+            ],
+            "practicalExample": "9 V電池、330 Ω抵抗、LEDと直列に接続しましょう。"
+        }
+    },
+    "push_button": {
+        "name": "押しボタンスイッチ（NO）",
+        "summary": "常開（ノーマルオープン）型タクト押しボタンスイッチ。",
+        "params": {
+            "closed": {
+                "label": "押下状態"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "押している間だけ一時的に回路を閉じます。",
+            "operatingPrinciple": "スプリング復帰式の常開接点が操作中にピン1とピン2を導通させます。",
+            "characteristics": [
+                "インスペクタまたはキャンバス上のクイック操作で切替可能"
+            ],
+            "applications": [
+                "リセットボタン",
+                "555単安定トリガ",
+                "デジタル入力"
+            ],
+            "advantagesAndLimitations": "実物のタクトスイッチには接点バウンス（約5 ms）があります。",
+            "equations": [
+                {
+                    "title": "プルダウン入力",
+                    "formula": "V_{\\text{pin}} = V_{\\text{CC}}\\;\\;(\\text{ON}), \\quad 0\\,\\text{V}\\;\\;(\\text{OFF})",
+                    "explanation": "10 kΩプルダウンを併用。"
+                }
+            ],
+            "practicalExample": "555単安定タイマーやマイコンのデジタル入力をトリガします。"
+        }
+    },
+    "toggle_switch": {
+        "name": "トグルスイッチ",
+        "summary": "回路電源やモード切替用の状態保持型パネルトグルスイッチ。",
+        "params": {
+            "closed": {
+                "label": "オン"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "再度切り替えるまでONまたはOFFの接点位置を保持します。",
+            "operatingPrinciple": "スナップアクション機構のレバーが端子を開閉します。",
+            "characteristics": [
+                "自己保持状態"
+            ],
+            "applications": [
+                "主電源制御",
+                "回路経路イネーブル"
+            ],
+            "advantagesAndLimitations": "明確な物理レバー位置表示。",
+            "equations": [
+                {
+                    "title": "スイッチ状態",
+                    "formula": "R_{\\text{ON}} = 0.01\\,\\Omega, \\quad R_{\\text{OFF}} = 100\\,\\text{M}\\Omega",
+                    "explanation": "理想接点モデル。"
+                }
+            ],
+            "practicalExample": "ランプやモータ回路の電源を遮断します。"
+        }
+    },
+    "spdt_switch": {
+        "name": "SPDTスイッチ",
+        "summary": "コモン（COM）を端子Aまたは端子Bへ切り替える単極双投セレクタスイッチ。",
+        "params": {
+            "position": {
+                "label": "有効接点"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "1本のコモン線を2つの選択可能な出力先のどちらか一方へ接続します。",
+            "operatingPrinciple": "COMを排他的にA（NO）またはB（NC）へ接続します。",
+            "characteristics": [
+                "ブレークビフォアメーク切替"
+            ],
+            "applications": [
+                "3路階段照明スイッチ",
+                "電源切替",
+                "コンデンサ充放電切替スイッチ"
+            ],
+            "advantagesAndLimitations": "両方の出力を同時に繋ぐことはできません。",
+            "equations": [
+                {
+                    "title": "配線切替",
+                    "formula": "\\text{Pos}=A \\implies \\text{COM} \\leftrightarrow A, \\quad \\text{Pos}=B \\implies \\text{COM} \\leftrightarrow B",
+                    "explanation": "排他切替。"
+                }
+            ],
+            "practicalExample": "コンデンサの接続先を+5 V充電（A）と抵抗放電（B）の間で切り替えましょう。"
+        }
+    },
+    "dpst_switch": {
+        "name": "DPSTスイッチ",
+        "summary": "絶縁された2系統の配線を同時に開閉する2極単投スイッチ。",
+        "params": {
+            "closed": {
+                "label": "閉成（オン）"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "2つの独立回路（例：活線＋中性線、または＋電源と－電源）を同時に開閉します。",
+            "operatingPrinciple": "機械的に連動した接点が同時に動作します。",
+            "characteristics": [
+                "絶縁2極・単投接点"
+            ],
+            "applications": [
+                "両電源レールの同時遮断",
+                "主電源スイッチ"
+            ],
+            "advantagesAndLimitations": "両方の電源極を確実に同時遮断します。",
+            "equations": [
+                {
+                    "title": "2極同時開閉",
+                    "formula": "1A \\leftrightarrow 1B \\;\\land\\; 2A \\leftrightarrow 2B",
+                    "explanation": "機械的連動。"
+                }
+            ],
+            "practicalExample": "オペアンプの+12 Vと-12 V電源を同時に遮断します。"
+        }
+    },
+    "dpdt_switch": {
+        "name": "DPDTスイッチ",
+        "summary": "2極双投切替スイッチ（手動のモータHブリッジ正逆転に最適）。",
+        "params": {
+            "position": {
+                "label": "位置"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "極性反転や2チャンネル切替用の連動した2組のSPDT極。",
+            "operatingPrinciple": "位置AでC1↔A1・C2↔A2、位置BでC1↔B1・C2↔B2を接続します。",
+            "characteristics": [
+                "2回路2接点切替"
+            ],
+            "applications": [
+                "DCモータ正逆転切替",
+                "ステレオオーディオセレクタ"
+            ],
+            "advantagesAndLimitations": "手動操作。",
+            "equations": [
+                {
+                    "title": "極性反転",
+                    "formula": "A_1 \\leftrightarrow B_2, \\quad B_1 \\leftrightarrow A_2",
+                    "explanation": "定番のモータ正逆転回路。"
+                }
+            ],
+            "practicalExample": "DCモータ両端にかかる電池の極性を反転させます。"
+        }
+    },
+    "relay_spdt": {
+        "name": "電磁リレー（SPDT）",
+        "summary": "制御コイルと負荷接点を絶縁するコイル駆動型電磁スイッチ。",
+        "params": {
+            "coilR": {
+                "label": "コイル抵抗"
+            },
+            "pullInV": {
+                "label": "感動（動作）電圧"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "低電力電磁コイルを用いて絶縁された大電流NO/NC接点を切り替えます。",
+            "operatingPrinciple": "|V_coil| ≥ pullInV で磁力が可動片をNC側からNO側へ吸引します。",
+            "characteristics": [
+                "コイルと接点間のガルバニック絶縁",
+                "励磁状態をリアルタイム表示"
+            ],
+            "applications": [
+                "マイコンからのAC/DC負荷開閉",
+                "車載スタータリレー",
+                "安全インターロック"
+            ],
+            "advantagesAndLimitations": "高絶縁・低接触抵抗；機械的応答速度（約10 ms）がありフライバックダイオードが必要です。",
+            "equations": [
+                {
+                    "title": "コイル電流",
+                    "formula": "I_{\\text{coil}} = \\frac{V_{\\text{coil}}}{R_{\\text{coil}}}",
+                    "explanation": "|V_coil| ≥ V_pullin で励磁オン。"
+                }
+            ],
+            "practicalExample": "5 V NPNトランジスタ＋フライバックダイオードでコイルを駆動し、12 Vランプを開閉しましょう。"
+        }
+    },
+    "dc_motor": {
+        "name": "DCモータ",
+        "summary": "電流に応じてリアルタイムに回転数RPMとロータアニメーションを表示する永久磁石DCモータ。",
+        "params": {
+            "armatureR": {
+                "label": "電機子抵抗"
+            },
+            "kv": {
+                "label": "速度定数 (RPM/V)"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "直流電気エネルギーを連続的な機械回転トルクと速度に変換します。",
+            "operatingPrinciple": "電機子電流がローレンツトルクを生み、印加電圧に比例した速度で回転し、極性反転で逆転します。",
+            "characteristics": [
+                "正逆双方向回転（CW / CCW）",
+                "リアルタイム回転ロータ＆RPM表示"
+            ],
+            "applications": [
+                "ロボット駆動輪",
+                "ファン・ポンプ",
+                "Hブリッジモータ制御デモ"
+            ],
+            "advantagesAndLimitations": "電圧によるシンプルな速度制御；ブラシ整流子は電気ノイズを発生します。",
+            "equations": [
+                {
+                    "title": "定常回転数",
+                    "formula": "\\text{RPM} \\approx K_v \\left(V - I \\cdot R_a\\right)",
+                    "explanation": "負電圧Vで回転方向が反転。"
+                }
+            ],
+            "practicalExample": "L293DドライバまたはSPSTスイッチを介して6 V電池パックに接続します。"
+        }
+    },
+    "servo_motor": {
+        "name": "サーボモータ",
+        "summary": "50 Hz PWMパルス幅（0°–180°）で制御する閉ループ位置決めサーボ。",
+        "params": {
+            "loadCurrent": {
+                "label": "待機／負荷電流"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "制御パルス幅に応じてホーンを指定角度（0°〜180°）へ精密回転させます。",
+            "operatingPrinciple": "SIGピンのPWMデューティ／平均制御電圧を測定します（1 ms = 0°, 1.5 ms = 90°, 2 ms = 180°）。",
+            "characteristics": [
+                "リアルタイムホーン角度表示",
+                "内蔵ギア付きポテンショメータによるフィードバック"
+            ],
+            "applications": [
+                "ロボットアーム",
+                "ラジコンステアリング",
+                "パンチルト雲台"
+            ],
+            "advantagesAndLimitations": "閉ループ位置制御を内蔵；通常可動範囲は180°までに制限されます。",
+            "equations": [
+                {
+                    "title": "パルス角度",
+                    "formula": "\\theta = \\operatorname{clamp}\\left(\\frac{t_{\\text{pulse}} - 1\\,\\text{ms}}{1\\,\\text{ms}} \\cdot 180^\\circ,\\, 0^\\circ,\\, 180^\\circ\\right)",
+                    "explanation": "またはアナログSIG電圧に比例。"
+                }
+            ],
+            "practicalExample": "パルスジェネレータ（50 Hz, 5–10%デューティ）またはArduinoのサーボスイープ機能でSIGを駆動します。"
+        }
+    },
+    "stepper_motor": {
+        "name": "ステッピングモータ（バイポーラ）",
+        "summary": "コイル相パルスに応じてロータ角がステップ回転する4線式バイポーラステッピングモータ。",
+        "params": {
+            "coilR": {
+                "label": "コイル抵抗"
+            },
+            "stepAngle": {
+                "label": "ステップ角"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "オープンループでの精密位置決めのために離散的な角度ステップで回転します。",
+            "operatingPrinciple": "コイルA・Bの交互励磁により歯付き磁性ロータを1ステップずつ引き寄せます。",
+            "characteristics": [
+                "独立した2相コイル",
+                "リアルタイムロータ角度トラッキング"
+            ],
+            "applications": [
+                "3Dプリンタ",
+                "CNC加工機ステージ",
+                "電動カメラスライダー"
+            ],
+            "advantagesAndLimitations": "エンコーダ不要で高精度位置決め；過負荷時は脱調します。",
+            "equations": [
+                {
+                    "title": "ステップ数/回転",
+                    "formula": "N = \\frac{360^\\circ}{\\theta_{\\text{step}}}",
+                    "explanation": "例: 1.8°で200ステップ/回転。"
+                }
+            ],
+            "practicalExample": "コイルAとBを90°位相差（直交位相）で励磁すると滑らかにステップ回転します。"
+        }
+    },
+    "lamp": {
+        "name": "白熱電球（ランプ）",
+        "summary": "消費電力に応じて明るさと温かみのある発光色が変化するフィラメント電球。",
+        "params": {
+            "ratedV": {
+                "label": "定格電圧"
+            },
+            "ratedW": {
+                "label": "定格電力"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "電流による加熱で全方向へ温かみのある光を放ちます。",
+            "operatingPrinciple": "ジュール熱でフィラメント温度が上昇し熱放射で可視光を放出します；抵抗 R = V_rated² / P_rated。",
+            "characteristics": [
+                "無極性負荷",
+                "発光強度は P / P_rated に応じて変化"
+            ],
+            "applications": [
+                "スイッチ回路デモ",
+                "直列／並列の明るさ比較"
+            ],
+            "advantagesAndLimitations": "シンプルな抵抗負荷；LEDより発光効率は大幅に低いです。",
+            "equations": [
+                {
+                    "title": "公称抵抗値",
+                    "formula": "R = \\frac{V_{\\text{rated}}^2}{P_{\\text{rated}}}",
+                    "explanation": "電力 P = V² / R。"
+                }
+            ],
+            "practicalExample": "6 V電源に2個のランプを直列接続・並列接続して明るさの違いをすぐ比較しましょう。"
+        }
+    },
+    "buzzer": {
+        "name": "圧電ブザー",
+        "summary": "通電状態と駆動周波数を表示するアクティブ音響ブザー。",
+        "params": {
+            "minV": {
+                "label": "最小動作電圧"
+            },
+            "resistance": {
+                "label": "インピーダンス"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "直流やパルス警報回路から可聴アラートを発生させます。",
+            "operatingPrinciple": "動作電圧以上で駆動されると圧電結晶が振動します。",
+            "characteristics": [
+                "動作時に音波アニメーションを表示"
+            ],
+            "applications": [
+                "導通チェッカ",
+                "タイマーアラーム",
+                "555発振トーン回路"
+            ],
+            "advantagesAndLimitations": "低消費電流。",
+            "equations": [
+                {
+                    "title": "消費電力",
+                    "formula": "P = \\frac{V^2}{R_{\\text{buzzer}}}",
+                    "explanation": "V_+ - V_- ≥ V_min のとき動作。"
+                }
+            ],
+            "practicalExample": "非安定555タイマーの出力で駆動して断続アラーム音を鳴らしましょう。"
+        }
+    },
+    "speaker": {
+        "name": "スピーカ（8 Ω）",
+        "summary": "振動板変位インジケータ付きの8 Ωボイスコイル負荷としてモデル化したダイナミックスピーカ。",
+        "params": {
+            "impedance": {
+                "label": "公称インピーダンス"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "交流のオーディオ電気電流を音波の圧力波に変換します。",
+            "operatingPrinciple": "永久磁石中のボイスコイル電流がI(t)に比例して振動板を動かします。",
+            "characteristics": [
+                "標準 8 Ω ボイスコイル",
+                "直流遮断のためACカップリングコンデンサを併用"
+            ],
+            "applications": [
+                "オーディオアンプ負荷",
+                "555サイレン／トーン出力"
+            ],
+            "advantagesAndLimitations": "8 Ωスピーカに大きな連続直流電流を流さないでください。",
+            "equations": [
+                {
+                    "title": "音響出力電力",
+                    "formula": "P_{\\text{avg}} = \\frac{V_{\\text{rms}}^2}{R_{\\text{speaker}}}",
+                    "explanation": "例: 8 Ωに2.83 Vrmsで1 W。"
+                }
+            ],
+            "practicalExample": "555タイマーのOUTと8 Ωスピーカの間に100 µFコンデンサを直列挿入します。"
+        }
+    },
+    "microphone": {
+        "name": "エレクトレットマイク",
+        "summary": "音圧レベル（SPL）に比例したミリボルト級の交流信号を生む音響トランスデューサ。",
+        "params": {
+            "amplitude": {
+                "label": "信号レベル"
+            },
+            "frequency": {
+                "label": "テストトーン周波数"
+            },
+            "rOut": {
+                "label": "信号源インピーダンス"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "プリアンプ回路向けに音波を表す微小交流電圧を生成します。",
+            "operatingPrinciple": "音波の振動が振動板の静電容量を変化させ、約2 kΩの出力越しに微小AC電圧を生じます。",
+            "characteristics": [
+                "微小振幅（約 10–100 mV）",
+                "プリアンプ増幅段が必要"
+            ],
+            "applications": [
+                "エミッタ接地・オペアンププリアンプ",
+                "音感スイッチ"
+            ],
+            "advantagesAndLimitations": "スピーカやADCを駆動するには前段での増幅が必要です。",
+            "equations": [
+                {
+                    "title": "必要なプリアンプ利得",
+                    "formula": "A_v = \\frac{V_{\\text{out}}}{V_{\\text{mic}}}",
+                    "explanation": "通常は 20倍〜100倍。"
+                }
+            ],
+            "practicalExample": "1 µFのカップリングコンデンサ経由でオペアンプ非反転増幅回路（利得50）へ入力します。"
+        }
+    },
+    "gate_and": {
+        "name": "AND ゲート",
+        "summary": "2入力ブール論理積ゲート：Y = A · B。",
+        "params": {
+            "vHigh": {
+                "label": "ロジックHIGH電圧"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "しきい値判定したアナログ／デジタル信号に対してブールAND演算を行います。",
+            "operatingPrinciple": "入力 ≥ V_IH (2.5 V) を論理1、≤ V_IL (1.5 V) を論理0と判定し、出力を0 VまたはVhighに駆動します。",
+            "characteristics": [
+                "真理値表：A=1 かつ B=1 のときのみ Y=1",
+                "抵抗、LED、RC遅延とシームレスに協調シミュレーション"
+            ],
+            "applications": [
+                "組み合わせ論理回路",
+                "制御インターロック",
+                "演算・デコード回路"
+            ],
+            "advantagesAndLimitations": "電流制限抵抗を介して出力から直接LEDを駆動できます。",
+            "equations": [
+                {
+                    "title": "ブール関数",
+                    "formula": "Y = A \\cdot B",
+                    "explanation": "A=1 かつ B=1 のときのみ Y=1"
+                }
+            ],
+            "practicalExample": "AとBにロジックスイッチを、YにロジックインジケータまたはLED＋抵抗を接続します。"
+        }
+    },
+    "gate_or": {
+        "name": "OR ゲート",
+        "summary": "2入力ブール論理和ゲート：Y = A + B。",
+        "params": {
+            "vHigh": {
+                "label": "ロジックHIGH電圧"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "しきい値判定したアナログ／デジタル信号に対してブールOR演算を行います。",
+            "operatingPrinciple": "入力 ≥ V_IH (2.5 V) を論理1、≤ V_IL (1.5 V) を論理0と判定し、出力を0 VまたはVhighに駆動します。",
+            "characteristics": [
+                "真理値表：A=1 または B=1 のとき Y=1",
+                "抵抗、LED、RC遅延とシームレスに協調シミュレーション"
+            ],
+            "applications": [
+                "組み合わせ論理回路",
+                "制御インターロック",
+                "演算・デコード回路"
+            ],
+            "advantagesAndLimitations": "電流制限抵抗を介して出力から直接LEDを駆動できます。",
+            "equations": [
+                {
+                    "title": "ブール関数",
+                    "formula": "Y = A + B",
+                    "explanation": "A=1 または B=1 のとき Y=1"
+                }
+            ],
+            "practicalExample": "AとBにロジックスイッチを、YにロジックインジケータまたはLED＋抵抗を接続します。"
+        }
+    },
+    "gate_not": {
+        "name": "NOT ゲート（インバータ）",
+        "summary": "論理インバータ：Y = ¬A。",
+        "params": {
+            "vHigh": {
+                "label": "ロジックHIGH電圧"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "しきい値判定したアナログ／デジタル信号に対してブールNOT演算を行います。",
+            "operatingPrinciple": "入力 ≥ V_IH (2.5 V) を論理1、≤ V_IL (1.5 V) を論理0と判定し、出力を0 VまたはVhighに駆動します。",
+            "characteristics": [
+                "真理値表：0→1、1→0 に反転",
+                "抵抗、LED、RC遅延とシームレスに協調シミュレーション"
+            ],
+            "applications": [
+                "組み合わせ論理回路",
+                "制御インターロック",
+                "演算・デコード回路"
+            ],
+            "advantagesAndLimitations": "電流制限抵抗を介して出力から直接LEDを駆動できます。",
+            "equations": [
+                {
+                    "title": "ブール関数",
+                    "formula": "Y = \\overline{A}",
+                    "explanation": "0→1、1→0 に反転"
+                }
+            ],
+            "practicalExample": "AとBにロジックスイッチを、YにロジックインジケータまたはLED＋抵抗を接続します。"
+        }
+    },
+    "gate_nand": {
+        "name": "NAND ゲート",
+        "summary": "汎用2入力NANDゲート：Y = ¬(A · B)。",
+        "params": {
+            "vHigh": {
+                "label": "ロジックHIGH電圧"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "しきい値判定したアナログ／デジタル信号に対してブールNAND演算を行います。",
+            "operatingPrinciple": "入力 ≥ V_IH (2.5 V) を論理1、≤ V_IL (1.5 V) を論理0と判定し、出力を0 VまたはVhighに駆動します。",
+            "characteristics": [
+                "真理値表：A=1 かつ B=1 のときのみ Y=0",
+                "抵抗、LED、RC遅延とシームレスに協調シミュレーション"
+            ],
+            "applications": [
+                "組み合わせ論理回路",
+                "制御インターロック",
+                "演算・デコード回路"
+            ],
+            "advantagesAndLimitations": "電流制限抵抗を介して出力から直接LEDを駆動できます。",
+            "equations": [
+                {
+                    "title": "ブール関数",
+                    "formula": "Y = \\overline{A \\cdot B}",
+                    "explanation": "A=1 かつ B=1 のときのみ Y=0"
+                }
+            ],
+            "practicalExample": "AとBにロジックスイッチを、YにロジックインジケータまたはLED＋抵抗を接続します。"
+        }
+    },
+    "gate_nor": {
+        "name": "NOR ゲート",
+        "summary": "汎用2入力NORゲート：Y = ¬(A + B)。",
+        "params": {
+            "vHigh": {
+                "label": "ロジックHIGH電圧"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "しきい値判定したアナログ／デジタル信号に対してブールNOR演算を行います。",
+            "operatingPrinciple": "入力 ≥ V_IH (2.5 V) を論理1、≤ V_IL (1.5 V) を論理0と判定し、出力を0 VまたはVhighに駆動します。",
+            "characteristics": [
+                "真理値表：A=0 かつ B=0 のときのみ Y=1",
+                "抵抗、LED、RC遅延とシームレスに協調シミュレーション"
+            ],
+            "applications": [
+                "組み合わせ論理回路",
+                "制御インターロック",
+                "演算・デコード回路"
+            ],
+            "advantagesAndLimitations": "電流制限抵抗を介して出力から直接LEDを駆動できます。",
+            "equations": [
+                {
+                    "title": "ブール関数",
+                    "formula": "Y = \\overline{A + B}",
+                    "explanation": "A=0 かつ B=0 のときのみ Y=1"
+                }
+            ],
+            "practicalExample": "AとBにロジックスイッチを、YにロジックインジケータまたはLED＋抵抗を接続します。"
+        }
+    },
+    "gate_xor": {
+        "name": "XOR ゲート",
+        "summary": "排他的論理和ゲート：Y = A ⊕ B（入力が異なると1を出力）。",
+        "params": {
+            "vHigh": {
+                "label": "ロジックHIGH電圧"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "しきい値判定したアナログ／デジタル信号に対してブールXOR演算を行います。",
+            "operatingPrinciple": "入力 ≥ V_IH (2.5 V) を論理1、≤ V_IL (1.5 V) を論理0と判定し、出力を0 VまたはVhighに駆動します。",
+            "characteristics": [
+                "真理値表：A ≠ B のとき Y=1（半加算器の和）",
+                "抵抗、LED、RC遅延とシームレスに協調シミュレーション"
+            ],
+            "applications": [
+                "組み合わせ論理回路",
+                "制御インターロック",
+                "演算・デコード回路"
+            ],
+            "advantagesAndLimitations": "電流制限抵抗を介して出力から直接LEDを駆動できます。",
+            "equations": [
+                {
+                    "title": "ブール関数",
+                    "formula": "Y = A \\oplus B",
+                    "explanation": "A ≠ B のとき Y=1（半加算器の和）"
+                }
+            ],
+            "practicalExample": "AとBにロジックスイッチを、YにロジックインジケータまたはLED＋抵抗を接続します。"
+        }
+    },
+    "gate_xnor": {
+        "name": "XNOR ゲート",
+        "summary": "一致ゲート：Y = ¬(A ⊕ B)（入力が一致すると1を出力）。",
+        "params": {
+            "vHigh": {
+                "label": "ロジックHIGH電圧"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "しきい値判定したアナログ／デジタル信号に対してブールXNOR演算を行います。",
+            "operatingPrinciple": "入力 ≥ V_IH (2.5 V) を論理1、≤ V_IL (1.5 V) を論理0と判定し、出力を0 VまたはVhighに駆動します。",
+            "characteristics": [
+                "真理値表：A == B のとき Y=1",
+                "抵抗、LED、RC遅延とシームレスに協調シミュレーション"
+            ],
+            "applications": [
+                "組み合わせ論理回路",
+                "制御インターロック",
+                "演算・デコード回路"
+            ],
+            "advantagesAndLimitations": "電流制限抵抗を介して出力から直接LEDを駆動できます。",
+            "equations": [
+                {
+                    "title": "ブール関数",
+                    "formula": "Y = \\overline{A \\oplus B}",
+                    "explanation": "A == B のとき Y=1"
+                }
+            ],
+            "practicalExample": "AとBにロジックスイッチを、YにロジックインジケータまたはLED＋抵抗を接続します。"
+        }
+    },
+    "gate_buffer": {
+        "name": "デジタルバッファ",
+        "summary": "弱いデジタル信号を補強する非反転ロジックドライバ。",
+        "params": {
+            "vHigh": {
+                "label": "ロジックHIGH電圧"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "しきい値判定したアナログ／デジタル信号に対してバッファ動作を行います。",
+            "operatingPrinciple": "入力 ≥ V_IH (2.5 V) を論理1、≤ V_IL (1.5 V) を論理0と判定し、出力を0 VまたはVhighに駆動します。",
+            "characteristics": [
+                "真理値表：信号を分離してファンアウトを強化",
+                "抵抗、LED、RC遅延とシームレスに協調シミュレーション"
+            ],
+            "applications": [
+                "組み合わせ論理回路",
+                "制御インターロック",
+                "演算・デコード回路"
+            ],
+            "advantagesAndLimitations": "電流制限抵抗を介して出力から直接LEDを駆動できます。",
+            "equations": [
+                {
+                    "title": "ブール関数",
+                    "formula": "Y = A",
+                    "explanation": "分離とファンアウト増幅"
+                }
+            ],
+            "practicalExample": "AとBにロジックスイッチを、YにロジックインジケータまたはLED＋抵抗を接続します。"
+        }
+    },
+    "gate_tristate": {
+        "name": "トライステートバッファ",
+        "summary": "EN=1でY=Aを駆動し、EN=0で高インピーダンスHi-Zになるバスバッファ。",
+        "params": {
+            "vHigh": {
+                "label": "ロジックHIGH電圧"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "複数のロジック出力が1本のバス配線を安全に共有できるようにします。",
+            "operatingPrinciple": "ENがHIGHのときYはAに追従し、LOWのときYは高インピーダンスHi-Z（>10 MΩ）に切り離されます。",
+            "characteristics": [
+                "3種類の出力状態：0, 1, Hi-Z"
+            ],
+            "applications": [
+                "CPU共有データバス",
+                "メモリ出力イネーブル制御"
+            ],
+            "advantagesAndLimitations": "同一バス上で競合する2つのドライバを同時に有効化しないでください。",
+            "equations": [
+                {
+                    "title": "トライステート",
+                    "formula": "Y = A\\;\\;(\\text{EN}=1), \\quad \\text{Hi-Z}\\;\\;(\\text{EN}=0)",
+                    "explanation": "バスマルチプレクシング。"
+                }
+            ],
+            "practicalExample": "2個のトライステートバッファを相補ENスイッチ付きで共通LEDへ配線しましょう。"
+        }
+    },
+    "flipflop_d": {
+        "name": "Dフリップフロップ",
+        "summary": "立ち上がりエッジで1ビット状態（Q, ¬Q）を記憶するD型フリップフロップ。",
+        "params": {
+            "vHigh": {
+                "label": "ロジックHIGH電圧"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "CLKの立ち上がりエッジで入力Dを取り込み、次のクロックエッジまで保持します。",
+            "operatingPrinciple": "マスター・スレーブ型エッジラッチによりレーシング現象を防止します。",
+            "characteristics": [
+                "相補出力 Q と Q'",
+                "Q'をDへ帰還すると2分周トグル回路になります！"
+            ],
+            "applications": [
+                "レジスタ回路",
+                "分周器",
+                "同期化回路（シンクロナイザ）"
+            ],
+            "advantagesAndLimitations": "基本的な順序回路メモリセル。",
+            "equations": [
+                {
+                    "title": "特性方程式",
+                    "formula": "Q_{\\text{next}} = D \\;\\;(\\uparrow\\text{CLK})",
+                    "explanation": "エッジ間で状態を保持。"
+                }
+            ],
+            "practicalExample": "Q'をDに繋ぎCLKに4 Hzクロックを入れると、Qにきれいなデューティ50%の2 Hz矩形波が得られます。"
+        }
+    },
+    "flipflop_jk": {
+        "name": "JKフリップフロップ",
+        "summary": "保持・セット・リセット・反転（J=K=1）に対応する汎用エッジトリガJKフリップフロップ。",
+        "params": {
+            "vHigh": {
+                "label": "ロジックHIGH電圧"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "保持(0,0)・リセット(0,1)・セット(1,0)・トグル(1,1)を備えた万能クロック同期フリップフロップ。",
+            "operatingPrinciple": "CLKの各立ち上がりエッジでJとKを評価します。",
+            "characteristics": [
+                "禁止入力状態なし",
+                "J=K=1で安定して反転動作"
+            ],
+            "applications": [
+                "非同期リップルカウンタ",
+                "ステートマシン"
+            ],
+            "advantagesAndLimitations": "SRラッチより高い柔軟性。",
+            "equations": [
+                {
+                    "title": "特性方程式",
+                    "formula": "Q_{\\text{next}} = J\\overline{Q} + \\overline{K}Q",
+                    "explanation": "クロック立ち上がりエッジ時。"
+                }
+            ],
+            "practicalExample": "JとKを+5 Vに固定するとクロックパルスのたびにQが反転します。"
+        }
+    },
+    "latch_sr": {
+        "name": "SRラッチ",
+        "summary": "非同期セット／リセット型双安定メモリラッチ。",
+        "params": {
+            "vHigh": {
+                "label": "ロジックHIGH電圧"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "セット（S）およびリセット（R）パルスにより非同期で1ビットを保持します。",
+            "operatingPrinciple": "S=1でQ=1をセット、R=1でQ=0にリセット、S=R=0で直前の状態を保持します。",
+            "characteristics": [
+                "レベルトリガ式非同期記憶"
+            ],
+            "applications": [
+                "スイッチのチャタリング除去",
+                "異常状態のラッチ保持"
+            ],
+            "advantagesAndLimitations": "S=R=1を同時に与えないでください。",
+            "equations": [
+                {
+                    "title": "ラッチ状態",
+                    "formula": "S=1 \\implies Q=1, \\quad R=1 \\implies Q=0",
+                    "explanation": "0,0 で状態保持。"
+                }
+            ],
+            "practicalExample": "SとRに押しボタンスイッチを2つ繋いで始動／停止ラッチを組みましょう。"
+        }
+    },
+    "logic_switch": {
+        "name": "ロジックスイッチ（0 / 1）",
+        "summary": "0 V（LOW）と5 V（HIGH）を明確に切り替える対話型デジタル入力ソース。",
+        "params": {
+            "state": {
+                "label": "論理状態"
+            },
+            "vHigh": {
+                "label": "HIGH電圧"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "ゲートやICの試験向けにチャタリングのないクリーンなデジタル0または1を供給します。",
+            "operatingPrinciple": "グラウンド基準でON時にVhigh、OFF時に0 VをOUTへ出力します。",
+            "characteristics": [
+                "エディタ上でワンタップ切替"
+            ],
+            "applications": [
+                "真理値表の検証",
+                "デジタル制御入力"
+            ],
+            "advantagesAndLimitations": "グローバルグラウンド基準。",
+            "equations": [
+                {
+                    "title": "出力",
+                    "formula": "V_{\\text{out}} \\in \\{0\\,\\text{V},\\; V_{\\text{high}}\\}",
+                    "explanation": "理想デジタル出力レール。"
+                }
+            ],
+            "practicalExample": "XORゲートの入力に2個のロジックスイッチを配置しましょう。"
+        }
+    },
+    "logic_indicator": {
+        "name": "ロジックインジケータ",
+        "summary": "0 / 1 / フローティング状態をリアルタイム表示する高インピーダンスデジタルプローブ。",
+        "params": {
+            "threshold": {
+                "label": "論理しきい値"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "回路に負荷をかけずにデジタルHIGH（1）とLOW（0）を可視化します。",
+            "operatingPrinciple": "消費電流 < 1 µA で、V_in ≥ しきい値 のときに鮮やかな緑／シアンに点灯します。",
+            "characteristics": [
+                "高入力インピーダンス（10 MΩ）",
+                "リアルタイム 1 / 0 表示"
+            ],
+            "applications": [
+                "論理ゲートのデバッグ",
+                "カウンタ出力の監視"
+            ],
+            "advantagesAndLimitations": "外付け直列抵抗は不要です。",
+            "equations": [
+                {
+                    "title": "ロジックHIGH電圧",
+                    "formula": "\\text{State} = 1 \\iff V_{\\text{in}} \\ge V_{\\text{th}}",
+                    "explanation": "無負荷プローブ。"
+                }
+            ],
+            "practicalExample": "カウンタのQ0..Q3やゲート出力に接続してください。"
+        }
+    },
+    "seven_segment": {
+        "name": "7セグメント表示器",
+        "summary": "a–gセグメントまたは4ビットBCDで駆動するカソードコモン7セグメント数値LED表示器。",
+        "params": {
+            "color": {
+                "label": "LED発光色"
+            },
+            "vf": {
+                "label": "セグメント Vf"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "7つの独立LEDセグメントで16進数0–9や任意パターンを表示します。",
+            "operatingPrinciple": "カソードコモン各セグメントA–GはCOMに対しVf以上で点灯します。",
+            "characteristics": [
+                "7個のLEDセグメントを個別にシミュレーション",
+                "リアルな発光数字表示"
+            ],
+            "applications": [
+                "デジタル時計",
+                "周波数・電圧表示",
+                "カウンタ"
+            ],
+            "advantagesAndLimitations": "定電圧レールから駆動する場合は必ず電流制限抵抗を挿入してください。",
+            "equations": [
+                {
+                    "title": "セグメント電流",
+                    "formula": "I_{\\text{seg}} = \\frac{V_{\\text{pin}} - V_{\\text{COM}} - V_f}{R}",
+                    "explanation": "目標約 10 mA。"
+                }
+            ],
+            "practicalExample": "ロジックスイッチやマイコンGPIOピンからセグメントA–Gを駆動します。"
+        }
+    },
+    "led_array": {
+        "name": "4連LEDバーグラフ",
+        "summary": "カソードコモンを接地レールで共有する4並列LEDインジケータ。",
+        "params": {
+            "vf": {
+                "label": "LED順電圧 Vf"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "4ビット2進数カウント、VUメータレベル、マイコンのナイトライダーパターンを見やすく表示します。",
+            "operatingPrinciple": "4個の独立したダイオードが共通のカソード端子に接続されています。",
+            "characteristics": [
+                "省スペースな4チャンネル光出力"
+            ],
+            "applications": [
+                "2進カウンタ表示",
+                "Arduino GPIOデモ"
+            ],
+            "advantagesAndLimitations": "個別LEDを4個並べるより基板スペースを節約できます。",
+            "equations": [
+                {
+                    "title": "チャンネル輝度",
+                    "formula": "L_i \\propto I_i",
+                    "explanation": "各セグメント電流に比例。"
+                }
+            ],
+            "practicalExample": "4ビット2進カウンタまたはArduinoのD10–D13ピンに接続してください。"
+        }
+    },
+    "digital_io_pin": {
+        "name": "デジタルI/Oピン",
+        "summary": "モジュール式サブサーキット向けの設定可能なデジタル入出力ポートピン。",
+        "params": {
+            "direction": {
+                "label": "方向"
+            },
+            "level": {
+                "label": "出力レベル"
+            },
+            "vHigh": {
+                "label": "ロジックHIGH電圧"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "入力（監視）または出力（駆動）モードの名前付きデジタル境界ピンとして機能します。",
+            "operatingPrinciple": "出力モードではVhigh/0Vを駆動し、入力モードではノードの論理状態を検出します。",
+            "characteristics": [
+                "入出力方向を切替可能"
+            ],
+            "applications": [
+                "サブブロックの単体テスト",
+                "デジタルバスプロービング"
+            ],
+            "advantagesAndLimitations": "1ビットデジタルポート。",
+            "equations": [
+                {
+                    "title": "論理しきい値",
+                    "formula": "V_{\\text{IH}} \\ge 2.2\\,\\text{V}",
+                    "explanation": "CMOS互換しきい値。"
+                }
+            ],
+            "practicalExample": "組み合わせ論理回路へのクリーンな入力として使用できます。"
+        }
+    },
+    "voltmeter": {
+        "name": "電圧計",
+        "summary": "10 MΩ入力インピーダンスとライブデジタル表示を備えた差動DC/AC電圧計。",
+        "params": {
+            "rIn": {
+                "label": "入力インピーダンス"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "回路に負荷をかけずに2ノード間の電位差 V(+) - V(-) を測定します。",
+            "operatingPrinciple": "10 MΩ測定インピーダンスで対象部品またはノード間に並列（PARALLEL）接続します。",
+            "characteristics": [
+                "超高 10 MΩ 入力インピーダンス",
+                "符号付きリアルタイム電圧表示"
+            ],
+            "applications": [
+                "分圧回路の検証",
+                "ノード電圧降下の確認"
+            ],
+            "advantagesAndLimitations": "必ず並列に接続してください（負荷と直列に接続しないでください）。",
+            "equations": [
+                {
+                    "title": "測定値",
+                    "formula": "V_{\\text{read}} = V_+ - V_-",
+                    "explanation": "微小負荷 <1 µA。"
+                }
+            ],
+            "practicalExample": "分圧回路の下側抵抗の両端に＋と－を接続して出力電圧を確認しましょう。"
+        }
+    },
+    "ammeter": {
+        "name": "電流計",
+        "summary": "1 mΩの低負荷シャント抵抗により分岐電流をリアルタイム表示する直列電流計。",
+        "params": {
+            "rShunt": {
+                "label": "シャント抵抗"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "枝路を流れる電流をアンペア（A / mA）単位で測定します。",
+            "operatingPrinciple": "測定対象の枝路に直列（SERIES）に挿入し、I = (V_in - V_out) / R_shunt で算出します。",
+            "characteristics": [
+                "ほぼゼロの負荷電圧降下",
+                "極性符号付きの電流向き表示"
+            ],
+            "applications": [
+                "LED電流の確認",
+                "電源供給総電流の監視"
+            ],
+            "advantagesAndLimitations": "電圧源の両端に直接並列接続しないでください（短絡故障の原因になります！）。",
+            "equations": [
+                {
+                    "title": "シャントの法則",
+                    "formula": "I = \\frac{V_{\\text{shunt}}}{R_{\\text{shunt}}}",
+                    "explanation": "負荷と直列に接続。"
+                }
+            ],
+            "practicalExample": "5 V電源とLED＋220 Ωの枝路の間に挿入すると約13.6 mAと表示されます。"
+        }
+    },
+    "ohmmeter": {
+        "name": "抵抗計（オームメータ）",
+        "summary": "安全な1 mA試験電流を流して R = V / I を算出する抵抗・導通測定器。",
+        "params": {
+            "testCurrent": {
+                "label": "試験電流"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "受動抵抗回路網の等価抵抗を測定します。",
+            "operatingPrinciple": "既知の1 mA電流を注入し、生じた電圧Vを測定して R = V / I_test を算出します。",
+            "characteristics": [
+                "MNAで厳密計算された等価抵抗",
+                "導通を検出（< 10 Ω）"
+            ],
+            "applications": [
+                "直列／並列抵抗網の検証",
+                "導通チェック"
+            ],
+            "advantagesAndLimitations": "必ず電源を切った受動回路でのみ使用してください。",
+            "equations": [
+                {
+                    "title": "抵抗算出",
+                    "formula": "R_{\\text{eq}} = \\frac{V_+ - V_-}{I_{\\text{test}}}",
+                    "explanation": "回路網の厳密なテブナン抵抗。"
+                }
+            ],
+            "practicalExample": "片側接地された並列1 kΩ抵抗2本の両端に繋ぐと500 Ωと表示されます。"
+        }
+    },
+    "multimeter": {
+        "name": "デジタルマルチメータ（DMM）",
+        "summary": "電圧計／電流計／抵抗計／導通チェックを切り替えられるベンチ測定器。",
+        "params": {
+            "mode": {
+                "label": "測定モード"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "電圧（10 MΩ）、電流（5 mΩシャント）、抵抗、導通、ダイオード順電圧Vfを測定する多機能ベンチマルチメータ。",
+            "operatingPrinciple": "選択したダイヤルモードに応じてMNA内部インピーダンスを動的に切り替えます。",
+            "characteristics": [
+                "4種類の測定モード",
+                "本体部品およびDMMパネルにリアルタイム表示"
+            ],
+            "applications": [
+                "回路全般のトラブルシューティング",
+                "実験室レベルの検証"
+            ],
+            "advantagesAndLimitations": "電流モードは必ず回路に直列接続しているときのみ切り替えてください。",
+            "equations": [
+                {
+                    "title": "オームの法則",
+                    "formula": "V = I \\cdot R",
+                    "explanation": "DMMの全モードを支配する基本則。"
+                }
+            ],
+            "practicalExample": "電源レール測定時は電圧モード、無通電の抵抗網測定時は抵抗モードに設定します。"
+        }
+    },
+    "wattmeter": {
+        "name": "電力計（ワットメータ）",
+        "summary": "瞬時および平均有効電力 P = V · I を算出する4端子電力計。",
+        "educationalInfo": {
+            "purpose": "負荷へ供給される実際の電力 P = V · I を測定します。",
+            "operatingPrinciple": "直列電流検出（I+ から I-）と並列電圧検出（V+ から V-）を組み合わせています。",
+            "characteristics": [
+                "W / mW を直接表示"
+            ],
+            "applications": [
+                "増幅器の電力効率測定",
+                "電源負荷試験"
+            ],
+            "advantagesAndLimitations": "電流ループと電圧検出の両方の接続が必要です。",
+            "equations": [
+                {
+                    "title": "消費電力",
+                    "formula": "P = \\left(V_+ - V_-\\right) \\cdot I_{\\text{sense}}",
+                    "explanation": "ワット（J/s）。"
+                }
+            ],
+            "practicalExample": "I+→I- を負荷と直列に、V+→V- を負荷と並列に配線します。"
+        }
+    },
+    "oscilloscope": {
+        "name": "オシロスコープ（2チャンネル）",
+        "summary": "CH1およびCH2電圧をリアルタイムでScopeドロワーに記録する2チャンネル波形観測器。",
+        "educationalInfo": {
+            "purpose": "CH1とCH2の電圧時間波形をトリガ、カーソル、Vpp、Vrms、周波数測定付きで描画します。",
+            "operatingPrinciple": "高インピーダンス（10 MΩ）入力で過渡ノード電圧を対話型波形アナライザへ取り込みます。",
+            "characteristics": [
+                "2系統の専用プローブチャンネル",
+                "Vpp・Vrms・周波数・Δtカーソル自動計測"
+            ],
+            "applications": [
+                "RC／RLC過渡応答",
+                "555発振器波形",
+                "アンプのクリップ歪み確認"
+            ],
+            "advantagesAndLimitations": "GNDプローブは必ず回路グラウンドに接続してください。",
+            "equations": [
+                {
+                    "title": "Vrms",
+                    "formula": "V_{\\text{rms}} = \\sqrt{\\frac{1}{N} \\sum_{k=1}^{N} v_k^2}",
+                    "explanation": "表示ウィンドウ内で算出。"
+                }
+            ],
+            "practicalExample": "RCフィルタでCH1にファンクションジェネレータ、CH2にコンデンサ電圧を接続して観測しましょう。"
+        }
+    },
+    "logic_analyzer": {
+        "name": "ロジックアナライザ（4ch）",
+        "summary": "D0–D3の論理遷移をオシロスコープ画面へプロットする4チャンネルデジタルタイミング解析器。",
+        "params": {
+            "threshold": {
+                "label": "しきい値"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "複数チャンネル同時のデジタルタイミングチャートを取り込みます。",
+            "operatingPrinciple": "D0–D3を論理しきい値でサンプリングし、波形をオシロスコープ／アナライザ画面へ送信します。",
+            "characteristics": [
+                "4チャンネル同時デジタル取得"
+            ],
+            "applications": [
+                "カウンタ・フリップフロップのタイミング確認",
+                "シフトレジスタの動作確認"
+            ],
+            "advantagesAndLimitations": "回路グラウンドを基準にタイミングを測定します。",
+            "equations": [
+                {
+                    "title": "サンプル状態",
+                    "formula": "\\text{Bit} = 1 \\iff V \\ge V_{\\text{th}}",
+                    "explanation": "デジタルタイミング。"
+                }
+            ],
+            "practicalExample": "D0–D3を4ビットカウンタのQ0–Q3に接続します。"
+        }
+    },
+    "frequency_counter": {
+        "name": "周波数カウンタ",
+        "summary": "立ち上がりゼロ／しきい値交差から信号周波数をHz / kHzで測定します。",
+        "params": {
+            "threshold": {
+                "label": "トリガレベル"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "過渡波形のエッジ間隔から周期信号の周波数を算出します。",
+            "operatingPrinciple": "トリガレベルの連続する立ち上がり交差を検出し、f = 1 / ΔT を計算します。",
+            "characteristics": [
+                "リアルタイム Hz / kHz 表示"
+            ],
+            "applications": [
+                "555発振器の周波数調整",
+                "クロック周波数の検証"
+            ],
+            "advantagesAndLimitations": "過渡観測ウィンドウ内に最低2サイクルが必要です。",
+            "equations": [
+                {
+                    "title": "周波数",
+                    "formula": "f = \\frac{1}{T_{\\text{period}}}",
+                    "explanation": "立ち上がり交差間隔から測定。"
+                }
+            ],
+            "practicalExample": "555タイマーのOUTピンに繋いで理論値 f = 1.44 / ((R1+2R2)C) を確認しましょう。"
+        }
+    },
+    "voltage_probe": {
+        "name": "電圧プローブ",
+        "summary": "オシロスコープへ送信しリアルタイムV値を表示する1ピンノード電圧プローブ。",
+        "params": {
+            "channelName": {
+                "label": "スコープラベル"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "ノード電圧の観測とオシロスコープ描画を行う小型1線式プローブ。",
+            "operatingPrinciple": "グローバル回路グラウンドを基準にノード電位をサンプリングします。",
+            "characteristics": [
+                "回路負荷ゼロ",
+                "オシロスコープへ直接出力"
+            ],
+            "applications": [
+                "手軽なノード電圧プロービング",
+                "多点波形の同時比較"
+            ],
+            "advantagesAndLimitations": "回路内にグラウンド基準が必要です。",
+            "equations": [
+                {
+                    "title": "ノード電位",
+                    "formula": "V_{\\text{probe}} = V_{\\text{node}} - V_{\\text{GND}}",
+                    "explanation": "直接ノード読み取り。"
+                }
+            ],
+            "practicalExample": "任意の配線ジャンクションに電圧プローブを配置して波形をプロットしましょう。"
+        }
+    },
+    "current_probe": {
+        "name": "電流プローブ",
+        "summary": "枝路電流をA/mA単位でプロットする小型インライン電流センサ。",
+        "educationalInfo": {
+            "purpose": "大きな計測器表示なしで枝路電流を測定・グラフ化します。",
+            "operatingPrinciple": "正確なMNA枝路電流を報告する5 mΩ低インピーダンスのインラインセンサ。",
+            "characteristics": [
+                "無視できるほど小さい電圧降下",
+                "リアルタイム mA/A バッジ表示"
+            ],
+            "applications": [
+                "コンデンサ突入電流",
+                "インダクタ電流ランプ波形"
+            ],
+            "advantagesAndLimitations": "測定したい枝路に直列挿入します。",
+            "equations": [
+                {
+                    "title": "枝路電流",
+                    "formula": "I = \\frac{V_1 - V_2}{0.005\\,\\Omega}",
+                    "explanation": "直列電流プローブ。"
+                }
+            ],
+            "practicalExample": "インダクタと直列に配置して三角波／指数関数電流波形を表示しましょう。"
+        }
+    },
+    "arduino_uno": {
+        "name": "Arduino Uno",
+        "summary": "Arduino Unoのビヘイビアモデル（5V GPIO、D9 PWM、D13 LED、A0アナログ入力）。",
+        "params": {
+            "firmware": {
+                "label": "ファームウェア・スケッチ"
+            },
+            "blinkHz": {
+                "label": "クロック／レート Hz"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "選択可能な組み込みスケッチを実行し、実電気GPIOピンを駆動するビヘイビアマイコンモデル。",
+            "operatingPrinciple": "注記：決定論的ビヘイビアファームウェアエンジンを実行します（AVR命令セットエミュレーションではありません）。D9/D12/D13は接続されたLED・抵抗・トランジスタ・サーボへ実5 V電力を供給し、D2とA0は回路の実ノード電圧を読み取ります。",
+            "characteristics": [
+                "5 Vレギュレート電源ライン & GND",
+                "6種類の内蔵スケッチを選択可能",
+                "実電気負荷によるGPIO駆動"
+            ],
+            "applications": [
+                "LED点滅・フェード制御",
+                "センサ連動アクチュエータ",
+                "サーボスイープデモ"
+            ],
+            "advantagesAndLimitations": "プリセットのビヘイビア動作のみ対応（任意のC++コードのコンパイルには非対応）。",
+            "equations": [
+                {
+                    "title": "GPIO駆動",
+                    "formula": "V_{\\text{OH}} = 5.0\\,\\text{V}, \\quad V_{\\text{OL}} = 0\\,\\text{V}, \\quad R_{\\text{out}} \\approx 25\\,\\Omega",
+                    "explanation": "実電気特性に基づくピン駆動。"
+                }
+            ],
+            "practicalExample": "D13 → 220 Ω → LED → GND を配線して「Blink (D13)」を実行するか、D2にボタンを繋いで「Button -> LED」を試しましょう。"
+        }
+    },
+    "arduino_nano": {
+        "name": "Arduino Nano",
+        "summary": "GPIO・PWMスケッチを選択可能なコンパクト5 VビヘイビアArduino Nano。",
+        "params": {
+            "firmware": {
+                "label": "ファームウェア・スケッチ"
+            },
+            "blinkHz": {
+                "label": "レート Hz"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "小型組み込みプロトタイプ向けのブレッドボード対応5 VビヘイビアMCUモジュール。",
+            "operatingPrinciple": "実電気5 V GPIOピンを駆動するビヘイビアファームウェアモデル。",
+            "characteristics": [
+                "5 V ロジック",
+                "組み込みビヘイビアプリセット"
+            ],
+            "applications": [
+                "ウェアラブル機器",
+                "小型センサノード"
+            ],
+            "advantagesAndLimitations": "ビヘイビアシミュレーション専用（プリセットスケッチのみ）。",
+            "equations": [
+                {
+                    "title": "ADCしきい値",
+                    "formula": "D_{13} = 1 \\iff V_{A0} \\ge 2.5\\,\\text{V}",
+                    "explanation": "アナログしきい値モード時。"
+                }
+            ],
+            "practicalExample": "アナログしきい値モードでLDR＋10 kΩ分圧をA0に、LEDをD13に接続します。"
+        }
+    },
+    "arduino_mega": {
+        "name": "Arduino Mega",
+        "summary": "多チャンネルGPIO出力を備えた拡張型5 VビヘイビアMCUボード。",
+        "params": {
+            "firmware": {
+                "label": "ファームウェア・スケッチ"
+            },
+            "blinkHz": {
+                "label": "サイクル周波数 Hz"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "複数LED信号機やモータ制御に適した多ピン5 Vビヘイビアボード。",
+            "operatingPrinciple": "電気的なGPIOピンを駆動するビヘイビア状態遷移マシンを実行します。",
+            "characteristics": [
+                "5 V GPIO",
+                "ビヘイビアファームウェアモデル"
+            ],
+            "applications": [
+                "多チャンネルシーケンス制御",
+                "ロボティクス"
+            ],
+            "advantagesAndLimitations": "プリセットのビヘイビアスケッチのみ対応。",
+            "equations": [
+                {
+                    "title": "信号機シーケンス",
+                    "formula": "D_9 \\to D_{12} \\to D_{13}",
+                    "explanation": "3相ステートサイクル。"
+                }
+            ],
+            "practicalExample": "緑・黄・赤のLEDと220 Ω抵抗をD9・D12・D13にそれぞれ接続してください。"
+        }
+    },
+    "esp32": {
+        "name": "ESP32 DevKit",
+        "summary": "GPIO・PWMプリセット付きの3.3 VデュアルコアWi-Fi/IoTマイコンボードのビヘイビアモデル。",
+        "params": {
+            "firmware": {
+                "label": "ファームウェア・スケッチ"
+            },
+            "blinkHz": {
+                "label": "レート Hz"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "外部電子回路を駆動するESP32の3.3 V LVCMOS GPIO動作をモデル化します。",
+            "operatingPrinciple": "3.3 V GPIO・ADCビヘイビアシミュレータ（Wi-Fi無線通信はシミュレーション対象外）。",
+            "characteristics": [
+                "3.3 Vロジックレベル",
+                "1.65 Vアナログしきい値"
+            ],
+            "applications": [
+                "3.3 Vセンサ接続",
+                "低電圧MOSFETゲート駆動"
+            ],
+            "advantagesAndLimitations": "GPIOのビヘイビア動作のみ対応；無線プロトコルはモデル化されません。",
+            "equations": [
+                {
+                    "title": "3.3Vロジック",
+                    "formula": "V_{\\text{OH}} = 3.3\\,\\text{V}, \\quad V_{\\text{OL}} = 0\\,\\text{V}",
+                    "explanation": "LVCMOS出力駆動。"
+                }
+            ],
+            "practicalExample": "3.3 V GPIOで青色LEDと赤色LEDの点灯挙動の違いを確認しましょう。"
+        }
+    },
+    "rpi_pico": {
+        "name": "Raspberry Pi Pico",
+        "summary": "GPピンとPWMを備えたRP2040 3.3 Vビヘイビアマイコンボード。",
+        "params": {
+            "firmware": {
+                "label": "ファームウェア・スケッチ"
+            },
+            "blinkHz": {
+                "label": "レート Hz"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "LED・PWM・センサ回路向けの3.3 V RP2040ビヘイビアボードモデル。",
+            "operatingPrinciple": "3.3 V GPIOノードを駆動するMicroPython/C風のプリセット状態マシン。",
+            "characteristics": [
+                "3.3 V GPIO",
+                "ビヘイビアシミュレーション"
+            ],
+            "applications": [
+                "PWM調光",
+                "センサしきい値処理"
+            ],
+            "advantagesAndLimitations": "ビヘイビアプリセットのみ対応。",
+            "equations": [
+                {
+                    "title": "PWM出力",
+                    "formula": "D_{\\text{GP15}} \\in [0\\%,\\, 100\\%]",
+                    "explanation": "滑らかなLEDフェード。"
+                }
+            ],
+            "practicalExample": "GP15から100 Ω経由でLEDへ接続し「PWM Fade (D9)」を選択してください。"
+        }
+    },
+    "generic_mcu": {
+        "name": "汎用 MCU / GPIO",
+        "summary": "3.3 V / 5 V切替可能な汎用マイコンビヘイビアブロック。",
+        "params": {
+            "vLogic": {
+                "label": "ロジック電圧"
+            },
+            "firmware": {
+                "label": "動作特性"
+            },
+            "blinkHz": {
+                "label": "レート Hz"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "1.8 V–12 Vの論理レベル実験に対応した設定可能な汎用MCUブロック。",
+            "operatingPrinciple": "実MNAノードに結合したビヘイビアGPIOコントローラ。",
+            "characteristics": [
+                "調整可能なロジック電圧"
+            ],
+            "applications": [
+                "カスタム組み込み実験"
+            ],
+            "advantagesAndLimitations": "プリセットのビヘイビアファームウェア。",
+            "equations": [
+                {
+                    "title": "GPIO",
+                    "formula": "V_{\\text{OH}} = V_{\\text{logic}}, \\quad R_{\\text{out}} \\approx 25\\,\\Omega",
+                    "explanation": "出力インピーダンス 25 Ω。"
+                }
+            ],
+            "practicalExample": "ロジック電圧を変更して3.3 Vと5 VでのMOSFETゲート駆動の違いを比較しましょう。"
+        }
+    },
+    "ground": {
+        "name": "グラウンド（GND）",
+        "summary": "節点解析に必要な0 V基準電位ノード。",
+        "educationalInfo": {
+            "purpose": "すべてのノード電圧計算における0.0 V基準電位を定義します。",
+            "operatingPrinciple": "回路内のすべてのGND記号は同一の電気的基準ノード（ネット0）に属します。",
+            "characteristics": [
+                "MNAシミュレーション実行に必須"
+            ],
+            "applications": [
+                "すべての回路図"
+            ],
+            "advantagesAndLimitations": "複数のGND記号は自動的に相互接続されます。",
+            "equations": [
+                {
+                    "title": "基準電位",
+                    "formula": "V_{\\text{GND}} \\equiv 0.000\\,\\text{V}",
+                    "explanation": "定義により固定。"
+                }
+            ],
+            "practicalExample": "電源のマイナス（－）端子に接続してください。"
+        }
+    },
+    "power_rail": {
+        "name": "電源レール（VCC）",
+        "summary": "グラウンド基準のグローバルDC電源端子（+5V, +3.3V, +9V, +12V）。",
+        "params": {
+            "voltage": {
+                "label": "レール電圧"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "グローバルグラウンド（0 V）を直接基準とする見やすい電源ラベル端子。",
+            "operatingPrinciple": "接続されたネットをGNDに対して固定電源電圧に保ちます。",
+            "characteristics": [
+                "回路図上の長い電源引き回し配線を省略可能"
+            ],
+            "applications": [
+                "デジタルロジックVcc",
+                "オペアンプ +/- 電源レール"
+            ],
+            "advantagesAndLimitations": "回路内のどこかにGNDノードが必要です。",
+            "equations": [
+                {
+                    "title": "レール電位",
+                    "formula": "V_{\\text{node}} = V_{\\text{rail}}",
+                    "explanation": "GNDに対する電位。"
+                }
+            ],
+            "practicalExample": "+5 V電源レールを使ってプルアップ抵抗へすっきり給電しましょう。"
+        }
+    },
+    "junction": {
+        "name": "配線ジャンクション（接続点）",
+        "summary": "配線をきれいに分岐・結合する4方向ハンダ接続ドット。",
+        "educationalInfo": {
+            "purpose": "3本以上の配線セグメントを1つの電気ノードに接続します。",
+            "operatingPrinciple": "抵抗ゼロの接続点；既存の配線から分岐させると自動的に挿入されます。",
+            "characteristics": [
+                "単一共通電気ネット"
+            ],
+            "applications": [
+                "並列分岐",
+                "帰還タップ"
+            ],
+            "advantagesAndLimitations": "接続ドットのない交差配線は電気的に絶縁されています。",
+            "equations": [
+                {
+                    "title": "節点でのキルヒホッフ電流則",
+                    "formula": "\\sum_k I_k = 0",
+                    "explanation": "流入電流の総和はゼロ。"
+                }
+            ],
+            "practicalExample": "配線を別の配線へドラッグするか、ジャンクションを配置して電源ラインを分岐します。"
+        }
+    },
+    "terminal_block": {
+        "name": "端子台（2ピン）",
+        "summary": "基板上の外部電源・負荷接続用スクリューターミナルヘッダ。",
+        "params": {
+            "labelText": {
+                "label": "メモ"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "基板や試作回路上の外部配線接続ポイントを示します。",
+            "operatingPrinciple": "回路図を整理するための受動端子ピン。",
+            "characteristics": [
+                "絶縁された2つのネジ式端子"
+            ],
+            "applications": [
+                "外部電源入力",
+                "センサ用コネクタ"
+            ],
+            "advantagesAndLimitations": "受動的な機械的コネクタ。",
+            "equations": [
+                {
+                    "title": "接続仕様",
+                    "formula": "R_{1-2} \\to \\infty",
+                    "explanation": "外部から配線で接続。"
+                }
+            ],
+            "practicalExample": "増幅段の入力ポートと出力ポートのラベル付けに活用できます。"
+        }
+    },
+    "breadboard_mini": {
+        "name": "ブレッドボード行（5穴タイストリップ）",
+        "summary": "差し込んだリード同士を同一ノードにまとめるハンダ不要の5穴導電ストリップ。",
+        "educationalInfo": {
+            "purpose": "5穴ソルダーレスブレッドボードの1列を模擬（5穴すべてが内部で短絡接続）。",
+            "operatingPrinciple": "内部スプリングクリップにより1〜5番の穴が単一電気ノードとして接続されます。",
+            "characteristics": [
+                "5つの穴すべてが同一ネットを共有"
+            ],
+            "applications": [
+                "Tinkercad風のブレッドボード試作",
+                "多端子ジャンクション"
+            ],
+            "advantagesAndLimitations": "1つの部品の両端を同じ5穴ストリップに差し込まないでください！",
+            "equations": [
+                {
+                    "title": "等電位バス",
+                    "formula": "V_1 = V_2 = V_3 = V_4 = V_5",
+                    "explanation": "内部スプリング接点。"
+                }
+            ],
+            "practicalExample": "電源線、2本の抵抗リード、プローブを穴1〜4に差し込んで接続します。"
+        }
+    },
+    "test_point": {
+        "name": "テストポイント",
+        "summary": "シミュレーション時にノード電圧をライブ表示する受動PCBテストパッド。",
+        "educationalInfo": {
+            "purpose": "回路ノードの電圧を確認するための専用測定パッドを提供します。",
+            "operatingPrinciple": "回路負荷ゼロでノード電位をリアルタイム表示するスルーノード。",
+            "characteristics": [
+                "非侵襲な電圧ラベル"
+            ],
+            "applications": [
+                "テスト・校正ポイント"
+            ],
+            "advantagesAndLimitations": "回路内にGND基準が必要です。",
+            "equations": [
+                {
+                    "title": "ノード読み取り値",
+                    "formula": "V_{\\text{TP}} = V_{\\text{node}}",
+                    "explanation": "GNDを基準に測定。"
+                }
+            ],
+            "practicalExample": "電圧レギュレータの出力に取り付けて確認しましょう。"
+        }
+    },
+    "custom_subcircuit_2pin": {
+        "name": "カスタム2ピンブロック",
+        "summary": "ユーザー定義の再利用可能な2端子サブサーキットモジュール。",
+        "params": {
+            "behavior": {
+                "label": "動作特性"
+            },
+            "resistanceOhms": {
+                "label": "抵抗"
+            },
+            "voltageVolts": {
+                "label": "電圧"
+            },
+            "forwardDropVolts": {
+                "label": "順方向降下"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "ユーザー定義の2端子サブサーキット動作をカプセル化します。",
+            "operatingPrinciple": "設定された内部抵抗・電圧源・クランプマクロモデルに従って解析されます。",
+            "characteristics": [
+                "回路間で再利用可能",
+                "編集可能なパラメータ"
+            ],
+            "applications": [
+                "カスタムセンサ",
+                "等価負荷",
+                "再利用ブロック"
+            ],
+            "advantagesAndLimitations": "「ライブラリ → カスタムブロック」タブで作成・カスタマイズできます。",
+            "equations": [
+                {
+                    "title": "ブロックモデル",
+                    "formula": "V = f\\left(I, R, V_f\\right)",
+                    "explanation": "パラメータ化ビヘイビアブロック。"
+                }
+            ],
+            "practicalExample": "330 ΩのLED保護負荷モジュールや3.3 Vドロップレギュレータを定義しましょう。"
+        }
+    },
+    "custom_subcircuit_3pin": {
+        "name": "カスタム3ピンモジュール",
+        "summary": "ユーザー定義の3端子分圧／減衰サブサーキットモジュール。",
+        "params": {
+            "behavior": {
+                "label": "動作特性"
+            },
+            "resistanceOhms": {
+                "label": "総抵抗値"
+            },
+            "dividerRatio": {
+                "label": "出力比"
+            }
+        },
+        "educationalInfo": {
+            "purpose": "カスタムの3端子分圧またはアッテネータ回路網をカプセル化します。",
+            "operatingPrinciple": "R_totalと分圧比に従いGND基準でINをスケーリングします。",
+            "characteristics": [
+                "実負荷インピーダンスを考慮",
+                "再利用可能なカスタムブロック"
+            ],
+            "applications": [
+                "センサ信号コンディショニング",
+                "カスタム減衰器パッド"
+            ],
+            "advantagesAndLimitations": "後段の負荷インピーダンスによる影響を自動的に反映します。",
+            "equations": [
+                {
+                    "title": "無負荷出力",
+                    "formula": "V_{\\text{out}} = \\alpha \\cdot V_{\\text{in}}",
+                    "explanation": "厳密な分圧ネットワーク。"
+                }
+            ],
+            "practicalExample": "10:1オシロスコーププローブ減衰器やセンサブリッジをモデル化しましょう。"
+        }
+    }
+}

@@ -1,0 +1,840 @@
+{
+    "challenges": {
+        "tb_b1_dim_led": {
+            "title": "LED Fioco — Resistore Sovradimensionato",
+            "category": "Fondamenti CC",
+            "symptomSummary": "Il LED rosso emette appena un bagliore (~60 µA) anche con l'alimentazione a 5 V collegata.",
+            "expectedBehavior": "Il LED deve illuminarsi bene con una corrente diretta tra 5 mA e 25 mA.",
+            "hints": [
+                "Usa la Legge di Ohm: I = (5 V - 1,9 V) / R1.",
+                "Controlla la resistenza di R1 — 47 kΩ limita la corrente molto sotto 1 mA.",
+                "Imposta R1 tra 150 Ω e 560 Ω (ad esempio 220 Ω o 330 Ω)."
+            ],
+            "diagnosisOptions": {
+                "o1": "R1 vale 47 kΩ — troppo alto, priva LED1 di corrente",
+                "o2": "La polarità di V1 è invertita",
+                "o3": "Il simbolo di massa è scollegato da V1"
+            },
+            "explanation": "Con Vf ≈ 1,9 V, un resistore da 47 kΩ fornisce solo ~66 µA. Ridurre R1 a 220 Ω produce ~14 mA per un'illuminazione intensa e sicura.",
+            "verifyMessages": {
+                "pass": "La corrente diretta del LED è %.1f mA — luminoso e in sicurezza.",
+                "fail": "La corrente del LED è %.2f mA (obiettivo: da 5 mA a 30 mA)."
+            }
+        },
+        "tb_b2_open_wire": {
+            "title": "Lampada Spenta — Anello di Ritorno Aperto",
+            "category": "Fondamenti CC",
+            "symptomSummary": "Una lampada da 12 V riceve +12 V sul pin 1, ma assorbe 0 A e rimane completamente spenta.",
+            "expectedBehavior": "La corrente deve tornare al polo negativo della sorgente affinché la lampada si accenda.",
+            "hints": [
+                "Osserva il pin inferiore di LP1 — l'anello del circuito è chiuso?",
+                "Attiva l'overlay Mappa Tensione: entrambi i pin risultano flottanti o mostrano un terminale scollegato.",
+                "Collega il pin 2 di LP1 al negativo di V1 / GND."
+            ],
+            "diagnosisOptions": {
+                "o1": "Circuito aperto: il pin 2 di LP1 non ha filo di ritorno verso V1(-) / GND",
+                "o2": "La lampada è da 240 V",
+                "o3": "V1 deve essere una sorgente CA"
+            },
+            "explanation": "La corrente scorre solo in un circuito chiuso. Collegare il pin 2 di LP1 al polo negativo chiude la maglia.",
+            "verifyMessages": {
+                "pass": "Circuito chiuso verificato — corrente lampada %.2f A e accesa.",
+                "fail": "La corrente della lampada è %.3f A. Assicura un ritorno completo verso il negativo di V1."
+            }
+        },
+        "tb_b3_reversed_led": {
+            "title": "Polarità LED Invertita",
+            "category": "Diodi e LED",
+            "symptomSummary": "Con 5 V applicati su R1 (220 Ω) e LED1, la corrente è ~0 mA e LED1 resta spento.",
+            "expectedBehavior": "Il LED in polarizzazione diretta deve condurre ~14 mA dall'Anodo (+) al Catodo (-).",
+            "hints": [
+                "Un LED è un diodo polarizzato: la corrente entra nell'Anodo (A) ed esce dal Catodo (K).",
+                "Usa la Mappa Tensione o le etichette dei pin per vedere che il Catodo è verso il resistore positivo.",
+                "Ruota LED1 di 180° (o ricollega l'Anodo a R1 e il Catodo a GND)."
+            ],
+            "diagnosisOptions": {
+                "o1": "LED1 è polarizzato inversamente (Catodo rivolto verso +5 V)",
+                "o2": "R1 da 220 Ω è troppo piccolo",
+                "o3": "La sorgente a 5 V non riesce a polarizzare un LED verde"
+            },
+            "explanation": "I diodi bloccano la corrente inversa. Ruotando LED1 con l'Anodo verso il positivo si ripristina la conduzione diretta.",
+            "verifyMessages": {
+                "pass": "LED polarizzato direttamente a %.1f mA!",
+                "fail": "LED ancora in polarizzazione inversa o aperto (I = %.2f mA)."
+            }
+        },
+        "tb_b4_missing_gnd": {
+            "title": "Riferimento Flottante — Il Solver Fallisce",
+            "category": "Analisi Nodale",
+            "symptomSummary": "Il partitore da 9 V non può essere risolto perché manca un nodo di riferimento a 0 V.",
+            "expectedBehavior": "Aggiungi un riferimento di Massa (0 V) al negativo di V1 così il nodo centrale vale 6,0 V.",
+            "hints": [
+                "Ogni matrice di analisi nodale richiede un nodo di riferimento a 0 V (Massa).",
+                "Inserisci un componente Massa (GND) dalla libreria e collegalo al negativo di V1."
+            ],
+            "diagnosisOptions": {
+                "o1": "Manca il nodo di riferimento di Massa (0 V)",
+                "o2": "R1 e R2 non possono condividere un nodo",
+                "o3": "Il partitore necessita di un condensatore"
+            },
+            "explanation": "Le tensioni sono sempre relative. Aggiungere il simbolo di Massa fissa V = 0 V permettendo all'MNA di calcolare potenziali univoci.",
+            "verifyMessages": {
+                "pass": "Massa collegata — punto centrale stabilizzato a %.2f V.",
+                "fail": "Manca ancora la Massa o il punto centrale non è 6,0 V (trovato %.2f V)."
+            }
+        },
+        "tb_e1_low_source": {
+            "title": "Lampada 12 V Sottoalimentata",
+            "category": "Potenza e Carichi",
+            "symptomSummary": "La lampada a incandescenza da 12 V emette appena un debole bagliore arancio (< 5% di luminosità).",
+            "expectedBehavior": "Aumenta la tensione di sorgente ai 12 V nominali (> 70% di luminosità).",
+            "hints": [
+                "Misura la tensione ai capi di LP1 con il Multimetro da banco.",
+                "La potenza cresce con V²/R — a 2 V la lampada riceve meno del 3% della potenza nominale!",
+                "Modifica V1 tra 10 V e 12 V."
+            ],
+            "diagnosisOptions": {
+                "o1": "V1 è impostato a 2,0 V anziché ai 12 V nominali della lampada",
+                "o2": "I pin della lampada sono invertiti",
+                "o3": "La massa va collegata al positivo"
+            },
+            "explanation": "Poiché P = V²/R, alimentare a 2 V una lampada da 12 V eroga solo (2/12)² = 2,8% della potenza. Impostare V1 a 12 V ripristina la piena luce.",
+            "verifyMessages": {
+                "pass": "Lampada pienamente funzionante (luminosità %d%%).",
+                "fail": "La luminosità è %d%% (obiettivo: ≥ 70%%)."
+            }
+        },
+        "tb_e2_blown_fuse": {
+            "title": "Fusibile da 1 A Intervenuto",
+            "category": "Protezione e Sovracorrente",
+            "symptomSummary": "Il fusibile F1 è saltato e R_load riceve 0 V perché un carico guasto da 2 Ω assorbiva 6 A a 12 V.",
+            "expectedBehavior": "Porta R_load ≥ 20 Ω E ripristina F1 (blown = false) così la corrente resti sotto 1 A.",
+            "hints": [
+                "Ripristinare solo F1 senza correggere il sovraccarico da 2 Ω lo farà saltare di nuovo (12 V / 2 Ω = 6 A > 1 A).",
+                "Imposta prima R_load ≥ 15 Ω (es. 24 Ω), poi apri le proprietà di F1 e imposta Bruciato = false."
+            ],
+            "diagnosisOptions": {
+                "o1": "R_load (2 Ω) ha sovraccaricato il fusibile da 1 A — correggi il carico e ripristina F1",
+                "o2": "12 V è troppo basso per attraversare il fusibile",
+                "o3": "Il fusibile va collegato in parallelo a R_load"
+            },
+            "explanation": "I fusibili fondono per proteggere i cavi. Rimuovi sempre il sovraccarico (R ≥ 15 Ω per < 0,8 A) prima di sostituire/riarmare il fusibile.",
+            "verifyMessages": {
+                "pass": "Fusibile integro! Corrente sicura sul carico %.2f A.",
+                "fail": "Fusibile bruciato=%s, corrente=%.2f A (obiettivo: integro e < 0,95 A)."
+            }
+        },
+        "tb_e3_wrong_divider": {
+            "title": "Partitore a 1 V Invece di 5 V",
+            "category": "Partitori di Tensione",
+            "symptomSummary": "Un partitore a 10 V eroga solo 1,0 V su R2 invece del riferimento richiesto di 5,0 V.",
+            "expectedBehavior": "Regola R1 e R2 così V(R2) sia 5,0 V ± 0,25 V.",
+            "hints": [
+                "Vout = Vin · R2 / (R1 + R2).",
+                "Attualmente R1 = 9 kΩ e R2 = 1 kΩ danno 10 V × 1/10 = 1,0 V.",
+                "Imposta R1 uguale a R2 (es. entrambi 1 kΩ)."
+            ],
+            "diagnosisOptions": {
+                "o1": "Il rapporto è 9:1 invece di 1:1 (R1 = 9 kΩ vs R2 = 1 kΩ)",
+                "o2": "R2 è in cortocircuito verso massa",
+                "o3": "La sorgente da 10 V sta cedendo"
+            },
+            "explanation": "Per dimezzare esattamente 10 V a 5,0 V, i resistori superiore e inferiore del partitore devono essere uguali (R1 = R2).",
+            "verifyMessages": {
+                "pass": "Tensione intermedia a %.2f V — perfettamente centrata!",
+                "fail": "La tensione intermedia è %.2f V (obiettivo: 4,75 V – 5,25 V)."
+            }
+        },
+        "tb_e4_reversed_diode": {
+            "title": "Stadio Raddrizzatore Bloccato",
+            "category": "Diodi e Raddrizzatori",
+            "symptomSummary": "L'alimentazione CC da 9 V attraversa il diodo D1 verso il carico RL da 1 kΩ, ma su RL si leggono 0 V.",
+            "expectedBehavior": "D1 polarizzato direttamente deve portare ~8,3 V (> 7,5 V) ai capi di RL.",
+            "hints": [
+                "Controlla l'orientamento di Anodo e Catodo su D1.",
+                "Al momento il Catodo guarda verso +9 V, bloccando ogni corrente diretta.",
+                "Ricollega D1 con l'Anodo verso V1(+) e il Catodo verso RL."
+            ],
+            "diagnosisOptions": {
+                "o1": "Il diodo D1 è montato al contrario (polarizzato inversamente)",
+                "o2": "Il carico RL da 1 kΩ è aperto",
+                "o3": "Un raddrizzatore richiede un condensatore per condurre CC"
+            },
+            "explanation": "I diodi di protezione serie conducono solo con Anodo positivo rispetto al Catodo, provocando una caduta di ~0,7 V.",
+            "verifyMessages": {
+                "pass": "Carico alimentato a %.2f V ai capi di RL!",
+                "fail": "La tensione sul carico è %.2f V (obiettivo: ≥ 7,5 V)."
+            }
+        },
+        "tb_i1_npn_cutoff": {
+            "title": "Stadio a Transistor NPN Interdetto",
+            "category": "Transistor",
+            "symptomSummary": "La corrente di collettore di Q1 resta a ~0 mA e il carico Rc non si attiva mai.",
+            "expectedBehavior": "Polarizza Rb da +9 V così Q1 entra in conduzione/saturazione (Ic ≥ 15 mA).",
+            "hints": [
+                "Un transistor NPN richiede Vbe ≈ 0,7 V per polarizzare la giunzione base-emettitore.",
+                "Segui dove è collegato il pin sinistro (p1) del resistore di base Rb.",
+                "Elimina il filo tra Rb p1 e GND e collega Rb p1 a V1(+)."
+            ],
+            "diagnosisOptions": {
+                "o1": "Il resistore di base Rb è collegato a GND invece che a +9 V, mantenendo Vbe = 0 V",
+                "o2": "Rc = 220 Ω è troppo alto per 9 V",
+                "o3": "L'emettitore deve restare flottante"
+            },
+            "explanation": "Collegare Rb a GND blocca Vbe = 0 V mantenendo Q1 in interdizione. Ricollegare Rb a +9 V inietta ~1,76 mA di base saturando Q1.",
+            "verifyMessages": {
+                "pass": "NPN in forte conduzione: Ic = %.1f mA!",
+                "fail": "La corrente sul carico di collettore è %.2f mA (obiettivo: ≥ 15 mA)."
+            }
+        },
+        "tb_i2_nmos_gate": {
+            "title": "NMOS Bloccato Sotto Soglia",
+            "category": "MOSFET",
+            "symptomSummary": "L'NMOS di potenza M1 non commuta il carico da 100 Ω a 12 V (Id ≈ 0 mA).",
+            "expectedBehavior": "Porta la tensione di gate Vg sopra Vth (2,5 V) così M1 conduca ≥ 40 mA.",
+            "hints": [
+                "Controlla la tensione di soglia Vth di M1 nell'Ispettore Proprietà.",
+                "Con Vg = 1,0 V e Vth = 2,5 V, Vgs < Vth mantiene il canale strozzato.",
+                "Alza Vg ad almeno 5,0 V (es. 6 V o 10 V)."
+            ],
+            "diagnosisOptions": {
+                "o1": "Il pilotaggio di gate Vg (1,0 V) è sotto la soglia Vth = 2,5 V di M1",
+                "o2": "Il Source va collegato a +12 V",
+                "o3": "Rd (100 Ω) blocca la corrente di gate"
+            },
+            "explanation": "Un NMOS a svuotamento/arricchimento richiede Vgs > Vth per formare il canale. Alzare Vg a 6 V porta M1 in piena conduzione.",
+            "verifyMessages": {
+                "pass": "Canale NMOS attivo: Id = %.1f mA!",
+                "fail": "La corrente di drain è %.2f mA (obiettivo: ≥ 40 mA)."
+            }
+        },
+        "tb_i3_opamp_rail": {
+            "title": "Op-Amp Bloccato alla Tensione di Alimentazione",
+            "category": "Op-Amp e Retroazione",
+            "symptomSummary": "Progettato come amplificatore non invertente 3x (Vin = 2 V → Vout = 6 V), U1 satura subito contro il rail!",
+            "expectedBehavior": "Ripristina la retroazione negativa così U1 amplifica Vin = 2 V a 6,0 V (±0,5 V).",
+            "hints": [
+                "L'amplificazione lineare richiede retroazione NEGATIVA verso l'ingresso invertente (-).",
+                "Attualmente Rf/Rg retroaziona verso in_p (+) anziché in_n (-), creando un latch bistabile!",
+                "Scambia i fili sugli ingressi di U1: manda Vin a in_p (+) e il nodo Rf/Rg a in_n (-)."
+            ],
+            "diagnosisOptions": {
+                "o1": "Gli ingressi di U1 sono scambiati — la retroazione positiva satura l'uscita",
+                "o2": "Rf deve valere 0 Ω",
+                "o3": "Vin (2 V) supera le alimentazioni ±12 V"
+            },
+            "explanation": "Per avere stabilità la retroazione deve andare sul morsetto invertente (-). Mettendo Rf/Rg su in_n e Vin su in_p si ottiene Vout = 2 V × (1 + 2k/1k) = 6,0 V.",
+            "verifyMessages": {
+                "pass": "Guadagno lineare ripristinato: V(out) = %.2f V (3,0× Vin).",
+                "fail": "L'uscita di U1 è %.2f V (obiettivo: 5,5 V – 6,5 V)."
+            }
+        },
+        "tb_i4_rc_cutoff": {
+            "title": "Passa-Basso Audio Troppo Attenuato",
+            "category": "CA e Filtri",
+            "symptomSummary": "Questo filtro passa-basso RC attenua un segnale a 1 kHz sotto -30 dB invece di farlo passare!",
+            "expectedBehavior": "Regola R1 o C1 così il guadagno in banda passante a 1 kHz nello Sweep CA superi -3,5 dB.",
+            "hints": [
+                "La frequenza di taglio è fc = 1 / (2π · R · C).",
+                "Con R1 = 100 kΩ e C1 = 1 µF, fc = 1,6 Hz — tagliando tutto l'audio a 1 kHz!",
+                "Riduci R1 a ≤ 150 Ω (o C1 a ≤ 1 nF) per portare fc sopra 1 kHz."
+            ],
+            "diagnosisOptions": {
+                "o1": "La costante di tempo RC è enormemente troppo grande (fc ≈ 1,6 Hz anziché > 1 kHz)",
+                "o2": "La sonda di tensione sovraccarica il nodo d'uscita",
+                "o3": "Il condensatore blocca i segnali CA verso massa"
+            },
+            "explanation": "Portando R1 da 100 kΩ a 100 Ω la frequenza di taglio sale da 1,59 Hz a 1,59 kHz, lasciando passare 1 kHz a circa -1,4 dB.",
+            "verifyMessages": {
+                "pass": "La risposta a 1 kHz è %.2f dB — banda passante nitida!",
+                "fail": "Il guadagno CA a 1 kHz è %.1f dB (obiettivo: ≥ -3,5 dB). Esegui lo Sweep CA per il grafico Bode."
+            }
+        },
+        "tb_a1_thermal_overload": {
+            "title": "Resistore di Carico a 24 V Surriscaldato",
+            "category": "Termica e Potenza",
+            "symptomSummary": "Il resistore R1 su 24 V dissipa quasi 58 W, diventando rovente nella mappa di Potenza!",
+            "expectedBehavior": "Mantieni I ≥ 15 mA riducendo la potenza dissipata da R1 a ≤ 2,5 W.",
+            "hints": [
+                "Potenza P = V² / R. A 24 V con R = 10 Ω si ha P = 576 / 10 = 57,6 W!",
+                "Calcola R_min = 24² / 2,5 = 230,4 Ω e R_max = 24 / 0,015 = 1600 Ω.",
+                "Imposta R1 tra 240 Ω e 1,5 kΩ (es. 470 Ω dà 1,23 W a 51 mA)."
+            ],
+            "diagnosisOptions": {
+                "o1": "R1 = 10 Ω assorbe 2,4 A a 24 V (57,6 W) — grave sovraccarico termico",
+                "o2": "I 24 V non sono compatibili con resistori CC",
+                "o3": "Il nodo di massa assorbe la potenza in eccesso"
+            },
+            "explanation": "Scegliere R1 = 470 Ω rispetta entrambi i vincoli: P = 24² / 470 = 1,23 W (sicuro) e I = 51,1 mA (≥ 15 mA).",
+            "verifyMessages": {
+                "pass": "Margine termico sicuro: %.2f W a %.1f mA.",
+                "fail": "Potenza=%.2f W (obiettivo ≤ 2,5 W), Corrente=%.1f mA (obiettivo ≥ 15 mA)."
+            }
+        },
+        "tb_a2_vreg_dropout": {
+            "title": "Regolatore Lineare 7805 in Dropout",
+            "category": "Regolazione di Potenza",
+            "symptomSummary": "Il regolatore 7805 da 5 V eroga solo 3,7 V sul carico da 1 kΩ invece di 5,0 V stabili.",
+            "expectedBehavior": "Fornisci abbastanza margine in ingresso (Vin ≥ Vout + Vdropout) così RL riceva 4,8 V – 5,2 V.",
+            "hints": [
+                "I regolatori lineari richiedono Vin ≥ Vout + Vdropout per mantenere la regolazione.",
+                "Con Vout = 5,0 V e dropout = 1,8 V, la Vin minima è 6,8 V (ora è solo 5,5 V!).",
+                "Alza Vin tra 8 V e 12 V (es. 9,0 V)."
+            ],
+            "diagnosisOptions": {
+                "o1": "La tensione d'ingresso 5,5 V viola il margine di dropout di 1,8 V del 7805",
+                "o2": "RL (1 kΩ) assorbe più corrente di quanta ne fornisca il 7805",
+                "o3": "Il pin GND del 7805 va collegato a Vout"
+            },
+            "explanation": "Il 7805 perde ~1,8 V sul transistor serie interno, quindi Vin = 5,5 V produce al massimo 3,7 V. Alimentarlo a 9 V ripristina 5,0 V precisi.",
+            "verifyMessages": {
+                "pass": "Regolatore agganciato a %.2f V su RL!",
+                "fail": "La tensione sul carico è %.2f V (obiettivo: 4,80 V – 5,20 V)."
+            }
+        },
+        "tb_a3_comparator_threshold": {
+            "title": "Soglia del Comparatore Invertita",
+            "category": "Comparatori",
+            "symptomSummary": "L'uscita del comparatore CMP1 resta bloccata a 0 V nonostante il sensore superi 3,0 V.",
+            "expectedBehavior": "Inverti gli ingressi o regola la soglia così V(in+) > V(in-) e CMP1 dia ≥ 4,0 V.",
+            "hints": [
+                "Un comparatore porta l'uscita a livello ALTO quando V(in_p) > V(in_n).",
+                "Verifica i collegamenti: Vsens (4 V) entra su in_n, mentre Vref (3 V) entra su in_p.",
+                "Scambia i fili di Vsens e Vref così Vsens piloti in_p (+) e Vref piloti in_n (-)."
+            ],
+            "diagnosisOptions": {
+                "o1": "Vsens e Vref sono scambiati sugli ingressi di CMP1 (attivo basso anziché attivo alto)",
+                "o2": "R_out tira troppo l'uscita verso massa",
+                "o3": "Serve VCC a 12 V per far funzionare il comparatore"
+            },
+            "explanation": "Collegando Vsens (4 V) a in_p e Vref (3 V) a in_n si ha V+ > V- ogni volta che il sensore supera 3 V, portando l'uscita a ~5 V.",
+            "verifyMessages": {
+                "pass": "Comparatore scattato HIGH a %.2f V!",
+                "fail": "L'uscita del comparatore è %.2f V (obiettivo: ≥ 4,0 V)."
+            }
+        },
+        "tb_a4_zener_overload": {
+            "title": "Zener Shunt 5,1 V Sovraccaricato",
+            "category": "Regolazione Zener",
+            "symptomSummary": "Lo stabilizzatore Zener a 5,1 V usa un resistore da 1 Ω dai 12 V, assorbendo quasi 7 A e oltre 80 W!",
+            "expectedBehavior": "Dimensiona R1 così lo Zener regoli tra 4,8 V e 5,4 V con potenza totale < 1,0 W.",
+            "hints": [
+                "La corrente nello shunt Zener è I = (Vin - Vz) / R1 = (12 - 5,1) / R1.",
+                "Con R1 = 1 Ω scorrono 6,9 A, distruggendo sia R1 che ZD1!",
+                "Scegli R1 ≥ 150 Ω (es. 330 Ω dà ~21 mA e 0,25 W totali)."
+            ],
+            "diagnosisOptions": {
+                "o1": "Il resistore serie R1 (1 Ω) è troppo piccolo per ridurre da 12 V a 5,1 V",
+                "o2": "ZD1 è polarizzato inversamente e va girato in diretta",
+                "o3": "La tensione Zener va impostata a 12 V"
+            },
+            "explanation": "Uno Zener shunt necessita di un resistore serie limitatore. Portare R1 a 330 Ω polarizza ZD1 a ~21 mA con soli 0,25 W totali.",
+            "verifyMessages": {
+                "pass": "Zener stabile a %.2f V in sicurezza con %.3f W totali.",
+                "fail": "Vz=%.2f V, Potenza Totale=%.2f W (obiettivo: 4,8–5,4 V e < 1,0 W)."
+            }
+        },
+        "tb_b5_dual_led_fault": {
+            "title": "Doppio Guasto: LED Invertito e Sottoalimentato",
+            "category": "Fondamenti CC",
+            "symptomSummary": "Nessuna corrente scorre in LED1 nemmeno con 9 V — sia il resistore sia la polarità appaiono errati.",
+            "expectedBehavior": "Correggi la polarità di LED1 e dimensiona R1 così la corrente diretta sia tra 8 mA e 30 mA.",
+            "hints": [
+                "Sistemare solo i fili del LED lasciando R1 = 10 kΩ darebbe comunque meno di 0,8 mA.",
+                "Il catodo di LED1 è rivolto verso +9 V (polarizzazione inversa), bloccando tutto.",
+                "Collega R1.p2 → LED1.anodo e LED1.catodo → V1(-), e riduci R1 tra 330 Ω e 680 Ω."
+            ],
+            "diagnosisOptions": {
+                "o1": "LED1 è polarizzato inversamente E R1 (10 kΩ) è troppo alto per 9 V",
+                "o2": "Basta abbassare R1 a 1 Ω",
+                "o3": "La massa va spostata sull'anodo di LED1"
+            },
+            "explanation": "I due guasti si mascheravano: il LED invertito bloccava la corrente, mentre 10 kΩ avrebbe strozzato il circuito. Ripristinando polarità e R1 = 330 Ω si ottengono ~20 mA.",
+            "verifyMessages": {
+                "pass": "Entrambi i guasti risolti! LED attivo a %.1f mA.",
+                "fail": "La corrente diretta del LED è %.2f mA (obiettivo: 8 mA – 30 mA)."
+            }
+        },
+        "tb_e5_loaded_divider_multi": {
+            "title": "Partitore Crollato Sotto Carico",
+            "category": "Partitori di Tensione",
+            "symptomSummary": "Un partitore a 12 V progettato per ~5,7 V crolla a 0,23 V sull'uscita quando viene collegato il carico.",
+            "expectedBehavior": "Eroga 5,0 V – 6,3 V su RL senza scollegare RL dal nodo centrale.",
+            "hints": [
+                "RL è in parallelo con R2: Req = (R2 || RL).",
+                "Con R1 = 4,7 kΩ e RL = 100 Ω, il carico abbassa Vmid sotto 0,3 V.",
+                "Imposta R1 ≈ 1 kΩ (uguale a R2) E alza l'impedenza di carico RL a ≥ 10 kΩ."
+            ],
+            "diagnosisOptions": {
+                "o1": "R1 è sbilanciato (4,7 kΩ) E il carico basso RL (100 Ω) sovraccarica il partitore",
+                "o2": "R2 deve essere cortocircuitato a massa",
+                "o3": "La sorgente a 12 V necessita di un condensatore di disaccoppiamento"
+            },
+            "explanation": "Un partitore si siede se RL non è almeno 10× più grande di R2. Bilanciando R1 = R2 = 1 kΩ e alzando RL a 10 kΩ si mantengono 5,71 V.",
+            "verifyMessages": {
+                "pass": "Partitore sotto carico stabile a %.2f V su RL!",
+                "fail": "Tensione sul carico V(RL) = %.2f V (obiettivo: 5,0 V – 6,3 V con RL collegato)."
+            }
+        },
+        "tb_e6_inductor_coil_open": {
+            "title": "Circuito Bobina Relè Bloccato",
+            "category": "Circuiti Reattivi",
+            "symptomSummary": "La bobina L1 assorbe 0 mA e anche chiudendo SW1 la corrente resta molto sotto la soglia di attrazione di 100 mA.",
+            "expectedBehavior": "Chiudi l'interruttore SW1 e regola R1 così la corrente di regime nella bobina sia tra 100 mA e 300 mA.",
+            "hints": [
+                "Tocca due volte SW1 (o modifica il parametro Chiuso) per eccitare il ramo della bobina.",
+                "Con SW1 chiuso e R1 = 500 Ω, la corrente è solo 10 V / 501 Ω ≈ 20 mA.",
+                "Chiudi SW1 e imposta R1 tra 33 Ω e 90 Ω (es. 47 Ω dà ~208 mA)."
+            ],
+            "diagnosisOptions": {
+                "o1": "SW1 è aperto E il resistore R1 (500 Ω) limita la bobina sotto 100 mA",
+                "o2": "L'induttanza L1 (10 mH) blocca tutta la corrente CC",
+                "o3": "La massa va collegata tra R1 e L1"
+            },
+            "explanation": "A regime CC, un induttore equivale alla sola resistenza dell'avvolgimento (1 Ω). Chiudere SW1 e ridurre R1 a 47 Ω produce ~208 mA.",
+            "verifyMessages": {
+                "pass": "Bobina eccitata con successo a %.1f mA!",
+                "fail": "La corrente nella bobina è %.1f mA (obiettivo: 100 mA – 300 mA)."
+            }
+        },
+        "tb_i5_bjt_dual_bias_fault": {
+            "title": "Punto Q a Emettitore Comune Mal Polarizzato",
+            "category": "Transistor",
+            "symptomSummary": "Q1 è quasi interdetto (Ic < 1 mA) mentre il resistore di collettore Rc è così piccolo che Vce non può centrarsi nella zona attiva.",
+            "expectedBehavior": "Polarizza Q1 in regione attiva lineare: Ic tra 8 mA e 20 mA con Vce tra 3,0 V e 7,0 V.",
+            "hints": [
+                "Con Beta = 100 e obiettivo Ic ≈ 14 mA, serve Ib ≈ 0,14 mA → Rb ≈ (10 - 0,7) / 0,14 mA ≈ 68 kΩ.",
+                "Con Rc = 10 Ω, anche 14 mA fanno cadere solo 0,14 V, inchiodando Vce vicino a 9,86 V!",
+                "Imposta Rb ≈ 68 kΩ E Rc ≈ 330 Ω così Vce si centri attorno a 5,4 V."
+            ],
+            "diagnosisOptions": {
+                "o1": "Rb (1 MΩ) soffoca la corrente di base E Rc (10 Ω) impedisce la caduta di tensione al collettore",
+                "o2": "L'emettitore richiede un resistore da 10 kΩ verso +10 V",
+                "o3": "Beta = 100 è troppo alto per la polarizzazione CC"
+            },
+            "explanation": "Impostare Rb = 68 kΩ fissa Ib ≈ 137 µA (Ic ≈ 13,7 mA) e Rc = 330 Ω fa cadere ~4,5 V centrando Vce in zona attiva (~5,5 V).",
+            "verifyMessages": {
+                "pass": "Punto di lavoro Q attivo bloccato: Ic = %.1f mA, Vce = %.2f V.",
+                "fail": "Ic = %.2f mA (obiettivo 8–20 mA), Vce = %.2f V (obiettivo 3,0–7,0 V)."
+            }
+        },
+        "tb_i6_opamp_inverting_gain": {
+            "title": "Amplificatore Invertente con Guadagno Basso",
+            "category": "Op-Amp e Retroazione",
+            "symptomSummary": "Con Vin = +2,0 V e Rin = 1 kΩ, questo amplificatore invertente esce solo a -0,44 V invece di -6,6 V.",
+            "expectedBehavior": "Regola il resistore di retroazione Rf così Vout sia compresa tra -7,5 V e -5,5 V.",
+            "hints": [
+                "Il guadagno ad anello chiuso invertente è Av = -Rf / Rin.",
+                "Con Vin = 2,0 V e Rin = 1 kΩ, Rf = 220 Ω dà Av = -0,22.",
+                "Aumenta Rf a ~3,3 kΩ (intervallo 2,8 kΩ – 3,7 kΩ) per ottenere -6,6 V."
+            ],
+            "diagnosisOptions": {
+                "o1": "Il resistore di retroazione Rf (220 Ω) è minore di Rin (1 kΩ), attenuando il segnale",
+                "o2": "L'ingresso non invertente in_p va scollegato da massa",
+                "o3": "Manca una retroazione positiva"
+            },
+            "explanation": "Il guadagno invertente vale Vout = -(Rf / Rin)·Vin. Aumentare Rf da 220 Ω a 3,3 kΩ porta Av = -3,3× e Vout = -6,6 V.",
+            "verifyMessages": {
+                "pass": "Stadio invertente calibrato: V(out) = %.2f V.",
+                "fail": "V(out) è %.2f V (obiettivo: -7,50 V a -5,50 V)."
+            }
+        },
+        "tb_i7_rc_highpass_attenuation": {
+            "title": "Condensatore di Accoppiamento Passa-Alto Troppo Piccolo",
+            "category": "CA e Filtri",
+            "symptomSummary": "Un condensatore da 100 pF fa attenuare i segnali a 10 kHz di oltre -40 dB in questo stadio passa-alto da 1 kΩ.",
+            "expectedBehavior": "Dimensiona C1 così 10 kHz passi con guadagno ≥ -2,5 dB bloccando la componente CC.",
+            "hints": [
+                "La frequenza di taglio passa-alto è fc = 1 / (2π · R1 · C1).",
+                "Con C1 = 100 pF e R1 = 1 kΩ, fc ≈ 1,59 MHz — attenuando tutta la banda audio!",
+                "Aumenta C1 ad almeno 47 nF (es. 100 nF sposta fc a 1,59 kHz)."
+            ],
+            "diagnosisOptions": {
+                "o1": "Il condensatore C1 (100 pF) è 1000× troppo piccolo, spostando fc a 1,59 MHz",
+                "o2": "R1 deve essere 1 Ω per lasciar passare le alte frequenze",
+                "o3": "La sonda Vout cortocircuita la CA a massa"
+            },
+            "explanation": "Sostituire 100 pF con 100 nF abbassa il taglio passa-alto da 1,59 MHz a 1,59 kHz, lasciando passare 10 kHz a -0,1 dB.",
+            "verifyMessages": {
+                "pass": "Il guadagno a 10 kHz è %.2f dB — banda passante piatta!",
+                "fail": "Il guadagno CA a 10 kHz è %.1f dB (obiettivo: ≥ -2,5 dB)."
+            }
+        },
+        "tb_a5_dual_zener_load_fault": {
+            "title": "Doppio Guasto: Zener Inverso e Carico Pesante",
+            "category": "Regolazione Zener",
+            "symptomSummary": "La tensione da 5,1 V su RL = 220 Ω crolla a ~0,7 V e anche girando ZD1 resta sotto 2,2 V!",
+            "expectedBehavior": "Orienta correttamente ZD1 e dimensiona R1 così RL riceva 4,8 V – 5,4 V con potenza totale sotto 1,2 W.",
+            "hints": [
+                "ZD1 è collegato in diretta (anodo su R1), bloccando l'uscita a ~0,7 V anziché 5,1 V.",
+                "Dopo aver invertito ZD1 (catodo su R1), verifica il partitore a vuoto V = 12 × 220 / (R1 + 220): deve superare 5,1 V!",
+                "Collega il catodo di ZD1 a R1/RL, l'anodo a GND, e riduci R1 a ~100 Ω (≤ 220 Ω, ≥ 70 Ω)."
+            ],
+            "diagnosisOptions": {
+                "o1": "ZD1 è in polarizzazione diretta E R1 (1 kΩ) causa troppa caduta su un carico da 220 Ω",
+                "o2": "RL va cortocircuitato verso V1(+)",
+                "o3": "I diodi Zener conducono solo in CA"
+            },
+            "explanation": "Girando ZD1 in breakdown inverso E abbassando R1 a 100 Ω si erogano ~69 mA (23 mA a RL, 46 mA nello Zener) bloccando l'uscita a 5,1 V sotto 0,85 W.",
+            "verifyMessages": {
+                "pass": "Tensione regolata a 5,1 V ripristinata: V(RL) = %.2f V a %.2f W.",
+                "fail": "V(RL) = %.2f V, Potenza = %.2f W (obiettivo: 4,8–5,6 V e < 1,2 W)."
+            }
+        },
+        "tb_a6_nmos_multi_degeneration": {
+            "title": "Doppio Guasto: Pilotaggio Gate e Degenerazione Source",
+            "category": "MOSFET",
+            "symptomSummary": "M1 conduce appena (< 5 mA) perché il gate è sotto soglia e un resistore di source da 470 Ω riduce Vgs.",
+            "expectedBehavior": "Correggi sia Vg sia il resistore di source Rs così M1 piloti ≥ 60 mA nel carico Rd da 100 Ω.",
+            "hints": [
+                "Vgs = Vg - (Id × Rs). Un Rs grande alza la tensione di source e strozza Vgs!",
+                "Con Vg = 2,0 V < Vth (2,5 V) M1 resta spento; anche con Vg = 8 V, Rs = 470 Ω limita Id a circa 11 mA.",
+                "Porta Vg ≥ 6,0 V (es. 8 V) E abbassa Rs ≤ 22 Ω (es. 10 Ω)."
+            ],
+            "diagnosisOptions": {
+                "o1": "Vg (2,0 V) è sotto Vth E Rs (470 Ω) introduce una forte retroazione negativa sul source",
+                "o2": "Rd (100 Ω) va rimosso dal drain",
+                "o3": "Drain e gate del MOSFET vanno cortocircuitati"
+            },
+            "explanation": "La degenerazione di source riduce l'overdrive effettivo Vgs = Vg - Id·Rs. Portare Vg a 8 V e Rs a 10 Ω fa scorrere ~100 mA su Rd.",
+            "verifyMessages": {
+                "pass": "Interruttore MOSFET ad alta corrente attivo: Id = %.1f mA!",
+                "fail": "La corrente sul carico di drain è %.1f mA (obiettivo: ≥ 60 mA)."
+            }
+        }
+    },
+    "demos": {
+        "demo_voltage_divider": {
+            "title": "Partitore Resistivo di Tensione",
+            "category": "Fondamenti CC",
+            "difficulty": "Principiante",
+            "description": "Classico partitore serie a 9 V con resistori da 1 kΩ e 2 kΩ per ottenere 6,0 V al centro.",
+            "learningObjectives": [
+                "Applicare la Legge di Ohm e la Legge di Kirchhoff delle Tensioni",
+                "Verificare Vout = Vin · R2 / (R1 + R2)"
+            ],
+            "whatToObserve": "Il voltmetro legge esattamente 6,00 V al nodo centrale e la corrente è 3,00 mA."
+        },
+        "demo_series_parallel": {
+            "title": "Rete Serie e Parallelo",
+            "category": "Fondamenti CC",
+            "difficulty": "Principiante",
+            "description": "Resistore serie da 1 kΩ che alimenta due rami paralleli da 2 kΩ (1 kΩ equivalente) a 10 V.",
+            "learningObjectives": [
+                "Calcolare la resistenza parallela equivalente R_p = (R2·R3)/(R2+R3)",
+                "Osservare la ripartizione di corrente KCL"
+            ],
+            "whatToObserve": "La corrente totale è 5,00 mA e si divide in 2,50 mA per ramo; il nodo centrale è a 5,00 V."
+        },
+        "demo_led_circuit": {
+            "title": "LED e Resistore Limitatore",
+            "category": "Fondamenti CC",
+            "difficulty": "Principiante",
+            "description": "Batteria da 9 V, interruttore, resistore da 330 Ω e LED rosso in modalità Realistica.",
+            "learningObjectives": [
+                "Dimensionare il resistore con R = (Vbat - Vf)/I",
+                "Azionare l'interruttore in tempo reale"
+            ],
+            "whatToObserve": "La corrente si stabilizza vicino a ~20 mA e il LED si illumina vivacemente. Apri l'interruttore per spegnerlo."
+        },
+        "demo_switch_lamp": {
+            "title": "Controllo Due Lampade con Deviatore",
+            "category": "Elettromeccanica",
+            "difficulty": "Principiante",
+            "description": "Selettore SPDT che commuta tra una lampada da 6 V singola e una coppia in parallelo.",
+            "learningObjectives": [
+                "Confrontare la luminosità delle lampade in parallelo",
+                "Azionare un selettore SPDT"
+            ],
+            "whatToObserve": "Entrambe le posizioni ricevono i 6 V completi, accendendo tutte le lampade alla luminosità nominale."
+        },
+        "demo_rc_transient": {
+            "title": "Carica RC e Filtro Onda Quadra",
+            "category": "Transitori e Filtri",
+            "difficulty": "Principiante",
+            "description": "Rete RC da 10 kΩ + 1 µF pilotata da un'onda quadra a 25 Hz con oscilloscopio a 2 canali.",
+            "learningObjectives": [
+                "Osservare la carica esponenziale τ = R·C = 10 ms",
+                "Confrontare Vin e Vcap sull'Oscilloscopio"
+            ],
+            "whatToObserve": "Apri l'Oscilloscopio per vedere l'onda quadra netta in ingresso (CH1) e la curva esponenziale sul condensatore (CH2)."
+        },
+        "demo_rl_transient": {
+            "title": "Risposta al Gradino di un Induttore RL",
+            "category": "Transitori e Filtri",
+            "difficulty": "Intermedio",
+            "description": "Induttore da 100 mH + resistore da 100 Ω pilotati da un generatore di impulsi a 5 V (τ = L/R = 1 ms).",
+            "learningObjectives": [
+                "Osservare la rampa esponenziale di corrente e i picchi di forza controelettromotrice"
+            ],
+            "whatToObserve": "Controlla la sonda di corrente e l'Oscilloscopio per vedere la salita continua della corrente e il picco induttivo su L1."
+        },
+        "demo_rlc_resonance": {
+            "title": "Risonanza Serie RLC",
+            "category": "Transitori e Filtri",
+            "difficulty": "Intermedio",
+            "description": "Circuito risonante RLC sottosmorzato (10 mH, 1 µF, 22 Ω) con f₀ ≈ 1,59 kHz — ideale per Sweep CA e Transitorio!",
+            "learningObjectives": [
+                "Eseguire lo Sweep CA per vedere il picco di risonanza su Bode",
+                "Osservare l'oscillazione smorzata in modo Transitorio"
+            ],
+            "whatToObserve": "Passa a Sweep CA per vedere il picco a ~1,6 kHz oppure avvia il Transitorio per l'oscillazione sinusoidale smorzata."
+        },
+        "demo_bridge_rectifier": {
+            "title": "Raddrizzatore a Ponte a Doppia Semionda",
+            "category": "Elettronica di Potenza",
+            "difficulty": "Intermedio",
+            "description": "Sorgente CA 12 Vpk a 50 Hz raddrizzata da ponte a 4 diodi con condensatore da 100 µF e carico da 1 kΩ.",
+            "learningObjectives": [
+                "Osservare il ripple a 100 Hz della doppia semionda",
+                "Notare la caduta di ~1,4 V su due diodi in serie"
+            ],
+            "whatToObserve": "CH1 mostra la sinusoide CA ±12 V; CH2 mostra la tensione continua livellata a ~10,5 V con lieve ripple."
+        },
+        "demo_zener_regulator": {
+            "title": "Regolatore di Tensione Zener 5,1 V",
+            "category": "Elettronica di Potenza",
+            "difficulty": "Principiante",
+            "description": "Regolazione shunt che stabilizza un ingresso da 12 V a ~5,1 V su un carico da 1 kΩ.",
+            "learningObjectives": [
+                "Comprendere la conduzione inversa di breakdown dello Zener",
+                "Calcolare la dissipazione sul resistore serie"
+            ],
+            "whatToObserve": "Il voltmetro misura ~5,1 V su ZD1 e Rload nonostante l'alimentazione in ingresso sia a 12 V."
+        },
+        "demo_npn_switch": {
+            "title": "Interruttore LED a Transistor NPN",
+            "category": "Semiconduttori",
+            "difficulty": "Intermedio",
+            "description": "BJT NPN 2N2222 portato in saturazione da un ingresso logico tramite resistore di base da 4,7 kΩ per pilotare un LED a 9 V.",
+            "learningObjectives": [
+                "Verificare Vbe ≈ 0,7 V e Vce di saturazione < 0,2 V",
+                "Osservare il guadagno in corrente Ic ≈ β·Ib"
+            ],
+            "whatToObserve": "Commuta l'interruttore logico IN1 tra 1 e 0 per vedere Q1 saturare e accendere LED1."
+        },
+        "demo_ce_amplifier": {
+            "title": "Amplificatore a Emettitore Comune",
+            "category": "Analogica e Amplificatori",
+            "difficulty": "Avanzato",
+            "description": "Amplificatore NPN in Classe A polarizzato con partitore di tensione che amplifica e inverte una sinusoide da 20 mV.",
+            "learningObjectives": [
+                "Osservare il punto di lavoro CC e il guadagno di tensione CA",
+                "Ispezionare la forma d'onda invertita sull'Oscilloscopio"
+            ],
+            "whatToObserve": "CH1 mostra la piccola sinusoide da 20 mV; CH2 mostra la forma d'onda sul collettore amplificata e sfasata di 180°."
+        },
+        "demo_opamp_inverting": {
+            "title": "Amplificatore Invertente a Op-Amp (Av = -5)",
+            "category": "Analogica e Amplificatori",
+            "difficulty": "Intermedio",
+            "description": "Op-amp di precisione con Rin = 1 kΩ e Rf = 5 kΩ che amplifica una sinusoide da 1 V di -5×.",
+            "learningObjectives": [
+                "Verificare la massa virtuale sull'ingresso '-'",
+                "Confermare Av = -Rf / Rin = -5"
+            ],
+            "whatToObserve": "L'ingresso da 1 Vpk (CH1) viene invertito e amplificato a 5 Vpk in uscita (CH2)."
+        },
+        "demo_555_astable": {
+            "title": "Oscillatore Astabile con Timer 555",
+            "category": "Oscillatori e Timer",
+            "difficulty": "Intermedio",
+            "description": "Classico multivibratore astabile NE555 che genera impulsi quadri continui per far lampeggiare un LED.",
+            "learningObjectives": [
+                "Verificare f = 1,44 / ((R1+2·R2)·C)",
+                "Ispezionare la rampa sul condensatore e l'onda quadra su OUT"
+            ],
+            "whatToObserve": "CH1 mostra l'uscita quadra del 555; CH2 mostra il condensatore che oscilla tra 1/3 Vcc (1,67 V) e 2/3 Vcc (3,33 V)!"
+        },
+        "demo_half_adder": {
+            "title": "Semisommatore Digitale (XOR + AND)",
+            "category": "Elettronica Digitale",
+            "difficulty": "Principiante",
+            "description": "Somma due ingressi binari a 1 bit A e B tramite una porta XOR (Somma) e una porta AND (Riporto).",
+            "learningObjectives": [
+                "Verificare la tabella di verità 0+0=00, 1+0=01, 1+1=10"
+            ],
+            "whatToObserve": "Commuta gli ingressi A e B: quando entrambi sono 1, Sum passa a 0 e Carry passa a 1!"
+        },
+        "demo_dff_divider": {
+            "title": "Divisore per 2 con Flip-Flop D",
+            "category": "Elettronica Digitale",
+            "difficulty": "Intermedio",
+            "description": "Flip-Flop D sul fronte di salita con Q' collegato a D, che dimezza la frequenza del clock.",
+            "learningObjectives": [
+                "Comprendere la retroazione sequenziale sui fronti",
+                "Verificare il duty cycle del 50% in uscita"
+            ],
+            "whatToObserve": "L'Oscilloscopio CH1 mostra il clock a 8 Hz; CH2 mostra Q che commuta esattamente a 4 Hz!"
+        },
+        "demo_4bit_counter": {
+            "title": "Contatore Binario a 4 Bit e Barra LED",
+            "category": "Elettronica Digitale",
+            "difficulty": "Intermedio",
+            "description": "Contatore sincrono a 4 bit che pilota una barra da 4 LED con resistori da 220 Ω più Analizzatore Logico.",
+            "learningObjectives": [
+                "Osservare il conteggio binario 0000 → 1111 dal vivo",
+                "Ispezionare i tempi Q0..Q3 sull'Oscilloscopio"
+            ],
+            "whatToObserve": "I LED contano da 0 a 15 in binario a 4 Hz mentre l'Analizzatore Logico registra tutti e 4 i bit."
+        },
+        "demo_motor_hbridge": {
+            "title": "Ponte H per Motore CC",
+            "category": "Elettromeccanica",
+            "difficulty": "Intermedio",
+            "description": "Ponte H L293D che pilota e inverte un motore CC a magneti permanenti tramite due interruttori logici.",
+            "learningObjectives": [
+                "Controllare il senso orario / antiorario / freno del motore",
+                "Osservare i giri RPM e la corrente d'armatura"
+            ],
+            "whatToObserve": "Con IN1=1, IN2=0 il motore gira in avanti; inverti a IN1=0, IN2=1 per invertire la rotazione!"
+        },
+        "demo_arduino_blink": {
+            "title": "Arduino Uno Blink e LED (Comportamentale)",
+            "category": "Microcontrollori",
+            "difficulty": "Principiante",
+            "description": "Arduino Uno comportamentale con sketch 'Blink (D13)' che pilota un resistore reale da 220 Ω e un LED.",
+            "learningObjectives": [
+                "Collegare il pin GPIO D13 a massa tramite resistore limitatore",
+                "Sperimentare con gli sketch PWM Fade e Pulsante"
+            ],
+            "whatToObserve": "LED1 lampeggia sincronizzato con il firmware Blink mentre Amperometro e Oscilloscopio mostrano la corrente GPIO reale."
+        }
+    },
+    "templates": {
+        "tpl_divider": {
+            "title": "Partitore di Tensione (9V → 4,5V)",
+            "category": "Basi CC",
+            "summary": "Due resistori uguali da 1 kΩ che dividono un'alimentazione a 9 V con Massa."
+        },
+        "tpl_led_driver": {
+            "title": "Driver LED con Resistore di Limite",
+            "category": "Basi CC",
+            "summary": "Sorgente da 5 V con resistore limitatore da 220 Ω e LED rosso."
+        },
+        "tpl_rc_lowpass": {
+            "title": "Filtro Passa-Basso RC (1 kHz)",
+            "category": "Filtri e CA",
+            "summary": "Resistore da 1 kΩ e condensatore da 150 nF pilotati da un Generatore di Funzioni."
+        },
+        "tpl_bjt_switch": {
+            "title": "Interruttore a Transistor NPN",
+            "category": "Semiconduttori",
+            "summary": "Driver low-side BJT NPN con resistore di base da 4,7 kΩ e carico sul collettore da 330 Ω."
+        },
+        "tpl_opamp_noninv": {
+            "title": "Op-Amp Non Invertente (Guadagno 3x)",
+            "category": "Analogica e Op-Amp",
+            "summary": "Op-amp in retroazione negativa con 2 kΩ di retroazione e 1 kΩ a massa (G = 1 + Rf/Rg = 3)."
+        },
+        "tpl_half_rectifier": {
+            "title": "Raddrizzatore a Semionda + Filtro",
+            "category": "Elettronica di Potenza",
+            "summary": "Sorgente sinusoidale CA raddrizzata da diodo 1N4007 su carico con filtro RC."
+        }
+    },
+    "starters": {
+        "starter_divider": {
+            "name": "Iniziale: Partitore di Tensione",
+            "description": "Classico partitore serie a 9 V con resistori da 1 kΩ e 2 kΩ che produce esattamente 6,0 V al nodo centrale."
+        },
+        "starter_led": {
+            "name": "Iniziale: Batteria e LED",
+            "description": "Batteria da 9 V, interruttore a levetta, resistore da 330 Ω e LED rosso luminoso in vista Realistica."
+        },
+        "starter_rc_scope": {
+            "name": "Iniziale: Filtro RC e Oscilloscopio",
+            "description": "Rete RC da 10 kΩ + 1 µF pilotata da un'onda quadra a 25 Hz con oscilloscopio a doppio canale."
+        }
+    },
+    "fonts": {
+        "plus_jakarta_sans": {
+            "subtitle": "Sans geometrico nitido per UI (predefinito)",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "space_grotesk": {
+            "subtitle": "Sans tecnico da ingegneria per titoli",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "inter": {
+            "subtitle": "Font ad alta leggibilità per interfacce",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "poppins": {
+            "subtitle": "Curve geometriche arrotondate e amichevoli",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "roboto": {
+            "subtitle": "Standard di sistema Android pulito",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "roboto_condensed": {
+            "subtitle": "Sans tecnico compatto salvaspazio",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "open_sans": {
+            "subtitle": "Sans umanistico aperto e neutro",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "lato": {
+            "subtitle": "Sans caldo, equilibrato e semiarrotondato",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "montserrat": {
+            "subtitle": "Stile architettonico deciso per intestazioni",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "nunito": {
+            "subtitle": "Carattere didattico morbido e accessibile",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "nunito_sans": {
+            "subtitle": "Sans didattico pulito ed equilibrato",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "source_sans_3": {
+            "subtitle": "Sans chiaro per documentazione e manuali",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "ibm_plex_sans": {
+            "subtitle": "Sans scientifico industriale da laboratorio",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "ubuntu": {
+            "subtitle": "Sans distintivo per banco di progettazione",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "dm_sans": {
+            "subtitle": "Sans geometrico moderno a basso contrasto",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "rubik": {
+            "subtitle": "Display tecnico leggermente arrotondato",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "merriweather": {
+            "subtitle": "Serif leggibile per testi tecnici",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "playfair_display": {
+            "subtitle": "Serif editoriale ad alto contrasto",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "jetbrains_mono": {
+            "subtitle": "Monospazio tabellare per codice e schemi",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "source_code_pro": {
+            "subtitle": "Monospazio di precisione per misure",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        },
+        "ibm_plex_mono": {
+            "subtitle": "Monospazio nitido per strumentazione",
+            "previewSample": "V = I · R  |  5.00 V  10.0 kΩ  4.7 µF  NE555"
+        }
+    },
+    "verifyCommon": {
+        "pass_generic": "Verifica superata!",
+        "fail_generic": "Continua la diagnosi e riprova."
+    }
+}

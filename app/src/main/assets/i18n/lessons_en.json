@@ -1,0 +1,2261 @@
+{
+    "l1_01": {
+        "title": "Electric Charge & Closed Loops",
+        "summary": "Understand why current only flows when electrons have a complete return path back to the source.",
+        "objectives": [
+            "Distinguish an open circuit from a closed loop",
+            "Observe current flowing around a complete DC path",
+            "Identify source positive (+) and negative (-) terminals"
+        ],
+        "introduction": "Electricity powers devices only when charges travel in an unbroken loop from the source, through a load, and back to the source negative terminal.",
+        "theory": "An electric battery creates an electromotive force (EMF) pushing charge carriers from higher to lower electric potential. Break the loop anywhere and current drops to zero everywhere in that series path.",
+        "equations": [
+            {
+                "title": "Charge & Current",
+                "formula": "I = \\frac{\\Delta Q}{\\Delta t}",
+                "explanation": "1 Ampere equals 1 Coulomb of charge passing per second."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Inspect the Battery",
+                "instruction": "Tap BAT1 to see its 6.0 V EMF pushing charge from + toward AM1.",
+                "hint": "6 V pushes ~250 mA through this filament lamp."
+            },
+            {
+                "title": "Trace the Path",
+                "instruction": "Current leaves BAT1.+, passes through Ammeter AM1, and enters Lamp LP1.",
+                "hint": "Ammeters sit in series so every electron passes through."
+            },
+            {
+                "title": "Run Live Simulation",
+                "instruction": "Tap Simulate in the toolbar and watch the filament glow and current particles flow.",
+                "hint": "Try Load Starter if you want to wire the final return leg yourself!"
+            }
+        ],
+        "experimentPrompts": [
+            "Delete wire w3 (or load Starter) and simulate—notice current drops to 0.00 A immediately.",
+            "Tap BAT1 -> Value and raise voltage from 6 V to 9 V to observe brighter lamp glow."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "What happens when a single wire in a single-loop circuit is disconnected?",
+                "options": [
+                    "Current halves",
+                    "Current stops completely (0 A)",
+                    "Voltage doubles",
+                    "Lamp glows brighter"
+                ],
+                "explanation": "Charges cannot accumulate indefinitely; breaking the loop halts current everywhere in the series path."
+            },
+            {
+                "prompt": "Which unit measures electric current?",
+                "options": [
+                    "Volt (V)",
+                    "Ohm (Ω)",
+                    "Ampere (A)",
+                    "Watt (W)"
+                ],
+                "explanation": "Electric current is charge flow rate measured in Amperes (Coulombs per second)."
+            }
+        ],
+        "conclusion": "Every functional circuit forms a complete path from source to load and back to ground reference."
+    },
+    "l1_02": {
+        "title": "Voltage Sources & Ground Reference",
+        "summary": "Learn why nodal simulators require a 0 V Ground (GND) reference node to define all voltages.",
+        "objectives": [
+            "Place and connect a Ground (GND) symbol",
+            "Interpret node voltages relative to 0.0 V",
+            "Read multi-node potentials with Voltmeters"
+        ],
+        "introduction": "Voltage is always a potential difference between two points. Defining one node as Ground (0.0 V) gives every other point in your schematic an unambiguous voltage number.",
+        "theory": "Modified Nodal Analysis (MNA) solves KCL at every node relative to Ground (Net 0). Without at least one Ground component, node potentials can float anywhere mathematically and the solver cannot compute unique answers.",
+        "equations": [
+            {
+                "title": "Potential Difference",
+                "formula": "\\Delta V_{AB} = V_A - V_B",
+                "explanation": "Voltage measured across A and B."
+            },
+            {
+                "title": "Ground Reference",
+                "formula": "V_{\\text{GND}} \\equiv 0.000\\,\\text{V}",
+                "explanation": "All probe voltages reference GND."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Locate Ground (GND)",
+                "instruction": "Notice GND tied directly to the negative terminal of V1.",
+                "hint": "This assigns V(-) = 0.00 V."
+            },
+            {
+                "title": "Check Voltage Probes",
+                "instruction": "V_TOP measures +12.0 V and V_MID measures half at +6.0 V.",
+                "hint": "Probes automatically measure against GND."
+            }
+        ],
+        "experimentPrompts": [
+            "Change V1 to 5 V via Quick Value and see V_MID become 2.50 V."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "What potential does the GND symbol always represent in nodal analysis?",
+                "options": [
+                    "+5.0 V",
+                    "-5.0 V",
+                    "0.0 V reference",
+                    "Battery midpoint"
+                ],
+                "explanation": "GND defines the 0.0 V reference net so all node voltages are measured relative to it."
+            },
+            {
+                "prompt": "If V1 = 12 V and R1 = R2 = 1 kΩ, what is V_MID relative to GND?",
+                "options": [
+                    "12 V",
+                    "6 V",
+                    "3 V",
+                    "0 V"
+                ],
+                "explanation": "Half the total resistance leaves half the total voltage drop: 6.0 V."
+            }
+        ],
+        "conclusion": "Always include a Ground symbol on your return bus so probes and ICs share a common 0 V reference."
+    },
+    "l1_03": {
+        "title": "Resistors & Ohm's Law (V = I·R)",
+        "summary": "Master electronics' most important equation relating voltage, current, and resistance.",
+        "objectives": [
+            "Calculate current using I = V / R",
+            "Observe doubling R cuts current in half",
+            "Verify resistor power dissipation P = V · I"
+        ],
+        "introduction": "Resistors restrict current flow predictably. George Ohm discovered that current through a resistor rises linearly with applied voltage and drops inversely with resistance.",
+        "theory": "When a voltage V sits across resistance R, the steady current is I = V / R. Raising resistance from 1 kΩ to 2 kΩ at 10 V drops current from 10 mA to 5 mA.",
+        "equations": [
+            {
+                "title": "Ohm's Law",
+                "formula": "V = I \\cdot R \\quad\\mid\\quad I = \\frac{V}{R}",
+                "explanation": "Fundamental linear resistor relationship."
+            },
+            {
+                "title": "Joule Heating Power",
+                "formula": "P = V \\cdot I = I^2 \\cdot R",
+                "explanation": "Electrical power converted to heat in Watts."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Run Simulation at 10 V / 1 kΩ",
+                "instruction": "Simulate to confirm AM1 reads 10.0 mA and VM1 reads 10.0 V.",
+                "hint": "I = 10 V / 1000 Ω = 0.010 A = 10 mA."
+            },
+            {
+                "title": "Test 2 kΩ via Quick Value",
+                "instruction": "Tap R1 -> Value, choose 2 and kΩ, then Apply.",
+                "hint": "Observe AM1 drop cleanly to 5.00 mA!"
+            }
+        ],
+        "experimentPrompts": [
+            "Try R1 = 500 Ω and verify AM1 doubles to 20.0 mA.",
+            "Tap Nodes in the bottom dock to view power dissipation: P = 10 V × 10 mA = 100 mW."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "If 12 V is placed across a 4 kΩ resistor, how much current flows?",
+                "options": [
+                    "48 mA",
+                    "3.0 mA",
+                    "0.33 mA",
+                    "12 mA"
+                ],
+                "explanation": "I = V / R = 12 V / 4000 Ω = 0.003 A = 3.0 mA."
+            },
+            {
+                "prompt": "How much power does R1 dissipate at 10 V and 10 mA?",
+                "options": [
+                    "1.0 W",
+                    "10 mW",
+                    "100 mW",
+                    "100 W"
+                ],
+                "explanation": "P = V · I = 10 V × 0.010 A = 0.10 W = 100 mW."
+            }
+        ],
+        "conclusion": "Ohm's Law (I = V / R) lets you size resistors confidently before building any real hardware."
+    },
+    "l1_04": {
+        "title": "Controlling Power with Switches",
+        "summary": "Control current paths manually using SPST and SPDT switches in live simulation.",
+        "objectives": [
+            "Toggle an SPST switch open and closed live",
+            "Route power between two loads using an SPDT selector",
+            "Understand contact resistance vs open isolation"
+        ],
+        "introduction": "Switches mechanically insert either a near-zero resistance short (closed) or a huge air-gap insulator (open) to turn circuits on, off, or select paths.",
+        "theory": "An SPST switch has 2 terminals (single-pole, single-throw). An SPDT switch routes a Common (COM) pin exclusively to either Throw A (NO) or Throw B (NC).",
+        "equations": [
+            {
+                "title": "Switch Model",
+                "formula": "R_{\\text{closed}} \\approx 10\\,\\text{m}\\Omega \\quad\\mid\\quad R_{\\text{open}} > 100\\,\\text{M}\\Omega",
+                "explanation": "Two-state ideal contact."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simulate Position A",
+                "instruction": "Run simulation to see Green LED_A light up while LED_B stays dark.",
+                "hint": "COM connects to NO (pin A)."
+            },
+            {
+                "title": "Double-Tap SW1",
+                "instruction": "Double-tap SW1 (or select it and tap Toggle) to switch to Throw B.",
+                "hint": "Watch LED_B illuminate instantly!"
+            }
+        ],
+        "experimentPrompts": [
+            "Try placing an SPST switch in series with BAT1.+ as a master power cutoff."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "What does 'SPDT' stand for?",
+                "options": [
+                    "Single-Phase Direct Terminal",
+                    "Single-Pole Double-Throw",
+                    "Series-Parallel Dual Transistor",
+                    "Solid-Power Diode Trigger"
+                ],
+                "explanation": "SPDT means 1 moving contact (Single-Pole) that connects to 2 possible outputs (Double-Throw)."
+            }
+        ],
+        "conclusion": "Switches give safe, lossless mechanical control over power and signal routing."
+    },
+    "l1_05": {
+        "title": "Safe LED Current Limiting",
+        "summary": "Calculate the exact series resistor needed to light an LED brightly without burning it out.",
+        "objectives": [
+            "Identify LED Anode (+) and Cathode (-)",
+            "Use R = (V_supply - V_f) / I_led",
+            "See why connecting an LED without a resistor overloads it"
+        ],
+        "introduction": "Unlike incandescent bulbs, LEDs are semiconductors whose current skyrockets exponentially once voltage passes their forward drop Vf (~2.0 V for Red, ~3.2 V for Blue).",
+        "theory": "To hold LED current safely around 10–20 mA from a 9 V battery, place a series resistor that absorbs the extra (9 V - 2 V) = 7 V drop: R = 7 V / 0.02 A = 350 Ω (330 Ω standard).",
+        "equations": [
+            {
+                "title": "Series Resistor Sizing",
+                "formula": "R = \\frac{V_{\\text{supply}} - V_f}{I_{\\text{target}}}",
+                "explanation": "Standard Red Vf ≈ 2.0 V, target 15–20 mA."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simulate with 330 Ω",
+                "instruction": "Run simulation and read AM1 (~21 mA).",
+                "hint": "LED1 glows brightly without overcurrent."
+            },
+            {
+                "title": "Try 1 kΩ Resistor",
+                "instruction": "Use Quick Value on R_LIM to switch to 1 kΩ.",
+                "hint": "Current drops to ~7 mA and LED dims gently."
+            }
+        ],
+        "experimentPrompts": [
+            "Swap BAT1 to 5 V and set R_LIM to 220 Ω for ~13.6 mA.",
+            "Inspect LED color bands on R_LIM in Realistic view!"
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "You have a 5 V supply and a Red LED (Vf = 2.0 V). What resistor limits current to 15 mA?",
+                "options": [
+                    "100 Ω",
+                    "200 Ω",
+                    "470 Ω",
+                    "1 kΩ"
+                ],
+                "explanation": "R = (5.0 - 2.0) / 0.015 = 3.0 / 0.015 = 200 Ω (use 220 Ω standard)."
+            },
+            {
+                "prompt": "Which LED terminal connects toward the more positive supply voltage?",
+                "options": [
+                    "Cathode (K)",
+                    "Anode (A)",
+                    "Gate (G)",
+                    "Base (B)"
+                ],
+                "explanation": "Forward current enters the Anode (A) and exits the Cathode (K)."
+            }
+        ],
+        "conclusion": "Always pair LEDs with a calculated series resistor to protect both the diode and your power rail."
+    },
+    "l1_06": {
+        "title": "Series Circuits & Total Resistance",
+        "summary": "See how series components share the same current while dividing supply voltage across each part.",
+        "objectives": [
+            "Compute equivalent series resistance R_total = R1 + R2",
+            "Observe identical current everywhere in a series chain",
+            "Measure partial voltage drops summing to Vin"
+        ],
+        "introduction": "In a series chain, components sit end-to-end along one single path. Every electron flowing through R1 must also flow through R2.",
+        "theory": "Because current is identical through all series elements, resistances add directly (R_eq = R1 + R2 + ...), and each resistor takes a share of the voltage proportional to its resistance.",
+        "equations": [
+            {
+                "title": "Series Resistance",
+                "formula": "R_{\\text{eq}} = R_1 + R_2 + \\cdots + R_n",
+                "explanation": "Resistances add along one chain."
+            },
+            {
+                "title": "Same Current",
+                "formula": "I_{\\text{total}} = I_1 = I_2",
+                "explanation": "Only one path exists."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Sum the Chain",
+                "instruction": "Three 1 kΩ resistors in series equal R_eq = 3 kΩ.",
+                "hint": "Total current is 9 V / 3 kΩ = 3.0 mA."
+            },
+            {
+                "title": "Simulate & Verify",
+                "instruction": "Tap Simulate to read AM1 = 3.00 mA and V_after_R1 = 6.00 V.",
+                "hint": "Each 1 kΩ resistor drops 3.0 V."
+            }
+        ],
+        "experimentPrompts": [
+            "Change R3 to 3 kΩ so R_eq becomes 5 kΩ—verify total current becomes 1.80 mA."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Two resistors (470 Ω and 530 Ω) are wired in series. What is R_eq?",
+                "options": [
+                    "250 Ω",
+                    "500 Ω",
+                    "1000 Ω (1 kΩ)",
+                    "60 Ω"
+                ],
+                "explanation": "Series resistances add directly: 470 + 530 = 1000 Ω."
+            }
+        ],
+        "conclusion": "Series wiring sums resistances and shares a single common current."
+    },
+    "l1_07": {
+        "title": "Parallel Branches & Equal Voltage",
+        "summary": "Discover why household outlets and parallel loads share full source voltage while dividing current.",
+        "objectives": [
+            "Compute parallel resistance 1/Req = 1/R1 + 1/R2",
+            "Observe independent branch currents",
+            "Verify total parallel R_eq is always smaller than the smallest branch"
+        ],
+        "introduction": "In a parallel circuit, every branch connects directly across the same two voltage rails—just like lamps plugged into wall outlets in a home.",
+        "theory": "Adding another parallel path gives charge carriers an extra highway, so equivalent resistance DROPS and total current RISES while each branch keeps the full supply voltage.",
+        "equations": [
+            {
+                "title": "Two Parallel Resistors",
+                "formula": "R_{\\text{eq}} = \\frac{R_1 \\cdot R_2}{R_1 + R_2}",
+                "explanation": "For equal resistors R, R_eq = R / 2."
+            },
+            {
+                "title": "Branch Currents",
+                "formula": "I_{\\text{total}} = I_1 + I_2",
+                "explanation": "Total supply current is the sum of all branches."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Inspect Parallel Rails",
+                "instruction": "Both R1 (1 kΩ) and R2 (2 kΩ) see the full 10.0 V across them.",
+                "hint": "R1 draws 10 mA and R2 draws 5 mA."
+            },
+            {
+                "title": "Simulate Total Current",
+                "instruction": "Tap Simulate to see AM_TOT read 15.0 mA (= 10 mA + 5 mA).",
+                "hint": "R_eq = (1k·2k)/(3k) = 666.7 Ω."
+            }
+        ],
+        "experimentPrompts": [
+            "Change R2 to 1 kΩ—watch total current jump to 20.0 mA (R_eq = 500 Ω)."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "What is the equivalent resistance of two 1 kΩ resistors wired in parallel?",
+                "options": [
+                    "2 kΩ",
+                    "1 kΩ",
+                    "500 Ω",
+                    "250 Ω"
+                ],
+                "explanation": "Two equal 1 kΩ branches give R_eq = 1000 / 2 = 500 Ω."
+            }
+        ],
+        "conclusion": "Parallel wiring preserves full voltage across each load while sharing total current."
+    },
+    "l1_08": {
+        "title": "Measuring Voltage Safely (Parallel)",
+        "summary": "Learn proper Voltmeter connection technique in parallel with very high 10 MΩ input impedance.",
+        "objectives": [
+            "Wire a Voltmeter in parallel across a component",
+            "Understand why Voltmeters have ~10 MΩ input resistance",
+            "Read signed polarity (+ vs - lead)"
+        ],
+        "introduction": "To measure voltage across any component, a Voltmeter touches both ends in PARALLEL so it samples potential difference without stealing current from the circuit.",
+        "theory": "An ideal Voltmeter has infinite impedance. VoltLab's Voltmeter uses a realistic 10 MΩ input impedance—drawing less than 1 µA at 10 V.",
+        "equations": [
+            {
+                "title": "Voltmeter Rule",
+                "formula": "V_{\\text{meter}} = V_+ - V_-",
+                "explanation": "High 10 MΩ R_in avoids circuit loading."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Verify Parallel Leads",
+                "instruction": "VM1.+ connects above R2 and VM1.- connects below R2.",
+                "hint": "Parallel across R2!"
+            },
+            {
+                "title": "Simulate & Read 6.00 V",
+                "instruction": "Run simulation to see VM1 measure 6.00 V across the 6 kΩ resistor.",
+                "hint": "The remaining 3.00 V drops across R1."
+            }
+        ],
+        "experimentPrompts": [
+            "Move VM1 across R1 (tap R1.p1 and R1.p2) using Tap-to-Connect to measure 3.00 V directly."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Why must a Voltmeter have a very high internal resistance (~10 MΩ)?",
+                "options": [
+                    "To increase circuit current",
+                    "To avoid diverting current and altering the measured voltage",
+                    "To generate heat",
+                    "To act as a fuse"
+                ],
+                "explanation": "High impedance ensures negligible current flows into the meter, preserving true circuit voltages."
+            }
+        ],
+        "conclusion": "Voltmeters always connect in PARALLEL across two points whose potential difference you want to inspect."
+    },
+    "l1_09": {
+        "title": "Measuring Current Safely (Series)",
+        "summary": "Learn proper in-line series connection for Ammeters and Current Probes.",
+        "objectives": [
+            "Break a branch and insert an Ammeter in series",
+            "Understand why Ammeters have near-zero shunt resistance (~5 mΩ)",
+            "Know why shorting a Volt/Ammeter across a battery is dangerous"
+        ],
+        "introduction": "To count how many cars pass a lane, a tollbooth sits IN LINE with the road. Likewise, an Ammeter must be inserted IN SERIES inside the branch being measured.",
+        "theory": "Because an Ammeter uses a tiny ~5 mΩ shunt resistor, accidentally connecting an Ammeter in parallel across a voltage source creates a near-dead short circuit!",
+        "equations": [
+            {
+                "title": "Shunt Measurement",
+                "formula": "I = \\frac{V_{\\text{shunt}}}{R_{\\text{shunt}}}",
+                "explanation": "R_shunt ≈ 5 mΩ creates almost zero voltage burden."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Inspect Series Path",
+                "instruction": "All current leaving V1.+ must enter AM1.IN+ and leave AM1.OUT- into R_LOAD.",
+                "hint": "AM1 adds only 5 mΩ = 0.005 Ω to the 250 Ω loop."
+            },
+            {
+                "title": "Run Simulation",
+                "instruction": "Tap Simulate to verify AM1 displays 20.0 mA.",
+                "hint": "5.0 V / 250 Ω = 0.020 A."
+            }
+        ],
+        "experimentPrompts": [
+            "Place a Current Probe inline on another leg using + Add Part -> Connect."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "What happens if you mistakenly connect an Ammeter directly across a 9 V battery in parallel?",
+                "options": [
+                    "It reads 9 V accurately",
+                    "Zero current flows",
+                    "Huge short-circuit current surges through the 5 mΩ shunt (blowing fuses!)",
+                    "Resistance rises to 10 MΩ"
+                ],
+                "explanation": "Ammeters have near-zero internal resistance, so placing one across a stiff voltage rail causes a dangerous short circuit."
+            }
+        ],
+        "conclusion": "Voltmeter = Parallel (High R); Ammeter = Series (Near-Zero R)."
+    },
+    "l1_10": {
+        "title": "DC Motor Speed & Polarity Reversal",
+        "summary": "Power a permanent-magnet DC motor and reverse its spin direction by swapping polarity.",
+        "objectives": [
+            "Drive a DC motor and observe live RPM",
+            "Scale motor speed by changing supply voltage",
+            "Reverse motor rotation CW ↔ CCW using a DPDT or negative voltage"
+        ],
+        "introduction": "DC motors convert electrical current into spinning mechanical torque. Reversing the voltage polarity flips the Lorentz force and spins the shaft in the opposite direction.",
+        "theory": "An unloaded permanent-magnet DC motor turns at speed proportional to its speed constant Kv (RPM/V) times terminal voltage: RPM ≈ Kv · (V - I·Ra).",
+        "equations": [
+            {
+                "title": "Motor Speed",
+                "formula": "\\text{RPM} \\approx K_v \\left(V_{\\text{term}} - I \\cdot R_a\\right)",
+                "explanation": "Positive V spins CW; negative V reverses to CCW."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simulate Forward Spin",
+                "instruction": "Tap Simulate to watch M1 spin smoothly and check its live RPM reading.",
+                "hint": "At 6 V, speed sits near ~1800 RPM."
+            },
+            {
+                "title": "Reverse Polarity!",
+                "instruction": "Use Quick Value on V_PWR and set Voltage to -6 V.",
+                "hint": "Watch the live rotor arrow reverse direction!"
+            }
+        ],
+        "experimentPrompts": [
+            "Lower V_PWR to 3.0 V and verify RPM halves cleanly."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "How do you reverse the spin direction of a permanent-magnet brushed DC motor?",
+                "options": [
+                    "Add a series resistor",
+                    "Reverse the polarity of the applied DC voltage",
+                    "Attach a ground wire to the shaft",
+                    "Double the voltage"
+                ],
+                "explanation": "Flipping voltage polarity reverses armature current and magnetic torque direction."
+            }
+        ],
+        "conclusion": "You finished Level 1 Foundations! Next up: Level 2 explores KVL, KCL, dividers, capacitors, and inductors."
+    },
+    "l2_01": {
+        "title": "Kirchhoff's Voltage Law (KVL)",
+        "summary": "Verify conservation of energy around any closed loop: supplied voltages equal summed drops.",
+        "objectives": [
+            "Verify ΣV_loop = 0",
+            "Measure node potentials around a 3-resistor loop"
+        ],
+        "introduction": "Kirchhoff's Voltage Law states that walking completely around any closed circuit loop brings you back to the exact same electric potential—every Volt gained at the source is spent across the loads.",
+        "theory": "In a loop with a 12 V supply and three resistors R1 (1 kΩ), R2 (2 kΩ), and R3 (3 kΩ), R_total = 6 kΩ and I = 2 mA. Drops are 2 V + 4 V + 6 V = 12 V.",
+        "equations": [
+            {
+                "title": "Kirchhoff's Voltage Law",
+                "formula": "\\sum_k V_k = 0",
+                "explanation": "V_supply = V_R1 + V_R2 + V_R3."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simulate Node Voltages",
+                "instruction": "Tap Simulate: N1 = 10.0 V (2 V drop across R1) and N2 = 6.0 V (4 V drop across R2).",
+                "hint": "Remaining 6.0 V drops across R3 to 0 V GND."
+            },
+            {
+                "title": "Check Loop Sum",
+                "instruction": "2 V + 4 V + 6 V = 12 V = V1!",
+                "hint": "Open Nodes sheet to verify every drop."
+            }
+        ],
+        "experimentPrompts": [
+            "Change R2 to 5 kΩ and check that the loop sum still equals 12.0 V."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Around a single loop with 9 V battery and two resistors dropping 3.5 V and V2, what is V2?",
+                "options": [
+                    "3.5 V",
+                    "5.5 V",
+                    "9.0 V",
+                    "12.5 V"
+                ],
+                "explanation": "By KVL: 9.0 V - 3.5 V = 5.5 V."
+            }
+        ],
+        "conclusion": "KVL holds for every closed circuit loop regardless of linear or nonlinear components."
+    },
+    "l2_02": {
+        "title": "Kirchhoff's Current Law (KCL)",
+        "summary": "Confirm conservation of charge at every junction: currents entering equal currents leaving.",
+        "objectives": [
+            "Observe current dividing cleanly at a junction",
+            "Verify I_in = I_b1 + I_b2"
+        ],
+        "introduction": "Electric charge cannot vanish or pile up at a solder joint. Every milliamp entering a junction must exit through connected branches.",
+        "theory": "At junction J1 fed by AM_IN, total current splits inversely with branch resistance: 1 kΩ carries twice as much current as 2 kΩ.",
+        "equations": [
+            {
+                "title": "Kirchhoff's Current Law",
+                "formula": "\\sum I_{\\text{in}} = \\sum I_{\\text{out}}",
+                "explanation": "Conservation of charge at any node."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Run Simulation",
+                "instruction": "AM_IN reads 9.00 mA, AM_B1 reads 6.00 mA, and AM_B2 reads 3.00 mA.",
+                "hint": "Notice 6.00 + 3.00 = 9.00 mA!"
+            }
+        ],
+        "experimentPrompts": [
+            "Change R2 to 1 kΩ so both branches share 6 mA each (12 mA total)."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "If 15 mA enters a junction and 9 mA leaves down Branch A, how much leaves down Branch B?",
+                "options": [
+                    "24 mA",
+                    "9 mA",
+                    "6 mA",
+                    "3 mA"
+                ],
+                "explanation": "By KCL: I_B = 15 mA - 9 mA = 6 mA."
+            }
+        ],
+        "conclusion": "KCL and KVL together form the mathematical backbone of every nodal circuit solver."
+    },
+    "l2_03": {
+        "title": "The Resistive Voltage Divider",
+        "summary": "Scale any DC voltage down cleanly using two resistors and see how load impedance affects it.",
+        "objectives": [
+            "Calculate Vout = Vin · R2 / (R1 + R2)",
+            "Observe voltage sag when heavily loaded"
+        ],
+        "introduction": "Voltage dividers scale sensor voltages or create reference thresholds using just two resistors.",
+        "theory": "When unloaded, Vout = Vin · R2/(R1+R2). If a low-resistance load RL connects across R2, it parallels R2 and pulls Vout lower—the loading effect!",
+        "equations": [
+            {
+                "title": "Unloaded Divider",
+                "formula": "V_{\\text{out}} = V_{\\text{in}} \\cdot \\frac{R_2}{R_1 + R_2}",
+                "explanation": "Valid when R_load >> R₂."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Measure 6.00 V",
+                "instruction": "Simulate to observe V_OUT = 9 × 2k / 3k = 6.00 V.",
+                "hint": "Exact 2:3 ratio."
+            },
+            {
+                "title": "Tune to 4.50 V",
+                "instruction": "Quick-edit R2 to 1 kΩ so R1 = R2 and V_OUT becomes 4.50 V.",
+                "hint": "Equal resistors always cut voltage in half."
+            }
+        ],
+        "experimentPrompts": [
+            "Design a divider turning 5.0 V into 3.3 V using R1 = 1.7 kΩ and R2 = 3.3 kΩ."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "With Vin = 10 V, R1 = 3 kΩ, and R2 = 1 kΩ, what is unloaded Vout?",
+                "options": [
+                    "7.5 V",
+                    "5.0 V",
+                    "2.5 V",
+                    "3.3 V"
+                ],
+                "explanation": "Vout = 10 × 1k / (3k + 1k) = 2.5 V."
+            }
+        ],
+        "conclusion": "Remember: voltage dividers are for voltage signals, not powering heavy loads."
+    },
+    "l2_04": {
+        "title": "Variable Control with Potentiometers",
+        "summary": "Sweep a 3-terminal rotary potentiometer wiper smoothly from 0 V to 5 V.",
+        "objectives": [
+            "Wire A, W, and B pins properly",
+            "Sweep wiper position α from 0.01 to 0.99"
+        ],
+        "introduction": "A potentiometer builds an entire adjustable voltage divider into one rotary knob.",
+        "theory": "When A connects to 5 V and B to GND, wiper W outputs V_W = α · 5 V continuously as you turn the knob.",
+        "equations": [
+            {
+                "title": "Wiper Voltage",
+                "formula": "V_W = V_B + \\alpha \\left(V_A - V_B\\right)",
+                "explanation": "α ∈ (0.01, 0.99)."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simulate at α = 0.60",
+                "instruction": "Tap Simulate to see V_WIPER read 2.00 V (0.4 from p1 or 0.6 toward A depending on orientation).",
+                "hint": "Use Quick Value on POT1 to drag the Wiper Slider!"
+            }
+        ],
+        "experimentPrompts": [
+            "Tap POT1 -> Value and slide Wiper Position to 25% and 80%."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Which terminal on a 3-pin potentiometer is the sliding output tap?",
+                "options": [
+                    "Terminal A",
+                    "Terminal B",
+                    "Wiper (W)",
+                    "Ground"
+                ],
+                "explanation": "The Wiper pin slides electrically along the resistive track between A and B."
+            }
+        ],
+        "conclusion": "Potentiometers give effortless analog tuning for dimming, volume, and sensor thresholds."
+    },
+    "l2_05": {
+        "title": "Light Sensing with a Photoresistor (LDR)",
+        "summary": "Convert ambient light levels (lux) into clean analog voltages using an LDR divider.",
+        "objectives": [
+            "Understand how LDR resistance falls as light increases",
+            "Read bright vs dark divider voltage"
+        ],
+        "introduction": "Cadmium-sulfide photoresistors change resistance by orders of magnitude between pitch darkness (>500 kΩ) and bright daylight (<1 kΩ).",
+        "theory": "Putting an LDR in series with a fixed 10 kΩ resistor across 5 V turns light changes into a 0.2 V–4.8 V signal readable by microcontrollers or comparators.",
+        "equations": [
+            {
+                "title": "LDR Response",
+                "formula": "R(\\text{lux}) = R_{10} \\left(\\frac{10}{\\text{lux}}\\right)^\\gamma",
+                "explanation": "Darkness raises R; bright light drops R."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simulate Room Light (300 lux)",
+                "instruction": "Run simulation and note V_SENS is low (~0.8 V) because bright light drops LDR resistance.",
+                "hint": "Now test darkness!"
+            },
+            {
+                "title": "Simulate Darkness (2 lux)",
+                "instruction": "Open Props on LDR1 and set Illumination to 2 lux.",
+                "hint": "V_SENS rises above 4.0 V—higher voltage in the dark!"
+            }
+        ],
+        "experimentPrompts": [
+            "Swap R_FIX and LDR1 positions so bright light makes V_SENS go UP instead of DOWN."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "As light shining on an LDR becomes brighter, its resistance:",
+                "options": [
+                    "Increases sharply",
+                    "Decreases sharply",
+                    "Stays constant",
+                    "Becomes inductive"
+                ],
+                "explanation": "Photons free additional charge carriers in the LDR semiconductor, lowering resistance."
+            }
+        ],
+        "conclusion": "Sensor dividers bridge the physical world (light, heat) into electrical voltages."
+    },
+    "l2_06": {
+        "title": "Temperature Sensing (NTC Thermistor)",
+        "summary": "Measure heat electrically using a Negative Temperature Coefficient (NTC) thermistor.",
+        "objectives": [
+            "Observe exponential Beta-curve temperature resistance",
+            "Compare 25°C vs 75°C divider voltage"
+        ],
+        "introduction": "NTC thermistors drop their resistance steeply as temperature rises, making them ideal for battery thermal safety and 3D printer sensors.",
+        "theory": "At 25°C a 10 kΩ NTC divider with a 10 kΩ fixed resistor outputs exactly 2.50 V from 5 V. Heating the NTC lowers its resistance and shifts the midpoint.",
+        "equations": [
+            {
+                "title": "Steinhart Beta",
+                "formula": "R(T) = R_{25} \\cdot \\exp\\left(\\beta \\left(\\frac{1}{T} - \\frac{1}{298.15}\\right)\\right)",
+                "explanation": "T in Kelvin."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Baseline at 25°C",
+                "instruction": "Simulate to confirm V_TEMP = 2.50 V since R_NTC = R_REF = 10 kΩ.",
+                "hint": "Exact 50/50 split at room temp."
+            },
+            {
+                "title": "Heat to 75°C",
+                "instruction": "Select NTC1 -> Props and change Temperature to 75 °C.",
+                "hint": "Watch V_TEMP drop below 0.8 V as R_NTC falls!"
+            }
+        ],
+        "experimentPrompts": [
+            "Test -10°C cold reading in Props to see V_TEMP swing above 4 V."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "What happens to an NTC thermistor's resistance when heated?",
+                "options": [
+                    "It rises exponentially",
+                    "It drops exponentially",
+                    "It turns zero immediately",
+                    "It stays 10 kΩ"
+                ],
+                "explanation": "NTC means Negative Temperature Coefficient: higher temperature yields lower resistance."
+            }
+        ],
+        "conclusion": "NTC dividers provide high sensitivity across -20°C to +120°C with just two components."
+    },
+    "l2_07": {
+        "title": "Diode Conduction & Reverse Blocking",
+        "summary": "See a silicon diode act as a one-way valve with a ~0.7 V forward voltage drop.",
+        "objectives": [
+            "Observe forward ~0.7 V drop on 1N4148",
+            "Confirm reverse polarity blocks current"
+        ],
+        "introduction": "Diodes are electronics' one-way check valves: they conduct strongly from Anode to Cathode once forward bias exceeds ~0.7 V, while blocking reverse flow.",
+        "theory": "In VoltLab's MNA solver, diodes are modeled using the nonlinear Shockley equation, converging iteratively to exact millivolt forward drop.",
+        "equations": [
+            {
+                "title": "Shockley Diode",
+                "formula": "I = I_S \\left(\\exp\\left(\\frac{V_D}{n V_T}\\right) - 1\\right)",
+                "explanation": "Vf ≈ 0.7 V for silicon."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simulate Forward Bias",
+                "instruction": "Run simulation: V_LOAD sits near ~4.30 V and AM1 reads ~4.3 mA because D1 eats ~0.7 V.",
+                "hint": "5.0 V - 0.7 V = 4.3 V."
+            },
+            {
+                "title": "Test Reverse Bias",
+                "instruction": "Flip V1 to -5 V via Quick Value—AM1 drops to ~0 mA because D1 blocks reverse current!",
+                "hint": "Reverse-polarity protection in action."
+            }
+        ],
+        "experimentPrompts": [
+            "Replace D1 with a Schottky diode (Vf ≈ 0.3 V) to compare efficiency."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "If 5.0 V feeds a silicon diode (Vf ≈ 0.7 V) in series with a 1 kΩ resistor, what is V across the resistor?",
+                "options": [
+                    "5.0 V",
+                    "4.3 V",
+                    "0.7 V",
+                    "2.5 V"
+                ],
+                "explanation": "5.0 V - 0.7 V diode drop = 4.3 V across the load."
+            }
+        ],
+        "conclusion": "Diodes protect devices from reversed batteries and steer AC into DC."
+    },
+    "l2_08": {
+        "title": "Capacitor Charging & RC Time Constant τ",
+        "summary": "Watch exponential charging curves on the live Oscilloscope governed by τ = R · C.",
+        "objectives": [
+            "Calculate τ = R · C = 10 ms",
+            "Inspect square wave vs exponential charge on Scope"
+        ],
+        "introduction": "Capacitors store energy in an electric field, meaning their voltage cannot jump instantaneously—charging slows down exponentially as voltage approaches the target.",
+        "theory": "After 1 time constant τ = R·C, a capacitor reaches 63.2% of the step change. After 5τ, it is >99% settled.",
+        "equations": [
+            {
+                "title": "Time Constant",
+                "formula": "\\tau = R \\cdot C",
+                "explanation": "10 kΩ × 1 µF = 10 ms."
+            },
+            {
+                "title": "Charging Curve",
+                "formula": "v_C(t) = V_{\\text{target}} \\left(1 - e^{-t/\\tau}\\right)",
+                "explanation": "Smooth exponential rise."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simulate Transient",
+                "instruction": "Tap Simulate, then open Scope in the bottom dock to see CH1 (square) and CH2 (capacitor curve).",
+                "hint": "τ = 10 ms matches the 20 ms half-period neatly."
+            },
+            {
+                "title": "Double Capacitance",
+                "instruction": "Quick-edit C1 to 4.7 µF and watch the curve slow down dramatically!",
+                "hint": "Larger C holds more charge, slowing voltage rise."
+            }
+        ],
+        "experimentPrompts": [
+            "Try C1 = 100 nF (τ = 1 ms) and observe crisp, fast settling."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "What is the time constant τ of a 10 kΩ resistor and 10 µF capacitor?",
+                "options": [
+                    "1 ms",
+                    "10 ms",
+                    "100 ms",
+                    "1 s"
+                ],
+                "explanation": "τ = 10,000 Ω × 0.000010 F = 0.10 s = 100 ms."
+            }
+        ],
+        "conclusion": "RC networks smooth power ripple, create delays, and shape waveforms across all electronics."
+    },
+    "l2_09": {
+        "title": "Inductor Current & Inductive Kick",
+        "summary": "See inductors oppose rapid current changes (τ = L/R) and understand flyback protection.",
+        "objectives": [
+            "Observe exponential current ramp through an inductor",
+            "Relate v = L·dI/dt to counter-EMF"
+        ],
+        "introduction": "Where capacitors resist sudden voltage jumps, inductors resist sudden CURRENT changes by storing energy in a magnetic field.",
+        "theory": "Driving an inductor + resistor with a pulse generator creates a current ramp with time constant τ = L / R.",
+        "equations": [
+            {
+                "title": "Inductor Voltage",
+                "formula": "v(t) = L \\cdot \\frac{dI}{dt}",
+                "explanation": "Voltage spikes if current is broken suddenly."
+            },
+            {
+                "title": "RL Time Constant",
+                "formula": "\\tau = \\frac{L}{R}",
+                "explanation": "100 mH / 100 Ω = 1 ms."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simulate RL Transient",
+                "instruction": "Simulate and open Scope—notice CH2 (across R1, proportional to current) ramps up exponentially over ~5 ms.",
+                "hint": "τ = 0.1 H / 100 Ω = 1 ms."
+            }
+        ],
+        "experimentPrompts": [
+            "Increase L1 from 100 mH to 500 mH via Quick Value to stretch the ramp 5× slower."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "In steady-state DC (constant current, dI/dt = 0), an ideal inductor behaves like:",
+                "options": [
+                    "An open circuit",
+                    "A short circuit (except winding resistance)",
+                    "A battery",
+                    "A Zener diode"
+                ],
+                "explanation": "When current is constant (dI/dt = 0), v = L·dI/dt = 0 V, so an ideal coil is a wire."
+            }
+        ],
+        "conclusion": "Inductors smooth current just as capacitors smooth voltage—together they power switching converters and RF filters."
+    },
+    "l2_10": {
+        "title": "Overcurrent Fuse & Breaker Protection",
+        "summary": "Protect batteries and wiring by triggering a 500 mA fuse during an accidental overload.",
+        "objectives": [
+            "Observe normal safe operation below rated current",
+            "Trigger fuse blow above 500 mA"
+        ],
+        "introduction": "Short circuits or failed components can pull dangerous currents that melt wires and overheat batteries. Fuses sacrifice a thin metal link to break the circuit automatically.",
+        "theory": "When current stays below ratedCurrent (e.g. 500 mA), the fuse conducts at ~0.05 Ω. Exceeding the rating opens the fuse into a permanent break until reset.",
+        "equations": [
+            {
+                "title": "Fuse Trip Condition",
+                "formula": "|I_{\\text{branch}}| > I_{\\text{rated}}",
+                "explanation": "Latches open on overcurrent fault."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simulate Safe Load (400 mA)",
+                "instruction": "With 25 Ω load at 10 V, I = 400 mA < 500 mA, so F1 stays intact!",
+                "hint": "Normal continuous operation."
+            },
+            {
+                "title": "Cause an Overload (10 Ω)",
+                "instruction": "Quick-edit RLOAD to 10 Ω (1.0 A demand) and simulate—watch F1 blow and drop current to 0 A!",
+                "hint": "Reset 'Tripped State' in F1 Props after fixing RLOAD."
+            }
+        ],
+        "experimentPrompts": [
+            "Swap F1 for a Circuit Breaker rated at 0.25 A and test an overload."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "If a circuit normally draws 350 mA, what is the best fuse rating?",
+                "options": [
+                    "100 mA",
+                    "250 mA",
+                    "500 mA",
+                    "10 A"
+                ],
+                "explanation": "Pick a fuse safely above normal load (500 mA) yet well below fault levels."
+            }
+        ],
+        "conclusion": "You completed Level 2! Next, Level 3 enters active semiconductors, Zeners, transistors, and op-amps."
+    },
+    "l3_01": {
+        "title": "Zener Shunt Voltage Regulation",
+        "summary": "Clamp a noisy 12 V supply down to a steady 5.1 V reference using reverse Zener breakdown.",
+        "objectives": [
+            "Wire a Zener diode in reverse across a load",
+            "Size series Rs for safe Zener current"
+        ],
+        "introduction": "Normal diodes fail if pushed deep into reverse breakdown. Zener diodes are engineered specifically to hold an accurate constant voltage Vz while conducting backward.",
+        "theory": "As input voltage rises above Vz, the Zener shunts extra current through series resistor Rs so the output stays clamped near 5.1 V.",
+        "equations": [
+            {
+                "title": "Series Drop Resistor",
+                "formula": "R_s = \\frac{V_{\\text{in}} - V_Z}{I_Z + I_{\\text{load}}}",
+                "explanation": "Ensure I_z ≥ 5 mA."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simulate Regulation",
+                "instruction": "Run simulation—V_REG holds steady near 5.1 V even with 12 V input.",
+                "hint": "Notice Cathode points UP toward +V!"
+            },
+            {
+                "title": "Vary VIN (9 V → 15 V)",
+                "instruction": "Quick-edit VIN between 9 V and 15 V and watch V_REG stay clamped near ~5.1–5.3 V.",
+                "hint": "Rs absorbs the excess voltage swing."
+            }
+        ],
+        "experimentPrompts": [
+            "Tap ZD1 -> Value and change Zener Voltage Vz to 3.3 V or 6.8 V."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Which direction must a Zener diode face to regulate a positive voltage rail relative to GND?",
+                "options": [
+                    "Anode to +V, Cathode to GND",
+                    "Cathode to +V, Anode to GND",
+                    "Polarity does not matter",
+                    "In series without Rs"
+                ],
+                "explanation": "A Zener regulates in reverse breakdown, so its Cathode connects to the positive regulated node."
+            }
+        ],
+        "conclusion": "Zener shunts make rock-solid voltage references and simple overvoltage clamp protectors."
+    },
+    "l3_02": {
+        "title": "Full-Wave Bridge Rectification",
+        "summary": "Convert bidirectional AC sine waves into unidirectional pulsating DC with a 4-diode bridge.",
+        "objectives": [
+            "Inspect AC vs rectified DC on Oscilloscope",
+            "Observe 1.4 V two-diode conduction drop"
+        ],
+        "introduction": "Wall transformers deliver alternating AC. Before electronics can use it, a four-diode bridge steers both positive and negative half-cycles in one direction.",
+        "theory": "On every half-cycle, two bridge diodes conduct in series, losing ~1.4 V and producing full-wave humps at 2× the AC line frequency.",
+        "equations": [
+            {
+                "title": "Peak Rectified DC",
+                "formula": "V_{\\text{DC(pk)}} = V_{\\text{AC(pk)}} - 2 V_f",
+                "explanation": "Two diodes conduct per cycle."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simulate Full-Wave Output",
+                "instruction": "Tap Simulate and open Scope: CH1 shows ±10 V AC while CH2 shows positive-only 100 Hz pulses peaking at ~8.6 V!",
+                "hint": "Negative half-cycles are inverted upward."
+            }
+        ],
+        "experimentPrompts": [
+            "Notice the 1.4 V peak difference between CH1 and CH2 caused by two diode forward drops."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "With a 50 Hz AC input into a full-wave bridge rectifier, what is the output pulse ripple frequency?",
+                "options": [
+                    "25 Hz",
+                    "50 Hz",
+                    "100 Hz",
+                    "0 Hz"
+                ],
+                "explanation": "Both halves of every 50 Hz cycle create positive pulses, doubling ripple frequency to 100 Hz."
+            }
+        ],
+        "conclusion": "Full-wave rectification captures both halves of an AC cycle—next we smooth those pulses into flat DC."
+    },
+    "l3_03": {
+        "title": "Capacitive Smoothing & DC Ripple",
+        "summary": "Add an electrolytic reservoir capacitor after a bridge rectifier to eliminate pulsating gaps.",
+        "objectives": [
+            "Understand peak-charging + slow RC discharge",
+            "Calculate ripple ΔV ≈ I_load / (2·f·C)"
+        ],
+        "introduction": "Pulsating DC drops to zero 100 times a second—no amplifier or MCU can run on that! A large parallel electrolytic capacitor holds charge between peaks.",
+        "theory": "Larger capacitance C or lighter load current lowers peak-to-peak ripple voltage.",
+        "equations": [
+            {
+                "title": "Full-Wave Ripple",
+                "formula": "V_{\\text{ripple(pp)}} \\approx \\frac{I_{\\text{load}}}{2 f C}",
+                "explanation": "Double f lowers ripple 2× compared to half-wave."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Compare Ripple on Scope",
+                "instruction": "Simulate and view Scope CH2: voltage stays smoothly around ~10.4 V DC with tiny ~0.5 V ripple!",
+                "hint": "Try CFILT = 22 µF via Quick Value to see big sawtooth ripple."
+            }
+        ],
+        "experimentPrompts": [
+            "Quick-edit CFILT to 22 µF vs 470 µF and observe ripple shrink dramatically."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "If load current doubles while keeping the same filter capacitor, ripple voltage:",
+                "options": [
+                    "Halves",
+                    "Doubles",
+                    "Stays zero",
+                    "Becomes negative"
+                ],
+                "explanation": "Higher current discharges the capacitor twice as fast between peaks, doubling ΔV."
+            }
+        ],
+        "conclusion": "Transformer → Bridge Rectifier → Filter Capacitor forms every classic linear power supply's front end."
+    },
+    "l3_04": {
+        "title": "NPN BJT Low-Side Electronic Switch",
+        "summary": "Use a tiny base current (< 1 mA) to switch a much larger collector LED/relay load with a 2N2222 NPN.",
+        "objectives": [
+            "Verify Vbe ≈ 0.7 V conduction threshold",
+            "Check saturated Vce < 0.2 V"
+        ],
+        "introduction": "Bipolar Junction Transistors (BJTs) amplify current: a gentle 0.9 mA into the Base allows up to β · Ib (often >100 mA) to flow from Collector to Emitter.",
+        "theory": "Always put a base resistor Rb between a 5 V logic pin and Base B so Vbe ≈ 0.7 V doesn't short the signal.",
+        "equations": [
+            {
+                "title": "Base Current",
+                "formula": "I_B = \\frac{V_{\\text{in}} - 0.7\\,\\text{V}}{R_B}",
+                "explanation": "Choose I_b > I_load / 10 for crisp saturation."
+            },
+            {
+                "title": "Current Gain",
+                "formula": "I_C \\le \\beta \\cdot I_B",
+                "explanation": "Clamped by load in saturation."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simulate Saturated ON",
+                "instruction": "Simulate to see ~20 mA flow through LED1 driven by less than 1 mA into Q1 Base.",
+                "hint": "Open Nodes sheet to inspect Vce < 0.2 V!"
+            },
+            {
+                "title": "Double-Tap IN1",
+                "instruction": "Toggle IN1 OFF (0 V) and confirm LED1 extinguishes completely.",
+                "hint": "Base current = 0 → Collector cutoff."
+            }
+        ],
+        "experimentPrompts": [
+            "Replace LED1 with a DC motor or relay to see BJTs drive heavy loads."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Why is a series resistor Rb placed at the Base of an NPN transistor switch?",
+                "options": [
+                    "To increase Vce",
+                    "To limit Base-Emitter diode current safely",
+                    "To reverse polarity",
+                    "To block AC"
+                ],
+                "explanation": "Base–Emitter behaves like a 0.7 V diode; without Rb, a 5 V logic pin would burn out the junction."
+            }
+        ],
+        "conclusion": "Low-side NPN switches let weak microcontrollers safely drive high-voltage 9 V or 12 V loads."
+    },
+    "l3_05": {
+        "title": "N-MOSFET Voltage-Controlled Switch",
+        "summary": "Switch high loads with virtually ZERO steady-state gate current using an enhancement N-MOSFET.",
+        "objectives": [
+            "Understand Vgs > Vth gate threshold",
+            "Compare MOSFET voltage drive vs BJT current drive"
+        ],
+        "introduction": "Unlike BJTs that require continuous base current, MOSFET gates sit behind an ultra-thin glass oxide insulator—they sense VOLTAGE without consuming DC current.",
+        "theory": "When Gate–Source voltage Vgs exceeds threshold Vth (2.0 V), an N-channel forms between Drain and Source with low on-resistance Rds(on).",
+        "equations": [
+            {
+                "title": "MOSFET Condition",
+                "formula": "V_{\\text{GS}} > V_{\\text{th}} \\implies \\text{ON} \\quad\\mid\\quad I_G \\approx 0\\,\\text{A}",
+                "explanation": "Ultra-low gate drive power."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simulate Gate ON (5 V)",
+                "instruction": "5 V > Vth (2 V), so M1 conducts strongly and lights 12 V lamp LP1!",
+                "hint": "R_PD ensures Gate defaults cleanly to 0 V if input floats."
+            },
+            {
+                "title": "Raise Vth to 6 V",
+                "instruction": "Tap M1 -> Props and set Vth = 6.0 V—with only 5 V on Gate, M1 stays OFF!",
+                "hint": "Always pick 'logic-level' MOSFETs when driving from 3.3 V or 5 V."
+            }
+        ],
+        "experimentPrompts": [
+            "Toggle GATE_IN OFF to shut down the 12 V lamp cleanly."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Why is a 10 kΩ pull-down resistor often wired from a MOSFET Gate to Source/Ground?",
+                "options": [
+                    "To increase gate current",
+                    "To safely discharge the insulated gate when disconnected so the MOSFET turns OFF",
+                    "To double Drain voltage",
+                    "To bias a diode"
+                ],
+                "explanation": "Because MOSFET gates are insulated, stray charge keeps them latched ON unless pulled down."
+            }
+        ],
+        "conclusion": "MOSFETs dominate modern power electronics, motor controllers, and microchips."
+    },
+    "l3_06": {
+        "title": "RC Low-Pass Filter & AC Bode Response",
+        "summary": "Pass low frequencies and attenuate high frequencies, verified directly on the AC Bode Plot.",
+        "objectives": [
+            "Compute cutoff f_c = 1 / (2πRC)",
+            "Run AC Sweep and locate the -3 dB corner"
+        ],
+        "introduction": "Because capacitor reactance Xc = 1 / (2πfC) shrinks at high frequencies, a shunt capacitor shorts fast noise to ground while letting slow signals pass.",
+        "theory": "At the cutoff frequency f_c = 1 / (2π·R·C), output amplitude drops to 0.707× input (-3.01 dB) and rolls off at -20 dB/decade above f_c.",
+        "equations": [
+            {
+                "title": "Cutoff Frequency",
+                "formula": "f_c = \\frac{1}{2\\pi R C}",
+                "explanation": "1.59 kΩ + 100 nF → f_c ≈ 1.00 kHz."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Run AC Frequency Sweep",
+                "instruction": "Tap Simulate to auto-open the Bode Plot!",
+                "hint": "Inspect Gain (dB) stay near 0 dB up to 1 kHz, hit -3 dB at 1 kHz, and roll down toward -20 dB at 10 kHz."
+            }
+        ],
+        "experimentPrompts": [
+            "Quick-edit R1 to 15.9 kΩ and re-run AC Sweep—watch f_c shift 10× lower to 100 Hz!"
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "At the cutoff frequency f_c of a 1st-order RC low-pass filter, how much has output gain dropped?",
+                "options": [
+                    "-0 dB",
+                    "-3 dB (0.707×)",
+                    "-20 dB (0.1×)",
+                    "-40 dB"
+                ],
+                "explanation": "At f_c, Xc = R so |H| = 1/√2 = 0.707 = -3.01 dB."
+            }
+        ],
+        "conclusion": "AC Bode Sweeps instantly reveal filter corner frequencies and roll-off slopes."
+    },
+    "l3_07": {
+        "title": "RC High-Pass Filter & AC Coupling",
+        "summary": "Block DC offsets while passing AC signals cleanly by placing C in series and R to ground.",
+        "objectives": [
+            "Invert R and C positions to form a High-Pass Filter",
+            "Observe DC blocking + AC passband"
+        ],
+        "introduction": "Swapping the resistor and capacitor positions turns a low-pass filter into a high-pass filter: steady DC cannot cross the capacitor plates, while AC passes straight into the load.",
+        "theory": "Audio preamplifiers use series coupling capacitors between stages so each amplifier keeps its own DC bias without distorting the next stage.",
+        "equations": [
+            {
+                "title": "High-Pass Cutoff",
+                "formula": "f_c = \\frac{1}{2\\pi R C}",
+                "explanation": "Frequencies f >> f_c pass at 0 dB."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Run AC Sweep",
+                "instruction": "Simulate to observe low frequencies attenuated while frequencies > 1 kHz pass flat near 0 dB!",
+                "hint": "Exact mirror of the Low-Pass Bode plot."
+            }
+        ],
+        "experimentPrompts": [
+            "Switch to Transient mode with a 5 V DC offset on a sine wave to see DC stripped away."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Which component blocks steady DC while passing AC signals?",
+                "options": [
+                    "A series inductor",
+                    "A series capacitor",
+                    "A shunt wire",
+                    "A fuse"
+                ],
+                "explanation": "Capacitors present infinite impedance to steady DC (0 Hz) while passing AC."
+            }
+        ],
+        "conclusion": "Just swapping R and C transforms a Low-Pass noise suppressor into a High-Pass AC coupler."
+    },
+    "l3_08": {
+        "title": "Op-Amp Inverting Amplifier",
+        "summary": "Achieve exact, resistor-ratio voltage gain Av = -Rf / Rin using negative feedback.",
+        "objectives": [
+            "Understand virtual ground at V-",
+            "Confirm Av = -Rf / Rin = -4×"
+        ],
+        "introduction": "Operational amplifiers have huge raw gain (~100,000×). Tying a feedback resistor Rf from OUT back to the '-' pin tames the op-amp into a precision gain block!",
+        "theory": "With '+' grounded, negative feedback forces V- to stay near 0 V ('virtual ground'). All input current VIN / Rin flows through Rf, yielding VOUT = -VIN · (Rf / Rin).",
+        "equations": [
+            {
+                "title": "Inverting Gain",
+                "formula": "A_v = \\frac{V_{\\text{out}}}{V_{\\text{in}}} = -\\frac{R_f}{R_{\\text{in}}}",
+                "explanation": "10 kΩ / 2.5 kΩ = -4.0×."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simulate Gain = -4×",
+                "instruction": "Run simulation and open Scope: 1 Vpk input on CH1 produces 4 Vpk inverted wave on CH2!",
+                "hint": "Check peak signs are opposite (180° phase shift)."
+            },
+            {
+                "title": "Double Gain to -8×",
+                "instruction": "Quick-edit Rf from 10 kΩ to 20 kΩ and watch output swing to ±8 V.",
+                "hint": "Avoid exceeding ±12 V supply rails or clipping occurs!"
+            }
+        ],
+        "experimentPrompts": [
+            "Set Rf = 40 kΩ and watch output clip cleanly at the op-amp's ±12 V saturation rails!"
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "If Rin = 1 kΩ and Rf = 10 kΩ in an inverting op-amp, what is the voltage gain?",
+                "options": [
+                    "+10×",
+                    "+11×",
+                    "-10×",
+                    "-0.1×"
+                ],
+                "explanation": "Av = -Rf / Rin = -10k / 1k = -10×."
+            }
+        ],
+        "conclusion": "Negative feedback makes amplifier gain depend solely on accurate resistors rather than transistor variations."
+    },
+    "l3_09": {
+        "title": "Op-Amp Non-Inverting Amplifier",
+        "summary": "Amplify signals in-phase with ultra-high input impedance using Av = 1 + Rf / Rg.",
+        "objectives": [
+            "Drive signal into '+' pin",
+            "Confirm Av = 1 + Rf/Rg = +3×",
+            "Understand unity-gain voltage followers"
+        ],
+        "introduction": "When you need positive (non-inverted) amplification that draws near-zero current from a sensitive sensor, feed the signal directly into the op-amp's '+' input.",
+        "theory": "Negative feedback forces V- ≈ V+ = Vin, setting current Vin / Rg through the feedback ladder so Vout = Vin · (1 + Rf / Rg).",
+        "equations": [
+            {
+                "title": "Non-Inverting Gain",
+                "formula": "A_v = 1 + \\frac{R_f}{R_g}",
+                "explanation": "With Rf = 2 kΩ, Rg = 1 kΩ → Av = +3×."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simulate +3× Gain",
+                "instruction": "Simulate to see V_OUT = 2.0 V × (1 + 2k/1k) = 6.00 V!",
+                "hint": "Same sign as input VIN."
+            }
+        ],
+        "experimentPrompts": [
+            "Change Rf to 9 kΩ for +10× gain (watch 2 V × 10 = 20 V clamp safely at +12 V rail!)."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "For a non-inverting amplifier with Rf = 4 kΩ and Rg = 1 kΩ, what is the gain?",
+                "options": [
+                    "4×",
+                    "-4×",
+                    "5×",
+                    "1.25×"
+                ],
+                "explanation": "Gain = 1 + (Rf / Rg) = 1 + 4 = +5×."
+            }
+        ],
+        "conclusion": "Op-amps switch effortlessly between inverting (-Rf/Rin) and high-impedance non-inverting (1 + Rf/Rg) topologies."
+    },
+    "l3_10": {
+        "title": "Voltage Comparator Thresholds",
+        "summary": "Use an LM393 comparator to turn continuous analog voltages into crisp 0 V / 5 V digital decisions.",
+        "objectives": [
+            "Compare V+ against a fixed V- reference",
+            "Observe rail-to-rail switching at threshold"
+        ],
+        "introduction": "Unlike op-amps with negative feedback, comparators run open-loop to slam their output either HIGH (+5 V) when V+ > V-, or LOW (0 V) when V+ < V-.",
+        "theory": "Comparators form the bridge between analog sensors (thermistors, LDRs, battery monitors) and digital actuators or microcontrollers.",
+        "equations": [
+            {
+                "title": "Comparator Logic",
+                "formula": "V_{\\text{OUT}} = 5\\,\\text{V}\\;\\;(V_+ > V_-), \\quad 0\\,\\text{V}\\;\\;(V_+ < V_-)",
+                "explanation": "Tiny ~20 mV hysteresis prevents chatter."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simulate Above Threshold",
+                "instruction": "Simulate to verify CMP1 outputs +5 V and turns Green IND_LED ON.",
+                "hint": "POT wiper is above 2.5 V."
+            },
+            {
+                "title": "Drop Below 2.5 V",
+                "instruction": "Quick-edit POT_IN Wiper Position below 40%—IND_LED snaps completely OFF!",
+                "hint": "Clean digital threshold switching."
+            }
+        ],
+        "experimentPrompts": [
+            "Swap POT_IN with an LDR divider to make an automatic dark-activated alarm!"
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "If V+ = 2.1 V and V- = 2.5 V on an LM393 comparator powered from 5 V / GND, what is OUT?",
+                "options": [
+                    "5.0 V (HIGH)",
+                    "2.3 V",
+                    "0.0 V (LOW)",
+                    "-2.5 V"
+                ],
+                "explanation": "Since V+ < V-, the comparator drives OUT cleanly to GND (0 V)."
+            }
+        ],
+        "conclusion": "Level 3 Complete! You now master diodes, transistors, op-amps, comparators, and AC filters."
+    },
+    "l4_01": {
+        "title": "Series RLC Resonance & Ringing",
+        "summary": "Tune L and C to resonate sharply at f₀ = 1 / (2π√LC) in both Transient and AC Bode Sweep.",
+        "objectives": [
+            "Compute f₀ = 1 / (2π√LC) ≈ 1.59 kHz",
+            "Observe underdamped transient ringing"
+        ],
+        "introduction": "Inductors and capacitors store energy in dual forms—magnetic current and electric voltage. Coupled together, energy bounces back and forth at the natural resonant frequency f₀.",
+        "theory": "At resonance f₀, inductive reactance XL equals capacitive reactance Xc, leaving only series resistance R. Lowering R increases Quality Factor Q = (1/R)√(L/C).",
+        "equations": [
+            {
+                "title": "Resonant Frequency",
+                "formula": "f_0 = \\frac{1}{2\\pi \\sqrt{L C}}",
+                "explanation": "10 mH + 1 µF → f₀ ≈ 1.59 kHz."
+            },
+            {
+                "title": "Quality Factor",
+                "formula": "Q = \\frac{1}{R} \\sqrt{\\frac{L}{C}}",
+                "explanation": "Controls peak sharpness and ringing decay."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Observe Transient Ringing",
+                "instruction": "Simulate and open Scope CH2 to watch damped 1.6 kHz oscillations on every square edge!",
+                "hint": "R1 = 22 Ω creates underdamped ringing."
+            },
+            {
+                "title": "Switch to AC Sweep",
+                "instruction": "Tap the mode chip in the top toolbar -> AC Sweep -> Simulate to see the sharp 1.6 kHz Bode peak!",
+                "hint": "Direct visual proof of bandpass resonance."
+            }
+        ],
+        "experimentPrompts": [
+            "Raise R1 to 330 Ω to see overdamped decay with zero overshoot."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "At the resonant frequency f₀ of a series RLC tank, what is true about XL and Xc?",
+                "options": [
+                    "XL >> Xc",
+                    "XL == Xc (cancel out)",
+                    "Xc = 0",
+                    "Current becomes zero"
+                ],
+                "explanation": "Equal and opposite reactances cancel at f₀, leaving pure resistance R."
+            }
+        ],
+        "conclusion": "RLC resonance powers radio tuners, RF filters, and wireless power coils."
+    },
+    "l4_02": {
+        "title": "555 Timer Astable Square Oscillator",
+        "summary": "Build the world's most iconic clock generator from an NE555, two resistors, and a capacitor.",
+        "objectives": [
+            "Calculate f = 1.44 / ((R1 + 2·R2) · C)",
+            "Observe 1/3 Vcc to 2/3 Vcc triangle sawtooth on C1"
+        ],
+        "introduction": "Inside the 555 Timer sit three 5 kΩ resistors creating exact 1/3 Vcc and 2/3 Vcc trip points, driving an internal flip-flop and discharge transistor.",
+        "theory": "C1 charges through R1 + R2 toward 2/3 Vcc, then DISCH turns on and drains C1 through R2 down to 1/3 Vcc—oscillating indefinitely.",
+        "equations": [
+            {
+                "title": "555 Astable Frequency",
+                "formula": "f = \\frac{1.44}{\\left(R_1 + 2 R_2\\right) C}",
+                "explanation": "R1=1k, R2=10k, C=10µF → ~6.86 Hz."
+            },
+            {
+                "title": "Duty Cycle",
+                "formula": "D = \\frac{R_1 + R_2}{R_1 + 2 R_2}",
+                "explanation": "Always slightly > 50%."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simulate Live Blinker",
+                "instruction": "Simulate to watch LED1 blink continuously and open Scope to see CH2 ramp between 1.67 V and 3.33 V!",
+                "hint": "1/3 Vcc = 1.67 V, 2/3 Vcc = 3.33 V."
+            }
+        ],
+        "experimentPrompts": [
+            "Quick-edit C1 to 4.7 µF to double the blink speed!"
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Between which two voltage thresholds does the timing capacitor cycle in a standard 555 astable on 6 V?",
+                "options": [
+                    "0 V to 6 V",
+                    "1 V to 5 V",
+                    "2 V to 4 V (1/3 to 2/3 Vcc)",
+                    "0.7 V to 3.3 V"
+                ],
+                "explanation": "The internal 3-resistor divider sets trip thresholds at 1/3 Vcc (2 V) and 2/3 Vcc (4 V)."
+            }
+        ],
+        "conclusion": "The 555 timer delivers reliable square waves without any microcontroller code."
+    },
+    "l4_03": {
+        "title": "555 Monostable One-Shot Pulse",
+        "summary": "Generate a precise single timed output pulse T = 1.1 · R · C on every falling trigger edge.",
+        "objectives": [
+            "Wire 555 in Monostable one-shot mode",
+            "Measure T = 1.1 · R · C pulse width"
+        ],
+        "introduction": "Need a timer that keeps a porch light on for 10 seconds or debounces a button cleanly? Configure the 555 in Monostable mode!",
+        "theory": "Normally DISCH holds C1 discharged at 0 V. Pulling TRIG below 1/3 Vcc sets OUT HIGH while C1 charges through R toward 2/3 Vcc, ending cleanly after T = 1.1 · R · C.",
+        "equations": [
+            {
+                "title": "Monostable Pulse Width",
+                "formula": "T_{\\text{pulse}} = 1.1 \\cdot R \\cdot C",
+                "explanation": "With R = 10 kΩ, C = 10 µF → T ≈ 110 ms."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simulate Monostable Stretching",
+                "instruction": "Tap Simulate and open Scope: narrow downward trigger dips on CH1 stretch into crisp ~110 ms HIGH pulses on CH2!",
+                "hint": "Every trigger starts a clean timed interval."
+            }
+        ],
+        "experimentPrompts": [
+            "Quick-edit R_TIME to 20 kΩ to double the output pulse duration to ~220 ms."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "What is the pulse duration T for a 555 monostable with R = 100 kΩ and C = 10 µF?",
+                "options": [
+                    "0.11 s",
+                    "1.1 s",
+                    "11 s",
+                    "0.55 s"
+                ],
+                "explanation": "T = 1.1 × 100k × 10µ = 1.1 seconds."
+            }
+        ],
+        "conclusion": "One-shot monostables turn noisy, brief events into exact-duration clean pulses."
+    },
+    "l4_04": {
+        "title": "BJT Inverter & Digital Logic Switching",
+        "summary": "See how a single NPN transistor builds the foundational NOT gate of digital computing.",
+        "objectives": [
+            "Invert 5 V → 0 V and 0 V → 5 V with a BJT",
+            "Observe active pull-up vs low-side pull-down"
+        ],
+        "introduction": "Before ICs existed, engineers built logic gates from discrete transistors. A single NPN transistor with a collector pull-up resistor forms a complete logical NOT gate (inverter)!",
+        "theory": "When VIN = 5 V, Q1 saturates and pulls OUT down near 0 V (Logic 0). When VIN = 0 V, Q1 turns off and Rc pulls OUT up to 5 V (Logic 1).",
+        "equations": [
+            {
+                "title": "Inverter Truth",
+                "formula": "\\text{OUT} = \\overline{\\text{IN}}",
+                "explanation": "5V in → ~0.1V out; 0V in → 5V out."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simulate IN = 1 → OUT = 0",
+                "instruction": "Simulate with IN_A = 1: Q1 pulls OUT_NOT down to Logic 0!",
+                "hint": "Double-tap IN_A to turn it 0 and watch OUT_NOT flip to Logic 1!"
+            }
+        ],
+        "experimentPrompts": [
+            "Add a second NPN stage on OUT_NOT to build a double-inverter Buffer."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "When input IN_A is 0 V in a common-emitter BJT inverter, the output sits at:",
+                "options": [
+                    "0 V",
+                    "0.7 V",
+                    "Supply VCC (~5 V) via Rc",
+                    "-5 V"
+                ],
+                "explanation": "With Q1 cut off, zero current flows through Rc so OUT sits at +5 V."
+            }
+        ],
+        "conclusion": "Every digital computer ultimately boils down to billions of transistor switches inverting and gating signals."
+    },
+    "l4_05": {
+        "title": "Boolean AND & OR Combinational Gates",
+        "summary": "Test interactive 2-input AND and OR truth tables using Logic Switches and Indicators.",
+        "objectives": [
+            "Verify all 4 combinations of AND and OR gates",
+            "Inspect analog voltage levels of Logic 0/1"
+        ],
+        "introduction": "Digital gates evaluate continuous voltages against logic thresholds (HIGH ≥ 2.5 V, LOW ≤ 1.5 V) and drive crisp 0 V or 5 V outputs.",
+        "theory": "An AND gate outputs 1 ONLY when both inputs are 1. An OR gate outputs 1 whenever AT LEAST one input is 1.",
+        "equations": [
+            {
+                "title": "AND",
+                "formula": "Y = A \\cdot B",
+                "explanation": "1 only if A=1 and B=1."
+            },
+            {
+                "title": "OR",
+                "formula": "Y = A + B",
+                "explanation": "1 if A=1 or B=1 (or both)."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Test (A=1, B=0)",
+                "instruction": "Simulate: A_AND_B = 0 while A_OR_B = 1!",
+                "hint": "Now toggle B ON to test (1, 1)."
+            }
+        ],
+        "experimentPrompts": [
+            "Step through all 4 input states (00, 01, 10, 11) by double-tapping switches A and B."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Which logic gate outputs LOW (0) ONLY when BOTH inputs are LOW (0)?",
+                "options": [
+                    "AND",
+                    "OR",
+                    "NAND",
+                    "XOR"
+                ],
+                "explanation": "OR outputs 1 if either A or B is 1, so it is 0 only when both are 0."
+            }
+        ],
+        "conclusion": "Combinational gates compute instantaneous Boolean logic from present inputs."
+    },
+    "l4_06": {
+        "title": "Universal NAND Gate & De Morgan's Law",
+        "summary": "Discover why NAND is a 'universal gate' capable of building NOT, AND, and OR.",
+        "objectives": [
+            "Tie NAND inputs together to act as an Inverter",
+            "Verify De Morgan's equivalence"
+        ],
+        "introduction": "Engineers call NAND (and NOR) 'universal gates' because ANY Boolean circuit—even an entire CPU—can be built strictly from NAND gates!",
+        "theory": "Connecting both inputs of a NAND gate to A computes ¬(A · A) = ¬A (NOT). Inverting the output of NAND builds AND.",
+        "equations": [
+            {
+                "title": "De Morgan",
+                "formula": "\\overline{A \\cdot B} = \\overline{A} + \\overline{B}",
+                "explanation": "NAND = inverted AND = OR of inverted inputs."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simulate Tied-Input NOT",
+                "instruction": "With A=1 and B=1, NOT_NAND outputs 0 (inverting A) and NAND2 outputs 0.",
+                "hint": "Flip A=0 to verify both turn 1!"
+            }
+        ],
+        "experimentPrompts": [
+            "Add a second NOT-NAND after NAND2 to build an AND gate from two NANDs!"
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "What does a 2-input NAND gate output when both inputs are tied together to signal A?",
+                "options": [
+                    "Always 1",
+                    "Always 0",
+                    "¬A (Inverter)",
+                    "A"
+                ],
+                "explanation": "¬(A · A) = ¬A, making a tied-input NAND an exact inverter."
+            }
+        ],
+        "conclusion": "NAND gates simplify silicon chip manufacturing because every logic block uses identical cells."
+    },
+    "l4_07": {
+        "title": "XOR Gate & 1-Bit Binary Half-Adder",
+        "summary": "Perform binary arithmetic in hardware using XOR for Sum and AND for Carry.",
+        "objectives": [
+            "Verify XOR truth table (1 when inputs differ)",
+            "Compute 1 + 1 = 10₂ on LEDs/Indicators"
+        ],
+        "introduction": "Inside every ALU processor core, addition starts with the Half-Adder: XOR computes the Sum bit (0+1=1, 1+1=0) while AND detects Carry-out (1+1=1).",
+        "theory": "Look at binary 1 + 1 = 2 (10₂): Sum = A ⊕ B = 0, and Carry = A · B = 1.",
+        "equations": [
+            {
+                "title": "Sum Bit",
+                "formula": "S = A \\oplus B",
+                "explanation": "1 when A ≠ B."
+            },
+            {
+                "title": "Carry Bit",
+                "formula": "C = A \\cdot B",
+                "explanation": "1 only when A=1 and B=1."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Add 1 + 1",
+                "instruction": "Simulate with A=1 and B=1: BIT1_CRY = 1 and BIT0_SUM = 0 → binary 10 (= 2)!",
+                "hint": "Toggle B=0 to test 1 + 0 = 01!"
+            }
+        ],
+        "experimentPrompts": [
+            "Wire BIT0_SUM to an LED + 220 Ω resistor to see hardware arithmetic glow."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "In a 1-bit Half-Adder, when A = 1 and B = 1, what are (Carry, Sum)?",
+                "options": [
+                    "(0, 1)",
+                    "(1, 1)",
+                    "(1, 0)",
+                    "(0, 0)"
+                ],
+                "explanation": "1 + 1 = 2 in binary (10), so Carry = 1 and Sum = 0."
+            }
+        ],
+        "conclusion": "Chaining Half-Adders into Full-Adders scales up to 8-bit, 32-bit, and 64-bit processors!"
+    },
+    "l4_08": {
+        "title": "D Flip-Flop Memory & Divide-by-2",
+        "summary": "Capture 1 bit of sequential memory on rising clock edges and divide frequency cleanly by 2.",
+        "objectives": [
+            "Understand edge-triggered memory (↑CLK)",
+            "Build a toggle frequency divider by wiring Q' → D"
+        ],
+        "introduction": "Unlike combinational gates, Flip-Flops REMEMBER their previous state! They ignore inputs continuously until the exact microsecond of a rising CLK edge.",
+        "theory": "Feeding the inverted output Q' back into D forces the Flip-Flop to flip 0→1→0 on every rising clock edge, cutting frequency exactly in half with a crisp 50% duty cycle.",
+        "equations": [
+            {
+                "title": "Toggle Divider",
+                "formula": "f_Q = \\frac{f_{\\text{CLK}}}{2}",
+                "explanation": "D ← Q' flips state on every ↑CLK."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simulate Divide-by-2",
+                "instruction": "Run simulation and inspect Scope: CH2 (Q) flips state only on rising edges of CH1 (CLK), producing half the frequency!",
+                "hint": "Q_OUT blinks visibly at 4 Hz."
+            }
+        ],
+        "experimentPrompts": [
+            "Cascade a second D Flip-Flop (Q1 → CLK2, Q2' → D2) to divide by 4!"
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "With Q' wired back to D on a rising-edge D Flip-Flop fed by a 10 Hz clock, what is the output frequency on Q?",
+                "options": [
+                    "20 Hz",
+                    "10 Hz",
+                    "5 Hz",
+                    "2.5 Hz"
+                ],
+                "explanation": "Each period of Q requires two rising edges of CLK, giving f_out = 10 / 2 = 5 Hz."
+            }
+        ],
+        "conclusion": "Flip-flops create CPU registers, RAM latches, and synchronous frequency dividers."
+    },
+    "l4_09": {
+        "title": "4-Bit Binary Counter & Sequencing",
+        "summary": "Watch binary numbers 0000 through 1111 count upward in real time on a 4-LED bar graph.",
+        "objectives": [
+            "Read live binary values on Q0..Q3",
+            "Use RST to synchronously clear count to 0000"
+        ],
+        "introduction": "Chaining four flip-flops forms a 4-bit counter that counts 0 to 15 (0000₂ to 1111₂) before wrapping cleanly back to zero.",
+        "theory": "Q0 toggles at f/2 (LSB, weight 1), Q1 at f/4 (weight 2), Q2 at f/8 (weight 4), and Q3 at f/16 (MSB, weight 8).",
+        "equations": [
+            {
+                "title": "Binary Value",
+                "formula": "N = Q_0 + 2 Q_1 + 4 Q_2 + 8 Q_3",
+                "explanation": "Mod-16 counter (0..15)."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simulate Binary Counting",
+                "instruction": "Simulate to watch LEDs 1–4 light up sequentially from 0000 to 1111!",
+                "hint": "Toggle RST ON anytime to reset to 0000."
+            }
+        ],
+        "experimentPrompts": [
+            "Attach a Logic Analyzer (LA) to Q0..Q3 to view all 4 timing tracks together in Scope!"
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "How many distinct states (0 up to max) can a 4-bit binary counter represent?",
+                "options": [
+                    "4",
+                    "8",
+                    "15",
+                    "16 (0..15)"
+                ],
+                "explanation": "2⁴ = 16 distinct states from 0000 (0) to 1111 (15)."
+            }
+        ],
+        "conclusion": "Counters drive digital clocks, frequency dividers, and memory address sequencers."
+    },
+    "l4_10": {
+        "title": "PWM Duty-Cycle Power & RC Averaging",
+        "summary": "Control average DC power without wasting heat using high-speed Pulse-Width Modulation.",
+        "objectives": [
+            "Calculate V_avg = Duty% × V_high",
+            "Smooth PWM into steady analog DC via RC filter"
+        ],
+        "introduction": "Linear resistors waste extra voltage as heat. Switching circuits turn full ON or full OFF rapidly so losses stay tiny, controlling power via pulse width!",
+        "theory": "At 500 Hz and 25% duty on 5 V, average voltage is 0.25 × 5 V = 1.25 V; at 75% duty it is 3.75 V.",
+        "equations": [
+            {
+                "title": "PWM Average Voltage",
+                "formula": "V_{\\text{avg}} = \\frac{\\text{Duty}\\,\\%}{100} \\cdot V_{\\text{high}}",
+                "explanation": "Smoothed by RC or motor inertia."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simulate 50% Duty → 2.50 V",
+                "instruction": "Simulate and view Scope: CH1 pulses 0–5 V while filtered CH2 settles cleanly right at 2.50 V!",
+                "hint": "Classic PWM DAC technique."
+            },
+            {
+                "title": "Sweep Duty to 80%",
+                "instruction": "Tap PWM1 -> Props, change Duty Cycle to 80%, and see CH2 climb smoothly to 4.00 V!",
+                "hint": "Zero resistor heat loss in the switch."
+            }
+        ],
+        "experimentPrompts": [
+            "Drive a DC Motor directly with PWM1 to control speed smoothly!"
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "A 5 V PWM signal runs at 30% duty cycle. What is its average DC voltage?",
+                "options": [
+                    "0.5 V",
+                    "1.5 V",
+                    "2.5 V",
+                    "3.5 V"
+                ],
+                "explanation": "V_avg = 0.30 × 5.0 V = 1.50 V."
+            }
+        ],
+        "conclusion": "Level 4 Complete! You are ready for Level 5: full real-world engineering projects."
+    },
+    "l5_01": {
+        "title": "Complete Regulated 5 V DC Power Supply",
+        "summary": "Combine AC source, bridge rectifier, reservoir capacitor, and 7805 linear regulator into a clean bench rail.",
+        "objectives": [
+            "Trace AC → pulsating DC → filtered DC → regulated 5.0 V",
+            "Verify ripple rejection across 7805"
+        ],
+        "introduction": "This classic power-supply architecture powered millions of benchtop electronics: rectify AC to DC, smooth with an electrolytic capacitor, then clamp out remaining ripple with a 7805 regulator.",
+        "theory": "As long as filtered bulk voltage stays above Vout + Vdropout (~6.8 V), the 7805 outputs a dead-flat 5.00 V rail!",
+        "equations": [
+            {
+                "title": "Headroom Requirement",
+                "formula": "V_{\\text{in(min)}} \\ge V_{\\text{out}} + V_{\\text{dropout}} \\approx 6.8\\,\\text{V}",
+                "explanation": "Otherwise 7805 drops out of regulation."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Inspect Scope Ripple Rejection",
+                "instruction": "Simulate and open Scope: CH1 shows ~10.5 V bulk DC with ripple, while CH2 is rock-steady at 5.00 V!",
+                "hint": "Complete end-to-end AC-to-5V power stage."
+            }
+        ],
+        "experimentPrompts": [
+            "Quick-edit C_BULK down to 47 µF and notice ripple valleys dip below dropout, causing 5 V sag!"
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "If bulk DC before a 7805 regulator dips to 5.5 V, what happens to the 5.0 V output?",
+                "options": [
+                    "It rises to 10 V",
+                    "It drops out of regulation (~3.7 V) because Vin < Vout + dropout",
+                    "It reverses polarity",
+                    "It stays 5.00 V"
+                ],
+                "explanation": "A 7805 requires ~1.8 V dropout headroom above 5.0 V to regulate properly."
+            }
+        ],
+        "conclusion": "You built and verified a classic multi-stage linear DC bench supply from scratch."
+    },
+    "l5_02": {
+        "title": "Automatic Streetlamp Dark Sensor",
+        "summary": "Design an automated night-light using an LDR divider and NPN transistor switch that glows when dark.",
+        "objectives": [
+            "Bias an NPN Base from an LDR voltage divider",
+            "Turn LED ON in darkness (low lux) and OFF in daylight"
+        ],
+        "introduction": "Outdoor solar garden lamps don't use timers—they use a photoresistor divider that lets a transistor conduct only after sunset.",
+        "theory": "In daylight, LDR resistance drops (<1 kΩ), pulling Q1 Base near 0 V (OFF). At night, LDR exceeds >100 kΩ so R_PU pulls Base high above 0.7 V and lights the lamp!",
+        "equations": [
+            {
+                "title": "Switchover Point",
+                "formula": "V_{\\text{base}} = V_{\\text{CC}} \\cdot \\frac{R_{\\text{LDR}}}{R_{\\text{PU}} + R_{\\text{LDR}}} \\ge 0.7\\,\\text{V}",
+                "explanation": "Darkness raises R_LDR above threshold."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simulate Dusk (5 lux)",
+                "instruction": "Simulate at 5 lux: LAMP_LED glows brightly automatically!",
+                "hint": "Darkness leaves R_LDR high so R_PU drives Q1."
+            },
+            {
+                "title": "Simulate Noon Daylight (1000 lux)",
+                "instruction": "Open Props on LDR1, change Illumination to 1000 lux, and watch LAMP_LED turn completely OFF!",
+                "hint": "Automated dawn shutoff."
+            }
+        ],
+        "experimentPrompts": [
+            "Adjust R_PU between 10 kΩ and 100 kΩ to tune what twilight lux level triggers the lamp."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Why does the LED turn OFF during bright daylight in this circuit?",
+                "options": [
+                    "The battery reverses",
+                    "Bright light drops R_LDR very low, shunting Q1 Base below 0.7 V",
+                    "The LED absorbs sunlight",
+                    "R_PU opens up"
+                ],
+                "explanation": "Low LDR resistance pulls Base potential near 0 V, keeping Q1 in cutoff."
+            }
+        ],
+        "conclusion": "Self-contained analog sensor triggers consume almost zero power and need no code."
+    },
+    "l5_03": {
+        "title": "Over-Temperature Alarm & Fan Controller",
+        "summary": "Build an LM393 comparator + NTC thermistor over-heat detector activating an alarm buzzer.",
+        "objectives": [
+            "Compare live NTC temperature divider vs setpoint",
+            "Trigger alarm above ~55°C"
+        ],
+        "introduction": "Lithium battery chargers and CPUs monitor heat continuously: when temperature crosses a safe limit, a comparator fires a cooling fan or alarm buzzer.",
+        "theory": "At 60°C, our 10 kΩ NTC drops near ~2.5 kΩ, pulling V- well below the 2.5 V setpoint on V+—WAIT: watch polarity! Putting the NTC on TOP makes divider voltage RISE with heat.",
+        "equations": [
+            {
+                "title": "Thermal Divider",
+                "formula": "V_{\\text{sens}} = V_{\\text{CC}} \\cdot \\frac{R_{\\text{fix}}}{R_{\\text{NTC}}(T) + R_{\\text{fix}}}",
+                "explanation": "Rises as NTC heats up!"
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simulate Over-Temp (70°C)",
+                "instruction": "At 70°C, R_NTC drops low enough for V+ > 2.5 V, sounding ALARM!",
+                "hint": "Observe active sound-wave icon on ALARM."
+            },
+            {
+                "title": "Cool to 25°C",
+                "instruction": "Change NTC_SENS Temperature in Props to 25°C—ALARM silences immediately!",
+                "hint": "Safe ambient temperature."
+            }
+        ],
+        "experimentPrompts": [
+            "Replace Rref2 with a 10 kΩ potentiometer to adjust the exact trip temperature."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "To make divider voltage RISE when an NTC thermistor heats up, where should you place the NTC?",
+                "options": [
+                    "On the bottom leg to GND",
+                    "On the top leg connected to VCC",
+                    "Parallel with the buzzer",
+                    "Disconnected"
+                ],
+                "explanation": "As hot NTC resistance falls on the top leg, more of VCC reaches the midpoint node."
+            }
+        ],
+        "conclusion": "Hardware comparator alarms respond instantaneously even if software crashes."
+    },
+    "l5_04": {
+        "title": "H-Bridge Bidirectional Motor Drive",
+        "summary": "Command forward, reverse, and dynamic brake on a robotics DC motor using an L293D H-Bridge.",
+        "objectives": [
+            "Operate L293D IN1/IN2 truth table",
+            "Reverse live motor spin without rewiring"
+        ],
+        "introduction": "Robots need to drive forward and backward under logic control. An H-Bridge places four switches in an 'H' around the motor to swap polarity electronically.",
+        "theory": "IN1=1, IN2=0 spins forward (+VM); IN1=0, IN2=1 spins reverse (-VM); matching inputs (0,0 or 1,1) short both motor terminals together to brake!",
+        "equations": [
+            {
+                "title": "H-Bridge Modes",
+                "formula": "(1,0) \\to \\text{FWD}, \\quad (0,1) \\to \\text{REV}, \\quad (0,0)/(1,1) \\to \\text{BRAKE}",
+                "explanation": "Logic isolates 5 V control from 9 V motor."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Run Forward (IN1=1, IN2=0)",
+                "instruction": "Simulate to see M1 spin clockwise with live positive RPM.",
+                "hint": "Now flip direction!"
+            },
+            {
+                "title": "Reverse Spin (IN1=0, IN2=1)",
+                "instruction": "Double-tap IN1 OFF and IN2 ON—watch M1 spin counter-clockwise!",
+                "hint": "Try (1,1) to observe instant 0 RPM brake."
+            }
+        ],
+        "experimentPrompts": [
+            "Replace IN1 with a PWM Controller to control robot wheel speed!"
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "On an L293D H-Bridge, what happens when IN1 = HIGH and IN2 = HIGH?",
+                "options": [
+                    "Motor spins double speed",
+                    "Motor brakes / stops (0 V differential)",
+                    "Power rail shorts to ground",
+                    "Motor spins reverse"
+                ],
+                "explanation": "Both M1 and M2 are held high, leaving zero potential difference across the motor."
+            }
+        ],
+        "conclusion": "H-bridges are essential for wheeled robots, linear actuators, and stepper drivers."
+    },
+    "l5_05": {
+        "title": "Push-Button Toggle Flip-Flop Switch",
+        "summary": "Turn a momentary clock/button pulse into a latching ON/OFF power toggle with complementary LEDs.",
+        "objectives": [
+            "Build a dual-indicator toggle state circuit",
+            "Inspect complementary Q and Q' outputs"
+        ],
+        "introduction": "How does a single button turn a gadget ON with one press and OFF with the next? By clocking a D Flip-Flop wired as a toggle!",
+        "theory": "Connecting Q' → D makes Q invert every time CLK rises—and because Q and Q' are always opposites, two LEDs alternate like a rail-crossing signal.",
+        "equations": [
+            {
+                "title": "Alternating Outputs",
+                "formula": "Q' = \\overline{Q}",
+                "explanation": "One LED glows while the other rests."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Watch Complementary Alternating LEDs",
+                "instruction": "Simulate to see RED_Q and GRN_QN flash out of phase cleanly at 1.5 Hz!",
+                "hint": "One is always HIGH when the other is LOW."
+            }
+        ],
+        "experimentPrompts": [
+            "Increase CLK_3Hz to 6 Hz via Quick Value for faster crossing flashes."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Why can RED_Q and GRN_QN never both be brightly ON simultaneously in steady operation?",
+                "options": [
+                    "Resistors block current",
+                    "D Flip-Flop outputs Q and Q' are logical complements",
+                    "LEDs cancel each other",
+                    "Clock frequency is too high"
+                ],
+                "explanation": "Q' is always the Boolean inverse of Q."
+            }
+        ],
+        "conclusion": "Complementary flip-flop outputs simplify alternating drivers and H-bridge dead-time control."
+    },
+    "l5_06": {
+        "title": "Relay High-Load Isolation Driver",
+        "summary": "Drive an electromagnetic SPDT relay safely via an NPN transistor + flyback diode to switch a 12 V lamp.",
+        "objectives": [
+            "Isolate 5 V control logic from a 12 V lamp circuit",
+            "Include a reverse flyback diode across the relay coil"
+        ],
+        "introduction": "Microcontroller pins cannot handle 12 V or amps of lamp current. Using a 5 V logic signal → NPN transistor → Electromagnetic Relay lets a tiny signal switch heavy isolated loads!",
+        "theory": "D_FLY sits reversed across the relay coil so when Q1 shuts off, the coil's inductive kick circulates harmlessly through D_FLY instead of destroying Q1.",
+        "equations": [
+            {
+                "title": "Coil Pull-In",
+                "formula": "I_{\\text{coil}} = \\frac{V_{\\text{CC}}}{R_{\\text{coil}}}",
+                "explanation": "Energized when V_coil ≥ V_pullin (3.6 V)."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simulate Energized Relay",
+                "instruction": "Simulate with CTRL = 1: Q1 pulls ~35 mA through RLY1 coil, snapping COM → NO and lighting the 12 V lamp!",
+                "hint": "Toggle CTRL OFF to watch NO open cleanly."
+            }
+        ],
+        "experimentPrompts": [
+            "Move LP_12V onto NC pin to build a Normally-Closed fail-safe light!"
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "What is the purpose of D_FLY connected in reverse across the relay coil?",
+                "options": [
+                    "To step up 5 V to 12 V",
+                    "To safely clamp inductive voltage spikes when the transistor turns OFF",
+                    "To speed up coil pull-in",
+                    "To bias the lamp"
+                ],
+                "explanation": "Relays have inductive coils; without a flyback diode, turning Q1 off generates a huge destructive voltage spike."
+            }
+        ],
+        "conclusion": "Relays paired with NPN drivers and flyback diodes are rock-solid industrial switches."
+    },
+    "l5_07": {
+        "title": "Adjustable LM317 Bench Regulator",
+        "summary": "Program any precision DC rail between 1.25 V and 12 V with two feedback resistors on an LM317.",
+        "objectives": [
+            "Compute Vout = 1.25 · (1 + R2 / R1)",
+            "Verify 5.00 V and 9.00 V output configurations"
+        ],
+        "introduction": "Need a custom 3.3 V, 5.0 V, or 7.5 V rail that fixed regulators don't offer? The adjustable LM317 regulates Vout precisely to 1.25 · (1 + R2/R1).",
+        "theory": "An internal op-amp holds exactly 1.25 V across programming resistor R1 (between OUT and ADJ), creating a known current 1.25/R1 flowing down through R2 to ground.",
+        "equations": [
+            {
+                "title": "LM317 Output Formula",
+                "formula": "V_{\\text{out}} = 1.25 \\left(1 + \\frac{R_2}{R_1}\\right)",
+                "explanation": "With R1 = 240 Ω, R2 = 720 Ω → Vout = 5.00 V."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simulate 5.00 V Output",
+                "instruction": "Tap Simulate to see V_OUT measure 5.00 V cleanly!",
+                "hint": "1.25 × (1 + 720 / 240) = 1.25 × 4 = 5.00 V."
+            },
+            {
+                "title": "Dial to 3.30 V",
+                "instruction": "Quick-edit R2_720 to 394 Ω and watch V_OUT settle right at 3.30 V!",
+                "hint": "True programmable lab supply."
+            }
+        ],
+        "experimentPrompts": [
+            "Try R2 = 1.2 kΩ for 7.50 V output."
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "What fixed reference voltage does an LM317 maintain between its OUT and ADJ pins?",
+                "options": [
+                    "5.0 V",
+                    "3.3 V",
+                    "1.25 V",
+                    "0.7 V"
+                ],
+                "explanation": "LM317 regulates V_OUT - V_ADJ = 1.25 V regardless of output setting."
+            }
+        ],
+        "conclusion": "Adjustable regulators give you any stable DC rail on demand from one versatile IC."
+    },
+    "l5_08": {
+        "title": "Embedded Arduino Blink & Load Sizing",
+        "summary": "Combine a behavioral Arduino Uno sketch with real electrical GPIO current limiting and LED output.",
+        "objectives": [
+            "Wire Arduino Uno D13 → Resistor → LED → GND",
+            "Verify GPIO current stays under 20 mA"
+        ],
+        "introduction": "Even when working with microcontrollers, electrical laws still apply! Arduino's digital pins source 5 V and must be protected with series current-limiting resistors.",
+        "theory": "Our behavioral Arduino Uno drives real electrical 5 V / 0 V MNA sources on pins D9, D12, and D13 while measuring D2 and A0 live.",
+        "equations": [
+            {
+                "title": "GPIO LED Current",
+                "formula": "I_{D13} = \\frac{5.0\\,\\text{V} - V_f}{R + 25\\,\\Omega}",
+                "explanation": "Keep below 20 mA per pin."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simulate Behavioral Blink",
+                "instruction": "Tap Simulate to watch LED1 blink at 2 Hz driven by D13!",
+                "hint": "Check V_D13 switch cleanly between 0 V and ~5 V."
+            }
+        ],
+        "experimentPrompts": [
+            "Open UNO1 Props and switch Firmware to 'PWM Fade (D9)', moving R1 to D9~!"
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "Why should you always place a ~220 Ω resistor in series with an LED on Arduino D13?",
+                "options": [
+                    "To speed up the clock",
+                    "To limit pin current safely below ~20 mA",
+                    "To store firmware",
+                    "To make the LED blink faster"
+                ],
+                "explanation": "Without a resistor, a 5 V pin driving a 2 V LED pulls excessive current that can damage the GPIO driver."
+            }
+        ],
+        "conclusion": "Microcontroller firmware meets real MNA electrical physics seamlessly."
+    },
+    "l5_09": {
+        "title": "Arduino Analog Sensor Threshold System",
+        "summary": "Feed an analog potentiometer into Arduino A0 and trigger D13 output when voltage crosses 2.5 V.",
+        "objectives": [
+            "Read analog voltage on Arduino A0",
+            "Trigger D13 LED via behavioral Analog Threshold firmware"
+        ],
+        "introduction": "Embedded systems shine when combining analog sensors with digital decisions: read A0 continuously, compare against 2.5 V, and control an indicator or actuator on D13!",
+        "theory": "With Firmware set to 'Analog Threshold (A0->D13)', Arduino samples V(A0) each time step and drives D13 HIGH whenever V(A0) ≥ 2.5 V.",
+        "equations": [
+            {
+                "title": "ADC Decision",
+                "formula": "D_{13} = 1 \\iff V_{A0} \\ge 2.5\\,\\text{V}",
+                "explanation": "Mid-rail 5 V / 2 threshold."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simulate Above 2.5 V",
+                "instruction": "With POT wiper at 0.3 (Wait: p1=5V, p2=0V → V_wiper = 3.5 V > 2.5 V!), simulate and see STATUS_LED light up!",
+                "hint": "Now lower V_A0 below 2.5 V."
+            },
+            {
+                "title": "Drop Below 2.5 V",
+                "instruction": "Quick-edit POT_A0 Wiper Position to 0.75 (V_wiper = 1.25 V) and watch STATUS_LED shut OFF!",
+                "hint": "Closed-loop sensor-to-MCU feedback."
+            }
+        ],
+        "experimentPrompts": [
+            "Try wiring an LDR + 10 kΩ divider to A0 instead of the potentiometer!"
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "In 'Analog Threshold (A0->D13)' mode on a 5 V Arduino Uno, what voltage on A0 turns D13 HIGH?",
+                "options": [
+                    "≥ 0.5 V",
+                    "≥ 2.5 V",
+                    "Only exactly 5.0 V",
+                    "< 1.0 V"
+                ],
+                "explanation": "Mid-scale 2.5 V acts as the analog threshold on the 0–5 V ADC pin."
+            }
+        ],
+        "conclusion": "You now connect real analog front-ends straight into embedded controller pins."
+    },
+    "l5_10": {
+        "title": "Mixed-Signal 555 Clock to Binary Bar Display",
+        "summary": "Capstone project: combine an analog 555 astable oscillator directly with a digital 4-bit counter and LED bar!",
+        "objectives": [
+            "Clock a digital 4-bit IC from an analog NE555 timer",
+            "Inspect mixed-signal timing across analog & digital domains"
+        ],
+        "introduction": "Real systems blend analog oscillators and digital state machines. In this capstone, an analog 555 RC oscillator feeds pulses into a synchronous 4-bit binary counter driving 4 LEDs!",
+        "theory": "555 OUT swings ~0 V to ~3.8 V, cleanly crossing the 4-bit counter's 2.2 V CMOS/TTL rising threshold on every blink cycle.",
+        "equations": [
+            {
+                "title": "Mixed-Signal Clock Rate",
+                "formula": "f_{555} = \\frac{1.44}{\\left(R_1 + 2 R_2\\right) C_1}",
+                "explanation": "Counts 0..15 across BAR1."
+            }
+        ],
+        "steps": [
+            {
+                "title": "Simulate Analog-to-Digital Count",
+                "instruction": "Tap Simulate! Every analog RC pulse from U1_555 clocks CNT1 upward in binary across BAR1!",
+                "hint": "Try tuning C1 to speed up or slow down the count."
+            }
+        ],
+        "experimentPrompts": [
+            "Quick-edit C1 to 2.2 µF to double the counting speed, or toggle RST to clear BAR1 to 0000!"
+        ],
+        "quizQuestions": [
+            {
+                "prompt": "If the 555 oscillator generates 14 pulses per second into CNT1, how fast does Q3 (MSB) blink?",
+                "options": [
+                    "14 Hz",
+                    "7 Hz",
+                    "3.5 Hz",
+                    "14 / 16 ≈ 0.875 Hz"
+                ],
+                "explanation": "Q3 divides the input clock by 2⁴ = 16."
+            }
+        ],
+        "conclusion": "Congratulations! You completed all 5 levels of VoltLab Guided Learning—from electric charge to mixed-signal engineering systems."
+    }
+}
