@@ -15,8 +15,6 @@ VoltLab is a 100% offline-ready Android electronics simulator and structured lea
 
 ## Screenshots
 
-> Add captured screenshots to [`docs/screenshots/`](docs/screenshots/README.md) using the filenames below.
-
 | Workbench & Navigation | Schematic Editor | Realistic Packages & Overlays |
 | :---: | :---: | :---: |
 | ![Workbench Home](docs/screenshots/01_workbench_home.png) | ![Circuit Editor Schematic](docs/screenshots/02_circuit_editor_schematic.png) | ![Circuit Editor Realistic](docs/screenshots/03_circuit_editor_realistic.png) |
