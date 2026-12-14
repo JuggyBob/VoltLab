@@ -1,0 +1,160 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+const base = import.meta.env.BASE_URL.endsWith("/") ? import.meta.env.BASE_URL : import.meta.env.BASE_URL + "/";
+const repo = "https://github.com/JuggyBob/VoltLab";
+const blob = repo + "/blob/main/";
+
+const side = [
+  ["getting-started", "Getting started"],
+  ["editor", "Editor basics"],
+  ["simulation", "Simulation"],
+  ["instruments", "Instruments"],
+  ["lessons", "Lessons & troubleshooting"],
+  ["library", "Component library"],
+  ["spice-sharing", "SPICE & sharing"],
+  ["ai", "AI assistant (BYOK)"],
+  ["appearance", "Appearance & languages"],
+  ["privacy", "Privacy"],
+  ["building", "Building from source"],
+];
+---
+<BaseLayout
+  title="Docs — VoltLab"
+  description="VoltLab essentials: getting started, the schematic/realistic/breadboard editor, MNA simulation modes, virtual instruments, guided lessons, SPICE & QR sharing, the optional BYOK AI assistant, themes, privacy and building from source."
+  current="docs"
+>
+  <div class="docs-shell">
+    <div class="wrap docs-layout">
+      <aside class="docs-side" aria-label="Documentation sections">
+        {side.map(([id, label]) => <a href={`#${id}`}>{label}</a>)}
+      </aside>
+
+      <article class="docs-body">
+        <h1>Documentation</h1>
+        <p class="lead">The short version — everything essential to get productive in VoltLab. For the full feature tour, the repository <a href={`${blob}README.md`} target="_blank" rel="noopener">README</a> goes deeper, and the <a href={`${repo}/releases/tag/v2.0.0`} target="_blank" rel="noopener">2.0.0 release notes</a> document every change since 1.0.0.</p>
+
+        <section id="getting-started">
+          <h2>Getting started</h2>
+          <p>VoltLab opens on the <b>Workbench</b> with five bottom tabs: <b>Projects</b>, <b>Learn</b>, <b>Demo</b>, <b>Library</b> and <b>Settings</b>. A six-page welcome runs on first launch — tap <b>Skip</b> any time; everything works offline from the first tap.</p>
+          <ul>
+            <li><b>Projects</b> — your circuits as live schematic cards. New circuit, Import (JSON/SPICE/share link), Photo-to-circuit, favourites and grid/list views.</li>
+            <li><b>Learn</b> — the 50-lesson guided curriculum plus the troubleshooting laboratory.</li>
+            <li><b>Demo</b> — 18 prebuilt example circuits, filterable by domain and difficulty.</li>
+            <li><b>Library</b> — all 114 components with ratings, pinouts and rendered formulas.</li>
+            <li><b>Settings</b> — quick theme switch (System/Light/Dark/AMOLED), language, and every preference category.</li>
+          </ul>
+          <div class="callout"><b>First circuit:</b> open a starter template (e.g. <b>Voltage divider</b>), tap the <b>play</b> button, and watch node voltages and branch currents appear on the canvas.</div>
+        </section>
+
+        <section id="editor">
+          <h2>Editor basics</h2>
+          <p>One circuit, three synchronized views — toggle anytime from the editor toolbar:</p>
+          <ul>
+            <li><b>Schematic</b> — IEC/IEEE symbols on a snap CAD grid with orthogonal, obstacle-aware wire routing.</li>
+            <li><b>Realistic (3D)</b> — physical packages: axial resistors, DIP/SOIC ICs, TO-220 transistors, electrolytics.</li>
+            <li><b>Breadboard (BB)</b> — solderless board with A–J tie-strips, dual power rails, draggable leads, jumpers and strip-short detection.</li>
+          </ul>
+          <p>Tap <b>Add part</b> to place components, tap two terminals to wire them, drag corners to bend wires, and use the overlays (Standard, Voltage heatmap, Current flow, Power) to visualize results. Everything is undoable. Selected parts can be packaged into <b>hierarchical subcircuits</b> — reusable multi-port blocks you can drill into, with shared updates or unlinked copies. <b>Auto-layout</b> re-arranges a messy schematic with a before/after metrics preview.</p>
+          <div class="widget-mock" aria-hidden="true">
+            <div class="wm-head"><span>NODE VOLTAGES</span><span class="wm-pen">&#9906;</span></div>
+            <div class="wm-last">V(out) = 6.00 V</div>
+            <div class="wm-row"><span>DC_OP</span><span>I = 3.00 mA</span><span>P = 18 mW</span></div>
+          </div>
+        </section>
+
+        <section id="simulation">
+          <h2>Simulation</h2>
+          <p>The native Modified Nodal Analysis engine runs three analysis modes from <b>Analysis Studio</b>:</p>
+          <div class="docs-table-wrap">
+          <table class="docs-table">
+            <thead><tr><th>Mode</th><th>What it computes</th></tr></thead>
+            <tbody>
+              <tr><td><b>DC_OP</b></td><td>Steady-state node voltages, branch currents, operating regions and power dissipation.</td></tr>
+              <tr><td><b>TRANSIENT</b></td><td>Time-domain response with trapezoidal integration and Newton-Raphson iteration for diodes, BJTs, MOSFETs and op-amps.</td></tr>
+              <tr><td><b>AC_SWEEP</b></td><td>Small-signal Bode magnitude (dB) and phase, peak gain and −3 dB cutoff frequency.</td></tr>
+            </tbody>
+          </table>
+          </div>
+          <ul>
+            <li><b>Monte Carlo</b> — 10–200 deterministic trials with per-component tolerances (uniform/normal), histograms, P5/P50/P95 and worst-case corners.</li>
+            <li><b>Overstress</b> — continuous checks against rated power, voltage and current (<code>SAFE</code> / <code>APPROACHING</code> / <code>EXCEEDING</code>), flagged on the canvas and in the Inspector.</li>
+            <li><b>Parameter sweeps &amp; equivalents</b> — sweep any parameter linearly or logarithmically; extract Thevenin/Norton equivalents at any port.</li>
+            <li><b>Warnings</b> — capacitor overvoltage/reverse polarity and Newton non-convergence are reported instead of silently wrong results.</li>
+          </ul>
+        </section>
+
+        <section id="instruments">
+          <h2>Virtual instruments</h2>
+          <ul>
+            <li><b>Oscilloscope</b> — multi-channel traces, per-channel scale/offset, timebase, rising/falling edge trigger (incl. SINGLE), cursors and automatic measurements (frequency, Vpp, RMS, duty, rise/fall).</li>
+            <li><b>Logic analyzer</b> — multi-channel digital timing with a configurable threshold.</li>
+            <li><b>FFT spectrum</b> — fundamental, peaks, estimated THD and harmonic breakdown. <b>Frequency counter</b> — direct frequency/period/duty readouts.</li>
+            <li><b>Multimeter</b> — DC/AC voltage (true RMS), DC/AC current, resistance, continuity and diode test, with open-path and probe diagnostics.</li>
+            <li><b>Function generator</b> — sine, square, triangle, sawtooth, pulse and DC sources with live preview.</li>
+          </ul>
+          <p>On tablets and foldables (≥ 840 dp) instruments dock beside the canvas in a resizable side panel instead of covering it.</p>
+        </section>
+
+        <section id="lessons">
+          <h2>Lessons &amp; troubleshooting</h2>
+          <p><b>50 guided lessons</b> across 5 levels: charge, voltage and Ohm's law → KCL/KVL → RC/RL/AC → BJT/MOSFET amplification → 555 timers and full systems. Each lesson combines theory, stepped live-lab instructions, hints and a quiz.</p>
+          <p><b>24 troubleshooting challenges</b> present broken circuits with a symptom and expected behaviour. Diagnose the root cause, repair the schematic on the bench, and verify with measurements. The strictly read-only <b>Coach</b> separates <b>Confirmed Faults</b> from <b>Possible Causes</b> and reveals five progressive hint levels — it never changes your circuit.</p>
+        </section>
+
+        <section id="library">
+          <h2>Component library</h2>
+          <p>114 components in 9 categories — passives, semiconductors, ICs (NE555, op-amps, regulators), sources, electromechanical parts, instruments, digital logic, microcontrollers and connectors — each with ratings, tolerance/temperature data, pinouts and datasheet-style notes. Key laws (Ohm, power, reactance, divider rules) render as real mathematics via the built-in offline LaTeX renderer. Custom subcircuit blocks you save appear in the library alongside the built-ins.</p>
+        </section>
+
+        <section id="spice-sharing">
+          <h2>SPICE &amp; sharing</h2>
+          <ul>
+            <li><b>Import/export .cir/.sp</b> — passives, sources, semiconductors, <code>.PARAM</code>, <code>.MODEL</code> and <code>.SUBCKT</code>, with per-line SUPPORTED / LOSSY / UNSUPPORTED diagnostics and an export report for omitted parts.</li>
+            <li><b>Share links &amp; QR</b> — circuits compress into <code>voltlab://circuit?...</code> links with scannable QR codes and one-tap deep-link import (with size-capped, validated imports).</li>
+            <li><b>Export</b> — JSON workspace backups, SVG, PDF and CSV (spreadsheet-safe) from the editor and Analysis Studio.</li>
+          </ul>
+        </section>
+
+        <section id="ai">
+          <h2>AI assistant (optional, BYOK)</h2>
+          <p>The VoltLab AI sheet is <b>entirely optional</b>. Configure your own API key for Gemini, OpenAI, Anthropic, xAI, OpenRouter, MiniMax, Mistral, Alibaba Cloud or any OpenAI-compatible endpoint — keys are encrypted in the Android Keystore vault and never bundled with backups. In <b>Explain</b> mode it answers; in <b>Assist/Build</b> it can run simulations, sweeps, Monte Carlo, overstress scans, SPICE export, auto-layout and subcircuit refactoring on your circuit (with approval gates in Build mode). <b>Photo-to-circuit</b> reconstructs an editable draft from a schematic or breadboard photo via the zero-permission Android photo picker — without a vision-capable provider it simply stays unavailable.</p>
+          <div class="callout"><b>No key, no problem:</b> every simulation, lesson and instrument works fully offline. AI features never phone home on their own.</div>
+        </section>
+
+        <section id="appearance">
+          <h2>Appearance &amp; languages</h2>
+          <ul>
+            <li><b>Themes</b> — Light, Dark and true-black AMOLED, plus 8 curated accents and a custom HSL mixer.</li>
+            <li><b>Typography</b> — 21 bundled offline fonts with a live preview library, and a global scale setting.</li>
+            <li><b>Languages</b> — Italiano is the default; switch instantly (no restart) to English, Русский, Français, Deutsch, Português (Brasil), 日本語 or 简体中文.</li>
+          </ul>
+        </section>
+
+        <section id="privacy">
+          <h2>Privacy &amp; permissions</h2>
+          <p>VoltLab is offline-first: projects, preferences and lesson progress stay on your device. The only network uses are the ones you trigger — GitHub release update checks (Settings → About or in the background, with package/version/signature verification before install) and, if you configure one, your chosen AI provider.</p>
+          <ul>
+            <li><b>INTERNET</b> — update checks and optional AI providers only.</li>
+            <li><b>REQUEST_INSTALL_PACKAGES</b> — handing a verified update APK to the Android installer.</li>
+            <li><b>No media permission</b> — photo picking uses the system Photo Picker, which grants access to only the image you choose.</li>
+          </ul>
+          <p>Security reports: see <a href={`${blob}SECURITY.md`} target="_blank" rel="noopener">SECURITY.md</a> in the repository.</p>
+        </section>
+
+        <section id="building">
+          <h2>Building from source</h2>
+          <p>Requires Android Studio (or SDK CLI tools), JDK 17+ (CI uses 21) and Android SDK Platform 36.</p>
+          <ul>
+            <li><code>git clone https://github.com/JuggyBob/VoltLab.git</code></li>
+            <li><code>base64 -d debug.keystore.base64 &gt; debug.keystore</code> (throwaway CI debug key)</li>
+            <li><code>./gradlew :app:testDebugUnitTest</code> — unit &amp; Robolectric tests</li>
+            <li><code>./gradlew :app:assembleDebug</code> — debug APK</li>
+          </ul>
+          <p>Release signing uses environment-provided keystore credentials (<code>KEYSTORE_PATH</code>, <code>STORE_PASSWORD</code>, <code>KEY_PASSWORD</code>, alias <code>upload</code>) — private keys never live in the repository. Contributions welcome: read <a href={`${blob}CONTRIBUTING.md`} target="_blank" rel="noopener">CONTRIBUTING.md</a> first.</p>
+          <div class="callout"><b>Updating:</b> VoltLab checks <a href={`${repo}/releases`} target="_blank" rel="noopener">GitHub releases</a> for new versions, verifies the APK's package, version and signing certificate, then hands off to the Android installer. Current release: <b>v2.0.0</b>.</div>
+        </section>
+      </article>
+    </div>
+  </div>
+</BaseLayout>

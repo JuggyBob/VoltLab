@@ -1,0 +1,189 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import HeroPhones from "../components/HeroPhones";
+import ScreenshotRail from "../components/ScreenshotRail";
+
+const base = import.meta.env.BASE_URL.endsWith("/") ? import.meta.env.BASE_URL : import.meta.env.BASE_URL + "/";
+const repo = "https://github.com/JuggyBob/VoltLab";
+const releaseApk = repo + "/releases/download/v2.0.0/VoltLab-2.0.0.apk";
+const apkSha256 = "E0C9A2C024EDB0446A069B9AC0630DD423D798CB6A1C757BABD109614D5491F5";
+
+const marquee = [
+  "DC operating point", "Transient solver", "AC sweep & Bode", "Monte Carlo tolerances",
+  "SPICE .cir import/export", "Breadboard view", "Hierarchical subcircuits", "QR circuit sharing",
+  "Oscilloscope & FFT", "Logic analyzer", "Function generator", "50 guided lessons",
+  "Troubleshooting coach", "Photo-to-circuit", "8 languages", "21 offline fonts",
+];
+
+const slides = [
+  { img: base + "screenshots/01_workbench_home.jpg", alt: "VoltLab workbench home with project cards and New circuit actions", label: "Workbench", title: "Workbench home", text: "Every saved circuit as a live schematic card. New, import, photo-to-circuit, SPICE and share-link entry points sit right at the top." },
+  { img: base + "screenshots/02_circuit_editor_schematic.jpg", alt: "Circuit editor in schematic symbol view on the CAD grid", label: "Editor — Schematic", title: "Schematic editor", text: "Touch CAD grid with snap alignment, orthogonal wire routing and tap-to-connect terminals. Voltage, current and power overlays paint results straight onto the drawing." },
+  { img: base + "screenshots/03_circuit_editor_realistic.jpg", alt: "Circuit editor in realistic package view with the battery, ammeter, resistors and voltmeter while simulation runs", label: "Editor — Realistic", title: "Realistic packages & flow", text: "The same topology rendered as physical parts — axial resistors with colour bands, DIP packages, meters — with animated current flow while the solver runs." },
+  { img: base + "screenshots/04_oscilloscope_instrument.jpg", alt: "Digital oscilloscope showing square wave and RC response on two channels with trigger controls", label: "Oscilloscope", title: "Virtual oscilloscope", text: "Multi-channel traces with per-channel scale and offset, timebase, edge trigger, cursors and automatic measurements — frequency, Vpp, RMS, duty cycle and more." },
+  { img: base + "screenshots/05_analysis_studio_bode.jpg", alt: "Analysis Studio AC sweep showing Bode magnitude plot, peak gain and minus 3 dB cutoff", label: "Analysis Studio", title: "AC sweep & Bode plots", text: "Small-signal phasor analysis with Bode magnitude and phase, peak gain and −3 dB cutoff detection — next to parameter sweeps and Thevenin/Norton extraction." },
+  { img: base + "screenshots/06_component_library_math.jpg", alt: "Component info sheet for a resistor showing Ohm's law and power formulas rendered as LaTeX", label: "Library & Math", title: "Library with native LaTeX", text: "114 components with ratings, pinouts and datasheet notes. Key laws render as true mathematical formulas with a built-in offline LaTeX renderer — Ohm's law, power, series and parallel." },
+  { img: base + "screenshots/07_guided_learning_curriculum.jpg", alt: "Guided learning hub showing five course levels and fifty lessons", label: "Guided Learning", title: "5-level learning path", text: "50 guided lessons from charge and Ohm's law through AC, amplifiers and timers — theory, live lab steps, hints and quizzes at every level." },
+  { img: base + "screenshots/08_guided_lesson_theory_quiz.jpg", alt: "Guided lesson screen with step instructions and a live circuit sandbox", label: "Lesson Lab", text: "Placeholder", title: "Interactive lesson labs", text: "Each lesson pairs theory with a live sandbox circuit you probe, measure and simulate — step by step, with hints when you stall." },
+  { img: base + "screenshots/09_troubleshooting_lab.jpg", alt: "Troubleshooting challenge diagnosis screen with symptom, expected behaviour and diagnostic hints", label: "Troubleshooting", title: "Repair bench challenges", text: "24 fault-finding labs on broken circuits. The read-only Coach separates confirmed faults from possible causes, with five progressive hint levels." },
+  { img: base + "screenshots/10_demo_circuits_gallery.jpg", alt: "Demo circuits gallery with filterable example circuits and observations", label: "Demos", title: "18 demo circuits", text: "Voltage dividers, rectifiers, filters, oscillators, H-bridges and logic — prebuilt lab examples you can open, run and take apart." },
+  { img: base + "screenshots/11_settings_hub_themes.jpg", alt: "Settings hub with quick theme switching between System, Light, Dark and AMOLED, plus language selection", label: "Settings & Themes", title: "Themes & 8 languages", text: "Light, Dark and true-black AMOLED modes, eight accent presets plus a custom HSL mixer, and instant switching across eight languages." },
+  { img: base + "screenshots/12_typography_support.jpg", alt: "Typography library showing the 21 bundled offline fonts with live previews", label: "Typography", title: "21 bundled fonts", text: "Twenty-one offline typefaces — geometric sans, technical display, mono and serif families — previewed live with your own circuit values." },
+];
+slides[7].text = "Each lesson pairs theory with a live sandbox circuit you probe, measure and simulate — step by step, with hints when you stall.";
+---
+<BaseLayout
+  title="VoltLab — Native Android Circuit Simulator & Electronics Laboratory"
+  description="VoltLab is a native Android electronics laboratory: MNA circuit simulation (DC, transient, AC/Bode), virtual oscilloscope, multimeter and function generator, 50 guided lessons and 24 troubleshooting labs. Free, open source, 100% offline-ready."
+  current="home"
+>
+  <section class="hero">
+    <div class="hero-bg" aria-hidden="true"></div>
+    <div class="wrap hero-grid">
+      <div>
+        <span class="eyebrow">v2.0.0 — now released</span>
+        <h1>The electronics lab that fits in your pocket<span class="grad">.</span></h1>
+        <p class="lede">Design schematics on a touch CAD grid, solve them with a native Modified Nodal Analysis engine, probe signals with virtual bench instruments, and learn by repairing real faults — fifty guided lessons and twenty-four troubleshooting labs included.</p>
+        <div class="hero-ctas">
+          <a class="btn btn-primary" href={releaseApk}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4.5-4.5M12 15 7.5 10.5M4 20h16"/></svg>
+            Download APK · 16 MB
+          </a>
+          <a class="btn btn-ghost" href={`${base}docs/`}>Read the docs</a>
+        </div>
+        <p class="hero-note">Free &amp; open source (Apache-2.0) · Android 7.0+ · No account, no ads, no tracking</p>
+        <div class="hero-stats">
+          <div class="stat"><b>114</b><span>Components</span></div>
+          <div class="stat"><b>50</b><span>Guided lessons</span></div>
+          <div class="stat"><b>24</b><span>Repair labs</span></div>
+          <div class="stat"><b>8</b><span>Languages</span></div>
+        </div>
+      </div>
+      <HeroPhones base={base} client:visible />
+    </div>
+    <div class="wrap">
+      <div class="scroll-cue" aria-hidden="true"><span>Scroll</span><span class="mouse"></span></div>
+    </div>
+  </section>
+
+  <div class="marquee" aria-hidden="true">
+    <div class="marquee-track">
+      {[...marquee, ...marquee].map((m) => <span class="pill"><b>▸</b>{m}</span>)}
+    </div>
+  </div>
+
+  <section class="section" id="features">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="kicker">Engine room</span>
+        <h2>Real simulation, not a toy sketcher</h2>
+        <p>VoltLab solves your circuit the way SPICE-class tools do — nodal analysis with Newton-Raphson iteration for diodes, transistors and op-amps — then shows you the voltages, currents and stress.</p>
+      </div>
+      <div class="bento">
+        <article class="card span3 reveal">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l2.5-6 4 12 2.5-6h5"/></svg></div>
+          <h3>MNA solver: DC, transient &amp; AC</h3>
+          <p>DC operating point, trapezoidal transient integration and small-signal AC sweeps with Bode magnitude/phase, peak gain and −3 dB cutoff — plus parameter sweeps and Thevenin/Norton extraction.</p>
+          <span class="mini-eq">DC_OP · TRANSIENT · AC_SWEEP</span>
+        </article>
+        <article class="card span3 reveal">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></div>
+          <h3>Monte Carlo &amp; overstress</h3>
+          <p>Up to 200 tolerance trials with uniform/normal sampling, P5/P50/P95 percentiles and worst-case corners — and continuous rated-limit checks that flag parts approaching or exceeding dissipation, voltage and current before they fry.</p>
+          <span class="mini-eq">P5 · P50 · P95 — SAFE / APPROACHING / EXCEEDING</span>
+        </article>
+        <article class="card span2 reveal">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M7 12h2l1-3 2 6 1.5-3H17"/></svg></div>
+          <h3>Virtual bench instruments</h3>
+          <p>Oscilloscope with trigger and cursors, logic analyzer, FFT spectrum, frequency counter, true-RMS multimeter and a function generator — all wired to the same live simulation.</p>
+        </article>
+        <article class="card span2 reveal">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="8" rx="2"/><path d="M7 8v8M12 8v8M17 8v8M3 12h18"/></svg></div>
+          <h3>Schematic, realistic &amp; breadboard</h3>
+          <p>Three synchronized views of one topology: IEC/IEEE symbols, physical packages, and a solderless breadboard with tie-strips, power rails and short detection.</p>
+        </article>
+        <article class="card span2 reveal">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 15 15 9M11 5l1.5-1.5a2.1 2.1 0 0 1 3 3L13 8M13 16l-1.5 1.5a2.1 2.1 0 0 1-3-3L10 13"/></svg></div>
+          <h3>SPICE in &amp; out, QR sharing</h3>
+          <p>Bidirectional .cir/.sp netlists with .MODEL/.PARAM/.SUBCKT support and per-line diagnostics — plus compressed voltlab:// links and QR codes for one-tap circuit sharing.</p>
+        </article>
+        <article class="card span3 reveal">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 9 12 4 2 9l10 5 10-5z"/><path d="M6 11.5V16c0 1.7 2.7 3 6 3s6-1.3 6-3v-4.5M22 9v5"/></svg></div>
+          <h3>Learn by doing, then repair</h3>
+          <p>Fifty guided lessons in five levels pair theory with live sandbox circuits. Twenty-four troubleshooting labs put you on the repair bench: find the fault, fix the circuit, verify with measurements — with a strictly read-only coach that separates confirmed faults from possible causes.</p>
+          <span class="mini-eq">5 levels · 50 lessons · 24 fault labs · 18 demos</span>
+        </article>
+        <article class="card span3 reveal">
+          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 4.6L18.5 9l-4.6 1.4L12 15l-1.9-4.6L5.5 9l4.6-1.4L12 3z"/><path d="M19 15l.8 1.9L21.5 17.5l-1.7.7L19 20l-.8-1.8-1.7-.7 1.7-.6L19 15z"/></svg></div>
+          <h3>Optional AI copilot (BYOK)</h3>
+          <p>Bring your own key for nine providers — Gemini, OpenAI, Anthropic, xAI, OpenRouter, MiniMax, Mistral, Alibaba and custom OpenAI-compatible endpoints. The assistant inspects your circuit, runs sweeps and Monte Carlo, and can rebuild a circuit from a photo. Keys live in the Android Keystore vault; the app never needs one to work.</p>
+          <span class="mini-eq">Explain · Assist · Build — fully optional</span>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section showcase" id="screenshots">
+    <div class="wrap">
+      <div class="section-head center reveal">
+        <span class="kicker">Captured on device</span>
+        <h2>Shot on a POCO X4 GT, unretouched</h2>
+        <p>Every frame below is a real 2.0.0 capture from a physical phone — drag the rail, use the arrows, tap a caption card to jump.</p>
+      </div>
+      <ScreenshotRail slides={slides} client:visible />
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap split">
+      <div class="reveal">
+        <span class="kicker">Private by design</span>
+        <h2 style="font-size:clamp(1.95rem,3.8vw,3rem);letter-spacing:-0.026em;line-height:1.12;font-weight:830;margin:14px 0">Your lab bench stays on your phone</h2>
+        <p style="color:var(--muted)">Simulation, lessons, projects and instruments run entirely on-device. Nothing phones home, nothing needs an account, and the optional AI features only talk to the provider <em>you</em> configure — with keys encrypted in the Android Keystore.</p>
+        <ul class="checklist">
+          <li><span class="check">✓</span><span><b>100% offline-ready</b> — the full simulator, curriculum and instruments work with no network at all.</span></li>
+          <li><span class="check">✓</span><span><b>No ads, no tracking, no sign-up</b> — install, design, done.</span></li>
+          <li><span class="check">✓</span><span><b>Optional BYOK AI</b> — nine providers, Keystore-encrypted keys, photo-to-circuit via the zero-permission photo picker.</span></li>
+          <li><span class="check">✓</span><span><b>Open source</b> under Apache-2.0, with verified in-app updates straight from GitHub releases.</span></li>
+        </ul>
+      </div>
+      <div class="mini-phone-row reveal" aria-hidden="true">
+        <div class="phone">
+          <span class="side-btn power"></span><span class="side-btn vol"></span><span class="side-btn left"></span>
+          <div class="phone-screen"><img src={`${base}screenshots/02_circuit_editor_schematic.jpg`} alt="" loading="lazy" /></div>
+        </div>
+        <div class="phone">
+          <span class="side-btn power"></span><span class="side-btn vol"></span><span class="side-btn left"></span>
+          <div class="phone-screen"><img src={`${base}screenshots/06_component_library_math.jpg`} alt="" loading="lazy" /></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top:0">
+    <div class="wrap">
+      <div class="download-card reveal">
+        <div>
+          <span class="kicker">Get VoltLab</span>
+          <h2>Download 2.0.0</h2>
+          <p>The major engineering release: Monte Carlo tolerance analysis, overstress detection, SPICE import/export, hierarchical subcircuits, breadboard view, photo reconstruction, QR sharing and the audit-hardened 2.0.0 codebase — documented in full in the changelog.</p>
+          <div class="hero-ctas">
+            <a class="btn btn-primary" href={releaseApk}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4.5-4.5M12 15 7.5 10.5M4 20h16"/></svg>
+              VoltLab-2.0.0.apk
+            </a>
+            <a class="btn btn-ghost" href={`${repo}/releases/tag/v2.0.0`} target="_blank" rel="noopener">Release notes</a>
+          </div>
+          <p class="hash-box">SHA-256 {apkSha256}</p>
+        </div>
+        <dl class="spec-list">
+          <div><dt>Version</dt><dd>2.0.0 (vc2)</dd></div>
+          <div><dt>Package</dt><dd>com.voltlab</dd></div>
+          <div><dt>APK size</dt><dd>16.1 MB</dd></div>
+          <div><dt>Android</dt><dd>7.0+ (API 24)</dd></div>
+          <div><dt>Signature</dt><dd>v2 · CN=VoltLab</dd></div>
+          <div><dt>License</dt><dd>Apache-2.0</dd></div>
+        </dl>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
