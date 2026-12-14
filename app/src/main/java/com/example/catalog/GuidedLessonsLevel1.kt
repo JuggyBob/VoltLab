@@ -28,7 +28,7 @@ object GuidedLessonsLevel1 {
         project = lProject(
           id = "gl_l1_01",
           name = "Closed Loop Basics",
-          desc = "9V battery powering a 6V filament lamp through an inline ammeter.",
+          desc = "6V battery powering a 6V filament lamp through an inline ammeter.",
           vis = VisualizationMode.REALISTIC,
           components = listOf(
             lComp("v1", "battery", "BAT1", -5f, 0f, params = mapOf("voltage" to "6.0")),
@@ -67,7 +67,7 @@ object GuidedLessonsLevel1 {
         ),
         experiments = listOf(
           "Delete wire w3 (or load Starter) and simulate—notice current drops to 0.00 A immediately.",
-          "Tap BAT1 -> Value and raise voltage from 6 V to 9 V to observe brighter lamp glow.",
+          "Tap BAT1 -> Value and raise voltage from 6 V to 7.5 V (or 9 V briefly) to observe brighter lamp glow—watch the overstress alert when exceeding the 6 V rating.",
         ),
         quiz = listOf(
           lQuiz("q1_01a", "What happens when a single wire in a single-loop circuit is disconnected?", listOf("Current halves", "Current stops completely (0 A)", "Voltage doubles", "Lamp glows brighter"), 1, "Charges cannot accumulate indefinitely; breaking the loop halts current everywhere in the series path."),

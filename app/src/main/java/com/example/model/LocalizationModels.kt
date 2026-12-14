@@ -16,10 +16,10 @@ enum class AppLanguage(
 ) {
   IT("it", "it", "🇮🇹", "Italiano", Locale.ITALIAN, false),
   EN("en", "en", "🇬🇧", "English", Locale.ENGLISH, false),
-  RU("ru", "ru", "🇷🇺", "Русский", Locale("ru"), false),
+  RU("ru", "ru", "🇷🇺", "Русский", Locale.forLanguageTag("ru"), false),
   FR("fr", "fr", "🇫🇷", "Français", Locale.FRENCH, false),
   DE("de", "de", "🇩🇪", "Deutsch", Locale.GERMAN, false),
-  PT_BR("pt-BR", "pt_br", "🇧🇷", "Português (Brasil)", Locale("pt", "BR"), false),
+  PT_BR("pt-BR", "pt_br", "🇧🇷", "Português (Brasil)", Locale.forLanguageTag("pt-BR"), false),
   JA("ja", "ja", "🇯🇵", "日本語", Locale.JAPANESE, true),
   ZH_CN("zh-CN", "zh_cn", "🇨🇳", "简体中文", Locale.SIMPLIFIED_CHINESE, true),
   ;
@@ -203,16 +203,18 @@ data class LocalizedCatalogBundle(
       applications = tr.applications.ifEmpty { orig.applications },
       advantagesAndLimitations = tr.advantagesAndLimitations.ifBlank { orig.advantagesAndLimitations },
       equations =
-        if (tr.equations.size == orig.equations.size) {
-          orig.equations.mapIndexed { idx, eq ->
-            val te = tr.equations[idx]
+        orig.equations.mapIndexed { idx, eq ->
+          val te = tr.equations.getOrNull(idx)
+          if (te == null) {
+            eq
+          } else {
             FormulaEntry(
               title = te.title.ifBlank { eq.title },
               formula = te.formula?.takeIf { it.isNotBlank() } ?: eq.formula,
               explanation = te.explanation.ifBlank { eq.explanation },
             )
           }
-        } else orig.equations,
+        },
       practicalExample = tr.practicalExample.ifBlank { orig.practicalExample },
       datasheetReference = tr.datasheetReference.ifBlank { orig.datasheetReference },
     )
@@ -227,20 +229,24 @@ data class LocalizedCatalogBundle(
       introduction = tr.introduction.ifBlank { lesson.introduction },
       theory = tr.theory.ifBlank { lesson.theory },
       equations =
-        if (tr.equations.size == lesson.equations.size) {
-          lesson.equations.mapIndexed { idx, eq ->
-            val te = tr.equations[idx]
+        lesson.equations.mapIndexed { idx, eq ->
+          val te = tr.equations.getOrNull(idx)
+          if (te == null) {
+            eq
+          } else {
             FormulaEntry(
               title = te.title.ifBlank { eq.title },
               formula = te.formula?.takeIf { it.isNotBlank() } ?: eq.formula,
               explanation = te.explanation.ifBlank { eq.explanation },
             )
           }
-        } else lesson.equations,
+        },
       steps =
-        if (tr.steps.size == lesson.steps.size) {
-          lesson.steps.mapIndexed { idx, st ->
-            val ts = tr.steps[idx]
+        lesson.steps.mapIndexed { idx, st ->
+          val ts = tr.steps.getOrNull(idx)
+          if (ts == null) {
+            st
+          } else {
             st.copy(
               title = ts.title.ifBlank { st.title },
               instruction = ts.instruction.ifBlank { st.instruction },
@@ -248,19 +254,21 @@ data class LocalizedCatalogBundle(
               verificationPrompt = ts.verificationPrompt.ifBlank { st.verificationPrompt },
             )
           }
-        } else lesson.steps,
+        },
       experimentPrompts = tr.experimentPrompts.ifEmpty { lesson.experimentPrompts },
       quizQuestions =
-        if (tr.quizQuestions.size == lesson.quizQuestions.size) {
-          lesson.quizQuestions.mapIndexed { idx, q ->
-            val tq = tr.quizQuestions[idx]
+        lesson.quizQuestions.mapIndexed { idx, q ->
+          val tq = tr.quizQuestions.getOrNull(idx)
+          if (tq == null) {
+            q
+          } else {
             q.copy(
               prompt = tq.prompt.ifBlank { q.prompt },
               options = if (tq.options.size == q.options.size) tq.options else q.options,
               explanation = tq.explanation.ifBlank { q.explanation },
             )
           }
-        } else lesson.quizQuestions,
+        },
       conclusion = tr.conclusion.ifBlank { lesson.conclusion },
     )
   }

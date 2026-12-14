@@ -57,7 +57,10 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -81,6 +84,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.ai.data.AiPreferencesRepository
+import com.example.ai.model.AiEndpointPreset
 import com.example.ai.model.AiPermissionMode
 import com.example.ai.model.AiProviderCatalog
 import com.example.ai.model.AiProviderId
@@ -89,12 +93,14 @@ import com.example.ai.model.AiSettings
 import com.example.ai.model.CustomAuthScheme
 import com.example.ai.model.OpenAiTokenParamMode
 import com.example.ai.network.AiConnectionTestResult
+import com.example.ai.network.AiEndpointValidator
 import com.example.ai.network.AiProviderException
 import com.example.ai.network.AiProviderRouter
 import com.example.ai.security.AiKeyVault
 import com.example.ai.security.AiSecretRedactor
 import com.example.i18n.LocalStrings
 import com.example.model.UnitFormatter
+import com.example.ui.components.VoltLabDialog
 import com.example.ui.components.VoltLabFilterChip
 import com.example.ui.components.VoltLabPanelCard
 import com.example.ui.components.VoltLabSectionHeader
@@ -106,7 +112,10 @@ import com.example.ui.theme.TabularMonoMedium
 import com.example.ui.theme.VoltLabThemeTokens
 import com.example.ui.theme.WarningAmberColor
 import com.example.ui.theme.contrastingContentColor
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -123,8 +132,11 @@ internal fun AiToolsSettingsSubscreen(
   val strings = LocalStrings.current
   val scope = rememberCoroutineScope()
 
-  var vaultRevision by remember { mutableStateOf(0) }
-  val keyMetadataMap = remember(vaultRevision) { aiKeyVault.getAllKeyMetadata() }
+  var vaultRevision by remember { mutableIntStateOf(0) }
+  var keyMetadataMap by remember { mutableStateOf<Map<AiProviderId, com.example.ai.security.AiKeyMetadata>>(emptyMap()) }
+  LaunchedEffect(vaultRevision) {
+    keyMetadataMap = withContext(Dispatchers.IO) { aiKeyVault.getAllKeyMetadata() }
+  }
 
   val activeProvider = aiSettings.activeProvider
   val descriptor = remember(activeProvider) { AiProviderCatalog.find(activeProvider) }
@@ -143,6 +155,7 @@ internal fun AiToolsSettingsSubscreen(
 
   var customAdvancedExpanded by remember(activeProvider) { mutableStateOf(false) }
   var advancedTuningExpanded by remember { mutableStateOf(false) }
+  var pendingPresetOverwrite by remember(activeProvider) { mutableStateOf<AiEndpointPreset?>(null) }
 
   val animDur = if (tokens.animationsEnabled) 180 else 0
 
@@ -170,8 +183,14 @@ internal fun AiToolsSettingsSubscreen(
       items(AiProviderCatalog.all, key = { it.id.name }) { desc ->
         val selected = desc.id == activeProvider
         val hasKey = keyMetadataMap[desc.id]?.isConfigured == true
-        val customConfigured = desc.id == AiProviderId.CUSTOM && aiSettings.configFor(desc.id).baseUrlOverride.isNotBlank()
-        val isReady = if (desc.id == AiProviderId.CUSTOM) customConfigured || hasKey else hasKey
+        val customConfig = if (desc.id == AiProviderId.CUSTOM) aiSettings.configFor(desc.id) else null
+        val customUrl = customConfig?.baseUrlOverride?.trim().orEmpty()
+        val customValidUrl =
+          desc.id == AiProviderId.CUSTOM &&
+            customUrl.isNotBlank() &&
+            AiEndpointValidator.validateUrlSyntax(customUrl, allowHttpLocal = true).isSuccess
+        val customLocalHost = customValidUrl && AiEndpointValidator.isLocalOrLanUrl(customUrl)
+        val isReady = if (desc.id == AiProviderId.CUSTOM) customValidUrl && (hasKey || customLocalHost) else hasKey
 
         val cardBg by animateColorAsState(
           targetValue = if (selected) tokens.accentSoftFill else tokens.surfaceCard,
@@ -244,9 +263,16 @@ internal fun AiToolsSettingsSubscreen(
       Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         // Active Provider Summary & Readiness Badge
         val isCustom = activeProvider == AiProviderId.CUSTOM
+        val activeUrlTrimmed = config.baseUrlOverride.trim()
+        val validCustomUrl =
+          isCustom &&
+            activeUrlTrimmed.isNotBlank() &&
+            AiEndpointValidator.validateUrlSyntax(activeUrlTrimmed, allowHttpLocal = true).isSuccess
+        val isLocalCustom = validCustomUrl && AiEndpointValidator.isLocalOrLanUrl(activeUrlTrimmed)
+        val hasStoredKey = activeKeyMeta?.isConfigured == true
         val isConfigured =
-          if (isCustom) config.baseUrlOverride.isNotBlank()
-          else activeKeyMeta?.isConfigured == true
+          if (isCustom) validCustomUrl && (hasStoredKey || isLocalCustom)
+          else hasStoredKey
         val hasConnError = testResult?.success == false || !modelError.isNullOrBlank()
         val (statusLabel, statusColor) =
           when {
@@ -324,9 +350,11 @@ internal fun AiToolsSettingsSubscreen(
           if (activeKeyMeta?.isConfigured == true) {
             IconButton(
               onClick = {
-                aiKeyVault.deleteApiKey(activeProvider)
-                vaultRevision++
-                testResult = null
+                scope.launch {
+                  withContext(Dispatchers.IO) { aiKeyVault.deleteApiKey(activeProvider) }
+                  vaultRevision++
+                  testResult = null
+                }
               },
               modifier = Modifier.testTag("ai_delete_key_btn"),
             ) {
@@ -390,16 +418,20 @@ internal fun AiToolsSettingsSubscreen(
               Spacer(Modifier.width(8.dp))
               Button(
                 onClick = {
-                  val saved = aiKeyVault.saveApiKey(activeProvider, keyDraft)
-                  keyDraft = ""
-                  showDraftKey = false
-                  editingKey = false
-                  vaultRevision++
-                  testResult =
-                    if (!saved) AiConnectionTestResult(false, strings["ai_settings_keystore_error"])
-                    else null
+                  val toSave = keyDraft.trim()
+                  if (toSave.isEmpty()) return@Button
+                  scope.launch {
+                    val saved = withContext(Dispatchers.IO) { aiKeyVault.saveApiKey(activeProvider, toSave) }
+                    keyDraft = ""
+                    showDraftKey = false
+                    editingKey = false
+                    vaultRevision++
+                    testResult =
+                      if (!saved) AiConnectionTestResult(false, strings["ai_settings_keystore_error"])
+                      else null
+                  }
                 },
-                enabled = keyDraft.isNotBlank(),
+                enabled = keyDraft.trim().isNotEmpty(),
                 shape = RoundedCornerShape(9.dp),
                 modifier = Modifier.testTag("ai_save_key_btn"),
               ) {
@@ -418,16 +450,28 @@ internal fun AiToolsSettingsSubscreen(
             modifier = Modifier.fillMaxWidth(),
           ) {
             items(descriptor.endpointPresets, key = { it.id }) { preset ->
+              val overrideTrim = config.baseUrlOverride.trim().trimEnd('/')
               val selected =
-                config.endpointPresetId == preset.id ||
-                  (config.endpointPresetId.isBlank() && preset == descriptor.endpointPresets.first())
+                if (overrideTrim.isNotBlank()) {
+                  overrideTrim.equals(preset.baseUrl.trimEnd('/'), ignoreCase = true)
+                } else {
+                  config.endpointPresetId == preset.id ||
+                    (config.endpointPresetId.isBlank() && preset == descriptor.endpointPresets.first())
+                }
               VoltLabFilterChip(
                 selected = selected,
                 label = strings[preset.labelKey],
                 onClick = {
-                  scope.launch {
-                    aiPreferencesRepository.updateProviderConfig(activeProvider) {
-                      it.copy(endpointPresetId = preset.id, baseUrlOverride = preset.baseUrl)
+                  val hasCustomOverride =
+                    overrideTrim.isNotBlank() &&
+                      descriptor.endpointPresets.none { it.baseUrl.trimEnd('/').equals(overrideTrim, ignoreCase = true) }
+                  if (hasCustomOverride) {
+                    pendingPresetOverwrite = preset
+                  } else {
+                    scope.launch {
+                      aiPreferencesRepository.updateProviderConfig(activeProvider) {
+                        it.copy(endpointPresetId = preset.id, baseUrlOverride = preset.baseUrl)
+                      }
                     }
                   }
                 },
@@ -439,25 +483,64 @@ internal fun AiToolsSettingsSubscreen(
 
         // Custom OpenAI-Compatible Endpoint Configuration
         if (isCustom) {
+          var customUrlDraft by remember(activeProvider) { mutableStateOf(config.baseUrlOverride) }
+          var pendingUrlSync by remember(activeProvider) { mutableStateOf<String?>(null) }
+          LaunchedEffect(activeProvider, config.baseUrlOverride) {
+            if (pendingUrlSync == config.baseUrlOverride) pendingUrlSync = null
+            else if (pendingUrlSync == null && config.baseUrlOverride != customUrlDraft) customUrlDraft = config.baseUrlOverride
+          }
+          var customPathDraft by remember(activeProvider) { mutableStateOf(config.customChatPath) }
+          var pendingPathSync by remember(activeProvider) { mutableStateOf<String?>(null) }
+          LaunchedEffect(activeProvider, config.customChatPath) {
+            if (pendingPathSync == config.customChatPath) pendingPathSync = null
+            else if (pendingPathSync == null && config.customChatPath != customPathDraft) customPathDraft = config.customChatPath
+          }
+
+          val urlTrimmed = customUrlDraft.trim()
+          val urlValid =
+            urlTrimmed.isNotEmpty() &&
+              AiEndpointValidator.validateUrlSyntax(urlTrimmed, allowHttpLocal = true).isSuccess
+          val urlInvalid = urlTrimmed.isNotEmpty() && !urlValid
+          val urlIsHttpLocal = urlValid && urlTrimmed.startsWith("http://", ignoreCase = true)
+
           HorizontalDivider(color = tokens.borderSubtle)
           OutlinedTextField(
-            value = config.baseUrlOverride,
+            value = customUrlDraft,
             onValueChange = { url ->
-              scope.launch {
-                aiPreferencesRepository.updateProviderConfig(AiProviderId.CUSTOM) { it.copy(baseUrlOverride = url) }
+              customUrlDraft = url
+              val clean = url.trim()
+              if (clean.isEmpty() || AiEndpointValidator.validateUrlSyntax(clean, allowHttpLocal = true).isSuccess) {
+                pendingUrlSync = clean
+                scope.launch {
+                  aiPreferencesRepository.updateProviderConfig(AiProviderId.CUSTOM) { it.copy(baseUrlOverride = clean) }
+                }
               }
             },
             label = { Text(strings["ai_settings_custom_base_url"]) },
             placeholder = { Text("https://api.example.com/v1") },
+            isError = urlInvalid,
+            supportingText =
+              when {
+                urlInvalid -> ({ Text(strings["ai_endpoint_invalid"]) })
+                urlIsHttpLocal -> ({ Text(strings["ai_endpoint_http_warning"], color = WarningAmberColor) })
+                else -> null
+              },
             singleLine = true,
             shape = RoundedCornerShape(10.dp),
             modifier = Modifier.fillMaxWidth().testTag("ai_custom_base_url"),
           )
           OutlinedTextField(
-            value = config.customChatPath,
+            value = customPathDraft,
             onValueChange = { path ->
-              scope.launch {
-                aiPreferencesRepository.updateProviderConfig(AiProviderId.CUSTOM) { it.copy(customChatPath = path) }
+              customPathDraft = path
+              val trimmed = path.trim()
+              if (trimmed.none { it.isWhitespace() || it.isISOControl() }) {
+                val normalized =
+                  if (trimmed.isEmpty()) "" else if (trimmed.startsWith("/")) trimmed else "/$trimmed"
+                pendingPathSync = normalized
+                scope.launch {
+                  aiPreferencesRepository.updateProviderConfig(AiProviderId.CUSTOM) { it.copy(customChatPath = normalized) }
+                }
               }
             },
             label = { Text(strings["ai_settings_custom_chat_path"]) },
@@ -517,17 +600,32 @@ internal fun AiToolsSettingsSubscreen(
                 }
               }
               if (config.customAuthScheme == CustomAuthScheme.CUSTOM_HEADER) {
+                var customHeaderDraft by remember(activeProvider) { mutableStateOf(config.customAuthHeaderName) }
+                var pendingHeaderSync by remember(activeProvider) { mutableStateOf<String?>(null) }
+                LaunchedEffect(activeProvider, config.customAuthHeaderName) {
+                  if (pendingHeaderSync == config.customAuthHeaderName) pendingHeaderSync = null
+                  else if (pendingHeaderSync == null && config.customAuthHeaderName != customHeaderDraft) customHeaderDraft = config.customAuthHeaderName
+                }
+                val headerTrimmed = customHeaderDraft.trim()
+                val headerInvalid = headerTrimmed.isNotEmpty() && !AiEndpointValidator.isValidHeaderName(headerTrimmed)
                 OutlinedTextField(
-                  value = config.customAuthHeaderName,
+                  value = customHeaderDraft,
                   onValueChange = { hdr ->
-                    scope.launch {
-                      aiPreferencesRepository.updateProviderConfig(AiProviderId.CUSTOM) { it.copy(customAuthHeaderName = hdr) }
+                    customHeaderDraft = hdr
+                    val clean = hdr.trim()
+                    if (clean.isEmpty() || AiEndpointValidator.isValidHeaderName(clean)) {
+                      pendingHeaderSync = clean
+                      scope.launch {
+                        aiPreferencesRepository.updateProviderConfig(AiProviderId.CUSTOM) { it.copy(customAuthHeaderName = clean) }
+                      }
                     }
                   },
                   label = { Text(strings["ai_settings_custom_header_name"]) },
+                  isError = headerInvalid,
+                  supportingText = if (headerInvalid) ({ Text(strings["ai_custom_header_invalid"]) }) else null,
                   singleLine = true,
                   shape = RoundedCornerShape(10.dp),
-                  modifier = Modifier.fillMaxWidth(),
+                  modifier = Modifier.fillMaxWidth().testTag("ai_custom_header_name"),
                 )
               }
               Text(strings["ai_settings_token_param_mode"], style = MaterialTheme.typography.labelLarge, color = tokens.textPrimary)
@@ -567,7 +665,12 @@ internal fun AiToolsSettingsSubscreen(
 
         HorizontalDivider(color = tokens.borderSubtle)
 
-        var modelDraft by remember(activeProvider, config.selectedModelId) { mutableStateOf(config.selectedModelId) }
+        var modelDraft by remember(activeProvider) { mutableStateOf(config.selectedModelId) }
+        var pendingModelSync by remember(activeProvider) { mutableStateOf<String?>(null) }
+        LaunchedEffect(activeProvider, config.selectedModelId) {
+          if (pendingModelSync == config.selectedModelId) pendingModelSync = null
+          else if (pendingModelSync == null && config.selectedModelId != modelDraft) modelDraft = config.selectedModelId
+        }
 
         // Model Input, Reset-to-Default, Discovery & Curated + Discovered Chip Strips
         Row(
@@ -579,8 +682,10 @@ internal fun AiToolsSettingsSubscreen(
             value = modelDraft,
             onValueChange = { mid ->
               modelDraft = mid
+              val clean = mid.trim()
+              pendingModelSync = clean
               scope.launch {
-                aiPreferencesRepository.updateProviderConfig(activeProvider) { it.copy(selectedModelId = mid) }
+                aiPreferencesRepository.updateProviderConfig(activeProvider) { it.copy(selectedModelId = clean) }
               }
             },
             label = { Text(strings["ai_settings_model_id"]) },
@@ -594,6 +699,7 @@ internal fun AiToolsSettingsSubscreen(
             Surface(
               onClick = {
                 modelDraft = descriptor.defaultModelId
+                pendingModelSync = descriptor.defaultModelId
                 scope.launch {
                   aiPreferencesRepository.updateProviderConfig(activeProvider) {
                     it.copy(selectedModelId = descriptor.defaultModelId)
@@ -627,7 +733,7 @@ internal fun AiToolsSettingsSubscreen(
                 scope.launch {
                   isRefreshingModels = true
                   modelError = null
-                  val apiKey = aiKeyVault.getApiKey(activeProvider)
+                  val apiKey = withContext(Dispatchers.IO) { aiKeyVault.getApiKey(activeProvider) }
                   try {
                     val models = providerRouter.fetchModels(activeProvider, aiSettings, apiKey)
                     aiPreferencesRepository.updateProviderConfig(activeProvider) {
@@ -636,6 +742,8 @@ internal fun AiToolsSettingsSubscreen(
                         lastModelRefreshMillis = System.currentTimeMillis(),
                       )
                     }
+                  } catch (e: CancellationException) {
+                    throw e
                   } catch (e: AiProviderException) {
                     modelError =
                       if (e.httpStatus == 404 || e.httpStatus == 405) {
@@ -744,9 +852,21 @@ internal fun AiToolsSettingsSubscreen(
             scope.launch {
               isTesting = true
               testResult = null
-              val apiKey = aiKeyVault.getApiKey(activeProvider)
-              testResult = providerRouter.testConnection(activeProvider, aiSettings, apiKey)
-              isTesting = false
+              var apiKey: String? = null
+              try {
+                apiKey = withContext(Dispatchers.IO) { aiKeyVault.getApiKey(activeProvider) }
+                testResult = providerRouter.testConnection(activeProvider, aiSettings, apiKey)
+              } catch (e: CancellationException) {
+                throw e
+              } catch (e: Exception) {
+                testResult =
+                  AiConnectionTestResult(
+                    false,
+                    AiSecretRedactor.redact(e.message ?: "Connection test failed", listOfNotNull(apiKey)),
+                  )
+              } finally {
+                isTesting = false
+              }
             }
           },
           enabled = !isTesting,
@@ -929,30 +1049,42 @@ internal fun AiToolsSettingsSubscreen(
           Column(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             HorizontalDivider(color = tokens.borderSubtle)
 
+            var stepsDraft by remember { mutableIntStateOf(aiSettings.maxToolSteps) }
+            LaunchedEffect(aiSettings.maxToolSteps) { stepsDraft = aiSettings.maxToolSteps }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
               Text(strings["ai_settings_max_tool_steps"], style = MaterialTheme.typography.titleSmall, color = tokens.textPrimary)
-              Text("${aiSettings.maxToolSteps}", style = TabularMonoMedium, color = MaterialTheme.colorScheme.primary)
+              Text("$stepsDraft", style = TabularMonoMedium, color = MaterialTheme.colorScheme.primary)
             }
             Slider(
-              value = aiSettings.maxToolSteps.toFloat(),
-              onValueChange = { v -> scope.launch { aiPreferencesRepository.updateSettings { it.copy(maxToolSteps = v.roundToInt().coerceIn(2, 16)) } } },
+              value = stepsDraft.toFloat(),
+              onValueChange = { v -> stepsDraft = v.roundToInt().coerceIn(2, 16) },
+              onValueChangeFinished = {
+                val committed = stepsDraft
+                scope.launch { aiPreferencesRepository.updateSettings { it.copy(maxToolSteps = committed) } }
+              },
               valueRange = 2f..16f,
               steps = 13,
             )
 
             val isReasoning = AiProviderCatalog.isReasoningModelId(aiSettings.resolvedModelId())
+            var tempDraft by remember { mutableFloatStateOf(aiSettings.temperature) }
+            LaunchedEffect(aiSettings.temperature) { tempDraft = aiSettings.temperature }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
               Text(strings["ai_settings_temperature"], style = MaterialTheme.typography.titleSmall, color = tokens.textPrimary)
               Text(
-                if (isReasoning) strings["ai_settings_temp_reasoning_locked"] else UnitFormatter.formatNumber(aiSettings.temperature.toDouble(), 2),
+                if (isReasoning) strings["ai_settings_temp_reasoning_locked"] else UnitFormatter.formatNumber(tempDraft.toDouble(), 2),
                 style = TabularMonoMedium,
                 color = if (isReasoning) WarningAmberColor else MaterialTheme.colorScheme.primary,
               )
             }
             Slider(
-              value = aiSettings.temperature,
+              value = tempDraft,
               enabled = !isReasoning,
-              onValueChange = { v -> scope.launch { aiPreferencesRepository.updateSettings { it.copy(temperature = (v * 20).roundToInt() / 20f) } } },
+              onValueChange = { v -> tempDraft = (v * 20).roundToInt() / 20f },
+              onValueChangeFinished = {
+                val committed = tempDraft
+                scope.launch { aiPreferencesRepository.updateSettings { it.copy(temperature = committed) } }
+              },
               valueRange = 0f..1.5f,
             )
 
@@ -967,25 +1099,58 @@ internal fun AiToolsSettingsSubscreen(
               }
             }
 
+            var timeoutDraft by remember { mutableIntStateOf(aiSettings.requestTimeoutSec) }
+            LaunchedEffect(aiSettings.requestTimeoutSec) { timeoutDraft = aiSettings.requestTimeoutSec }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
               Text(strings["ai_settings_timeout"], style = MaterialTheme.typography.titleSmall, color = tokens.textPrimary)
-              Text("${aiSettings.requestTimeoutSec} s", style = TabularMonoMedium, color = MaterialTheme.colorScheme.primary)
+              Text("$timeoutDraft s", style = TabularMonoMedium, color = MaterialTheme.colorScheme.primary)
             }
             Slider(
-              value = aiSettings.requestTimeoutSec.toFloat(),
-              onValueChange = { v -> scope.launch { aiPreferencesRepository.updateSettings { it.copy(requestTimeoutSec = v.roundToInt().coerceIn(15, 120)) } } },
+              value = timeoutDraft.toFloat(),
+              onValueChange = { v -> timeoutDraft = ((v / 5f).roundToInt() * 5).coerceIn(15, 120) },
+              onValueChangeFinished = {
+                val committed = timeoutDraft
+                scope.launch { aiPreferencesRepository.updateSettings { it.copy(requestTimeoutSec = committed) } }
+              },
               valueRange = 15f..120f,
-              steps = 6,
+              steps = 20,
             )
           }
         }
       }
     }
+
+    pendingPresetOverwrite?.let { preset ->
+      VoltLabDialog(
+        onDismissRequest = { pendingPresetOverwrite = null },
+        title = strings["ai_region_overwrite_title"],
+        subtitle = strings.format("ai_region_overwrite_sub", strings[preset.labelKey]),
+        buttons = {
+          TextButton(onClick = { pendingPresetOverwrite = null }) {
+            Text(strings["common_cancel"])
+          }
+          Spacer(Modifier.width(8.dp))
+          Button(
+            onClick = {
+              pendingPresetOverwrite = null
+              scope.launch {
+                aiPreferencesRepository.updateProviderConfig(activeProvider) {
+                  it.copy(endpointPresetId = preset.id, baseUrlOverride = preset.baseUrl)
+                }
+              }
+            },
+            shape = RoundedCornerShape(9.dp),
+          ) {
+            Text(strings["common_confirm"])
+          }
+        },
+      ) {}
+    }
   }
 }
 
 @Composable
-private fun AiProviderLogoBox(
+internal fun AiProviderLogoBox(
   providerId: AiProviderId,
   selected: Boolean,
   size: Dp = 30.dp,

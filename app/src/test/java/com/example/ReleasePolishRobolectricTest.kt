@@ -39,20 +39,6 @@ class ReleasePolishRobolectricTest {
   @get:Rule
   val composeTestRule = createComposeRule()
 
-  private fun skipOnboardingIfShown() {
-    composeTestRule.waitUntil(timeoutMillis = 5000) {
-      composeTestRule.onAllNodesWithTag("onboarding_skip_btn").fetchSemanticsNodes().isNotEmpty() ||
-        composeTestRule.onAllNodesWithText("VoltLab Workbench").fetchSemanticsNodes().isNotEmpty()
-    }
-    if (composeTestRule.onAllNodesWithTag("onboarding_skip_btn").fetchSemanticsNodes().isNotEmpty()) {
-      composeTestRule.onNodeWithTag("onboarding_skip_btn").performClick()
-      composeTestRule.waitUntil(timeoutMillis = 5000) {
-        composeTestRule.onAllNodesWithText("VoltLab Workbench").fetchSemanticsNodes().isNotEmpty()
-      }
-    }
-    composeTestRule.waitForIdle()
-  }
-
   @Test
   fun `preferences repository persists auto update check and suppressed versions`() = runBlocking {
     val context = ApplicationProvider.getApplicationContext<Context>()
@@ -100,7 +86,7 @@ class ReleasePolishRobolectricTest {
     composeTestRule.setContent {
       VoltLabApp()
     }
-    skipOnboardingIfShown()
+    composeTestRule.skipOnboardingIfShown()
 
     composeTestRule.onNodeWithTag("tab_settings").performClick()
     composeTestRule.waitForIdle()
@@ -173,7 +159,7 @@ class ReleasePolishRobolectricTest {
     composeTestRule.setContent {
       VoltLabApp()
     }
-    skipOnboardingIfShown()
+    composeTestRule.skipOnboardingIfShown()
 
     // Open Appearance Settings -> launch interactive Color Wheel dialog -> apply hex color
     composeTestRule.onNodeWithTag("tab_settings").performClick()
@@ -210,7 +196,7 @@ class ReleasePolishRobolectricTest {
     composeTestRule.setContent {
       VoltLabApp()
     }
-    skipOnboardingIfShown()
+    composeTestRule.skipOnboardingIfShown()
 
     composeTestRule.onNodeWithTag("tab_demos").performClick()
     composeTestRule.waitForIdle()

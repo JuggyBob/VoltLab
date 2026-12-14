@@ -17,6 +17,7 @@ object UnitFormatter {
 
   fun formatSI(value: Double, unit: String, decimals: Int = 2, locale: Locale = activeLocale): String {
     if (value.isNaN() || value.isInfinite()) return "— $unit"
+    if (unit == "dB") return "${formatNumber(value, decimals, locale)} dB"
     val absVal = abs(value)
     if (absVal == 0.0) return "0 $unit"
     if (absVal < 1e-15) return "0 $unit"
@@ -52,10 +53,8 @@ object UnitFormatter {
   }
 
   fun parseSI(raw: String): Double? {
-    val s = raw.trim().replace(",", ".").replace("Ω", "").replace("ohm", "", ignoreCase = true).trim()
+    var s = raw.trim().replace("Ω", "").replace("ohm", "", ignoreCase = true).trim()
     if (s.isEmpty()) return null
-    s.toDoubleOrNull()?.let { return it }
-
     val suffixMap =
       mapOf(
         'p' to 1e-12,
@@ -69,9 +68,24 @@ object UnitFormatter {
         'G' to 1e9,
       )
     val last = s.last()
-    val mult = suffixMap[last] ?: return null
-    val numPart = s.dropLast(1).trim().toDoubleOrNull() ?: return null
-    return numPart * mult
+    val mult = suffixMap[last]
+    val numToken = if (mult != null) s.dropLast(1).trim() else s
+    val normalizedNum = normalizeNumericToken(numToken) ?: return null
+    val parsed = normalizedNum.toDoubleOrNull()?.takeIf { it.isFinite() } ?: return null
+    val result = if (mult != null) parsed * mult else parsed
+    return result.takeIf { it.isFinite() }
+  }
+
+  internal fun normalizeNumericToken(token: String): String? {
+    val t = token.trim()
+    if (t.isEmpty()) return null
+    val commaCount = t.count { it == ',' }
+    return when {
+      commaCount == 0 -> t
+      Regex("""^[+-]?\d{1,3}(?:,\d{3})+(?:\.\d+)?(?:[eE][+-]?\d+)?$""").matches(t) -> t.replace(",", "")
+      commaCount == 1 && !t.contains('.') -> t.replace(',', '.')
+      else -> null
+    }
   }
 
   fun validateParams(
@@ -178,7 +192,14 @@ object UnitFormatter {
   fun getInt(def: ComponentDefinition, params: Map<String, String>, key: String): Int {
     val param = def.params.firstOrNull { it.key == key }
     val raw = params[key] ?: param?.defaultValue ?: "0"
-    return raw.toIntOrNull() ?: param?.defaultValue?.toIntOrNull() ?: 0
+    val parsed = raw.trim().toIntOrNull() ?: param?.defaultValue?.trim()?.toIntOrNull() ?: 0
+    val min = param?.min?.toInt()
+    val max = param?.max?.toInt()
+    return when {
+      min != null && parsed < min -> min
+      max != null && parsed > max -> max
+      else -> parsed
+    }
   }
 
   fun getBool(def: ComponentDefinition, params: Map<String, String>, key: String): Boolean {

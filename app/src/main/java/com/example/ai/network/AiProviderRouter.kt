@@ -6,6 +6,7 @@ import com.example.ai.model.AiProviderCatalog
 import com.example.ai.model.AiProviderId
 import com.example.ai.model.AiSettings
 import com.example.ai.security.AiSecretRedactor
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 
 class AiProviderRouter(
@@ -19,13 +20,20 @@ class AiProviderRouter(
     settings: AiSettings,
     apiKey: String?,
     request: AiCompletionRequest,
+    onAttemptStart: suspend () -> Unit = {},
     onTextDelta: suspend (String) -> Unit,
   ): AiCompletionResponse {
-    val providerId = settings.activeProvider
+    val normSettings = settings.normalized()
+    val providerId = normSettings.activeProvider
     val descriptor = AiProviderCatalog.find(providerId)
-    val config = settings.configFor(providerId)
+    val config = normSettings.configFor(providerId)
+    val isCustom = providerId == AiProviderId.CUSTOM
     val baseUrl =
-      AiEndpointValidator.validateAndNormalizeBaseUrl(settings.resolvedBaseUrl(providerId)).getOrElse { err ->
+      AiEndpointValidator.validateAndNormalizeBaseUrl(
+        rawUrl = normSettings.resolvedBaseUrl(providerId),
+        allowHttpLocal = isCustom,
+        allowPrivateHosts = isCustom,
+      ).getOrElse { err ->
         throw AiProviderException(
           kind = AiProviderErrorKind.INVALID_ENDPOINT,
           message = err.message ?: "Invalid endpoint URL for ${descriptor.displayName}.",
@@ -39,14 +47,21 @@ class AiProviderRouter(
       )
     }
 
+    val modelOption = normSettings.resolvedModelOption(providerId)
+    val modelSupportsTools = modelOption?.supportsTools ?: true
+    val modelSupportsTemp = modelOption?.supportsTemperature ?: !AiProviderCatalog.isReasoningModelId(request.modelId)
+
     val effectiveRequest =
       request.copy(
+        temperature = if (modelSupportsTemp) request.temperature?.coerceIn(0f, 2f) else null,
+        maxOutputTokens = request.maxOutputTokens.coerceIn(1, 16384),
+        timeoutSec = request.timeoutSec.coerceIn(10, 180),
         stream =
           request.stream &&
-            settings.streamingEnabled &&
+            normSettings.streamingEnabled &&
             (providerId != AiProviderId.CUSTOM || config.customSupportsStreaming),
         tools =
-          if (settings.toolCallingEnabled && (providerId != AiProviderId.CUSTOM || config.customSupportsTools)) {
+          if (normSettings.toolCallingEnabled && modelSupportsTools && (providerId != AiProviderId.CUSTOM || config.customSupportsTools)) {
             request.tools
           } else {
             emptyList()
@@ -58,6 +73,7 @@ class AiProviderRouter(
     while (true) {
       attempt++
       try {
+        onAttemptStart()
         return dispatchSingleAttempt(descriptor.apiFamily, providerId, baseUrl, apiKey.orEmpty(), config, effectiveRequest, onTextDelta)
       } catch (e: AiProviderException) {
         val canRetry = e.isTransientRetryable && attempt < maxAttempts
@@ -89,10 +105,16 @@ class AiProviderRouter(
     settings: AiSettings,
     apiKey: String?,
   ): List<AiModelOption> {
+    val normSettings = settings.normalized()
     val descriptor = AiProviderCatalog.find(providerId)
-    val config = settings.configFor(providerId)
+    val config = normSettings.configFor(providerId)
+    val isCustom = providerId == AiProviderId.CUSTOM
     val baseUrl =
-      AiEndpointValidator.validateAndNormalizeBaseUrl(settings.resolvedBaseUrl(providerId)).getOrElse { err ->
+      AiEndpointValidator.validateAndNormalizeBaseUrl(
+        rawUrl = normSettings.resolvedBaseUrl(providerId),
+        allowHttpLocal = isCustom,
+        allowPrivateHosts = isCustom,
+      ).getOrElse { err ->
         throw AiProviderException(
           kind = AiProviderErrorKind.INVALID_ENDPOINT,
           message = err.message ?: "Invalid endpoint URL.",
@@ -105,13 +127,13 @@ class AiProviderRouter(
       )
     }
     return when (descriptor.apiFamily) {
-      AiApiFamily.GEMINI -> geminiClient.listModels(baseUrl, apiKey.orEmpty(), settings.requestTimeoutSec)
-      AiApiFamily.ANTHROPIC -> anthropicClient.listModels(baseUrl, apiKey.orEmpty(), settings.requestTimeoutSec)
+      AiApiFamily.GEMINI -> geminiClient.listModels(baseUrl, apiKey.orEmpty(), normSettings.requestTimeoutSec)
+      AiApiFamily.ANTHROPIC -> anthropicClient.listModels(baseUrl, apiKey.orEmpty(), normSettings.requestTimeoutSec)
       AiApiFamily.OPENAI_COMPATIBLE -> {
         if (providerId == AiProviderId.MINIMAX) {
           descriptor.curatedModels
         } else {
-          openAiClient.listModels(providerId, baseUrl, apiKey, config, settings.requestTimeoutSec)
+          openAiClient.listModels(providerId, baseUrl, apiKey, config, normSettings.requestTimeoutSec)
         }
       }
     }
@@ -123,14 +145,22 @@ class AiProviderRouter(
     apiKey: String?,
   ): AiConnectionTestResult {
     val startNs = System.nanoTime()
+    val normSettings = settings.normalized()
     val descriptor = AiProviderCatalog.find(providerId)
-    val config = settings.configFor(providerId)
-    val modelId = settings.resolvedModelId(providerId)
+    val config = normSettings.configFor(providerId)
+    val modelId = normSettings.resolvedModelId(providerId)
+    val modelOption = normSettings.resolvedModelOption(providerId)
+    val supportsTemp = modelOption?.supportsTemperature ?: !AiProviderCatalog.isReasoningModelId(modelId)
+    val isCustom = providerId == AiProviderId.CUSTOM
     val knownSecrets = listOfNotNull(apiKey)
 
     return try {
       val baseUrl =
-        AiEndpointValidator.validateAndNormalizeBaseUrl(settings.resolvedBaseUrl(providerId)).getOrElse { err ->
+        AiEndpointValidator.validateAndNormalizeBaseUrl(
+          rawUrl = normSettings.resolvedBaseUrl(providerId),
+          allowHttpLocal = isCustom,
+          allowPrivateHosts = isCustom,
+        ).getOrElse { err ->
           return AiConnectionTestResult(false, err.message ?: "Invalid endpoint URL.")
         }
 
@@ -141,39 +171,35 @@ class AiProviderRouter(
         return AiConnectionTestResult(false, "Model identifier is required.")
       }
 
-      // If provider supports model listing, probe /models first (cheap & reliable), then fall back or probe chat for MiniMax/Custom
+      // If provider supports model listing, fetch discovered models first, then still verify completion for modelId
       var discoveredCount: Int? = null
       if (descriptor.supportsModelDiscovery && providerId != AiProviderId.CUSTOM) {
-        val models = fetchModels(providerId, settings, apiKey)
+        val models = fetchModels(providerId, normSettings, apiKey)
         discoveredCount = models.size
-        val elapsed = (System.nanoTime() - startNs) / 1_000_000L
-        return AiConnectionTestResult(
-          success = true,
-          message = "Connected to ${descriptor.displayName} (${models.size} models discovered)",
-          latencyMs = elapsed,
-          discoveredModelCount = discoveredCount,
-        )
       }
 
-      // Probe minimal 1-token non-streaming completion for MiniMax or Custom endpoint
+      // Probe minimal 1-token non-streaming completion to validate configured modelId and credentials
       val testReq =
         AiCompletionRequest(
           modelId = modelId,
           messages = listOf(AiProtocolMessage.User("Reply with OK.")),
           tools = emptyList(),
-          temperature = if (AiProviderCatalog.isReasoningModelId(modelId)) null else 0f,
+          temperature = if (supportsTemp) 0f else null,
           maxOutputTokens = 16,
           stream = false,
-          timeoutSec = settings.requestTimeoutSec.coerceAtMost(25),
+          timeoutSec = normSettings.requestTimeoutSec.coerceAtMost(25),
         )
       dispatchSingleAttempt(descriptor.apiFamily, providerId, baseUrl, apiKey.orEmpty(), config, testReq) {}
       val elapsed = (System.nanoTime() - startNs) / 1_000_000L
+      val discSuffix = if (discoveredCount != null) " ($discoveredCount models)" else ""
       AiConnectionTestResult(
         success = true,
-        message = "Connected to ${descriptor.displayName} ($modelId)",
+        message = "Connected to ${descriptor.displayName} ($modelId)$discSuffix",
         latencyMs = elapsed,
         discoveredModelCount = discoveredCount,
       )
+    } catch (e: CancellationException) {
+      throw e
     } catch (e: AiProviderException) {
       AiConnectionTestResult(
         success = false,

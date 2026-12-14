@@ -38,22 +38,34 @@ object RealisticComponentRenderer {
     )
 
   fun resistorBands(ohms: Double, tolerance: String): List<Color> {
-    if (ohms <= 0.0 || ohms.isNaN()) return listOf(colorDigits[1], colorDigits[0], colorDigits[2], Color(0xFFD4AF37))
-    val exp = floor(log10(ohms)).toInt() - 1
-    val scaled = (ohms / 10.0.pow(exp.toDouble())).roundToInt().coerceIn(10, 99)
+    if (!ohms.isFinite() || ohms <= 0.0) {
+      val neutral = Color(0xFF94A3B8)
+      return listOf(neutral, neutral, neutral, neutral)
+    }
+    val rawExp = floor(log10(ohms)).toInt() - 1
+    var exp = rawExp.coerceIn(-3, 9)
+    var scaled = (ohms / 10.0.pow(exp.toDouble())).roundToInt()
+    if (scaled >= 100 && exp < 9) {
+      exp += 1
+      scaled = 10
+    } else {
+      scaled = scaled.coerceIn(0, 99)
+    }
     val d1 = (scaled / 10).coerceIn(0, 9)
     val d2 = (scaled % 10).coerceIn(0, 9)
     val multColor =
       when (exp) {
         in 0..9 -> colorDigits[exp]
-        -1 -> Color(0xFFD4AF37) // Gold
-        -2 -> Color(0xFFC0C0C0) // Silver
-        else -> colorDigits[0]
+        -1 -> Color(0xFFD4AF37) // Gold (×0.1)
+        -2 -> Color(0xFFC0C0C0) // Silver (×0.01)
+        -3 -> Color(0xFFEC4899) // Pink (×0.001)
+        else -> Color(0xFF94A3B8)
       }
     val tolColor =
       when (tolerance) {
         "1%" -> colorDigits[1]
         "2%" -> colorDigits[2]
+        "5%" -> Color(0xFFD4AF37)
         "10%" -> Color(0xFFC0C0C0)
         else -> Color(0xFFD4AF37)
       }
@@ -121,12 +133,12 @@ object RealisticComponentRenderer {
             cornerRadius = CornerRadius(cellPx * 0.2f),
           )
           drawCircle(Color(0xFFE2E8F0), radius = 0.36f * cellPx, center = Offset.Zero)
-          val ratio = UnitFormatter.getDouble(def, comp.params, "wiperPos").toFloat().coerceIn(0.01f, 1f)
-          val ang = Math.toRadians((-130f + 260f * ratio).toDouble()).toFloat()
+          val ratio = UnitFormatter.getDouble(def, comp.params, "wiperPos").takeIf { it.isFinite() }?.toFloat()?.coerceIn(0.01f, 0.99f) ?: 0.5f
+          val ang = Math.toRadians((135f + 270f * ratio).toDouble()).toFloat()
           drawLine(
             Color(0xFF334155),
-            Offset(-cos(ang) * 0.26f * cellPx, -sin(ang) * 0.26f * cellPx),
-            Offset(cos(ang) * 0.26f * cellPx, sin(ang) * 0.26f * cellPx),
+            Offset.Zero,
+            Offset(cos(ang) * 0.28f * cellPx, sin(ang) * 0.28f * cellPx),
             strokeWidth = (cellPx * 0.12f).coerceAtLeast(1.8f),
             cap = StrokeCap.Round,
           )
@@ -152,8 +164,8 @@ object RealisticComponentRenderer {
           val knobR = 0.62f * cellPx
           drawCircle(if (comp.typeId == "trimmer") Color(0xFFFACC15) else Color(0xFF94A3B8), radius = knobR, center = Offset.Zero)
           drawCircle(Color(0xFF1E293B), radius = knobR * 0.72f, center = Offset.Zero)
-          val wiperFrac = UnitFormatter.getDouble(def, comp.params, "wiperPos").toFloat().coerceIn(0.01f, 0.99f)
-          val ang = Math.toRadians((-135f + 270f * wiperFrac).toDouble()).toFloat()
+          val wiperFrac = UnitFormatter.getDouble(def, comp.params, "wiperPos").takeIf { it.isFinite() }?.toFloat()?.coerceIn(0.01f, 0.99f) ?: 0.5f
+          val ang = Math.toRadians((135f + 270f * wiperFrac).toDouble()).toFloat()
           drawLine(
             Color(0xFFF8FAFC),
             Offset.Zero,
@@ -314,7 +326,7 @@ object RealisticComponentRenderer {
           }
         }
         "fuse", "circuit_breaker" -> {
-          val blown = runtime?.blown == true || UnitFormatter.getBool(def, comp.params, "blown")
+          val blown = runtime?.blown ?: UnitFormatter.getBool(def, comp.params, "blown")
           drawLine(metallicLead, Offset(-2f * cellPx, 0f), Offset(2f * cellPx, 0f), leadW)
           if (comp.typeId == "fuse") {
             drawRect(
@@ -365,12 +377,12 @@ object RealisticComponentRenderer {
         "led" -> {
           drawLine(metallicLead, Offset(-2f * cellPx, 0f), Offset(2f * cellPx, 0f), leadW)
           val ledColor = SchematicSymbolRenderer.ledPaintColor(UnitFormatter.getString(def, comp.params, "color"))
-          val illum = runtime?.illumination ?: 0f
+          val illum = runtime?.illumination?.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0f
           if (illum > 0.04f) {
             drawCircle(
               brush =
                 Brush.radialGradient(
-                  colors = listOf(ledColor.copy(alpha = 0.85f * illum), ledColor.copy(alpha = 0f)),
+                  colors = listOf(ledColor.copy(alpha = (0.85f * illum).coerceIn(0f, 1f)), ledColor.copy(alpha = 0f)),
                   center = Offset.Zero,
                   radius = 1.6f * cellPx,
                 ),
@@ -413,7 +425,7 @@ object RealisticComponentRenderer {
           drawRoundRect(Color(0xFF0F172A), Offset(-0.75f * cellPx, -0.45f * cellPx), Size(1.5f * cellPx, 1.4f * cellPx), CornerRadius(cellPx * 0.12f))
         }
         "spst_switch", "toggle_switch" -> {
-          val closed = UnitFormatter.getBool(def, comp.params, "closed")
+          val closed = runtime?.energized ?: UnitFormatter.getBool(def, comp.params, "closed")
           drawLine(metallicLead, Offset(-2f * cellPx, 0f), Offset(-0.85f * cellPx, 0f), leadW)
           drawLine(metallicLead, Offset(0.85f * cellPx, 0f), Offset(2f * cellPx, 0f), leadW)
           drawRoundRect(Color(0xFF334155), Offset(-0.95f * cellPx, -0.55f * cellPx), Size(1.9f * cellPx, 1.1f * cellPx), CornerRadius(cellPx * 0.2f))
@@ -423,7 +435,7 @@ object RealisticComponentRenderer {
           drawCircle(if (closed) Color(0xFF22C55E) else Color(0xFFEF4444), radius = 0.16f * cellPx, center = leverEnd)
         }
         "push_button" -> {
-          val closed = UnitFormatter.getBool(def, comp.params, "closed")
+          val closed = runtime?.energized ?: UnitFormatter.getBool(def, comp.params, "closed")
           drawLine(metallicLead, Offset(-2f * cellPx, 0f), Offset(-0.8f * cellPx, 0f), leadW)
           drawLine(metallicLead, Offset(0.8f * cellPx, 0f), Offset(2f * cellPx, 0f), leadW)
           drawRoundRect(Color(0xFFE2E8F0), Offset(-0.8f * cellPx, -0.8f * cellPx), Size(1.6f * cellPx, 1.6f * cellPx), CornerRadius(cellPx * 0.22f))
@@ -432,8 +444,8 @@ object RealisticComponentRenderer {
           drawCircle(Color.White.copy(alpha = 0.35f), radius = 0.14f * cellPx, center = Offset(-0.14f * cellPx, -0.14f * cellPx))
         }
         "relay_spdt" -> {
-          val halfW = (def.widthUnits * 0.5f - 0.35f) * cellPx
-          val halfH = (def.heightUnits * 0.5f - 0.3f) * cellPx
+          val halfW = (def.widthUnits * 0.5f - 0.35f).coerceAtLeast(0.55f) * cellPx
+          val halfH = (def.heightUnits * 0.5f - 0.3f).coerceAtLeast(0.55f) * cellPx
           for (pin in def.pins) {
             val px = pin.offsetX * cellPx
             val py = pin.offsetY * cellPx
@@ -447,12 +459,12 @@ object RealisticComponentRenderer {
         }
         "lamp" -> {
           drawLine(metallicLead, Offset(-2f * cellPx, 0f), Offset(2f * cellPx, 0f), leadW)
-          val illum = runtime?.illumination ?: 0f
+          val illum = runtime?.illumination?.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0f
           if (illum > 0.04f) {
             drawCircle(
               brush =
                 Brush.radialGradient(
-                  colors = listOf(Color(0xFFFDE047).copy(alpha = 0.85f * illum), Color.Transparent),
+                  colors = listOf(Color(0xFFFDE047).copy(alpha = (0.85f * illum).coerceIn(0f, 1f)), Color.Transparent),
                   center = Offset.Zero,
                   radius = 1.8f * cellPx,
                 ),
@@ -460,7 +472,7 @@ object RealisticComponentRenderer {
               center = Offset.Zero,
             )
           }
-          drawCircle(Color(0xFFFEF3C7).copy(alpha = 0.25f + 0.7f * illum), radius = 0.88f * cellPx, center = Offset.Zero)
+          drawCircle(Color(0xFFFEF3C7).copy(alpha = (0.25f + 0.7f * illum).coerceIn(0.25f, 1f)), radius = 0.88f * cellPx, center = Offset.Zero)
           drawCircle(Color(0xFF94A3B8), radius = 0.88f * cellPx, center = Offset.Zero, style = Stroke(2f))
           // Inner glowing filament arc centered cleanly at Offset.Zero
           val filColor = if (illum > 0.15f) Color(0xFFF59E0B) else Color(0xFF64748B)
@@ -528,8 +540,8 @@ object RealisticComponentRenderer {
               "generic_mcu" -> Color(0xFF4338CA)
               else -> Color(0xFF0284C7) // Classic Arduino Teal-Blue
             }
-          val halfW = (def.widthUnits * 0.5f - 0.35f) * cellPx
-          val halfH = (def.heightUnits * 0.5f - 0.35f) * cellPx
+          val halfW = (def.widthUnits * 0.5f - 0.35f).coerceAtLeast(0.6f) * cellPx
+          val halfH = (def.heightUnits * 0.5f - 0.35f).coerceAtLeast(0.6f) * cellPx
           drawRoundRect(
             color = pcbColor,
             topLeft = Offset(-halfW, -halfH),
@@ -553,8 +565,8 @@ object RealisticComponentRenderer {
           }
         }
         "vreg_7805", "vreg_lm317" -> {
-          val halfW = (def.widthUnits * 0.5f - 0.45f) * cellPx
-          val halfH = (def.heightUnits * 0.5f - 0.35f) * cellPx
+          val halfW = (def.widthUnits * 0.5f - 0.45f).coerceAtLeast(0.55f) * cellPx
+          val halfH = (def.heightUnits * 0.5f - 0.35f).coerceAtLeast(0.55f) * cellPx
           for (pin in def.pins) {
             val px = pin.offsetX * cellPx
             val py = pin.offsetY * cellPx
@@ -621,8 +633,8 @@ object RealisticComponentRenderer {
           drawCircle(Color(0xFFCBD5E1), radius = 0.24f * cellPx, center = Offset(halfW * 0.38f, 0f))
         }
         "dc_motor", "servo_motor", "stepper_motor" -> {
-          val halfW = (def.widthUnits * 0.5f - 0.45f) * cellPx
-          val halfH = (def.heightUnits * 0.5f - 0.35f) * cellPx
+          val halfW = (def.widthUnits * 0.5f - 0.45f).coerceAtLeast(0.6f) * cellPx
+          val halfH = (def.heightUnits * 0.5f - 0.35f).coerceAtLeast(0.6f) * cellPx
           for (pin in def.pins) {
             val px = pin.offsetX * cellPx
             val py = pin.offsetY * cellPx
@@ -636,23 +648,31 @@ object RealisticComponentRenderer {
           )
           val r = minOf(halfW, halfH) * 0.72f
           drawCircle(Color(0xFFE2E8F0), radius = r, center = Offset.Zero)
+          val rpm = runtime?.speedRpm?.takeIf { it.isFinite() } ?: 0f
+          val rawAngleDeg = runtime?.angleDeg?.takeIf { it.isFinite() } ?: 0f
           val angleRad =
             if (comp.typeId == "dc_motor") {
-              if (runtime?.energized == true) animPhase * 2f * PI.toFloat() * (if ((runtime.speedRpm) >= 0f) 1f else -1f) else 0f
+              if (runtime?.energized == true && abs(rpm) > 1f) {
+                val turnsPerCycle = (abs(rpm) / 250f).roundToInt().coerceIn(1, 10)
+                val dir = if (rpm >= 0f) 1f else -1f
+                animPhase * turnsPerCycle * 2f * PI.toFloat() * dir
+              } else {
+                0f
+              }
             } else {
-              Math.toRadians((runtime?.angleDeg ?: 0f).toDouble()).toFloat()
+              Math.toRadians(rawAngleDeg.toDouble()).toFloat()
             }
           drawLine(
             Color(0xFFF59E0B),
-            Offset(-cos(angleRad) * r * 0.8f, -sin(angleRad) * r * 0.8f),
-            Offset(cos(angleRad) * r * 0.8f, sin(angleRad) * r * 0.8f),
+            Offset.Zero,
+            Offset(cos(angleRad) * r * 0.82f, sin(angleRad) * r * 0.82f),
             strokeWidth = cellPx * 0.24f,
             cap = StrokeCap.Round,
           )
         }
         "seven_segment" -> {
-          val halfW = (def.widthUnits * 0.5f - 0.45f) * cellPx
-          val halfH = (def.heightUnits * 0.5f - 0.35f) * cellPx
+          val halfW = (def.widthUnits * 0.5f - 0.45f).coerceAtLeast(0.6f) * cellPx
+          val halfH = (def.heightUnits * 0.5f - 0.35f).coerceAtLeast(0.6f) * cellPx
           for (pin in def.pins) {
             val px = pin.offsetX * cellPx
             val py = pin.offsetY * cellPx
@@ -680,8 +700,8 @@ object RealisticComponentRenderer {
           drawLine(segCol(6), Offset(-segW, 0f), Offset(segW, 0f), thick, StrokeCap.Round)
         }
         "breadboard_mini" -> {
-          val halfW = (def.widthUnits * 0.5f - 0.1f) * cellPx
-          val halfH = 0.65f * cellPx
+          val halfW = (def.widthUnits * 0.5f - 0.1f).coerceAtLeast(0.6f) * cellPx
+          val halfH = (def.heightUnits * 0.5f - 0.1f).coerceAtLeast(0.65f) * cellPx
           drawRoundRect(
             color = Color(0xFFF1F5F9),
             topLeft = Offset(-halfW, -halfH),
@@ -689,7 +709,11 @@ object RealisticComponentRenderer {
             cornerRadius = CornerRadius(cellPx * 0.18f),
           )
           for (pin in def.pins) {
-            drawRect(Color(0xFF1E293B), Offset(pin.offsetX * cellPx - 0.16f * cellPx, -0.16f * cellPx), Size(0.32f * cellPx, 0.32f * cellPx))
+            drawRect(
+              Color(0xFF1E293B),
+              Offset(pin.offsetX * cellPx - 0.16f * cellPx, pin.offsetY * cellPx - 0.16f * cellPx),
+              Size(0.32f * cellPx, 0.32f * cellPx),
+            )
           }
         }
         else -> {

@@ -66,6 +66,7 @@ data class ParameterSweepPoint(
   val outputVoltage: Double,
   val outputCurrent: Double,
   val totalPowerWatts: Double,
+  val converged: Boolean = true,
 )
 
 data class ConnectivityReport(

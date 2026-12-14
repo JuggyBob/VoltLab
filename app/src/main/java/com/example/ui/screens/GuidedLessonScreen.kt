@@ -4,6 +4,7 @@ import android.view.HapticFeedbackConstants
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -56,6 +57,7 @@ import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -72,6 +74,8 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.mapSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -106,6 +110,7 @@ import com.example.ui.components.OscilloscopeSheet
 import com.example.ui.components.PropertyInspectorSheet
 import com.example.ui.components.QuickValueEditDialog
 import com.example.ui.components.VoltLabBulletRow
+import com.example.ui.components.VoltLabDialog
 import com.example.ui.components.VoltLabFormulaCard
 import com.example.ui.components.VoltLabPanelCard
 import com.example.ui.components.VoltLabRichMathText
@@ -121,6 +126,8 @@ import com.example.ui.theme.VoltLabThemeTokens
 import com.example.ui.theme.WarningAmberColor
 import com.example.ui.theme.contrastingContentColor
 import kotlinx.coroutines.launch
+
+private const val QUIZ_PASS_PERCENT = 70
 
 private enum class LessonTab(val label: String) {
   GUIDE("Guide"),
@@ -145,27 +152,61 @@ fun GuidedLessonScreen(
   val scope = rememberCoroutineScope()
   val view = LocalView.current
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-  val progress by preferencesRepository.learningProgress.collectAsStateWithLifecycle(initialValue = LearningProgress())
+  val loadedProgress by preferencesRepository.learningProgress.collectAsStateWithLifecycle(initialValue = null)
 
-  var activeTab by remember(lesson.id) { mutableStateOf(LessonTab.GUIDE) }
-  var stepIndex by remember(lesson.id) {
-    mutableIntStateOf(progress.stepFor(lesson.id).coerceIn(0, (lesson.steps.size - 1).coerceAtLeast(0)))
-  }
-  var showHint by remember(lesson.id) { mutableStateOf(false) }
-  var usingStarter by remember(lesson.id) { mutableStateOf(false) }
-  var guideExpanded by remember(lesson.id) { mutableStateOf(true) }
+  var activeTab by rememberSaveable(lesson.id) { mutableStateOf(LessonTab.GUIDE) }
+  var stepIndex by rememberSaveable(lesson.id) { mutableIntStateOf(0) }
+  var appliedSavedStep by rememberSaveable(lesson.id) { mutableStateOf(false) }
+  var hasManualStepChange by rememberSaveable(lesson.id) { mutableStateOf(false) }
+  var showHint by rememberSaveable(lesson.id) { mutableStateOf(false) }
+  var usingStarter by rememberSaveable(lesson.id) { mutableStateOf(false) }
+  var guideExpanded by rememberSaveable(lesson.id) { mutableStateOf(true) }
+  var pendingDiscardAction by rememberSaveable(lesson.id) { mutableStateOf<String?>(null) }
 
   // Quiz state (one question at a time + persistent selections + submission results)
-  val selectedQuizAnswers = remember(lesson.id) { mutableStateMapOf<String, Int>() }
-  var quizQuestionIndex by remember(lesson.id) { mutableIntStateOf(0) }
-  var quizSubmitted by remember(lesson.id) { mutableStateOf(false) }
+  val selectedQuizAnswers =
+    rememberSaveable(
+      lesson.id,
+      saver =
+        mapSaver(
+          save = { it.toMap() },
+          restore = { saved ->
+            mutableStateMapOf<String, Int>().apply {
+              saved.forEach { (k, v) ->
+                val intVal = (v as? Number)?.toInt()
+                if (intVal != null) put(k, intVal)
+              }
+            }
+          },
+        ),
+    ) { mutableStateMapOf<String, Int>() }
+  var quizQuestionIndex by rememberSaveable(lesson.id) { mutableIntStateOf(0) }
+  var quizSubmitted by rememberSaveable(lesson.id) { mutableStateOf(false) }
+
+  val hasAnySheetOpen =
+    uiState.showOscilloscopeSheet ||
+      uiState.showAcPlotSheet ||
+      uiState.showMultimeterSheet ||
+      uiState.showPaletteSheet ||
+      uiState.showInspectorSheet ||
+      uiState.showQuickValueDialog ||
+      uiState.longPressMenuComponentId != null ||
+      uiState.infoComponentDef != null
+
+  LaunchedEffect(lesson.id, loadedProgress) {
+    val lp = loadedProgress
+    if (lp != null && !appliedSavedStep && !hasManualStepChange) {
+      stepIndex = lp.stepFor(lesson.id).coerceIn(0, (locLesson.steps.size - 1).coerceAtLeast(0))
+      appliedSavedStep = true
+    }
+  }
 
   LaunchedEffect(lesson.id) {
-    viewModel.loadSandboxProject(lesson.circuitProject)
+    viewModel.loadSandboxProjectIfNeeded(lesson.circuitProject, sandboxKey = "lesson:${lesson.id}")
     preferencesRepository.updateLearningProgress { it.copy(currentLessonId = lesson.id) }
   }
 
-  BackHandler {
+  BackHandler(enabled = !hasAnySheetOpen && pendingDiscardAction == null) {
     if (activeTab == LessonTab.FULL_CANVAS) {
       activeTab = LessonTab.GUIDE
     } else {
@@ -174,6 +215,17 @@ fun GuidedLessonScreen(
     }
   }
 
+  if (loadedProgress == null) {
+    Box(
+      modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+      contentAlignment = Alignment.Center,
+    ) {
+      CircularProgressIndicator()
+    }
+    return
+  }
+  val progress = loadedProgress ?: LearningProgress()
+
   fun haptic() {
     if (preferences.hapticFeedbackEnabled) {
       view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
@@ -181,12 +233,27 @@ fun GuidedLessonScreen(
   }
 
   fun updateStep(newIdx: Int) {
-    val clamped = newIdx.coerceIn(0, (lesson.steps.size - 1).coerceAtLeast(0))
+    val clamped = newIdx.coerceIn(0, (locLesson.steps.size - 1).coerceAtLeast(0))
+    hasManualStepChange = true
     stepIndex = clamped
     showHint = false
     scope.launch {
       preferencesRepository.updateLearningProgress {
         it.copy(lessonStepIndices = it.lessonStepIndices + (lesson.id to clamped))
+      }
+    }
+  }
+
+  fun runDiscardAction(action: String) {
+    when (action) {
+      "toggle_starter" -> {
+        usingStarter = !usingStarter
+        val target = if (usingStarter) (lesson.starterProject ?: lesson.circuitProject) else lesson.circuitProject
+        viewModel.loadSandboxProject(target, sandboxKey = "lesson:${lesson.id}")
+      }
+      "reset" -> {
+        usingStarter = false
+        viewModel.loadSandboxProject(lesson.circuitProject, sandboxKey = "lesson:${lesson.id}")
       }
     }
   }
@@ -292,7 +359,7 @@ fun GuidedLessonScreen(
                 .padding(horizontal = 14.dp, vertical = 9.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
           ) {
-            if (lesson.steps.isNotEmpty() && currentStep != null) {
+            if (locLesson.steps.isNotEmpty() && currentStep != null) {
               // Step pill bar + counter + smooth Guide collapse/expand toggle
               Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -305,7 +372,7 @@ fun GuidedLessonScreen(
                     horizontalArrangement = Arrangement.spacedBy(5.dp),
                     verticalAlignment = Alignment.CenterVertically,
                   ) {
-                    lesson.steps.forEachIndexed { idx, step ->
+                    locLesson.steps.forEachIndexed { idx, step ->
                       val done = idx < stepIndex
                       val active = idx == stepIndex
                       val pillColor =
@@ -381,7 +448,7 @@ fun GuidedLessonScreen(
                   border = BorderStroke(1.dp, tokens.borderSubtle),
                   modifier = Modifier.size(36.dp).testTag("lesson_guide_toggle_btn"),
                 ) {
-                  Box(contentAlignment = Alignment.Center) {
+                  Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Icon(
                       imageVector = if (guideExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
                       contentDescription = if (guideExpanded) strings["lesson_guide_collapse"] else strings["lesson_guide_expand"],
@@ -501,9 +568,8 @@ fun GuidedLessonScreen(
                     if (lesson.starterProject != null) {
                       OutlinedButton(
                         onClick = {
-                          usingStarter = !usingStarter
-                          val target = if (usingStarter) lesson.starterProject else lesson.circuitProject
-                          viewModel.loadSandboxProject(target)
+                          if (uiState.canUndo) pendingDiscardAction = "toggle_starter"
+                          else runDiscardAction("toggle_starter")
                         },
                         shape = RoundedCornerShape(9.dp),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
@@ -561,11 +627,17 @@ fun GuidedLessonScreen(
                   ),
                 modifier = Modifier.height(42.dp).testTag("lesson_simulate_btn"),
               ) {
-                Icon(
-                  imageVector = if (isRunning) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                  contentDescription = if (isRunning) strings["lesson_btn_pause"] else if (isPaused) strings["lesson_btn_resume"] else strings["lesson_btn_simulate"],
-                  modifier = Modifier.size(19.dp),
-                )
+                AnimatedContent(
+                  targetState = isRunning,
+                  transitionSpec = { fadeIn(tween(120)) togetherWith fadeOut(tween(120)) },
+                  label = "lesson_sim_play_pause",
+                ) { running ->
+                  Icon(
+                    imageVector = if (running) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                    contentDescription = if (running) strings["lesson_btn_pause"] else if (isPaused) strings["lesson_btn_resume"] else strings["lesson_btn_simulate"],
+                    modifier = Modifier.size(19.dp),
+                  )
+                }
                 Spacer(Modifier.width(5.dp))
                 Text(
                   text =
@@ -576,6 +648,7 @@ fun GuidedLessonScreen(
                     },
                   style = MaterialTheme.typography.labelLarge,
                   maxLines = 1,
+                  softWrap = false,
                 )
               }
 
@@ -591,16 +664,24 @@ fun GuidedLessonScreen(
                 )
               }
 
+              val simSnap = uiState.simulation
+              val isAcWithData =
+                uiState.project.simulationSettings.analysisMode == AnalysisMode.AC_SWEEP && simSnap.acSweepPoints.isNotEmpty()
+              val isScopeWithData = simSnap.oscilloscopeHistory.isNotEmpty()
+              val canOpenInstrument =
+                simStatus != SimulationStatus.STOPPED ||
+                  isAcWithData ||
+                  isScopeWithData ||
+                  simSnap.nodeVoltages.isNotEmpty()
               OutlinedButton(
                 onClick = {
-                  if (uiState.project.simulationSettings.analysisMode == AnalysisMode.AC_SWEEP) {
-                    viewModel.setAcPlotVisible(true)
-                  } else if (uiState.simulation.oscilloscopeHistory.isNotEmpty()) {
-                    viewModel.setOscilloscopeVisible(true)
-                  } else {
-                    viewModel.setMultimeterVisible(true)
+                  when {
+                    isAcWithData -> viewModel.setAcPlotVisible(true)
+                    isScopeWithData -> viewModel.setOscilloscopeVisible(true)
+                    else -> viewModel.setMultimeterVisible(true)
                   }
                 },
+                enabled = canOpenInstrument,
                 shape = RoundedCornerShape(10.dp),
                 contentPadding = PaddingValues(horizontal = 11.dp, vertical = 0.dp),
                 modifier = Modifier.height(42.dp),
@@ -610,8 +691,8 @@ fun GuidedLessonScreen(
                 Text(
                   text =
                     when {
-                      uiState.project.simulationSettings.analysisMode == AnalysisMode.AC_SWEEP -> strings["lesson_btn_bode"]
-                      uiState.simulation.oscilloscopeHistory.isNotEmpty() -> strings["lesson_btn_scope"]
+                      isAcWithData -> strings["lesson_btn_bode"]
+                      isScopeWithData -> strings["lesson_btn_scope"]
                       else -> strings["lesson_btn_meters"]
                     },
                   style = MaterialTheme.typography.labelLarge,
@@ -638,8 +719,8 @@ fun GuidedLessonScreen(
                 icon = Icons.Rounded.RestartAlt,
                 contentDescription = strings["lesson_cd_reset"],
                 onClick = {
-                  usingStarter = false
-                  viewModel.loadSandboxProject(lesson.circuitProject)
+                  if (uiState.canUndo) pendingDiscardAction = "reset"
+                  else runDiscardAction("reset")
                 },
                 buttonSize = 42.dp,
                 iconSize = 21.dp,
@@ -683,6 +764,13 @@ fun GuidedLessonScreen(
               onTapPinForConnect = { wp -> haptic(); viewModel.completeWireConnect(wp.componentId, wp.pin.id) },
               autoFitKey = if (uiState.isLoaded) "${uiState.project.id}_${uiState.loadSequence}_$usingStarter" else null,
               onAutoFitViewport = { w, h, cell -> viewModel.fitToScreen(w, h, cell) },
+              onStartWireBendEdit = { viewModel.startWireBendEdit() },
+              onUpdateWireWaypointsLive = { wid, wps -> viewModel.updateWireWaypointsLive(wid, wps) },
+              onCommitWireBendEdit = { viewModel.commitWireBendEdit() },
+              onRemoveWireCorner = { wid, idx ->
+                haptic()
+                viewModel.removeWireBendCorner(wid, idx)
+              },
               modifier = Modifier.fillMaxSize().testTag("lesson_canvas"),
             )
           }
@@ -719,8 +807,9 @@ fun GuidedLessonScreen(
               color = tokens.surfaceCard,
               border = BorderStroke(1.dp, tokens.borderSubtle),
             ) {
+              val shownEqCount = if (preferences.showEquationsInLessons) locLesson.equations.size else 0
               Text(
-                text = strings.format("lesson_theory_meta", locLesson.objectives.size, locLesson.equations.size),
+                text = strings.format("lesson_theory_meta", locLesson.objectives.size, shownEqCount),
                 style = MaterialTheme.typography.labelSmall,
                 color = tokens.textSecondary,
                 modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
@@ -849,14 +938,17 @@ fun GuidedLessonScreen(
           onSelectOption = { qId, optIdx -> selectedQuizAnswers[qId] = optIdx },
           onSubmitQuiz = {
             quizSubmitted = true
-            val score = lesson.quizQuestions.count { q -> selectedQuizAnswers[q.id] == q.correctIndex }
+            val totalQ = locLesson.quizQuestions.size
+            val score = locLesson.quizQuestions.count { q -> selectedQuizAnswers[q.id] == q.correctIndex }
+            val pct = if (totalQ > 0) (score * 100) / totalQ else 100
+            val passed = totalQ == 0 || pct >= QUIZ_PASS_PERCENT
             scope.launch {
               preferencesRepository.updateLearningProgress { prog ->
                 prog.copy(
-                  completedLessonIds = prog.completedLessonIds + lesson.id,
+                  completedLessonIds = if (passed) prog.completedLessonIds + lesson.id else prog.completedLessonIds,
                   quizScores = prog.quizScores + (lesson.id to score),
-                  quizTotals = prog.quizTotals + (lesson.id to lesson.quizQuestions.size),
-                  currentLessonId = nextLesson?.id ?: lesson.id,
+                  quizTotals = prog.quizTotals + (lesson.id to totalQ),
+                  currentLessonId = if (passed) (nextLesson?.id ?: lesson.id) else prog.currentLessonId,
                 )
               }
             }
@@ -867,15 +959,20 @@ fun GuidedLessonScreen(
             quizSubmitted = false
           },
           onCompleteLesson = {
-            val score = lesson.quizQuestions.count { q -> selectedQuizAnswers[q.id] == q.correctIndex }
-            scope.launch {
-              preferencesRepository.updateLearningProgress { prog ->
-                prog.copy(
-                  completedLessonIds = prog.completedLessonIds + lesson.id,
-                  quizScores = prog.quizScores + (lesson.id to score),
-                  quizTotals = prog.quizTotals + (lesson.id to lesson.quizQuestions.size),
-                  currentLessonId = nextLesson?.id ?: lesson.id,
-                )
+            val totalQ = locLesson.quizQuestions.size
+            val score = locLesson.quizQuestions.count { q -> selectedQuizAnswers[q.id] == q.correctIndex }
+            val pct = if (totalQ > 0) (score * 100) / totalQ else 100
+            val passed = totalQ == 0 || pct >= QUIZ_PASS_PERCENT
+            if (passed || isCompleted) {
+              scope.launch {
+                preferencesRepository.updateLearningProgress { prog ->
+                  prog.copy(
+                    completedLessonIds = prog.completedLessonIds + lesson.id,
+                    quizScores = if (totalQ > 0) prog.quizScores + (lesson.id to score) else prog.quizScores,
+                    quizTotals = if (totalQ > 0) prog.quizTotals + (lesson.id to totalQ) else prog.quizTotals,
+                    currentLessonId = nextLesson?.id ?: lesson.id,
+                  )
+                }
               }
             }
           },
@@ -919,6 +1016,7 @@ fun GuidedLessonScreen(
         onSave = { lbl, ann, params -> viewModel.updateComponentProperties(comp.id, lbl, ann, params) },
         onOpenEducationalInfo = { viewModel.showInfoFor(def) },
         onDismiss = { viewModel.setInspectorVisible(false) },
+        existingLabels = uiState.project.components.filterNot { it.id == comp.id }.map { it.label }.toSet(),
       )
     }
   }
@@ -930,6 +1028,7 @@ fun GuidedLessonScreen(
         component = comp,
         definition = def,
         onApplyValue = { k, v -> viewModel.updateSingleParam(comp.id, k, v) },
+        onApplyParams = { updates -> viewModel.updateComponentParams(comp.id, updates) },
         onOpenFullInspector = { viewModel.setInspectorVisible(true) },
         onDismiss = { viewModel.setQuickValueVisible(false) },
       )
@@ -957,6 +1056,31 @@ fun GuidedLessonScreen(
   }
   uiState.infoComponentDef?.let { def ->
     ComponentInfoSheet(definition = def, onDismiss = { viewModel.showInfoFor(null) })
+  }
+
+  pendingDiscardAction?.let { pendingAction ->
+    VoltLabDialog(
+      onDismissRequest = { pendingDiscardAction = null },
+      title = strings["lesson_reset_confirm_title"],
+      subtitle = strings["lesson_reset_confirm_sub"],
+      buttons = {
+        TextButton(onClick = { pendingDiscardAction = null }) {
+          Text(strings["common_cancel"])
+        }
+        Spacer(Modifier.width(8.dp))
+        Button(
+          onClick = {
+            pendingDiscardAction = null
+            runDiscardAction(pendingAction)
+          },
+          colors = ButtonDefaults.buttonColors(containerColor = ErrorRedColor, contentColor = Color.White),
+          shape = RoundedCornerShape(9.dp),
+          modifier = Modifier.testTag("lesson_confirm_discard_btn"),
+        ) {
+          Text(strings["common_reset"])
+        }
+      },
+    ) {}
   }
 }
 
@@ -1069,9 +1193,18 @@ private fun LessonQuizTabContent(
             color = scoreColor,
             trackColor = tokens.surfaceMuted,
           )
+          if (pct < QUIZ_PASS_PERCENT && !isCompleted) {
+            Text(
+              text = strings.format("lesson_quiz_min_score", QUIZ_PASS_PERCENT),
+              style = MaterialTheme.typography.bodySmall,
+              color = ErrorRedColor,
+              fontWeight = FontWeight.Medium,
+            )
+          }
         }
       }
 
+      val passedQuiz = pct >= QUIZ_PASS_PERCENT
       Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         OutlinedButton(
           onClick = onRetakeQuiz,
@@ -1084,12 +1217,17 @@ private fun LessonQuizTabContent(
         }
         Button(
           onClick = onCompleteLesson,
+          enabled = passedQuiz || isCompleted,
           shape = RoundedCornerShape(10.dp),
           modifier = Modifier.weight(1.3f).heightIn(min = 48.dp).testTag("complete_lesson_btn"),
         ) {
           Icon(Icons.Rounded.CheckCircle, contentDescription = null, modifier = Modifier.size(17.dp))
           Spacer(Modifier.width(6.dp))
-          Text(if (isCompleted) strings["lesson_quiz_completed_short"] else strings["lesson_quiz_save_progress"])
+          Text(
+            if (isCompleted) strings["lesson_quiz_completed_short"]
+            else if (passedQuiz) strings["lesson_quiz_complete_btn"]
+            else strings.format("lesson_quiz_need_pct", QUIZ_PASS_PERCENT),
+          )
         }
       }
 

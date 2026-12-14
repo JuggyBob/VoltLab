@@ -1,6 +1,7 @@
 package com.example.ai.model
 
 import kotlinx.serialization.Serializable
+import java.util.Locale
 
 @Serializable
 enum class AiProviderId {
@@ -64,6 +65,7 @@ data class AiModelOption(
   val supportsTools: Boolean = true,
   val supportsTemperature: Boolean = true,
   val isReasoningModel: Boolean = false,
+  val supportsVision: Boolean = false,
 )
 
 data class AiProviderDescriptor(
@@ -107,7 +109,7 @@ data class AiSettings(
   val requestTimeoutSec: Int = 45,
   val includeCircuitContextAutomatically: Boolean = true,
   val includeSimulationValuesInContext: Boolean = true,
-  val confirmDestructiveInBuildMode: Boolean = false,
+  val confirmDestructiveInBuildMode: Boolean = true,
 ) {
   fun configFor(providerId: AiProviderId): AiProviderConfig {
     val descriptor = AiProviderCatalog.find(providerId)
@@ -136,6 +138,23 @@ data class AiSettings(
       }
     return raw.trimEnd('/')
   }
+
+  fun normalized(): AiSettings {
+    val safeTemp = if (temperature.isFinite()) temperature.coerceIn(0f, 2f) else 0.3f
+    return copy(
+      maxToolSteps = maxToolSteps.coerceIn(1, 20),
+      temperature = safeTemp,
+      maxOutputTokens = maxOutputTokens.coerceIn(16, 16384),
+      requestTimeoutSec = requestTimeoutSec.coerceIn(10, 180),
+    )
+  }
+
+  fun resolvedModelOption(providerId: AiProviderId = activeProvider): AiModelOption? {
+    val id = resolvedModelId(providerId)
+    val cfg = configFor(providerId)
+    return cfg.discoveredModels.firstOrNull { it.id.equals(id, ignoreCase = true) }
+      ?: AiProviderCatalog.find(providerId).curatedModels.firstOrNull { it.id.equals(id, ignoreCase = true) }
+  }
 }
 
 object AiProviderCatalog {
@@ -151,11 +170,11 @@ object AiProviderCatalog {
         supportsModelDiscovery = true,
         curatedModels =
           listOf(
-            AiModelOption("gemini-3.8-flash", "Gemini 3.8 Flash", supportsTools = true),
-            AiModelOption("gemini-3.6-flash", "Gemini 3.6 Flash", supportsTools = true),
-            AiModelOption("gemini-3.5-flash-lite", "Gemini 3.5 Flash-Lite", supportsTools = true),
-            AiModelOption("gemini-3-flash-preview", "Gemini 3 Flash Preview", supportsTools = true),
-            AiModelOption("gemini-2.5-flash", "Gemini 2.5 Flash", supportsTools = true),
+            AiModelOption("gemini-3.8-flash", "Gemini 3.8 Flash", supportsTools = true, supportsVision = true),
+            AiModelOption("gemini-3.6-flash", "Gemini 3.6 Flash", supportsTools = true, supportsVision = true),
+            AiModelOption("gemini-3.5-flash-lite", "Gemini 3.5 Flash-Lite", supportsTools = true, supportsVision = true),
+            AiModelOption("gemini-3-flash-preview", "Gemini 3 Flash Preview", supportsTools = true, supportsVision = true),
+            AiModelOption("gemini-2.5-flash", "Gemini 2.5 Flash", supportsTools = true, supportsVision = true),
           ),
       ),
       AiProviderDescriptor(
@@ -168,11 +187,11 @@ object AiProviderCatalog {
         supportsModelDiscovery = true,
         curatedModels =
           listOf(
-            AiModelOption("gpt-5.4-mini", "GPT-5.4 Mini", supportsTools = true, supportsTemperature = false, isReasoningModel = true),
-            AiModelOption("gpt-5.4", "GPT-5.4", supportsTools = true, supportsTemperature = false, isReasoningModel = true),
-            AiModelOption("gpt-5-mini", "GPT-5 Mini", supportsTools = true, supportsTemperature = false, isReasoningModel = true),
-            AiModelOption("gpt-4.1-mini", "GPT-4.1 Mini", supportsTools = true),
-            AiModelOption("o4-mini", "o4-mini", supportsTools = true, supportsTemperature = false, isReasoningModel = true),
+            AiModelOption("gpt-5.4-mini", "GPT-5.4 Mini", supportsTools = true, supportsTemperature = false, isReasoningModel = true, supportsVision = true),
+            AiModelOption("gpt-5.4", "GPT-5.4", supportsTools = true, supportsTemperature = false, isReasoningModel = true, supportsVision = true),
+            AiModelOption("gpt-5-mini", "GPT-5 Mini", supportsTools = true, supportsTemperature = false, isReasoningModel = true, supportsVision = true),
+            AiModelOption("gpt-4.1-mini", "GPT-4.1 Mini", supportsTools = true, supportsVision = true),
+            AiModelOption("o4-mini", "o4-mini", supportsTools = true, supportsTemperature = false, isReasoningModel = true, supportsVision = true),
           ),
       ),
       AiProviderDescriptor(
@@ -185,10 +204,10 @@ object AiProviderCatalog {
         supportsModelDiscovery = true,
         curatedModels =
           listOf(
-            AiModelOption("claude-sonnet-5-5", "Claude Sonnet 5.5", supportsTools = true),
-            AiModelOption("claude-opus-5-5", "Claude Opus 5.5", supportsTools = true),
-            AiModelOption("claude-haiku-5-5", "Claude Haiku 5.5", supportsTools = true),
-            AiModelOption("claude-fable-5-2", "Claude Fable 5.2", supportsTools = true),
+            AiModelOption("claude-sonnet-5-5", "Claude Sonnet 5.5", supportsTools = true, supportsVision = true),
+            AiModelOption("claude-opus-5-5", "Claude Opus 5.5", supportsTools = true, supportsVision = true),
+            AiModelOption("claude-haiku-5-5", "Claude Haiku 5.5", supportsTools = true, supportsVision = true),
+            AiModelOption("claude-fable-5-2", "Claude Fable 5.2", supportsTools = true, supportsVision = true),
           ),
       ),
       AiProviderDescriptor(
@@ -206,10 +225,10 @@ object AiProviderCatalog {
           ),
         curatedModels =
           listOf(
-            AiModelOption("grok-4.7", "Grok 4.7", supportsTools = true),
-            AiModelOption("grok-4.3", "Grok 4.3", supportsTools = true),
-            AiModelOption("grok-4.1-fast", "Grok 4.1 Fast", supportsTools = true),
-            AiModelOption("grok-4", "Grok 4", supportsTools = true),
+            AiModelOption("grok-4.7", "Grok 4.7", supportsTools = true, supportsVision = true),
+            AiModelOption("grok-4.3", "Grok 4.3", supportsTools = true, supportsVision = true),
+            AiModelOption("grok-4.1-fast", "Grok 4.1 Fast", supportsTools = true, supportsVision = true),
+            AiModelOption("grok-4", "Grok 4", supportsTools = true, supportsVision = true),
           ),
       ),
       AiProviderDescriptor(
@@ -222,11 +241,11 @@ object AiProviderCatalog {
         supportsModelDiscovery = true,
         curatedModels =
           listOf(
-            AiModelOption("openrouter/auto", "OpenRouter Auto", supportsTools = true),
-            AiModelOption("anthropic/claude-sonnet-5.5", "Anthropic: Claude Sonnet 5.5", supportsTools = true),
-            AiModelOption("google/gemini-3.8-flash", "Google: Gemini 3.8 Flash", supportsTools = true),
-            AiModelOption("openai/gpt-5.4-mini", "OpenAI: GPT-5.4 Mini", supportsTools = true, supportsTemperature = false, isReasoningModel = true),
-            AiModelOption("deepseek/deepseek-chat-v3-0324", "DeepSeek V3", supportsTools = true),
+            AiModelOption("openrouter/auto", "OpenRouter Auto", supportsTools = true, supportsVision = true),
+            AiModelOption("anthropic/claude-sonnet-5.5", "Anthropic: Claude Sonnet 5.5", supportsTools = true, supportsVision = true),
+            AiModelOption("google/gemini-3.8-flash", "Google: Gemini 3.8 Flash", supportsTools = true, supportsVision = true),
+            AiModelOption("openai/gpt-5.4-mini", "OpenAI: GPT-5.4 Mini", supportsTools = true, supportsTemperature = false, isReasoningModel = true, supportsVision = true),
+            AiModelOption("deepseek/deepseek-chat-v3-0324", "DeepSeek V3", supportsTools = true, supportsVision = false),
           ),
       ),
       AiProviderDescriptor(
@@ -244,9 +263,9 @@ object AiProviderCatalog {
           ),
         curatedModels =
           listOf(
-            AiModelOption("MiniMax-M3.1-Flash", "MiniMax-M3.1-Flash", supportsTools = true),
-            AiModelOption("MiniMax-M4", "MiniMax-M4", supportsTools = true),
-            AiModelOption("MiniMax-M3", "MiniMax-M3", supportsTools = true),
+            AiModelOption("MiniMax-M3.1-Flash", "MiniMax-M3.1-Flash", supportsTools = true, supportsVision = false),
+            AiModelOption("MiniMax-M4", "MiniMax-M4", supportsTools = true, supportsVision = false),
+            AiModelOption("MiniMax-M3", "MiniMax-M3", supportsTools = true, supportsVision = false),
           ),
       ),
       AiProviderDescriptor(
@@ -259,10 +278,10 @@ object AiProviderCatalog {
         supportsModelDiscovery = true,
         curatedModels =
           listOf(
-            AiModelOption("mistral-small-latest", "Mistral Small Latest", supportsTools = true),
-            AiModelOption("mistral-large-latest", "Mistral Large Latest", supportsTools = true),
-            AiModelOption("mistral-large-4", "Mistral Large 4", supportsTools = true),
-            AiModelOption("codestral-latest", "Codestral Latest", supportsTools = true),
+            AiModelOption("mistral-small-latest", "Mistral Small Latest", supportsTools = true, supportsVision = true),
+            AiModelOption("mistral-large-latest", "Mistral Large Latest", supportsTools = true, supportsVision = true),
+            AiModelOption("mistral-large-4", "Mistral Large 4", supportsTools = true, supportsVision = true),
+            AiModelOption("codestral-latest", "Codestral Latest", supportsTools = true, supportsVision = false),
           ),
       ),
       AiProviderDescriptor(
@@ -281,10 +300,10 @@ object AiProviderCatalog {
           ),
         curatedModels =
           listOf(
-            AiModelOption("qwen3.7-plus", "Qwen 3.7 Plus", supportsTools = true),
-            AiModelOption("qwen4-max", "Qwen 4 Max", supportsTools = true),
-            AiModelOption("qwen-plus", "Qwen Plus", supportsTools = true),
-            AiModelOption("qwen-max", "Qwen Max", supportsTools = true),
+            AiModelOption("qwen3.7-plus", "Qwen 3.7 Plus", supportsTools = true, supportsVision = true),
+            AiModelOption("qwen4-max", "Qwen 4 Max", supportsTools = true, supportsVision = true),
+            AiModelOption("qwen-plus", "Qwen Plus", supportsTools = true, supportsVision = false),
+            AiModelOption("qwen-max", "Qwen Max", supportsTools = true, supportsVision = false),
           ),
       ),
       AiProviderDescriptor(
@@ -304,7 +323,7 @@ object AiProviderCatalog {
   fun find(id: AiProviderId): AiProviderDescriptor = byId.getValue(id)
 
   fun isReasoningModelId(modelId: String): Boolean {
-    val m = modelId.trim().lowercase()
+    val m = modelId.trim().lowercase(Locale.ROOT)
     return m.startsWith("o1") ||
       m.startsWith("o3") ||
       m.startsWith("o4") ||

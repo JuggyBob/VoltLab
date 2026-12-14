@@ -197,21 +197,33 @@ object EngineeringValueHelper {
   }
 
   fun combineToRawValue(numberText: String, unit: SiUnitChoice): String? {
-    val num = numberText.trim().replace(',', '.').toDoubleOrNull() ?: return null
-    if (num.isNaN() || num.isInfinite()) return null
+    val norm = UnitFormatter.normalizeNumericToken(numberText) ?: return null
+    val num = norm.toDoubleOrNull() ?: return null
+    if (!num.isFinite()) return null
     val base = num * unit.multiplier
+    if (!base.isFinite()) return null
     return if (abs(base) >= 1e-3 && abs(base) < 1e7) {
-      val rounded = formatPlainNumber(base)
-      rounded
+      formatPlainNumber(base)
     } else {
-      String.format(Locale.US, "%.6g", base)
+      val formatted = String.format(Locale.US, "%.10g", base)
+      if (!formatted.contains('e', true) && formatted.contains('.')) {
+        formatted.trimEnd('0').trimEnd('.')
+      } else {
+        formatted
+      }
     }
   }
 
   fun formatPlainNumber(v: Double): String {
-    if (v.isNaN() || v.isInfinite()) return "0"
+    if (!v.isFinite()) return "0"
     if (abs(v) < 1e-18) return "0"
-    val str = String.format(Locale.US, "%.4f", v)
-    return str.trimEnd('0').trimEnd('.')
+    if (abs(v) >= 1e-4 && abs(v) < 1e10) {
+      val str = String.format(Locale.US, "%.10g", v)
+      if (!str.contains('e', true)) {
+        return if (str.contains('.')) str.trimEnd('0').trimEnd('.') else str
+      }
+    }
+    val big = java.math.BigDecimal.valueOf(v).stripTrailingZeros().toPlainString()
+    return if (big == "-0") "0" else big
   }
 }

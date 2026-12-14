@@ -117,7 +117,7 @@ object GuidedLessonsLevel3 {
           desc = "Bridge rectifier + 220µF electrolytic filter cap feeding 1kΩ load.",
           mode = AnalysisMode.TRANSIENT,
           dt = 0.0005,
-          dur = 0.08,
+          dur = 0.15,
           components = listOf(
             lComp("ac", "ac_voltage_source", "VAC1", -8f, 0f, params = mapOf("amplitude" to "12.0", "frequency" to "50.0")),
             lComp("br", "bridge_rectifier", "BR1", -2f, 0f),
@@ -140,7 +140,7 @@ object GuidedLessonsLevel3 {
           ),
         ),
         steps = listOf(
-          lStep(1, "Compare Ripple on Scope", "Simulate and view Scope CH2: voltage stays smoothly around ~10.4 V DC with tiny ~0.5 V ripple!", "Try CFILT = 22 µF via Quick Value to see big sawtooth ripple.", comps = listOf("c1", "osc"), requireSim = true),
+          lStep(1, "Compare Ripple on Scope", "Simulate and view Scope CH2: after the first-cycle charge ramp from 0 V, steady output holds around ~10.4 V DC with tiny ~0.5 V ripple!", "Try CFILT = 22 µF via Quick Value to see big sawtooth ripple.", comps = listOf("c1", "osc"), requireSim = true),
         ),
         experiments = listOf("Quick-edit CFILT to 22 µF vs 470 µF and observe ripple shrink dramatically."),
         quiz = listOf(
@@ -352,6 +352,8 @@ object GuidedLessonsLevel3 {
             lComp("fg", "function_generator", "VIN", -8f, 1f, params = mapOf("waveform" to "Sine", "amplitude" to "1.0", "frequency" to "50.0")),
             lComp("rin", "resistor", "Rin", -4f, 1f, params = mapOf("resistance" to "2500")),
             lComp("rf", "resistor", "Rf", 1f, -4f, params = mapOf("resistance" to "10000")),
+            lComp("vp", "power_rail", "+12V", 1f, -7f, params = mapOf("voltage" to "12.0")),
+            lComp("vn", "power_rail", "-12V", 1f, 5f, params = mapOf("voltage" to "-12.0")),
             lComp("u1", "opamp", "U1", 1f, 0f),
             lComp("osc", "oscilloscope", "OSC1", 7f, 0f),
             lComp("gnd", "ground", "GND", -8f, 5f),
@@ -366,6 +368,8 @@ object GuidedLessonsLevel3 {
             lWire("w7", "u1", "in_p", "gnd", "gnd"),
             lWire("w8", "fg", "neg", "gnd", "gnd"),
             lWire("w9", "osc", "gnd", "gnd", "gnd"),
+            lWire("w10", "vp", "vcc", "u1", "vcc"),
+            lWire("w11", "vn", "vcc", "u1", "vee"),
           ),
         ),
         steps = listOf(
@@ -397,6 +401,8 @@ object GuidedLessonsLevel3 {
           desc = "2.0 V DC signal amplified +3x to 6.0 V via Rg=1kΩ, Rf=2kΩ.",
           components = listOf(
             lComp("vin", "dc_voltage_source", "VIN", -6f, -1f, params = mapOf("voltage" to "2.0")),
+            lComp("vp", "power_rail", "+12V", 0f, -5f, params = mapOf("voltage" to "12.0")),
+            lComp("vn", "power_rail", "-12V", 0f, 5f, params = mapOf("voltage" to "-12.0")),
             lComp("u1", "opamp", "U1", 0f, 0f),
             lComp("rf", "resistor", "Rf", 1f, 4f, params = mapOf("resistance" to "2000")),
             lComp("rg", "resistor", "Rg", -4f, 4f, params = mapOf("resistance" to "1000")),
@@ -412,6 +418,8 @@ object GuidedLessonsLevel3 {
             lWire("w6", "rg", "p2", "gnd", "gnd"),
             lWire("w7", "vin", "neg", "gnd", "gnd"),
             lWire("w8", "vm", "neg", "gnd", "gnd"),
+            lWire("w9", "vp", "vcc", "u1", "vcc"),
+            lWire("w10", "vn", "vcc", "u1", "vee"),
           ),
         ),
         steps = listOf(
@@ -442,10 +450,11 @@ object GuidedLessonsLevel3 {
           desc = "Adjustable potentiometer compared against a fixed 2.5V reference driving an LED.",
           components = listOf(
             lComp("vcc", "power_rail", "5V", -5f, -6f, params = mapOf("voltage" to "5.0")),
-            lComp("pot", "potentiometer", "POT_IN", -6f, -1f, params = mapOf("resistance" to "10000", "wiperPos" to "0.7")),
+            lComp("pot", "potentiometer", "POT_IN", -6f, -1f, params = mapOf("resistance" to "10000", "wiperPos" to "0.3")),
             lComp("r1", "resistor", "Rref1", -5f, 3f, params = mapOf("resistance" to "10000")),
             lComp("r2", "resistor", "Rref2", -1f, 3f, params = mapOf("resistance" to "10000")),
             lComp("cmp", "comparator", "CMP1", 1f, 0f),
+            lComp("rpu", "resistor", "Rpull", 3f, -4f, rot = 90, params = mapOf("resistance" to "220")),
             lComp("rled", "resistor", "Rled", 5f, 0f, params = mapOf("resistance" to "220")),
             lComp("led", "led", "IND_LED", 8f, 2f, rot = 90, params = mapOf("color" to "Green", "forwardVoltage" to "2.1")),
             lComp("gnd", "ground", "GND", 1f, 6f),
@@ -463,11 +472,13 @@ object GuidedLessonsLevel3 {
             lWire("w10", "cmp", "out", "rled", "p1"),
             lWire("w11", "rled", "p2", "led", "anode"),
             lWire("w12", "led", "cathode", "gnd", "gnd"),
+            lWire("w13", "vcc", "vcc", "rpu", "p1"),
+            lWire("w14", "rpu", "p2", "cmp", "out"),
           ),
         ),
         steps = listOf(
           lStep(1, "Simulate Above Threshold", "Simulate to verify CMP1 outputs +5 V and turns Green IND_LED ON.", "POT wiper is above 2.5 V.", comps = listOf("cmp", "led"), requireSim = true),
-          lStep(2, "Drop Below 2.5 V", "Quick-edit POT_IN Wiper Position below 40%—IND_LED snaps completely OFF!", "Clean digital threshold switching.", comps = listOf("pot")),
+          lStep(2, "Drop Below 2.5 V", "Quick-edit POT_IN Wiper Position above 60%—IND_LED snaps completely OFF!", "Clean digital threshold switching.", comps = listOf("pot")),
         ),
         experiments = listOf("Swap POT_IN with an LDR divider to make an automatic dark-activated alarm!"),
         quiz = listOf(

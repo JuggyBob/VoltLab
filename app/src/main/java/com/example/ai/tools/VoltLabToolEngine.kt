@@ -3,27 +3,36 @@ package com.example.ai.tools
 import com.example.ai.model.AiComponentRef
 import com.example.ai.model.AiPermissionMode
 import com.example.ai.network.AiToolCall
+import com.example.breadboard.BreadboardEngine
 import com.example.catalog.ComponentCatalog
 import com.example.model.AnalysisMode
 import com.example.model.ComponentCategory
+import com.example.model.HierarchicalSubcircuitDef
 import com.example.model.ParamType
 import com.example.model.PlacedComponent
 import com.example.model.SimulationSnapshot
 import com.example.model.SimulationStatus
 import com.example.model.UnitFormatter
 import com.example.simulation.ConnectivityAnalyzer
+import com.example.simulation.MonteCarloConfig
+import com.example.simulation.MonteCarloTarget
+import com.example.spice.SpiceCodec
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.doubleOrNull
-import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
+import java.util.Locale
 import kotlin.math.abs
-import kotlin.math.max
 import kotlin.math.sqrt
 
 class VoltLabToolEngine(
@@ -35,8 +44,9 @@ class VoltLabToolEngine(
   fun precheck(
     call: AiToolCall,
     permissionMode: AiPermissionMode,
+    snapshotOverride: WorkbenchStateSnapshot? = null,
   ): AiToolPrecheckResult {
-    val snapshot = gateway.snapshot()
+    val snapshot = snapshotOverride ?: gateway.snapshot()
     val rev = snapshot.circuitRevision
 
     val entry = VoltLabToolSchemas.find(call.name)
@@ -88,27 +98,35 @@ class VoltLabToolEngine(
   suspend fun executeReadOnly(precheck: AiToolPrecheckResult.ReadyReadOnly): AiToolExecutionOutcome {
     return try {
       withTimeout(toolTimeoutMs) {
-        when (precheck.toolName) {
-          "get_circuit_overview" -> runGetOverview()
-          "list_components" -> runListComponents(precheck.normalizedArgs)
-          "inspect_component" -> runInspectComponent(precheck.normalizedArgs)
-          "list_nets_and_wires" -> runListNetsAndWires(precheck.normalizedArgs)
-          "get_simulation_results" -> runGetSimulationResults(precheck.normalizedArgs)
-          "list_available_component_types" -> runListCatalogTypes(precheck.normalizedArgs)
-          "run_simulation_analysis" -> runSimulationAnalysis(precheck.normalizedArgs)
-          "run_parameter_sweep" -> runParameterSweep(precheck.normalizedArgs)
-          "compute_thevenin_equivalent" -> runComputeThevenin(precheck.normalizedArgs)
-          else ->
-            AiToolExecutionOutcome(
-              isError = true,
-              resultJson =
-                AiToolErrorBuilder.build(
-                  category = AiToolErrorCategory.UNKNOWN_TOOL,
-                  message = "Unknown tool '${precheck.toolName}'.",
-                  circuitRevision = gateway.snapshot().circuitRevision,
-                ),
-              activitySummary = "Unknown tool: ${precheck.toolName}",
-            )
+        withContext(Dispatchers.Default) {
+          when (precheck.toolName) {
+            "get_circuit_overview" -> runGetOverview()
+            "list_components" -> runListComponents(precheck.normalizedArgs)
+            "inspect_component" -> runInspectComponent(precheck.normalizedArgs)
+            "list_nets_and_wires" -> runListNetsAndWires(precheck.normalizedArgs)
+            "get_simulation_results" -> runGetSimulationResults(precheck.normalizedArgs)
+            "list_available_component_types" -> runListCatalogTypes(precheck.normalizedArgs)
+            "run_simulation_analysis" -> runSimulationAnalysis(precheck.normalizedArgs)
+            "run_parameter_sweep" -> runParameterSweep(precheck.normalizedArgs)
+            "compute_thevenin_equivalent" -> runComputeThevenin(precheck.normalizedArgs)
+            "analyze_overstress" -> runAnalyzeOverstress()
+            "run_monte_carlo" -> runMonteCarlo(precheck.normalizedArgs)
+            "diagnose_troubleshooting_coach" -> runTroubleshootingCoach()
+            "export_spice_netlist" -> runExportSpiceNetlist()
+            "inspect_subcircuit" -> runInspectSubcircuit(precheck.normalizedArgs)
+            "inspect_breadboard" -> runInspectBreadboard()
+            else ->
+              AiToolExecutionOutcome(
+                isError = true,
+                resultJson =
+                  AiToolErrorBuilder.build(
+                    category = AiToolErrorCategory.UNKNOWN_TOOL,
+                    message = "Unknown tool '${precheck.toolName}'.",
+                    circuitRevision = gateway.snapshot().circuitRevision,
+                  ),
+                activitySummary = "Unknown tool: ${precheck.toolName}",
+              )
+          }
         }
       }
     } catch (_: TimeoutCancellationException) {
@@ -123,13 +141,29 @@ class VoltLabToolEngine(
           ),
         activitySummary = "${precheck.toolName} timed out",
       )
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      AiToolExecutionOutcome(
+        isError = true,
+        resultJson =
+          AiToolErrorBuilder.build(
+            category = AiToolErrorCategory.INTERNAL_ERROR,
+            message = "Tool '${precheck.toolName}' failed: ${e.message ?: "unexpected error"}.",
+            retryable = false,
+            circuitRevision = gateway.snapshot().circuitRevision,
+          ),
+        activitySummary = "${precheck.toolName} failed",
+      )
     }
   }
 
   suspend fun executeApprovedMutation(plan: AiValidatedMutationPlan): AiToolExecutionOutcome {
     return try {
       withTimeout(toolTimeoutMs) {
-        VoltLabMutationPlanner.executeMutationPlan(gateway, plan)
+        withContext(Dispatchers.Default) {
+          VoltLabMutationPlanner.executeMutationPlan(gateway, plan)
+        }
       }
     } catch (_: TimeoutCancellationException) {
       AiToolExecutionOutcome(
@@ -137,11 +171,25 @@ class VoltLabToolEngine(
         resultJson =
           AiToolErrorBuilder.build(
             category = AiToolErrorCategory.TOOL_TIMEOUT,
-            message = "Circuit edit '${plan.toolName}' timed out.",
-            retryable = true,
+            message = "Circuit edit '${plan.toolName}' timed out; verify circuit state before retrying.",
+            retryable = false,
             circuitRevision = gateway.snapshot().circuitRevision,
           ),
         activitySummary = "Circuit edit timed out",
+      )
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      AiToolExecutionOutcome(
+        isError = true,
+        resultJson =
+          AiToolErrorBuilder.build(
+            category = AiToolErrorCategory.INTERNAL_ERROR,
+            message = "Circuit edit '${plan.toolName}' failed: ${e.message ?: "unexpected error"}.",
+            retryable = false,
+            circuitRevision = gateway.snapshot().circuitRevision,
+          ),
+        activitySummary = "Circuit edit failed",
       )
     }
   }
@@ -188,8 +236,12 @@ class VoltLabToolEngine(
   private fun runGetOverview(): AiToolExecutionOutcome {
     val st = gateway.snapshot()
     val proj = st.project
-    val conn = ConnectivityAnalyzer.analyze(proj.components, proj.wires, st.localization?.ui, st.localization)
+    val conn = ConnectivityAnalyzer.analyze(proj.components, proj.wires, st.localization?.ui, st.localization, proj.subcircuitDefinitions)
     val selectedComps = proj.components.filter { it.id in st.selectedComponentIds }
+    val stress = gateway.analyzeOverstress()
+    val mergedWarnings =
+      st.simulation.warnings.map { "simulation" to it } +
+        conn.warnings.map { "connectivity" to it }
     val jsonStr =
       buildJsonObject {
         put("success", true)
@@ -200,11 +252,16 @@ class VoltLabToolEngine(
         put("componentCount", proj.components.size)
         put("wireCount", proj.wires.size)
         put("netCount", conn.netCount)
+        put("hierarchicalSubcircuitDefCount", proj.subcircuitDefinitions.size)
+        put("toleranceSpecCount", proj.tolerances.size)
+        put("hasBreadboardLayout", proj.breadboardState != null)
+        put("overstressExceedingCount", stress.exceedingCount)
+        put("overstressApproachingCount", stress.approachingCount)
         put("hasExplicitGround", proj.components.any { it.typeId == "ground" })
         put("analysisMode", proj.simulationSettings.analysisMode.name)
         put("simulationStatus", st.simulation.status.name)
         put("converged", st.simulation.converged)
-        put("totalPowerWatts", st.simulation.totalPowerWatts)
+        putFinite("totalPowerWatts", st.simulation.totalPowerWatts)
         put("floatingComponentCount", conn.floatingComponents.size)
         put("unconnectedPinCount", conn.unconnectedPins.size)
         put(
@@ -222,8 +279,9 @@ class VoltLabToolEngine(
         put(
           "warnings",
           JsonArray(
-            (st.simulation.warnings.ifEmpty { conn.warnings }).map { w ->
+            mergedWarnings.map { (source, w) ->
               buildJsonObject {
+                put("source", source)
                 put("severity", w.severity.name)
                 put("title", w.title)
                 put("message", w.message)
@@ -237,7 +295,7 @@ class VoltLabToolEngine(
     return AiToolExecutionOutcome(
       isError = false,
       resultJson = jsonStr,
-      activitySummary = "Inspected circuit overview (${proj.components.size} parts, ${proj.wires.size} wires)",
+      activitySummary = uiFmt(st, "ai_tool_sum_overview", "Inspected circuit overview (%d parts, %d wires)", proj.components.size, proj.wires.size),
       referencedComponents = selectedComps.map { AiComponentRef(it.id, it.label, it.typeId) },
     )
   }
@@ -245,7 +303,7 @@ class VoltLabToolEngine(
   private fun runListComponents(args: JsonObject): AiToolExecutionOutcome {
     val st = gateway.snapshot()
     val rev = st.circuitRevision
-    val categoryStr = args.optString("category")?.trim()?.uppercase()
+    val categoryStr = args.optString("category")?.trim()?.uppercase(Locale.ROOT)
     val categoryFilter =
       if (!categoryStr.isNullOrBlank()) {
         ComponentCategory.entries.firstOrNull { it.name == categoryStr }
@@ -259,22 +317,25 @@ class VoltLabToolEngine(
           )
       } else null
     val typeFilter = args.optString("typeId")?.trim()?.takeIf { it.isNotEmpty() }
-    val search = args.optString("search")?.trim()?.lowercase().orEmpty()
+    val search = args.optString("search")?.trim()?.lowercase(Locale.ROOT).orEmpty()
     val limit = (args.optInt("limit", rev, "limit") { return it.outcome } ?: 40).coerceIn(1, 100)
     val offset = (args.optInt("offset", rev, "offset") { return it.outcome } ?: 0).coerceAtLeast(0)
 
-    val conn = ConnectivityAnalyzer.analyze(st.project.components, st.project.wires)
+    val conn = ConnectivityAnalyzer.analyze(st.project.components, st.project.wires, subcircuits = st.project.subcircuitDefinitions)
+    val resolvedPairs =
+      st.project.components.map { comp ->
+        comp to ComponentCatalog.resolve(comp, st.project.subcircuitDefinitions)
+      }
     val filtered =
-      st.project.components.filter { comp ->
-        val def = ComponentCatalog.find(comp.typeId)
+      resolvedPairs.filter { (comp, def) ->
         val catOk = categoryFilter == null || def?.category == categoryFilter
         val typeOk = typeFilter == null || comp.typeId == typeFilter
         val searchOk =
           search.isEmpty() ||
-            comp.label.lowercase().contains(search) ||
-            comp.typeId.lowercase().contains(search) ||
-            comp.annotation.lowercase().contains(search) ||
-            (def?.name?.lowercase()?.contains(search) == true)
+            comp.label.lowercase(Locale.ROOT).contains(search) ||
+            comp.typeId.lowercase(Locale.ROOT).contains(search) ||
+            comp.annotation.lowercase(Locale.ROOT).contains(search) ||
+            (def?.name?.lowercase(Locale.ROOT)?.contains(search) == true)
         catOk && typeOk && searchOk
       }
     val paged = filtered.drop(offset).take(limit)
@@ -283,6 +344,8 @@ class VoltLabToolEngine(
       buildJsonObject {
         put("success", true)
         put("circuitRevision", rev)
+        put("simulationStatus", st.simulation.status.name)
+        put("converged", st.simulation.converged)
         put("totalMatching", filtered.size)
         put("offset", offset)
         put("limit", limit)
@@ -290,13 +353,13 @@ class VoltLabToolEngine(
         put(
           "components",
           JsonArray(
-            paged.map { c ->
-              val def = ComponentCatalog.find(c.typeId)
+            paged.map { (c, def) ->
               val rt = st.simulation.componentStates[c.id]
               buildJsonObject {
                 put("id", c.id)
                 put("label", c.label)
                 put("typeId", c.typeId)
+                put("definitionFound", def != null)
                 put("name", def?.name ?: c.typeId)
                 put("x", c.x)
                 put("y", c.y)
@@ -312,9 +375,9 @@ class VoltLabToolEngine(
                   },
                 )
                 if (rt != null) {
-                  put("branchCurrentAmps", rt.branchCurrentAmps)
-                  put("voltageDropVolts", rt.voltageDropVolts)
-                  put("powerWatts", rt.powerWatts)
+                  putFinite("branchCurrentAmps", rt.branchCurrentAmps)
+                  putFinite("voltageDropVolts", rt.voltageDropVolts)
+                  putFinite("powerWatts", rt.powerWatts)
                   if (rt.operatingRegion.isNotBlank()) put("operatingRegion", rt.operatingRegion)
                 }
               }
@@ -326,8 +389,8 @@ class VoltLabToolEngine(
     return AiToolExecutionOutcome(
       isError = false,
       resultJson = jsonStr,
-      activitySummary = "Listed ${paged.size} of ${filtered.size} components",
-      referencedComponents = paged.take(10).map { AiComponentRef(it.id, it.label, it.typeId) },
+      activitySummary = uiFmt(st, "ai_tool_sum_list_comps", "Listed %d of %d components", paged.size, filtered.size),
+      referencedComponents = paged.take(10).map { (c, _) -> AiComponentRef(c.id, c.label, c.typeId) },
     )
   }
 
@@ -342,14 +405,17 @@ class VoltLabToolEngine(
         is ComponentLookup.Found -> lookup.component
         is ComponentLookup.Err -> return lookup.outcome
       }
-    val def = ComponentCatalog.find(comp.typeId)
-    val conn = ConnectivityAnalyzer.analyze(st.project.components, st.project.wires)
+    val def = ComponentCatalog.resolve(comp, st.project.subcircuitDefinitions)
+    val conn = ConnectivityAnalyzer.analyze(st.project.components, st.project.wires, subcircuits = st.project.subcircuitDefinitions)
     val rt = st.simulation.componentStates[comp.id]
 
     val jsonStr =
       buildJsonObject {
         put("success", true)
         put("circuitRevision", rev)
+        put("simulationStatus", st.simulation.status.name)
+        put("converged", st.simulation.converged)
+        put("definitionFound", def != null)
         put("id", comp.id)
         put("label", comp.label)
         put("typeId", comp.typeId)
@@ -374,8 +440,8 @@ class VoltLabToolEngine(
                 if (netId != null) put("netId", netId)
                 put("isConnected", conn.isConnected(comp.id, p.id))
                 if (pinState != null) {
-                  put("voltageVolts", pinState.voltage)
-                  put("currentIntoPinAmps", pinState.currentIntoPin)
+                  putFinite("voltageVolts", pinState.voltage)
+                  putFinite("currentIntoPinAmps", pinState.currentIntoPin)
                 }
               }
             }
@@ -402,10 +468,10 @@ class VoltLabToolEngine(
           put(
             "runtimeState",
             buildJsonObject {
-              put("branchCurrentAmps", rt.branchCurrentAmps)
-              put("voltageDropVolts", rt.voltageDropVolts)
-              put("powerWatts", rt.powerWatts)
-              put("storedEnergyJoules", rt.storedEnergyJoules)
+              putFinite("branchCurrentAmps", rt.branchCurrentAmps)
+              putFinite("voltageDropVolts", rt.voltageDropVolts)
+              putFinite("powerWatts", rt.powerWatts)
+              putFinite("storedEnergyJoules", rt.storedEnergyJoules)
               if (rt.operatingRegion.isNotBlank()) put("operatingRegion", rt.operatingRegion)
               rt.logicHigh?.let { put("logicHigh", it) }
               put("blown", rt.blown)
@@ -418,7 +484,7 @@ class VoltLabToolEngine(
     return AiToolExecutionOutcome(
       isError = false,
       resultJson = jsonStr,
-      activitySummary = "Inspected ${comp.label} (${def?.name ?: comp.typeId})",
+      activitySummary = uiFmt(st, "ai_tool_sum_inspect_comp", "Inspected %s (%s)", comp.label, def?.name ?: comp.typeId),
       referencedComponents = listOf(AiComponentRef(comp.id, comp.label, comp.typeId)),
     )
   }
@@ -429,8 +495,9 @@ class VoltLabToolEngine(
     val netFilter = args.optInt("netId", rev, "netId") { return it.outcome }
     val limit = (args.optInt("limit", rev, "limit") { return it.outcome } ?: 60).coerceIn(1, 100)
     val offset = (args.optInt("offset", rev, "offset") { return it.outcome } ?: 0).coerceAtLeast(0)
-    val conn = ConnectivityAnalyzer.analyze(st.project.components, st.project.wires)
+    val conn = ConnectivityAnalyzer.analyze(st.project.components, st.project.wires, subcircuits = st.project.subcircuitDefinitions)
     val compMap = st.project.components.associateBy { it.id }
+    val terminalsByNet = conn.netByTerminal.entries.groupBy({ it.value }, { it.key })
 
     val allWiresWithNet =
       st.project.wires.map { w ->
@@ -439,8 +506,9 @@ class VoltLabToolEngine(
       }.filter { (_, nid) -> netFilter == null || nid == netFilter }
 
     val pagedWires = allWiresWithNet.drop(offset).take(limit)
-    val allNets = conn.netByTerminal.values.distinct().sorted()
+    val allNets = terminalsByNet.keys.sorted()
     val filteredNets = if (netFilter != null) allNets.filter { it == netFilter } else allNets
+    val shownUnconnected = conn.unconnectedPins.take(40)
 
     val jsonStr =
       buildJsonObject {
@@ -448,19 +516,23 @@ class VoltLabToolEngine(
         put("circuitRevision", rev)
         put("groundNetId", conn.groundNetId)
         put("totalWiresMatching", allWiresWithNet.size)
+        put("hasMoreWires", offset + pagedWires.size < allWiresWithNet.size)
         put(
           "nets",
           JsonArray(
             filteredNets.map { nid ->
-              val terms = conn.netByTerminal.filterValues { it == nid }.keys
+              val terms = terminalsByNet[nid].orEmpty()
+              val shownTerms = terms.take(25)
               buildJsonObject {
                 put("netId", nid)
                 st.project.netLabels[nid.toString()]?.let { put("label", it) }
-                st.simulation.nodeVoltages[nid]?.let { put("voltageVolts", it) }
+                st.simulation.nodeVoltages[nid]?.let { putFinite("voltageVolts", it) }
+                put("totalTerminals", terms.size)
+                put("terminalsTruncated", terms.size > shownTerms.size)
                 put(
                   "terminals",
                   JsonArray(
-                    terms.take(25).map { (cid, pid) ->
+                    shownTerms.map { (cid, pid) ->
                       val lbl = compMap[cid]?.label ?: cid
                       JsonPrimitive("$lbl.$pid ($cid.$pid)")
                     }
@@ -487,10 +559,12 @@ class VoltLabToolEngine(
             }
           ),
         )
+        put("totalUnconnectedPins", conn.unconnectedPins.size)
+        put("unconnectedPinsTruncated", conn.unconnectedPins.size > shownUnconnected.size)
         put(
           "unconnectedPins",
           JsonArray(
-            conn.unconnectedPins.take(40).map { (cid, pid) ->
+            shownUnconnected.map { (cid, pid) ->
               val lbl = compMap[cid]?.label ?: cid
               JsonPrimitive("$lbl.$pid ($cid)")
             }
@@ -501,7 +575,7 @@ class VoltLabToolEngine(
     return AiToolExecutionOutcome(
       isError = false,
       resultJson = jsonStr,
-      activitySummary = "Inspected ${filteredNets.size} nets and ${pagedWires.size} wires",
+      activitySummary = uiFmt(st, "ai_tool_sum_list_nets", "Inspected %d nets and %d wires", filteredNets.size, pagedWires.size),
     )
   }
 
@@ -516,14 +590,15 @@ class VoltLabToolEngine(
       compMap = st.project.components.associateBy { it.id },
       includeWaveforms = includeWaveforms,
       limit = limit,
-      activitySummary = "Read current simulation snapshot (${st.simulation.status.name})",
+      activitySummary = uiFmt(st, "ai_tool_sum_sim_snapshot", "Read current simulation snapshot (%s)", st.simulation.status.name),
     )
   }
 
   private fun runListCatalogTypes(args: JsonObject): AiToolExecutionOutcome {
-    val rev = gateway.snapshot().circuitRevision
+    val st = gateway.snapshot()
+    val rev = st.circuitRevision
     val query = args.optString("query").orEmpty()
-    val categoryStr = args.optString("category")?.trim()?.uppercase()
+    val categoryStr = args.optString("category")?.trim()?.uppercase(Locale.ROOT)
     val categoryFilter =
       if (!categoryStr.isNullOrBlank()) {
         ComponentCategory.entries.firstOrNull { it.name == categoryStr }
@@ -537,12 +612,15 @@ class VoltLabToolEngine(
           )
       } else null
     val limit = (args.optInt("limit", rev, "limit") { return it.outcome } ?: 20).coerceIn(1, 50)
-    val matches = ComponentCatalog.search(query, categoryFilter, gateway.snapshot().localization).take(limit)
+    val allMatches = ComponentCatalog.search(query, categoryFilter, st.localization)
+    val matches = allMatches.take(limit)
 
     val jsonStr =
       buildJsonObject {
         put("success", true)
         put("count", matches.size)
+        put("totalMatching", allMatches.size)
+        put("hasMore", allMatches.size > matches.size)
         put(
           "componentTypes",
           JsonArray(
@@ -586,14 +664,14 @@ class VoltLabToolEngine(
     return AiToolExecutionOutcome(
       isError = false,
       resultJson = jsonStr,
-      activitySummary = "Searched component catalog (${matches.size} matches)",
+      activitySummary = uiFmt(st, "ai_tool_sum_catalog", "Searched component catalog (%d matches)", allMatches.size),
     )
   }
 
   private suspend fun runSimulationAnalysis(args: JsonObject): AiToolExecutionOutcome {
     val st = gateway.snapshot()
     val rev = st.circuitRevision
-    val modeStr = args.optString("analysisMode")?.trim()?.uppercase()
+    val modeStr = args.optString("analysisMode")?.trim()?.uppercase(Locale.ROOT)
     val mode =
       if (modeStr.isNullOrBlank()) st.project.simulationSettings.analysisMode
       else AnalysisMode.entries.firstOrNull { it.name == modeStr }
@@ -610,26 +688,72 @@ class VoltLabToolEngine(
     val acStart = args.optDoubleChecked("acStartHz", rev, 0.1, 1e9) { return it }
     val acStop = args.optDoubleChecked("acStopHz", rev, 0.1, 1e10) { return it }
     val ppd = args.optInt("acPointsPerDecade", rev, "acPointsPerDecade") { return it.outcome }?.coerceIn(4, 50)
-    if (acStart != null && acStop != null && acStop <= acStart) {
+
+    if (mode != AnalysisMode.TRANSIENT && (duration != null || dt != null)) {
       return errorOutcome(
         AiToolErrorCategory.INVALID_PARAMETER_VALUE,
-        "acStopHz ($acStop) must be strictly greater than acStartHz ($acStart).",
-        field = "acStopHz",
-        expected = "> $acStart",
-        received = acStop.toString(),
+        "durationSec/timeStepSec apply only to TRANSIENT analysis, not ${mode.name}.",
+        field = if (duration != null) "durationSec" else "timeStepSec",
+        expected = "Omit transient parameters when analysisMode is ${mode.name}",
+        received = (duration ?: dt).toString(),
+        rev = rev,
+      )
+    }
+    if (mode != AnalysisMode.AC_SWEEP && (acStart != null || acStop != null || ppd != null)) {
+      return errorOutcome(
+        AiToolErrorCategory.INVALID_PARAMETER_VALUE,
+        "acStartHz/acStopHz/acPointsPerDecade apply only to AC_SWEEP analysis, not ${mode.name}.",
+        field = when {
+          acStart != null -> "acStartHz"
+          acStop != null -> "acStopHz"
+          else -> "acPointsPerDecade"
+        },
+        expected = "Omit AC sweep parameters when analysisMode is ${mode.name}",
+        received = (acStart ?: acStop ?: ppd).toString(),
+        rev = rev,
+      )
+    }
+
+    val simCfg = st.project.simulationSettings
+    val effectiveDuration = duration ?: simCfg.durationSec
+    val effectiveDt = dt ?: simCfg.timeStepSec
+    if (mode == AnalysisMode.TRANSIENT && effectiveDt >= effectiveDuration) {
+      return errorOutcome(
+        AiToolErrorCategory.INVALID_PARAMETER_VALUE,
+        "timeStepSec ($effectiveDt) must be strictly less than durationSec ($effectiveDuration).",
+        field = if (dt != null) "timeStepSec" else "durationSec",
+        expected = "timeStepSec < durationSec",
+        received = "timeStepSec=$effectiveDt, durationSec=$effectiveDuration",
+        rev = rev,
+      )
+    }
+
+    val effectiveAcStart = acStart ?: simCfg.acStartHz
+    val effectiveAcStop = acStop ?: simCfg.acStopHz
+    if (mode == AnalysisMode.AC_SWEEP && effectiveAcStop <= effectiveAcStart) {
+      return errorOutcome(
+        AiToolErrorCategory.INVALID_PARAMETER_VALUE,
+        "acStopHz ($effectiveAcStop) must be strictly greater than acStartHz ($effectiveAcStart).",
+        field = if (acStop != null) "acStopHz" else "acStartHz",
+        expected = "> $effectiveAcStart",
+        received = effectiveAcStop.toString(),
         rev = rev,
       )
     }
 
     val (runRev, snap) = gateway.runSimulation(mode, duration, dt, acStart, acStop, ppd)
     val compMap = st.project.components.associateBy { it.id }
+    val failed = snap.status == SimulationStatus.ERROR || !snap.converged || snap.errorMessage != null
+    val summary =
+      if (failed) uiFmt(st, "ai_tool_sum_sim_failed", "Ran %s simulation (failed)", mode.name)
+      else uiFmt(st, "ai_tool_sum_sim_converged", "Ran %s simulation (converged)", mode.name)
     return formatSimulationOutcome(
       snap = snap,
       rev = runRev,
       compMap = compMap,
       includeWaveforms = true,
       limit = 50,
-      activitySummary = "Ran ${mode.name} simulation (${if (snap.status == SimulationStatus.ERROR) "error" else "converged"})",
+      activitySummary = summary,
     )
   }
 
@@ -651,7 +775,7 @@ class VoltLabToolEngine(
         is ComponentLookup.Found -> lookup.component
         is ComponentLookup.Err -> return lookup.outcome
       }
-    val def = ComponentCatalog.find(comp.typeId)
+    val def = ComponentCatalog.resolve(comp, st.project.subcircuitDefinitions)
     val paramDef = def?.params?.firstOrNull { it.key == paramKey }
       ?: return errorOutcome(
         AiToolErrorCategory.UNSUPPORTED_PROPERTY,
@@ -683,24 +807,52 @@ class VoltLabToolEngine(
       )
     }
 
+    paramDef.min?.let { minVal ->
+      if (startVal < minVal || stopVal < minVal) {
+        return errorOutcome(
+          AiToolErrorCategory.INVALID_PARAMETER_VALUE,
+          "Sweep range [$startVal, $stopVal] is below minimum $minVal for '${paramDef.key}'.",
+          field = if (startVal < minVal) "startVal" else "stopVal",
+          expected = ">= $minVal",
+          received = "startVal=$startVal, stopVal=$stopVal",
+          rev = rev,
+        )
+      }
+    }
+    paramDef.max?.let { maxVal ->
+      if (startVal > maxVal || stopVal > maxVal) {
+        return errorOutcome(
+          AiToolErrorCategory.INVALID_PARAMETER_VALUE,
+          "Sweep range [$startVal, $stopVal] exceeds maximum $maxVal for '${paramDef.key}'.",
+          field = if (startVal > maxVal) "startVal" else "stopVal",
+          expected = "<= $maxVal",
+          received = "startVal=$startVal, stopVal=$stopVal",
+          rev = rev,
+        )
+      }
+    }
+
     val points = gateway.runParameterSweep(comp.id, paramKey, startVal, stopVal, steps, log, probeNet)
+    val failedPoints = points.count { !it.converged }
     val jsonStr =
       buildJsonObject {
-        put("success", true)
+        put("success", failedPoints < points.size)
         put("circuitRevision", rev)
         put("componentId", comp.id)
         put("componentLabel", comp.label)
         put("paramKey", paramKey)
         put("pointCount", points.size)
+        put("failedPointCount", failedPoints)
         put(
           "points",
           JsonArray(
             points.map { pt ->
               buildJsonObject {
-                put("paramValue", pt.paramValue)
-                put("outputVoltageVolts", pt.outputVoltage)
-                put("outputCurrentAmps", pt.outputCurrent)
-                put("totalPowerWatts", pt.totalPowerWatts)
+                putFinite("paramValue", pt.paramValue)
+                putFinite("outputVoltageVolts", pt.outputVoltage)
+                putFinite("outputCurrentAmps", pt.outputCurrent)
+                putFinite("totalPowerWatts", pt.totalPowerWatts)
+                put("converged", pt.converged)
               }
             }
           ),
@@ -708,9 +860,9 @@ class VoltLabToolEngine(
       }.toString()
 
     return AiToolExecutionOutcome(
-      isError = false,
+      isError = points.isEmpty() || failedPoints == points.size,
       resultJson = jsonStr,
-      activitySummary = "Swept ${comp.label}.$paramKey (${points.size} points)",
+      activitySummary = uiFmt(st, "ai_tool_sum_sweep", "Swept %s.%s (%d/%d converged)", comp.label, paramKey, points.size - failedPoints, points.size),
       referencedComponents = listOf(AiComponentRef(comp.id, comp.label, comp.typeId)),
     )
   }
@@ -732,7 +884,7 @@ class VoltLabToolEngine(
         rev = rev,
       )
     }
-    val conn = ConnectivityAnalyzer.analyze(st.project.components, st.project.wires)
+    val conn = ConnectivityAnalyzer.analyze(st.project.components, st.project.wires, subcircuits = st.project.subcircuitDefinitions)
     val validNets = conn.netByTerminal.values.toSet()
     if (netA !in validNets || netB !in validNets) {
       return errorOutcome(
@@ -753,9 +905,9 @@ class VoltLabToolEngine(
         put("circuitRevision", rev)
         put("netA", th.netA)
         put("netB", th.netB)
-        put("vThVolts", th.vThVolts)
-        put("rThOhms", th.rThOhms)
-        put("iNortonAmps", th.iNortonAmps)
+        putFinite("vThVolts", th.vThVolts)
+        putFinite("rThOhms", th.rThOhms)
+        putFinite("iNortonAmps", th.iNortonAmps)
         put("isOpenCircuit", th.isOpenCircuit)
         put("note", th.note)
       }.toString()
@@ -763,7 +915,487 @@ class VoltLabToolEngine(
     return AiToolExecutionOutcome(
       isError = false,
       resultJson = jsonStr,
-      activitySummary = "Computed Thevenin (Net $netA ↔ Net $netB): Vth=${UnitFormatter.formatSI(th.vThVolts, "V")}",
+      activitySummary = uiFmt(st, "ai_tool_sum_thevenin", "Computed Thevenin (Net %d ↔ Net %d): Vth=%s", netA, netB, UnitFormatter.formatSI(th.vThVolts, "V")),
+    )
+  }
+
+  private fun runAnalyzeOverstress(): AiToolExecutionOutcome {
+    val st = gateway.snapshot()
+    val rev = st.circuitRevision
+    val summary = gateway.analyzeOverstress()
+    val alerts = summary.rankedAlerts
+    val sortedReports =
+      summary.reportsByComponentId.values.sortedWith(
+        compareBy<com.example.simulation.ComponentStressReport> {
+          when (it.overallStatus) {
+            com.example.simulation.StressLevel.EXCEEDING -> 0
+            com.example.simulation.StressLevel.APPROACHING -> 1
+            com.example.simulation.StressLevel.SAFE -> 2
+            com.example.simulation.StressLevel.UNKNOWN -> 3
+          }
+        }.thenByDescending { it.maxUtilizationRatio ?: -1.0 }
+      )
+    val shownReports = sortedReports.take(40)
+    val refs =
+      alerts.take(10).mapNotNull { r ->
+        st.project.components.firstOrNull { it.id == r.componentId }?.let { AiComponentRef(it.id, it.label, it.typeId) }
+      }
+    val jsonStr =
+      buildJsonObject {
+        put("success", true)
+        put("circuitRevision", rev)
+        put("exceedingCount", summary.exceedingCount)
+        put("approachingCount", summary.approachingCount)
+        put("safeCount", summary.safeCount)
+        put("unknownCount", summary.unknownCount)
+        put("totalComponentCount", sortedReports.size)
+        put("reportsTruncated", sortedReports.size > shownReports.size)
+        put(
+          "reports",
+          JsonArray(
+            shownReports.map { r ->
+              buildJsonObject {
+                put("componentId", r.componentId)
+                put("componentLabel", r.componentLabel)
+                put("typeId", r.typeId)
+                put("overallStatus", r.overallStatus.name)
+                r.maxUtilizationRatio?.let { putFinite("maxUtilizationRatio", it) }
+                putFinite("powerWatts", r.powerWatts)
+                putFinite("peakPowerWatts", r.peakPowerWatts)
+                putFinite("voltageDropVolts", r.voltageDropVolts)
+                putFinite("peakCurrentAmps", r.peakCurrentAmps)
+                putFinite("rmsCurrentAmps", r.rmsCurrentAmps)
+                put("polarityReversed", r.polarityReversed)
+                put(
+                  "checks",
+                  JsonArray(
+                    r.checks.map { ck ->
+                      buildJsonObject {
+                        put("dimension", ck.dimensionLabel)
+                        putFinite("measuredValue", ck.measuredValue)
+                        ck.ratedLimit?.let { putFinite("ratedLimit", it) }
+                        put("unit", ck.unit)
+                        ck.ratio?.let { putFinite("ratio", it) }
+                        put("status", ck.status.name)
+                        put("explanation", ck.explanation)
+                      }
+                    }
+                  ),
+                )
+              }
+            }
+          ),
+        )
+      }.toString()
+
+    return AiToolExecutionOutcome(
+      isError = false,
+      resultJson = jsonStr,
+      activitySummary = uiFmt(st, "ai_tool_sum_overstress", "Overstress scan: %d exceeding, %d approaching", summary.exceedingCount, summary.approachingCount),
+      referencedComponents = refs,
+    )
+  }
+
+  private suspend fun runMonteCarlo(args: JsonObject): AiToolExecutionOutcome {
+    val st = gateway.snapshot()
+    val rev = st.circuitRevision
+    val trials = (args.optInt("trialCount", rev, "trialCount") { return it.outcome } ?: 40).coerceIn(10, 200)
+    val seed = (args.optInt("seed", rev, "seed") { return it.outcome } ?: 42).toLong()
+    val modeStr = args.optString("analysisMode")?.trim()?.uppercase(Locale.ROOT)
+    val mode =
+      if (modeStr.isNullOrBlank()) AnalysisMode.DC_OP
+      else AnalysisMode.entries.firstOrNull { it.name == modeStr }
+        ?: return errorOutcome(
+          AiToolErrorCategory.INVALID_PARAMETER_VALUE,
+          "Invalid analysisMode '$modeStr'.",
+          field = "analysisMode",
+          expected = "DC_OP | TRANSIENT | AC_SWEEP",
+          received = modeStr,
+          rev = rev,
+        )
+    val targetStr = args.optString("target")?.trim()?.uppercase(Locale.ROOT)
+    val target =
+      if (targetStr.isNullOrBlank()) MonteCarloTarget.NODE_VOLTAGE
+      else MonteCarloTarget.entries.firstOrNull { it.name == targetStr }
+        ?: return errorOutcome(
+          AiToolErrorCategory.INVALID_PARAMETER_VALUE,
+          "Invalid Monte Carlo target '$targetStr'.",
+          field = "target",
+          expected = "NODE_VOLTAGE | COMPONENT_CURRENT | COMPONENT_POWER",
+          received = targetStr,
+          rev = rev,
+        )
+    val targetNetId = args.optInt("targetNetId", rev, "targetNetId") { return it.outcome }
+    val rawCompId = args.optString("targetComponentId")?.trim()?.takeIf { it.isNotEmpty() }
+    val resolvedCompId =
+      if (rawCompId != null) {
+        when (val lookup = resolveComponentLookup(st.project.components, rawCompId, rev)) {
+          is ComponentLookup.Found -> lookup.component.id
+          is ComponentLookup.Err -> return lookup.outcome
+        }
+      } else null
+    val globalTol = args.optDoubleChecked("globalTolerancePercent", rev, 0.1, 50.0) { return it }
+
+    val res =
+      gateway.runMonteCarlo(
+        MonteCarloConfig(
+          trialCount = trials,
+          seed = seed,
+          analysisMode = mode,
+          target = target,
+          targetNetId = targetNetId,
+          targetComponentId = resolvedCompId,
+          globalToleranceOverridePercent = globalTol,
+        )
+      )
+
+    val distNames = st.project.tolerances.values.map { it.distribution.name }.distinct().ifEmpty { listOf("UNIFORM") }
+    val allFailed = res.succeededTrials == 0
+    val jsonStr =
+      buildJsonObject {
+        put("success", !allFailed)
+        if (allFailed) {
+          put("errorCategory", AiToolErrorCategory.SIMULATION_FAILED.name)
+          put("retryable", true)
+        }
+        put("circuitRevision", rev)
+        put("trialCount", trials)
+        put("seed", seed)
+        put("distributionInfo", "Per-component ComponentToleranceSpec (${distNames.joinToString(", ")}; defaults to UNIFORM)")
+        put("targetDescription", res.targetDescription)
+        put("unit", res.unit)
+        putFinite("nominalValue", res.nominalValue)
+        put("succeededTrials", res.succeededTrials)
+        put("failedTrials", res.failedTrials)
+        putFinite("meanValue", res.meanValue)
+        putFinite("stdDevValue", res.stdDevValue)
+        putFinite("minValue", res.minValue)
+        putFinite("maxValue", res.maxValue)
+        putFinite("p5Value", res.p5Value)
+        putFinite("p50Value", res.p50Value)
+        putFinite("p95Value", res.p95Value)
+        putFinite("worstCaseLow", res.worstCaseLow)
+        putFinite("worstCaseHigh", res.worstCaseHigh)
+        put("activePartsSummary", JsonArray(res.activePartsSummary.map { JsonPrimitive(it) }))
+        if (res.note.isNotBlank()) put("note", res.note)
+      }.toString()
+
+    return AiToolExecutionOutcome(
+      isError = allFailed,
+      resultJson = jsonStr,
+      activitySummary =
+        if (allFailed) uiFmt(st, "ai_tool_sum_mc_failed", "Monte Carlo failed (0/%d trials converged)", trials)
+        else uiFmt(st, "ai_tool_sum_mc_ok", "Monte Carlo (%d/%d): mean=%s", res.succeededTrials, trials, UnitFormatter.formatSI(res.meanValue, res.unit)),
+    )
+  }
+
+  private fun runTroubleshootingCoach(): AiToolExecutionOutcome {
+    val st = gateway.snapshot()
+    val rev = st.circuitRevision
+    val report = gateway.diagnoseTroubleshootingCoach()
+    val refs =
+      report.allHighlightComponentIds.take(12).mapNotNull { cid ->
+        st.project.components.firstOrNull { it.id == cid }?.let { AiComponentRef(it.id, it.label, it.typeId) }
+      }
+    val jsonStr =
+      buildJsonObject {
+        put("success", true)
+        put("circuitRevision", rev)
+        put("readOnly", true)
+        put("healthSummary", report.healthSummary)
+        put(
+          "confirmedFaults",
+          JsonArray(
+            report.confirmedFaults.map { f ->
+              buildJsonObject {
+                put("id", f.id)
+                put("title", f.title)
+                put("detail", f.detail)
+                put("componentIds", JsonArray(f.componentIds.map { JsonPrimitive(it) }))
+              }
+            }
+          ),
+        )
+        put(
+          "possibleCauses",
+          JsonArray(
+            report.possibleCauses.map { f ->
+              buildJsonObject {
+                put("id", f.id)
+                put("title", f.title)
+                put("detail", f.detail)
+                put("componentIds", JsonArray(f.componentIds.map { JsonPrimitive(it) }))
+              }
+            }
+          ),
+        )
+        put(
+          "progressiveHints",
+          JsonArray(
+            report.hints.map { h ->
+              buildJsonObject {
+                put("level", h.level)
+                put("heading", h.heading)
+                put("message", h.message)
+                put("highlightComponentIds", JsonArray(h.highlightComponentIds.map { JsonPrimitive(it) }))
+              }
+            }
+          ),
+        )
+      }.toString()
+
+    return AiToolExecutionOutcome(
+      isError = false,
+      resultJson = jsonStr,
+      activitySummary = uiFmt(st, "ai_tool_sum_coach", "Coach diagnosis: %d confirmed, %d possible", report.confirmedFaults.size, report.possibleCauses.size),
+      referencedComponents = refs,
+    )
+  }
+
+  private fun runExportSpiceNetlist(): AiToolExecutionOutcome {
+    val st = gateway.snapshot()
+    val rev = st.circuitRevision
+    val netlist = SpiceCodec.exportNetlist(st.project)
+    val lines = netlist.lines()
+    val jsonStr =
+      buildJsonObject {
+        put("success", true)
+        put("circuitRevision", rev)
+        put("lineCount", lines.size)
+        put("spiceNetlist", netlist)
+      }.toString()
+
+    return AiToolExecutionOutcome(
+      isError = false,
+      resultJson = jsonStr,
+      activitySummary = uiFmt(st, "ai_tool_sum_spice", "Exported SPICE netlist (%d lines)", lines.size),
+    )
+  }
+
+  private fun runInspectSubcircuit(args: JsonObject): AiToolExecutionOutcome {
+    val st = gateway.snapshot()
+    val rev = st.circuitRevision
+    val defs = st.project.subcircuitDefinitions
+    val subIdArg = args.optString("subcircuitId")?.trim()?.takeIf { it.isNotEmpty() }
+    val compIdArg = args.optString("componentId")?.trim()?.takeIf { it.isNotEmpty() }
+
+    val resolvedSubId =
+      when {
+        subIdArg != null -> subIdArg
+        compIdArg != null -> {
+          val comp =
+            when (val lookup = resolveComponentLookup(st.project.components, compIdArg, rev)) {
+              is ComponentLookup.Found -> lookup.component
+              is ComponentLookup.Err -> return lookup.outcome
+            }
+          val subId = comp.customComponentId ?: comp.params["subcircuitId"]
+          if (subId.isNullOrBlank()) {
+            return errorOutcome(
+              AiToolErrorCategory.INVALID_PARAMETER_VALUE,
+              "Component '${comp.label}' (${comp.typeId}) is not a hierarchical subcircuit instance.",
+              field = "componentId",
+              expected = "Placed hierarchical_subcircuit component",
+              received = comp.typeId,
+              rev = rev,
+            )
+          }
+          subId
+        }
+        else -> null
+      }
+
+    if (resolvedSubId != null) {
+      val def = defs.firstOrNull { it.id == resolvedSubId }
+        ?: return errorOutcome(
+          AiToolErrorCategory.COMPONENT_NOT_FOUND,
+          "Hierarchical subcircuit definition '$resolvedSubId' was not found.",
+          field = "subcircuitId",
+          expected = "Existing subcircuit definition ID",
+          received = resolvedSubId,
+          rev = rev,
+          options = defs.map { "${it.id} (${it.name})" },
+        )
+      val jsonStr =
+        buildJsonObject {
+          put("success", true)
+          put("circuitRevision", rev)
+          put("id", def.id)
+          put("name", def.name)
+          put("shortPrefix", def.shortPrefix)
+          put("description", def.description)
+          put(
+            "pins",
+            JsonArray(
+              def.pins.map { p ->
+                buildJsonObject {
+                  put("pinId", p.pinId)
+                  put("pinName", p.pinName)
+                  put("internalComponentId", p.internalComponentId)
+                  put("internalPinId", p.internalPinId)
+                  put("side", p.side.name)
+                }
+              }
+            ),
+          )
+          put(
+            "internalComponents",
+            JsonArray(
+              def.internalComponents.map { ic ->
+                buildJsonObject {
+                  put("id", ic.id)
+                  put("label", ic.label)
+                  put("typeId", ic.typeId)
+                  put("params", buildJsonObject { ic.params.forEach { (k, v) -> put(k, v) } })
+                }
+              }
+            ),
+          )
+          val internalCompMap = def.internalComponents.associateBy { it.id }
+          val shownInternalWires = def.internalWires.take(60)
+          put("internalWireCount", def.internalWires.size)
+          put("internalWiresTruncated", def.internalWires.size > shownInternalWires.size)
+          put(
+            "internalWires",
+            JsonArray(
+              shownInternalWires.map { w ->
+                buildJsonObject {
+                  put("wireId", w.id)
+                  put("fromComponentId", w.fromComponentId)
+                  put("fromLabel", internalCompMap[w.fromComponentId]?.label ?: w.fromComponentId)
+                  put("fromPinId", w.fromPinId)
+                  put("toComponentId", w.toComponentId)
+                  put("toLabel", internalCompMap[w.toComponentId]?.label ?: w.toComponentId)
+                  put("toPinId", w.toPinId)
+                }
+              }
+            ),
+          )
+        }.toString()
+      return AiToolExecutionOutcome(
+        isError = false,
+        resultJson = jsonStr,
+        activitySummary = uiFmt(st, "ai_tool_sum_sub_one", "Inspected subcircuit %s (%d parts)", def.name, def.internalComponents.size),
+      )
+    }
+
+    val instances = st.project.components.filter { it.typeId == HierarchicalSubcircuitDef.TYPE_ID }
+    val jsonStr =
+      buildJsonObject {
+        put("success", true)
+        put("circuitRevision", rev)
+        put("definitionCount", defs.size)
+        put("placedInstanceCount", instances.size)
+        put(
+          "definitions",
+          JsonArray(
+            defs.map { d ->
+              buildJsonObject {
+                put("id", d.id)
+                put("name", d.name)
+                put("shortPrefix", d.shortPrefix)
+                put("pinCount", d.pins.size)
+                put("internalPartCount", d.internalComponents.size)
+                put("internalWireCount", d.internalWires.size)
+              }
+            }
+          ),
+        )
+        put(
+          "instances",
+          JsonArray(
+            instances.map { inst ->
+              buildJsonObject {
+                put("componentId", inst.id)
+                put("label", inst.label)
+                put("subcircuitId", inst.customComponentId ?: inst.params["subcircuitId"] ?: "")
+              }
+            }
+          ),
+        )
+      }.toString()
+
+    return AiToolExecutionOutcome(
+      isError = false,
+      resultJson = jsonStr,
+      activitySummary = uiFmt(st, "ai_tool_sum_sub_all", "Listed %d hierarchical subcircuit(s)", defs.size),
+    )
+  }
+
+  private fun runInspectBreadboard(): AiToolExecutionOutcome {
+    val st = gateway.snapshot()
+    val rev = st.circuitRevision
+    val hasSavedLayout = st.project.breadboardState != null
+    val bb = BreadboardEngine.ensureSynchronizedLayout(st.project)
+    val shorts = BreadboardEngine.detectStripShorts(bb, st.project)
+    val compMap = st.project.components.associateBy { it.id }
+    val shownPlacements = bb.placements.values.take(40)
+    val shownJumpers = bb.jumpers.take(50)
+
+    val jsonStr =
+      buildJsonObject {
+        put("success", true)
+        put("circuitRevision", rev)
+        put("hasSavedBreadboardLayout", hasSavedLayout)
+        put("isSynthesizedPreview", !hasSavedLayout)
+        put("columns", bb.columns)
+        put("placedPartCount", bb.placements.size)
+        put("placementsTruncated", bb.placements.size > shownPlacements.size)
+        put("jumperCount", bb.jumpers.size)
+        put("jumpersTruncated", bb.jumpers.size > shownJumpers.size)
+        put("stripShortCount", shorts.size)
+        put(
+          "stripShortWarnings",
+          JsonArray(
+            shorts.map { sw ->
+              buildJsonObject {
+                put("componentId", sw.componentId)
+                put("componentLabel", sw.componentLabel)
+                put("stripId", sw.stripId)
+                put("message", sw.message)
+              }
+            }
+          ),
+        )
+        put(
+          "placements",
+          JsonArray(
+            shownPlacements.map { pl ->
+              val c = compMap[pl.componentId]
+              buildJsonObject {
+                put("componentId", pl.componentId)
+                put("label", c?.label ?: pl.componentId)
+                put(
+                  "pinHoles",
+                  buildJsonObject {
+                    pl.pinHoles.forEach { (pinId, holeId) ->
+                      val strip = BreadboardEngine.stripIdForHole(holeId, bb.columns) ?: "UNKNOWN"
+                      put(pinId, "$holeId ($strip)")
+                    }
+                  },
+                )
+              }
+            }
+          ),
+        )
+        put(
+          "jumpers",
+          JsonArray(
+            shownJumpers.map { j ->
+              buildJsonObject {
+                put("id", j.id)
+                put("fromHole", j.fromHole)
+                put("toHole", j.toHole)
+                put("colorTag", j.colorTag)
+              }
+            }
+          ),
+        )
+      }.toString()
+
+    return AiToolExecutionOutcome(
+      isError = false,
+      resultJson = jsonStr,
+      activitySummary = uiFmt(st, "ai_tool_sum_breadboard", "Inspected breadboard (%d parts, %d jumpers, %d shorts)", bb.placements.size, bb.jumpers.size, shorts.size),
     )
   }
 
@@ -787,9 +1419,9 @@ class VoltLabToolEngine(
         put("status", snap.status.name)
         put("analysisMode", snap.analysisMode.name)
         put("converged", snap.converged)
-        put("simTimeSec", snap.simTimeSec)
+        putFinite("simTimeSec", snap.simTimeSec)
         put("iterationCount", snap.iterationCount)
-        put("totalPowerWatts", snap.totalPowerWatts)
+        putFinite("totalPowerWatts", snap.totalPowerWatts)
         snap.errorMessage?.let { put("errorMessage", it) }
         put(
           "warnings",
@@ -807,13 +1439,15 @@ class VoltLabToolEngine(
         put(
           "nodeVoltagesVolts",
           buildJsonObject {
-            snap.nodeVoltages.toSortedMap().forEach { (netId, v) -> put(netId.toString(), v) }
+            snap.nodeVoltages.toSortedMap().forEach { (netId, v) -> putFinite(netId.toString(), v) }
           },
         )
         val sortedStates =
           snap.componentStates.values
-            .sortedByDescending { abs(it.powerWatts) + abs(it.branchCurrentAmps) }
+            .sortedWith(compareBy({ compMap[it.componentId]?.label ?: "" }, { it.componentId }))
             .take(limit)
+        put("totalComponentStates", snap.componentStates.size)
+        put("componentStatesTruncated", snap.componentStates.size > sortedStates.size)
         put(
           "componentStates",
           JsonArray(
@@ -825,9 +1459,9 @@ class VoltLabToolEngine(
                   put("label", it.label)
                   put("typeId", it.typeId)
                 }
-                put("branchCurrentAmps", rt.branchCurrentAmps)
-                put("voltageDropVolts", rt.voltageDropVolts)
-                put("powerWatts", rt.powerWatts)
+                putFinite("branchCurrentAmps", rt.branchCurrentAmps)
+                putFinite("voltageDropVolts", rt.voltageDropVolts)
+                putFinite("powerWatts", rt.powerWatts)
                 if (rt.operatingRegion.isNotBlank()) put("operatingRegion", rt.operatingRegion)
                 rt.logicHigh?.let { put("logicHigh", it) }
                 if (rt.blown) put("blown", true)
@@ -841,26 +1475,53 @@ class VoltLabToolEngine(
             "waveformSummary",
             buildJsonObject {
               put("sampleCount", snap.oscilloscopeHistory.size)
-              put("startTimeSec", snap.oscilloscopeHistory.first().timeSec)
-              put("endTimeSec", snap.oscilloscopeHistory.last().timeSec)
+              putFinite("startTimeSec", snap.oscilloscopeHistory.first().timeSec)
+              putFinite("endTimeSec", snap.oscilloscopeHistory.last().timeSec)
               put(
                 "channels",
                 buildJsonObject {
                   channels.forEach { ch ->
-                    val vals = snap.oscilloscopeHistory.mapNotNull { it.channelVoltages[ch] }
-                    if (vals.isNotEmpty()) {
-                      val minV = vals.minOrNull() ?: 0.0
-                      val maxV = vals.maxOrNull() ?: 0.0
-                      val avgV = vals.average()
-                      val rmsV = sqrt(vals.sumOf { it * it } / max(1, vals.size))
+                    val samples =
+                      snap.oscilloscopeHistory.mapNotNull { pt ->
+                        pt.channelVoltages[ch]?.let { v -> pt.timeSec to v }
+                      }
+                    if (samples.isNotEmpty()) {
+                      var minV = Double.POSITIVE_INFINITY
+                      var maxV = Double.NEGATIVE_INFINITY
+                      for ((_, v) in samples) {
+                        if (v < minV) minV = v
+                        if (v > maxV) maxV = v
+                      }
+                      val tStart = samples.first().first
+                      val tEnd = samples.last().first
+                      val totalDt = tEnd - tStart
+                      val (avgV, rmsV) =
+                        if (samples.size >= 2 && totalDt > 1e-18) {
+                          var area = 0.0
+                          var sqArea = 0.0
+                          for (idx in 0 until samples.lastIndex) {
+                            val (t0, v0) = samples[idx]
+                            val (t1, v1) = samples[idx + 1]
+                            val dtStep = (t1 - t0).coerceAtLeast(0.0)
+                            area += 0.5 * (v0 + v1) * dtStep
+                            sqArea += ((v0 * v0 + v0 * v1 + v1 * v1) / 3.0) * dtStep
+                          }
+                          (area / totalDt) to sqrt((sqArea / totalDt).coerceAtLeast(0.0))
+                        } else {
+                          val v0 = samples.first().second
+                          v0 to abs(v0)
+                        }
                       put(
                         ch,
                         buildJsonObject {
-                          put("minVolts", minV)
-                          put("maxVolts", maxV)
-                          put("vppVolts", maxV - minV)
-                          put("avgVolts", avgV)
-                          put("rmsVolts", rmsV)
+                          put("sampleCount", samples.size)
+                          putFinite("startTimeSec", tStart)
+                          putFinite("endTimeSec", tEnd)
+                          putFinite("minVolts", minV)
+                          putFinite("maxVolts", maxV)
+                          putFinite("vppVolts", maxV - minV)
+                          putFinite("avgVolts", avgV)
+                          putFinite("rmsVolts", rmsV)
                         },
                       )
                     }
@@ -871,19 +1532,35 @@ class VoltLabToolEngine(
           )
         }
         if (snap.acSweepPoints.isNotEmpty()) {
-          val peakPt = snap.acSweepPoints.maxBy { it.magnitudeDb }
-          val cutoffPt = snap.acSweepPoints.firstOrNull { it.magnitudeDb <= peakPt.magnitudeDb - 3.0 }
+          val pts = snap.acSweepPoints
+          var peakIdx = 0
+          for (i in pts.indices) {
+            if (pts[i].magnitudeDb > pts[peakIdx].magnitudeDb) peakIdx = i
+          }
+          val peakPt = pts[peakIdx]
+          val targetDb = peakPt.magnitudeDb - 3.0
+          val lowerCut = findCutoffCrossing(pts, startIdx = peakIdx, step = -1, targetDb = targetDb)
+          val upperCut = findCutoffCrossing(pts, startIdx = peakIdx, step = 1, targetDb = targetDb)
+          val primaryCut = upperCut ?: lowerCut
           put(
             "acSweepSummary",
             buildJsonObject {
-              put("pointCount", snap.acSweepPoints.size)
-              put("startHz", snap.acSweepPoints.first().frequencyHz)
-              put("stopHz", snap.acSweepPoints.last().frequencyHz)
-              put("peakGainDb", peakPt.magnitudeDb)
-              put("peakGainHz", peakPt.frequencyHz)
-              cutoffPt?.let {
-                put("minus3DbHz", it.frequencyHz)
-                put("minus3DbPhaseDeg", it.phaseDeg)
+              put("pointCount", pts.size)
+              putFinite("startHz", pts.first().frequencyHz)
+              putFinite("stopHz", pts.last().frequencyHz)
+              putFinite("peakGainDb", peakPt.magnitudeDb)
+              putFinite("peakGainHz", peakPt.frequencyHz)
+              lowerCut?.let { (hz, ph) ->
+                putFinite("lowerMinus3DbHz", hz)
+                putFinite("lowerMinus3DbPhaseDeg", ph)
+              }
+              upperCut?.let { (hz, ph) ->
+                putFinite("upperMinus3DbHz", hz)
+                putFinite("upperMinus3DbPhaseDeg", ph)
+              }
+              primaryCut?.let { (hz, ph) ->
+                putFinite("minus3DbHz", hz)
+                putFinite("minus3DbPhaseDeg", ph)
               }
             },
           )
@@ -896,6 +1573,32 @@ class VoltLabToolEngine(
       activitySummary = activitySummary,
       activityDetail = snap.errorMessage.orEmpty(),
     )
+  }
+
+  private fun findCutoffCrossing(
+    pts: List<com.example.model.AcFrequencyPoint>,
+    startIdx: Int,
+    step: Int,
+    targetDb: Double,
+  ): Pair<Double, Double>? {
+    var i = startIdx
+    while (i + step in pts.indices) {
+      val a = pts[i]
+      val b = pts[i + step]
+      if (b.magnitudeDb <= targetDb) {
+        val denom = b.magnitudeDb - a.magnitudeDb
+        val t = if (abs(denom) > 1e-12) ((targetDb - a.magnitudeDb) / denom).coerceIn(0.0, 1.0) else 1.0
+        val hz = a.frequencyHz + (b.frequencyHz - a.frequencyHz) * t
+        val ph = a.phaseDeg + (b.phaseDeg - a.phaseDeg) * t
+        return hz to ph
+      }
+      i += step
+    }
+    return null
+  }
+
+  private fun JsonObjectBuilder.putFinite(key: String, value: Double) {
+    if (value.isFinite()) put(key, value) else put(key, JsonNull)
   }
 
   private sealed interface ComponentLookup {
@@ -911,10 +1614,27 @@ class VoltLabToolEngine(
     components.firstOrNull { it.id == idOrLabel }?.let { return ComponentLookup.Found(it) }
     val labelMatches = components.filter { it.label.equals(idOrLabel, ignoreCase = true) }
     if (labelMatches.size == 1) return ComponentLookup.Found(labelMatches.first())
+    val needle = idOrLabel.trim().lowercase(Locale.ROOT)
+    val ranked =
+      components.sortedBy { c ->
+        val lbl = c.label.lowercase(Locale.ROOT)
+        val tid = c.typeId.lowercase(Locale.ROOT)
+        val id = c.id.lowercase(Locale.ROOT)
+        when {
+          lbl == needle || id == needle -> 0
+          lbl.startsWith(needle) -> 1
+          lbl.contains(needle) -> 2
+          tid.contains(needle) || id.contains(needle) -> 3
+          else -> 4
+        }
+      }
     val msg =
-      if (labelMatches.size > 1) "Ambiguous component label '$idOrLabel'; pass exact componentId."
-      else "Component '$idOrLabel' was not found in the circuit."
-    val options = components.take(20).map { "${it.id} (${it.label}: ${it.typeId})" }
+      when {
+        labelMatches.size > 1 -> "Ambiguous component label '$idOrLabel'; pass exact componentId."
+        components.size > 20 -> "Component '$idOrLabel' was not found in the circuit (showing top 20 of ${components.size} candidates)."
+        else -> "Component '$idOrLabel' was not found in the circuit."
+      }
+    val options = ranked.take(20).map { "${it.id} (${it.label}: ${it.typeId})" }
     return ComponentLookup.Err(
       errorOutcome(
         category = AiToolErrorCategory.COMPONENT_NOT_FOUND,
@@ -928,6 +1648,18 @@ class VoltLabToolEngine(
     )
   }
 
+  private fun uiFmt(
+    st: WorkbenchStateSnapshot,
+    key: String,
+    fallback: String,
+    vararg args: Any?,
+  ): String {
+    val nonNullArgs: Array<Any> = Array(args.size) { args[it] ?: "" }
+    val ui = st.localization?.ui
+    val raw = ui?.get(key)?.takeIf { it != key }
+    return if (raw != null) ui.format(key, *nonNullArgs) else String.format(Locale.US, fallback, *nonNullArgs)
+  }
+
   private inline fun JsonObject.optDoubleChecked(
     key: String,
     rev: Long,
@@ -936,6 +1668,7 @@ class VoltLabToolEngine(
     onError: (AiToolExecutionOutcome) -> Nothing,
   ): Double? {
     val el = this[key] ?: return null
+    if (el is JsonNull) return null
     val prim = el as? JsonPrimitive
     val v = prim?.doubleOrNull ?: prim?.content?.toDoubleOrNull()
     if (v == null || v.isNaN() || v.isInfinite()) {

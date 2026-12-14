@@ -63,7 +63,7 @@ object IcAndSourceCatalog {
         name = "Comparator (LM393)",
         defaultPrefix = "CMP",
         category = ComponentCategory.INTEGRATED_CIRCUITS,
-        summary = "Fast analog voltage comparator switching output rail HIGH when V+ > V-.",
+        summary = "Open-collector analog voltage comparator that sinks OUT to GND when V+ < V- and needs a pull-up resistor for HIGH.",
         fidelity = SimulationFidelity.FULL_ELECTRICAL,
         widthUnits = 4f,
         heightUnits = 4f,
@@ -77,18 +77,18 @@ object IcAndSourceCatalog {
           ),
         params =
           listOf(
-            ParamDefinition("vHigh", "Default Vhigh", ParamType.DOUBLE, "5.0", "V", 1.5, 36.0),
+            ParamDefinition("vHigh", "Reference Pull-Up V", ParamType.DOUBLE, "5.0", "V", 1.5, 36.0),
             ParamDefinition("hysteresis", "Hysteresis", ParamType.DOUBLE, "0.02", "V", 0.0, 2.0),
           ),
         educationalInfo =
           EducationalInfo(
-            purpose = "Compares two analog voltages and outputs a crisp digital HIGH or LOW level.",
-            operatingPrinciple = "High open-loop switching stage drives OUT to Vcc when V+ > V-, or GND when V+ < V-.",
-            characteristics = listOf("Rail-to-rail switching", "Optional hysteresis noise immunity"),
-            applications = listOf("Zero-crossing detectors", "Thermostat/light thresholds", "Window comparators"),
-            advantagesAndLimitations = "Faster slew than general op-amps; not meant for linear feedback.",
-            equations = listOf(FormulaEntry("Decision Rule", "V_out = V_high if V_+ > V_- else 0 V", "With hysteresis band.")),
-            practicalExample = "Compare an LDR voltage divider against a 2.5 V potentiometer reference to automate an LED.",
+            purpose = "Compares two analog voltages using an open-collector output transistor.",
+            operatingPrinciple = "When V+ < V-, the internal NPN sinks OUT strongly to GND (0 V). When V+ > V-, OUT releases high-impedance (Hi-Z) so an external pull-up resistor pulls OUT HIGH.",
+            characteristics = listOf("Open-collector output (requires external pull-up resistor)", "Optional hysteresis noise immunity"),
+            applications = listOf("Zero-crossing detectors", "Thermostat/light thresholds", "Wired-OR window comparators"),
+            advantagesAndLimitations = "Needs a pull-up resistor to output HIGH; allows wired-OR logic across multiple comparators.",
+            equations = listOf(FormulaEntry("Decision Rule", "OUT = Hi-Z (pull-up) if V_+ > V_- else GND", "With hysteresis band.")),
+            practicalExample = "Add a 1 kΩ pull-up resistor from +5 V to OUT and compare an LDR divider against 2.5 V.",
           ),
       ),
       ComponentDefinition(
@@ -130,7 +130,7 @@ object IcAndSourceCatalog {
         educationalInfo =
           EducationalInfo(
             purpose = "Generates precision pulses (monostable), continuous square waves (astable), and PWM waveforms.",
-            operatingPrinciple = "Three internal 5 kΩ resistors set thresholds at 1/3 Vcc (TRIG) and 2/3 Vcc (THRS), toggling an internal SR flip-flop that drives OUT and the open-collector DISCH pin.",
+            operatingPrinciple = "Three internal 5 kΩ resistors set thresholds at 1/3 Vcc (TRIG) and 2/3 Vcc (THRS), toggling an internal SR flip-flop that drives OUT and the open-collector DISCH pin. In simulation CTRL defaults internally to 2/3 Vcc (on hardware add a 10 nF bypass cap to GND).",
             characteristics = listOf("Operates from 4.5 V to 16 V", "Sources/sinks up to 200 mA on OUT"),
             applications = listOf("LED flashers & clock oscillators", "Tone/buzzer generators", "Monostable debounce timers"),
             advantagesAndLimitations = "Indestructible workhorse; output HIGH sits ~1.2 V below Vcc on bipolar NE555.",
@@ -304,10 +304,10 @@ object IcAndSourceCatalog {
       ),
       ComponentDefinition(
         typeId = "dac_ic",
-        name = "8-Bit DAC",
+        name = "3-Bit Weighted DAC",
         defaultPrefix = "DAC",
         category = ComponentCategory.INTEGRATED_CIRCUITS,
-        summary = "Digital-to-Analog Converter generating precision analog voltage from binary inputs.",
+        summary = "3-bit Digital-to-Analog Converter generating 8 analog voltage steps from 3 binary inputs.",
         fidelity = SimulationFidelity.MIXED_SIGNAL,
         widthUnits = 4f,
         heightUnits = 4f,
@@ -325,12 +325,12 @@ object IcAndSourceCatalog {
           ),
         educationalInfo =
           EducationalInfo(
-            purpose = "Converts 3-pin binary weighted logic inputs into a stepped analog voltage.",
-            operatingPrinciple = "R-2R ladder sums weighted bits: Vout = Vref · (4·B3 + 2·B2 + B1) / 8.",
-            characteristics = listOf("Fast settling output", "Linear voltage steps"),
-            applications = listOf("Waveform synthesis", "Programmable voltage references"),
+            purpose = "Converts 3-bit binary weighted logic inputs into an 8-step analog voltage (0 to 7/8 Vref).",
+            operatingPrinciple = "Binary-weighted ladder sums 3 input bits: Vout = Vref · (4·B3 + 2·B2 + B1) / 8.",
+            characteristics = listOf("3-bit resolution (8 discrete voltage steps)", "Linear binary-weighted output"),
+            applications = listOf("Stepped waveform synthesis", "Programmable voltage references"),
             advantagesAndLimitations = "Stepped output requires low-pass reconstruction filter for smooth audio.",
-            equations = listOf(FormulaEntry("Weighted Output", "V_out = V_ref · Code / 8", "Binary weighted ladder.")),
+            equations = listOf(FormulaEntry("Weighted Output", "V_out = V_ref · Code / 8", "Binary weighted ladder (Code 0..7).")),
             practicalExample = "Drive MSB=HIGH, B2=LOW, B1=LOW for Vout = 2.5 V.",
           ),
       ),
@@ -369,10 +369,10 @@ object IcAndSourceCatalog {
       ),
       ComponentDefinition(
         typeId = "shift_register",
-        name = "Shift Register (74HC595)",
+        name = "4-Bit Shift Register (SIPO)",
         defaultPrefix = "SR",
         category = ComponentCategory.INTEGRATED_CIRCUITS,
-        summary = "Serial-in parallel-out shift register expanding 2 signal wires into 4 parallel outputs.",
+        summary = "4-bit serial-in parallel-out shift register expanding 2 signal wires into 4 clocked parallel outputs.",
         fidelity = SimulationFidelity.MIXED_SIGNAL,
         widthUnits = 4f,
         heightUnits = 5f,
@@ -388,11 +388,11 @@ object IcAndSourceCatalog {
         params = listOf(ParamDefinition("vHigh", "Logic High", ParamType.DOUBLE, "5.0", "V", 1.8, 12.0)),
         educationalInfo =
           EducationalInfo(
-            purpose = "Converts serial bit streams into parallel output states on each rising clock edge.",
-            operatingPrinciple = "On every CLK rising edge, Q3←Q2←Q1←Q0←DS.",
-            characteristics = listOf("Cascadable serial expansion", "Reduces microcontroller pin count"),
-            applications = listOf("LED matrices", "Relay boards", "Serial-to-parallel bus"),
-            advantagesAndLimitations = "Needs serial clock cycles proportional to bit width.",
+            purpose = "Converts a serial bit stream into 4 parallel output states on each rising clock edge.",
+            operatingPrinciple = "On every CLK rising edge, Q3←Q2←Q1←Q0←DS (unlatched 4-bit SIPO register).",
+            characteristics = listOf("4-bit serial-to-parallel expansion", "Reduces microcontroller pin count"),
+            applications = listOf("LED chasers", "Relay expansion", "Serial-to-parallel data capture"),
+            advantagesAndLimitations = "Outputs update immediately on each shift clock (no separate output storage latch).",
             equations = listOf(FormulaEntry("Shift Update", "Q[n] <= Q[n-1], Q[0] <= DS", "On rising edge of SHCP.")),
             practicalExample = "Feed a pulse train to DS and a clock to SHCP to watch patterns walk across Q0–Q3.",
           ),
@@ -528,16 +528,16 @@ object IcAndSourceCatalog {
         params =
           listOf(
             ParamDefinition("voltage", "Voltage", ParamType.DOUBLE, "5.0", "V", -1000.0, 1000.0),
-            ParamDefinition("seriesR", "Internal Resistance", ParamType.DOUBLE, "0.001", "Ω", 0.0, 1000.0),
+            ParamDefinition("seriesR", "Internal Resistance", ParamType.DOUBLE, "0.001", "Ω", 1e-5, 1000.0),
           ),
         educationalInfo =
           EducationalInfo(
             purpose = "Supplies a fixed potential difference V between its positive (+) and negative (-) terminals.",
             operatingPrinciple = "Enforces V(+) - V(-) = V_set across connected nodes regardless of load current (minus small internal resistance).",
-            characteristics = listOf("Constant DC potential", "Configurable internal series resistance"),
+            characteristics = listOf("Constant DC potential", "Configurable internal series resistance (solver floor ≥ 10 µΩ)"),
             applications = listOf("Bench power rails", "Op-amp dual supplies", "Biasing references"),
-            advantagesAndLimitations = "Idealized bench supply; avoid shorting + directly to - with 0 Ω.",
-            equations = listOf(FormulaEntry("KVL Branch", "V_+ - V_- = V_source - I · R_int", "With R_int ≈ 0.")),
+            advantagesAndLimitations = "Idealized bench supply; avoid shorting + directly to -.",
+            equations = listOf(FormulaEntry("KVL Branch", "V_+ - V_- = V_source - I · R_int", "With R_int ≥ 10 µΩ.")),
             practicalExample = "Set to 9 V across a 1 kΩ + 2 kΩ divider to verify 6 V and 3 V node potentials.",
           ),
       ),

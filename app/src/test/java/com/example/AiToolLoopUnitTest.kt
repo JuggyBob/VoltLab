@@ -47,119 +47,7 @@ import org.junit.Test
 
 class AiToolLoopUnitTest {
 
-  private class InMemoryCircuitGateway(initialProject: CircuitProject) : CircuitWorkbenchGateway {
-    private val simulator = CircuitSimulator()
-    private var revision: Long = 1L
-    private var project: CircuitProject = initialProject
-    private fun simulate(proj: CircuitProject): SimulationSnapshot =
-      when (proj.simulationSettings.analysisMode) {
-        AnalysisMode.DC_OP -> simulator.solveDcOperatingPoint(proj)
-        AnalysisMode.AC_SWEEP -> simulator.runAcAnalysis(proj)
-        AnalysisMode.TRANSIENT -> {
-          simulator.reset()
-          simulator.runTransientBatch(proj, proj.simulationSettings.durationSec.coerceAtMost(0.02))
-        }
-      }
-
-    private var simulation: SimulationSnapshot = simulate(initialProject)
-    var focusedComponentId: String? = null
-
-    fun bumpRevisionExternally() {
-      revision++
-    }
-
-    override fun snapshot(): WorkbenchStateSnapshot =
-      WorkbenchStateSnapshot(
-        project = project,
-        simulation = simulation,
-        circuitRevision = revision,
-        selectedComponentIds = focusedComponentId?.let { setOf(it) } ?: emptySet(),
-      )
-
-    override suspend fun runSimulation(
-      mode: AnalysisMode,
-      durationSec: Double?,
-      timeStepSec: Double?,
-      acStartHz: Double?,
-      acStopHz: Double?,
-      acPointsPerDecade: Int?,
-    ): Pair<Long, SimulationSnapshot> {
-      val updatedSettings =
-        project.simulationSettings.copy(
-          analysisMode = mode,
-          durationSec = durationSec ?: project.simulationSettings.durationSec,
-          timeStepSec = timeStepSec ?: project.simulationSettings.timeStepSec,
-          acStartHz = acStartHz ?: project.simulationSettings.acStartHz,
-          acStopHz = acStopHz ?: project.simulationSettings.acStopHz,
-          acPointsPerDecade = acPointsPerDecade ?: project.simulationSettings.acPointsPerDecade,
-        )
-      project = project.copy(simulationSettings = updatedSettings)
-      simulation = simulate(project)
-      revision++
-      return revision to simulation
-    }
-
-    override suspend fun runParameterSweep(
-      componentId: String,
-      paramKey: String,
-      startVal: Double,
-      stopVal: Double,
-      steps: Int,
-      logarithmic: Boolean,
-      probeNetId: Int?,
-    ): List<ParameterSweepPoint> =
-      simulator.runParameterSweep(project, componentId, paramKey, startVal, stopVal, steps, logarithmic, probeNetId)
-
-    override suspend fun computeThevenin(netA: Int, netB: Int): TheveninResult =
-      EquivalentCircuitSolver.computeTheveninNorton(project, netA, netB)
-
-    override suspend fun applyMutation(
-      expectedRevision: Long,
-      mutator: (CircuitProject) -> Result<CircuitMutationResult>,
-    ): AiBatchApplyResult {
-      if (expectedRevision != revision) {
-        return AiBatchApplyResult.StaleRevision(expectedRevision, revision)
-      }
-      val res = mutator(project).getOrElse {
-        return AiBatchApplyResult.ValidationFailure("""{"success":false,"errorCategory":"INTERNAL_ERROR","message":"${it.message}"}""")
-      }
-      project = res.updatedProject
-      simulation = simulate(project)
-      revision++
-      return AiBatchApplyResult.Success(
-        newRevision = revision,
-        updatedProject = project,
-        simulation = simulation,
-        createdComponentIds = res.createdComponentIds,
-        touchedComponentIds = res.touchedComponentIds,
-        summary = res.summary,
-      )
-    }
-
-    override fun focusComponent(componentId: String) {
-      focusedComponentId = componentId
-    }
-  }
-
-  private fun dividerProject(): CircuitProject =
-    CircuitProject(
-      id = "div_proj",
-      name = "Voltage Divider 10V",
-      components =
-        listOf(
-          PlacedComponent("v1", "dc_voltage_source", "V1", -4f, 0f, params = mapOf("voltage" to "10")),
-          PlacedComponent("r1", "resistor", "R1", 0f, -2f, params = mapOf("resistance" to "1000")),
-          PlacedComponent("r2", "resistor", "R2", 0f, 2f, params = mapOf("resistance" to "1000")),
-          PlacedComponent("g1", "ground", "GND", -4f, 4f),
-        ),
-      wires =
-        listOf(
-          Wire("w1", "v1", "pos", "r1", "p1"),
-          Wire("w2", "r1", "p2", "r2", "p1"),
-          Wire("w3", "r2", "p2", "v1", "neg"),
-          Wire("w4", "v1", "neg", "g1", "gnd"),
-        ),
-    )
+  private fun dividerProject(): CircuitProject = sampleDividerProject()
 
   private class ScriptedOpenAiTransport(
     private val responder: suspend (turnIndex: Int, bodyJson: String) -> AiHttpResponse,
@@ -204,12 +92,7 @@ class AiToolLoopUnitTest {
     )
   }
 
-  private fun noopCallbacks(approvalDecision: Boolean = true): VoltLabAgentCallbacks =
-    object : VoltLabAgentCallbacks {
-      override fun onTextDelta(fullText: String) {}
-      override fun onToolActivitiesUpdated(activities: List<AiToolActivityItem>) {}
-      override suspend fun awaitUserApproval(approval: AiPendingApproval): Boolean = approvalDecision
-    }
+  private fun noopCallbacks(approvalDecision: Boolean = true): VoltLabAgentCallbacks = noopAiCallbacks(approvalDecision)
 
   @Test
   fun happyPath_runsInspectionSimulationTheveninAndSweepTools() = runBlocking {

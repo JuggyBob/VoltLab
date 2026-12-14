@@ -21,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -48,12 +49,14 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.catalog.ComponentCatalog
+import com.example.catalog.ComponentRatingsCatalog
 import com.example.catalog.GeometryHelper
 import com.example.catalog.WorldPinPosition
 import com.example.i18n.LocalStrings
 import com.example.model.CanvasAnnotation
 import com.example.model.EditorPreferences
 import com.example.model.ElectricalOverlayMode
+import com.example.model.HierarchicalSubcircuitDef
 import com.example.model.PlacedComponent
 import com.example.model.SimulationSnapshot
 import com.example.model.SimulationStatus
@@ -62,6 +65,8 @@ import com.example.model.VisualizationMode
 import com.example.model.Wire
 import com.example.model.WirePoint
 import com.example.model.WireRoutingStyle
+import com.example.simulation.CircuitOverstressSummary
+import com.example.simulation.StressLevel
 import com.example.ui.theme.ActiveCurrentColor
 import com.example.ui.theme.ErrorRedColor
 import com.example.ui.theme.GroundColor
@@ -79,6 +84,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.hypot
+import kotlin.math.ln
 import kotlin.math.log10
 import kotlin.math.max
 
@@ -92,6 +98,18 @@ private sealed interface ActiveDragGesture {
   data class MovingComponents(val startWorld: Offset, val initialPositions: Map<String, Pair<Float, Float>>) : ActiveDragGesture
   data class DrawingWire(val fromPin: WorldPinPosition, val currentWorld: Offset) : ActiveDragGesture
   data class BoxSelecting(val startWorld: Offset, val currentWorld: Offset) : ActiveDragGesture
+  data class DraggingWireCorner(
+    val wireId: String,
+    val basePolyline: List<WirePoint>,
+    val cornerIndex: Int,
+    val startedDrag: Boolean = false,
+  ) : ActiveDragGesture
+  data class DraggingWireMidpoint(
+    val wireId: String,
+    val basePolyline: List<WirePoint>,
+    val segIndex: Int,
+    val startedDrag: Boolean = false,
+  ) : ActiveDragGesture
 }
 
 @Composable
@@ -125,44 +143,48 @@ fun CircuitCanvas(
   onTapAnnotation: ((CanvasAnnotation) -> Unit)? = null,
   autoFitKey: String? = null,
   onAutoFitViewport: ((Float, Float, Float) -> Unit)? = null,
+  onStartWireBendEdit: () -> Unit = {},
+  onUpdateWireWaypointsLive: (wireId: String, waypoints: List<WirePoint>) -> Unit = { _, _ -> },
+  onCommitWireBendEdit: () -> Unit = {},
+  onRemoveWireCorner: (wireId: String, cornerIndex: Int) -> Unit = { _, _ -> },
+  subcircuits: List<HierarchicalSubcircuitDef> = emptyList(),
+  overstressSummary: CircuitOverstressSummary? = null,
   modifier: Modifier = Modifier,
 ) {
   val tokens = VoltLabThemeTokens.current
   val strings = LocalStrings.current
   val density = LocalDensity.current
-  val baseCellPx = with(density) { preferences.gridSpacingDp.dp.toPx() }
+  val safeGridSpacingDp = preferences.gridSpacingDp.takeIf { it.isFinite() && it >= 8f } ?: 24f
+  val baseCellPx = with(density) { safeGridSpacingDp.dp.toPx() }.coerceAtLeast(8f)
   val textMeasurer = rememberTextMeasurer()
 
   val isAnimatingFlow =
-    (simulation.status == SimulationStatus.RUNNING || overlayMode == ElectricalOverlayMode.CURRENT) &&
-      (preferences.animateCurrentFlow || overlayMode == ElectricalOverlayMode.CURRENT)
-  val animPhase =
-    if (isAnimatingFlow) {
-      val inf = rememberInfiniteTransition(label = "circuit_anim")
-      val phase by inf.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(1200, easing = LinearEasing), RepeatMode.Restart),
-        label = "current_phase",
-      )
-      phase
-    } else {
-      0f
-    }
+    overlayMode == ElectricalOverlayMode.CURRENT ||
+      (simulation.status == SimulationStatus.RUNNING && preferences.animateCurrentFlow)
+  val inf = rememberInfiniteTransition(label = "circuit_anim")
+  val animPhaseState =
+    inf.animateFloat(
+      initialValue = 0f,
+      targetValue = 1f,
+      animationSpec = infiniteRepeatable(tween(1200, easing = LinearEasing), RepeatMode.Restart),
+      label = "current_phase",
+    )
 
   var activeGesture by remember { mutableStateOf<ActiveDragGesture?>(null) }
   var canvasSize by remember { mutableStateOf(Size.Zero) }
-  var lastAutoFittedKey by remember { mutableStateOf<String?>(null) }
+  var lastAutoFittedKey by rememberSaveable { mutableStateOf<String?>(null) }
+  val latestOnAutoFitViewport by rememberUpdatedState(onAutoFitViewport)
 
   LaunchedEffect(autoFitKey, canvasSize.width, canvasSize.height, baseCellPx) {
+    val cb = latestOnAutoFitViewport
     if (autoFitKey != null &&
-      onAutoFitViewport != null &&
+      cb != null &&
       canvasSize.width > 0f &&
       canvasSize.height > 0f &&
       lastAutoFittedKey != autoFitKey
     ) {
+      cb(canvasSize.width, canvasSize.height, baseCellPx)
       lastAutoFittedKey = autoFitKey
-      onAutoFitViewport(canvasSize.width, canvasSize.height, baseCellPx)
     }
   }
 
@@ -175,6 +197,13 @@ fun CircuitCanvas(
   val latestPrefs by rememberUpdatedState(preferences)
   val latestConnectSource by rememberUpdatedState(wireConnectSource)
   val latestAnnotations by rememberUpdatedState(annotations)
+  val latestSubcircuits by rememberUpdatedState(subcircuits)
+  val latestTextMeasurer by rememberUpdatedState(textMeasurer)
+  val resolveDef: (PlacedComponent) -> com.example.model.ComponentDefinition? =
+    remember(subcircuits) {
+      { comp -> ComponentCatalog.resolve(comp, subcircuits) }
+    }
+  val latestResolveDef by rememberUpdatedState(resolveDef)
 
   val surfaceBg = tokens.canvasBg
   val gridMinorColor = tokens.canvasGridMinor
@@ -198,33 +227,37 @@ fun CircuitCanvas(
   val componentsById = remember(components) { components.associateBy { it.id } }
   val maxAbsVoltage =
     remember(simulation.nodeVoltages) {
-      max(1.0, simulation.nodeVoltages.values.maxOfOrNull { abs(it) } ?: 5.0)
+      max(1.0, simulation.nodeVoltages.values.filter { it.isFinite() }.maxOfOrNull { abs(it) } ?: 5.0)
     }
   val maxAbsPower =
     remember(simulation.componentStates) {
-      max(0.05, simulation.componentStates.values.maxOfOrNull { abs(it.powerWatts) } ?: 0.25)
+      max(0.05, simulation.componentStates.values.map { it.powerWatts }.filter { it.isFinite() }.maxOfOrNull { abs(it) } ?: 0.25)
     }
   val routedWirePolys =
-    remember(wires, components, preferences.wireRoutingStyle) {
-      val sharedCounts = mutableMapOf<Pair<String, String>, Int>()
-      wires.associate { w ->
-        val pts =
-          if (preferences.wireRoutingStyle == WireRoutingStyle.DIRECT && w.waypoints.isEmpty()) {
-            val base = GeometryHelper.wirePointsFor(w, componentsById, ComponentCatalog::find)
-            if (base != null && base.size >= 2) listOf(base.first(), base.last()) else base
-          } else {
-            val key = w.fromComponentId to w.fromPinId
-            val laneIdx = sharedCounts[key] ?: 0
-            sharedCounts[key] = laneIdx + 1
-            val laneOffset = if (laneIdx == 0) 0f else ((laneIdx + 1) / 2) * 0.28f * (if (laneIdx % 2 == 1) 1f else -1f)
-            GeometryHelper.routedWirePointsFor(w, componentsById, components, ComponentCatalog::find, laneOffset)
-          }
-        w.id to pts
+    remember(wires, components, subcircuits, preferences.wireRoutingStyle) {
+      GeometryHelper.routeAllWires(
+        wires = wires,
+        components = components,
+        catalog = ComponentCatalog::find,
+        routingStyle = preferences.wireRoutingStyle,
+        resolveComponent = resolveDef,
+      )
+    }
+  val wireCrossings =
+    remember(routedWirePolys, wires, simulation.netByTerminal, preferences.wireRoutingStyle) {
+      if (preferences.wireRoutingStyle == WireRoutingStyle.ORTHOGONAL) {
+        GeometryHelper.findWireCrossings(routedWirePolys, wires, simulation.netByTerminal)
+      } else {
+        emptyMap()
       }
     }
 
+  val latestRoutedPolys by rememberUpdatedState(routedWirePolys)
+  val latestSelectedWireId by rememberUpdatedState(selectedWireId)
+
   fun screenToWorld(screenPos: Offset, size: Size, pan: Offset, z: Float): Offset {
-    val cell = baseCellPx * z
+    val safeZoom = if (z.isFinite() && z > 0.05f) z else 1f
+    val cell = (baseCellPx * safeZoom).takeIf { it.isFinite() && it > 1f } ?: return screenPos
     val originX = size.width * 0.5f + pan.x
     val originY = size.height * 0.5f + pan.y
     return Offset((screenPos.x - originX) / cell, (screenPos.y - originY) / cell)
@@ -232,6 +265,7 @@ fun CircuitCanvas(
 
   var lastTapTime by remember { mutableStateOf(0L) }
   var lastTapCompId by remember { mutableStateOf<String?>(null) }
+  var lastTapCorner by remember { mutableStateOf<Triple<String, Int, Long>?>(null) }
 
   Canvas(
     modifier =
@@ -250,14 +284,37 @@ fun CircuitCanvas(
               var didMultiTouch = false
               var longPressFired = false
 
-              val currPan = latestPan
-              val currZoom = latestZoom
-              val worldStart = screenToWorld(startPos, canvasSize, currPan, currZoom)
+              var gesturePan = latestPan
+              var gestureZoom = latestZoom.takeIf { it.isFinite() && it >= 0.35f } ?: 1f
+              val currCellPx = (baseCellPx * gestureZoom).coerceAtLeast(8f)
+              val wireHitRadius = maxOf(0.75f, with(density) { 22.dp.toPx() } / currCellPx)
+              val handleHitRadius = maxOf(0.55f, with(density) { 20.dp.toPx() } / currCellPx)
+              val pinHitRadius = maxOf(0.55f, with(density) { (if (latestConnectSource != null) 26.dp else 22.dp).toPx() } / currCellPx)
+              val coreAdjacentWireHitRadius = maxOf(0.45f, with(density) { 16.dp.toPx() } / currCellPx)
+              val worldStart = screenToWorld(startPos, canvasSize, gesturePan, gestureZoom)
               val comps = latestComponents
               val compMap = comps.associateBy { it.id }
 
-              val hitPin = findNearestPin(worldStart, comps, maxRadius = 0.85f)
-              val hitComp = if (hitPin == null) findHitComponent(worldStart, comps) else null
+              // Check selected wire corner / midpoint bend handles first when a wire is active
+              val selWireId = latestSelectedWireId
+              val selPoly = if (selWireId != null && latestConnectSource == null) latestRoutedPolys[selWireId] else null
+              val hitCornerIdx =
+                if (selPoly != null && selPoly.size >= 3) {
+                  findNearestCornerIndex(worldStart, selPoly, handleHitRadius)
+                } else null
+              val hitMidSegIdx =
+                if (hitCornerIdx == null && selPoly != null && selPoly.size >= 2) {
+                  findNearestMidpointSegIndex(worldStart, selPoly, handleHitRadius)
+                } else null
+
+              val hitPin =
+                if (hitCornerIdx == null && hitMidSegIdx == null) {
+                  findNearestPin(worldStart, comps, maxRadius = pinHitRadius, subcircuits = latestSubcircuits)
+                } else null
+              val hitComp =
+                if (hitCornerIdx == null && hitMidSegIdx == null && hitPin == null) {
+                  findHitComponent(worldStart, comps, latestSubcircuits)
+                } else null
 
               val longPressJob =
                 if (hitComp != null && latestConnectSource == null) {
@@ -273,6 +330,10 @@ fun CircuitCanvas(
 
               var localDrag: ActiveDragGesture? =
                 when {
+                  selWireId != null && selPoly != null && hitCornerIdx != null ->
+                    ActiveDragGesture.DraggingWireCorner(selWireId, selPoly, hitCornerIdx)
+                  selWireId != null && selPoly != null && hitMidSegIdx != null ->
+                    ActiveDragGesture.DraggingWireMidpoint(selWireId, selPoly, hitMidSegIdx)
                   hitPin != null && latestConnectSource != null -> null
                   hitPin != null -> ActiveDragGesture.DrawingWire(hitPin, worldStart)
                   hitComp != null -> {
@@ -296,15 +357,34 @@ fun CircuitCanvas(
                 if (pressedCount >= 2) {
                   didMultiTouch = true
                   longPressJob?.cancel()
+                  when (val g = localDrag) {
+                    is ActiveDragGesture.MovingComponents -> {
+                      if (movingStarted) {
+                        movingStarted = false
+                        onCommitComponentMove()
+                      }
+                    }
+                    is ActiveDragGesture.DraggingWireCorner -> {
+                      if (g.startedDrag) onCommitWireBendEdit()
+                    }
+                    is ActiveDragGesture.DraggingWireMidpoint -> {
+                      if (g.startedDrag) onCommitWireBendEdit()
+                    }
+                    else -> {}
+                  }
+                  localDrag = null
                   activeGesture = null
                   val zoomChange = event.calculateZoom()
                   val panChange = event.calculatePan()
                   val centroid = event.calculateCentroid(useCurrent = true)
-                  val newZoom = (latestZoom * zoomChange).coerceIn(0.35f, 3.2f)
-                  val oldCenter = Offset(canvasSize.width * 0.5f + latestPan.x, canvasSize.height * 0.5f + latestPan.y)
-                  val scaleFactor = newZoom / latestZoom
+                  val safeOldZoom = gestureZoom.coerceIn(0.35f, 3.2f)
+                  val newZoom = (safeOldZoom * zoomChange).coerceIn(0.35f, 3.2f)
+                  val oldCenter = Offset(canvasSize.width * 0.5f + gesturePan.x, canvasSize.height * 0.5f + gesturePan.y)
+                  val scaleFactor = newZoom / safeOldZoom
                   val newOrigin = centroid - (centroid - oldCenter) * scaleFactor + panChange
                   val newPan = Offset(newOrigin.x - canvasSize.width * 0.5f, newOrigin.y - canvasSize.height * 0.5f)
+                  gesturePan = newPan
+                  gestureZoom = newZoom
                   onPanZoomChange(newPan, newZoom)
                   event.changes.forEach { if (it.positionChanged()) it.consume() }
                   continue
@@ -319,8 +399,38 @@ fun CircuitCanvas(
                 }
 
                 if (change.pressed && !didMultiTouch && !longPressFired) {
-                  val currWorld = screenToWorld(pos, canvasSize, latestPan, latestZoom)
+                  val currWorld = screenToWorld(pos, canvasSize, gesturePan, gestureZoom)
                   when (val g = localDrag) {
+                    is ActiveDragGesture.DraggingWireCorner -> {
+                      if (totalDragDist > 6f) {
+                        if (!g.startedDrag) {
+                          onStartWireBendEdit()
+                          val updated = g.copy(startedDrag = true)
+                          localDrag = updated
+                          activeGesture = updated
+                        }
+                        val snapped = latestPrefs.snapToGrid
+                        val tx = GeometryHelper.snap(currWorld.x, snapped, 0.5f)
+                        val ty = GeometryHelper.snap(currWorld.y, snapped, 0.5f)
+                        val nextWps = GeometryHelper.moveWireCorner(g.basePolyline, g.cornerIndex, WirePoint(tx, ty))
+                        onUpdateWireWaypointsLive(g.wireId, nextWps)
+                      }
+                    }
+                    is ActiveDragGesture.DraggingWireMidpoint -> {
+                      if (totalDragDist > 6f) {
+                        if (!g.startedDrag) {
+                          onStartWireBendEdit()
+                          val updated = g.copy(startedDrag = true)
+                          localDrag = updated
+                          activeGesture = updated
+                        }
+                        val snapped = latestPrefs.snapToGrid
+                        val tx = GeometryHelper.snap(currWorld.x, snapped, 0.5f)
+                        val ty = GeometryHelper.snap(currWorld.y, snapped, 0.5f)
+                        val nextWps = GeometryHelper.moveWireSegmentMidpoint(g.basePolyline, g.segIndex, WirePoint(tx, ty))
+                        onUpdateWireWaypointsLive(g.wireId, nextWps)
+                      }
+                    }
                     is ActiveDragGesture.DrawingWire -> {
                       val updated = g.copy(currentWorld = currWorld)
                       localDrag = updated
@@ -347,7 +457,8 @@ fun CircuitCanvas(
                     }
                     is ActiveDragGesture.Panning -> {
                       if (totalDragDist > 6f) {
-                        onPanZoomChange(latestPan + delta, latestZoom)
+                        gesturePan += delta
+                        onPanZoomChange(gesturePan, gestureZoom)
                       }
                     }
                     null -> {}
@@ -364,15 +475,44 @@ fun CircuitCanvas(
                   onTapPinForConnect(hitPin)
                 } else {
                   when (val g = localDrag) {
+                    is ActiveDragGesture.DraggingWireCorner -> {
+                      if (g.startedDrag) {
+                        onCommitWireBendEdit()
+                      } else if (isTap) {
+                        val now = System.currentTimeMillis()
+                        val prev = lastTapCorner
+                        if (prev != null && prev.first == g.wireId && prev.second == g.cornerIndex && (now - prev.third) < 380L) {
+                          onRemoveWireCorner(g.wireId, g.cornerIndex)
+                          lastTapCorner = null
+                        } else {
+                          lastTapCorner = Triple(g.wireId, g.cornerIndex, now)
+                        }
+                      }
+                    }
+                    is ActiveDragGesture.DraggingWireMidpoint -> {
+                      if (g.startedDrag) {
+                        onCommitWireBendEdit()
+                      } else if (isTap) {
+                        val a = g.basePolyline[g.segIndex]
+                        val b = g.basePolyline[g.segIndex + 1]
+                        val isH = abs(a.y - b.y) <= abs(a.x - b.x)
+                        val midX = (a.x + b.x) * 0.5f
+                        val midY = (a.y + b.y) * 0.5f
+                        val target = if (isH) WirePoint(midX, midY + 0.5f) else WirePoint(midX + 0.5f, midY)
+                        onStartWireBendEdit()
+                        onUpdateWireWaypointsLive(g.wireId, GeometryHelper.moveWireSegmentMidpoint(g.basePolyline, g.segIndex, target))
+                        onCommitWireBendEdit()
+                      }
+                    }
                     is ActiveDragGesture.DrawingWire -> {
                       if (!isTap) {
                         val targetPin =
-                          findNearestPin(g.currentWorld, latestComponents, maxRadius = 0.95f)
+                          findNearestPin(g.currentWorld, latestComponents, maxRadius = pinHitRadius, subcircuits = latestSubcircuits)
                             ?.takeIf { !(it.componentId == g.fromPin.componentId && it.pin.id == g.fromPin.pin.id) }
                         if (targetPin != null) {
                           onCreateWire(g.fromPin.componentId, g.fromPin.pin.id, targetPin.componentId, targetPin.pin.id)
                         } else {
-                          val hitWire = findNearestWire(g.currentWorld, latestWires, compMap, maxDist = 0.75f)
+                          val hitWire = findNearestWire(g.currentWorld, latestWires, latestRoutedPolys, compMap, maxDist = wireHitRadius, cycleFromWireId = null, subcircuits = latestSubcircuits)
                           if (hitWire != null) {
                             val snapPt =
                               WirePoint(
@@ -383,21 +523,39 @@ fun CircuitCanvas(
                           }
                         }
                       } else {
-                        onSelectComponents(setOf(g.fromPin.componentId), null)
+                        val distToPin = hypot(worldStart.x - g.fromPin.x, worldStart.y - g.fromPin.y)
+                        val nearbyWire =
+                          if (distToPin > 0.34f) {
+                            findNearestWire(worldStart, latestWires, latestRoutedPolys, compMap, maxDist = wireHitRadius, cycleFromWireId = latestSelectedWireId, subcircuits = latestSubcircuits)
+                          } else null
+                        if (nearbyWire != null) {
+                          onSelectComponents(emptySet(), nearbyWire.id)
+                        } else {
+                          onSelectComponents(setOf(g.fromPin.componentId), null)
+                        }
                       }
                     }
                     is ActiveDragGesture.MovingComponents -> {
                       if (movingStarted) {
                         onCommitComponentMove()
                       } else if (isTap && hitComp != null) {
-                        val now = System.currentTimeMillis()
-                        if (lastTapCompId == hitComp.id && (now - lastTapTime) < 350L) {
-                          onDoubleTapComponent(hitComp)
-                          lastTapCompId = null
+                        val coreHit = isInsideComponentCore(worldStart, hitComp, latestSubcircuits)
+                        val nearbyWire =
+                          if (!coreHit) {
+                            findNearestWire(worldStart, latestWires, latestRoutedPolys, compMap, maxDist = coreAdjacentWireHitRadius, cycleFromWireId = latestSelectedWireId, subcircuits = latestSubcircuits)
+                          } else null
+                        if (nearbyWire != null) {
+                          onSelectComponents(emptySet(), nearbyWire.id)
                         } else {
-                          onSelectComponents(setOf(hitComp.id), null)
-                          lastTapTime = now
-                          lastTapCompId = hitComp.id
+                          val now = System.currentTimeMillis()
+                          if (lastTapCompId == hitComp.id && (now - lastTapTime) < 350L) {
+                            onDoubleTapComponent(hitComp)
+                            lastTapCompId = null
+                          } else {
+                            onSelectComponents(setOf(hitComp.id), null)
+                            lastTapTime = now
+                            lastTapCompId = hitComp.id
+                          }
                         }
                       }
                     }
@@ -408,7 +566,19 @@ fun CircuitCanvas(
                       val maxY = maxOf(g.startWorld.y, g.currentWorld.y)
                       val inside =
                         latestComponents
-                          .filter { it.x in minX..maxX && it.y in minY..maxY }
+                          .filter { comp ->
+                            val def = latestResolveDef(comp)
+                            if (def == null) {
+                              comp.x in minX..maxX && comp.y in minY..maxY
+                            } else {
+                              val (bw, bh) = GeometryHelper.rotatedBounds(def, comp.rotationDeg)
+                              val cMinX = comp.x - bw * 0.5f
+                              val cMaxX = comp.x + bw * 0.5f
+                              val cMinY = comp.y - bh * 0.5f
+                              val cMaxY = comp.y + bh * 0.5f
+                              cMaxX >= minX && cMinX <= maxX && cMaxY >= minY && cMinY <= maxY
+                            }
+                          }
                           .map { it.id }
                           .toSet()
                       onBoxSelectComplete(inside)
@@ -417,12 +587,21 @@ fun CircuitCanvas(
                       if (isTap) {
                         val hitAnn =
                           latestAnnotations.lastOrNull { ann ->
-                            abs(worldStart.x - ann.x) <= 2.6f && abs(worldStart.y - ann.y) <= 1.0f
+                            isPointInAnnotationBounds(worldStart, ann, currCellPx, latestTextMeasurer)
                           }
                         if (hitAnn != null && onTapAnnotation != null) {
                           onTapAnnotation(hitAnn)
                         } else {
-                          val hitWire = findNearestWire(worldStart, latestWires, compMap, maxDist = 0.6f)
+                          val hitWire =
+                            findNearestWire(
+                              worldPos = worldStart,
+                              wires = latestWires,
+                              routedPolys = latestRoutedPolys,
+                              componentsById = compMap,
+                              maxDist = wireHitRadius,
+                              cycleFromWireId = latestSelectedWireId,
+                              subcircuits = latestSubcircuits,
+                            )
                           if (hitWire != null) {
                             onSelectComponents(emptySet(), hitWire.id)
                           } else {
@@ -440,9 +619,11 @@ fun CircuitCanvas(
           }
         },
   ) {
-    val cellPx = baseCellPx * zoom
+    val safeZoom = if (zoom.isFinite() && zoom > 0.05f) zoom else 1f
+    val cellPx = (baseCellPx * safeZoom).coerceAtLeast(8f)
     val originX = size.width * 0.5f + panOffsetPx.x
     val originY = size.height * 0.5f + panOffsetPx.y
+    val animPhase = if (isAnimatingFlow) animPhaseState.value else 0f
 
     // 1. Subtle Engineering Grid + Origin Crosshair
     if (preferences.showGrid) {
@@ -452,17 +633,17 @@ fun CircuitCanvas(
     translate(left = originX, top = originY) {
       val isSimActive =
         simulation.status == SimulationStatus.RUNNING ||
-          simulation.status == SimulationStatus.PAUSED ||
-          simulation.nodeVoltages.isNotEmpty()
+          simulation.status == SimulationStatus.PAUSED
 
       // 2. Wires with voltage gradient, directional current particles, and net labels
       val labeledNetsDrawn = mutableSetOf<Int>()
       for (wire in wires) {
-        val pts = routedWirePolys[wire.id] ?: GeometryHelper.wirePointsFor(wire, componentsById, ComponentCatalog::find) ?: continue
+        val pts = routedWirePolys[wire.id] ?: GeometryHelper.wirePointsFor(wire, componentsById, ComponentCatalog::find, resolveDef) ?: continue
         if (pts.size < 2) continue
         val isSelected = wire.id == selectedWireId
         val netId = simulation.netByTerminal[wire.fromComponentId to wire.fromPinId]
-        val netVoltage = netId?.let { simulation.nodeVoltages[it] } ?: 0.0
+        val rawVoltage = netId?.let { simulation.nodeVoltages[it] } ?: 0.0
+        val netVoltage = if (rawVoltage.isFinite()) rawVoltage else 0.0
         val wireColor =
           when {
             isSelected -> accentColor
@@ -470,8 +651,10 @@ fun CircuitCanvas(
               voltageHeatmapColor(netVoltage, maxAbsVoltage)
             wire.colorTag != "auto" -> parseWireTagColor(wire.colorTag, accentColor)
             isSimActive && netId == 0 -> GroundColor
-            isSimActive && netVoltage > 0.4 -> PositiveRailColor.copy(alpha = 0.88f)
-            isSimActive && netVoltage < -0.4 -> NegativeRailColor.copy(alpha = 0.88f)
+            isSimActive && abs(netVoltage) > 0.05 -> {
+              val alpha = (0.38f + 0.52f * (abs(netVoltage) / maxAbsVoltage).toFloat().coerceIn(0f, 1f)).coerceIn(0.38f, 0.90f)
+              if (netVoltage > 0.0) PositiveRailColor.copy(alpha = alpha) else NegativeRailColor.copy(alpha = alpha)
+            }
             else -> wireIdleStroke.copy(alpha = 0.78f)
           }
 
@@ -500,13 +683,62 @@ fun CircuitCanvas(
           color = wireColor,
           style = Stroke(width = wireStrokeW, cap = StrokeCap.Round, join = StrokeJoin.Round),
         )
+        // Bridge hop arcs at perpendicular crossings of unrelated wires
+        val crossings = wireCrossings[wire.id].orEmpty()
+        if (crossings.isNotEmpty()) {
+          val hopR = (cellPx * 0.14f).coerceIn(4.5f, 8.5f)
+          for (cross in crossings) {
+            val cx = cross.x * cellPx
+            val cy = cross.y * cellPx
+            drawLine(
+              color = surfaceBg,
+              start = Offset(cx - hopR, cy),
+              end = Offset(cx + hopR, cy),
+              strokeWidth = wireStrokeW * 1.9f,
+              cap = StrokeCap.Butt,
+            )
+            drawArc(
+              color = wireColor,
+              startAngle = 180f,
+              sweepAngle = 180f,
+              useCenter = false,
+              topLeft = Offset(cx - hopR, cy - hopR),
+              size = Size(hopR * 2f, hopR * 2f),
+              style = Stroke(width = wireStrokeW, cap = StrokeCap.Round),
+            )
+          }
+        }
         if (isSelected) {
           val endR = (wireStrokeW * 1.15f).coerceIn(3.5f, 6.5f)
+          val bendR = (cellPx * 0.21f).coerceIn(6.5f, 11f)
+          // Midpoint '+' ghost bend handles on sufficiently long segments
+          for (i in 0 until pts.size - 1) {
+            val a = pts[i]
+            val b = pts[i + 1]
+            if (hypot(b.x - a.x, b.y - a.y) >= 1.2f) {
+              val mx = ((a.x + b.x) * 0.5f) * cellPx
+              val my = ((a.y + b.y) * 0.5f) * cellPx
+              val ghostR = (bendR * 0.72f).coerceIn(5f, 8.5f)
+              drawCircle(surfaceBg, radius = ghostR, center = Offset(mx, my))
+              drawCircle(accentColor.copy(alpha = 0.78f), radius = ghostR, center = Offset(mx, my), style = Stroke(width = 1.6f))
+              val arm = ghostR * 0.48f
+              drawLine(accentColor, Offset(mx - arm, my), Offset(mx + arm, my), strokeWidth = 1.6f, cap = StrokeCap.Round)
+              drawLine(accentColor, Offset(mx, my - arm), Offset(mx, my + arm), strokeWidth = 1.6f, cap = StrokeCap.Round)
+            }
+          }
+          // Terminal dots + draggable corner handles
           pts.forEachIndexed { idx, wp ->
             val ptPx = Offset(wp.x * cellPx, wp.y * cellPx)
             val isEnd = idx == 0 || idx == pts.lastIndex
-            drawCircle(surfaceBg, radius = if (isEnd) endR else endR * 0.85f, center = ptPx)
-            drawCircle(accentColor, radius = if (isEnd) endR * 0.65f else endR * 0.5f, center = ptPx)
+            if (isEnd) {
+              drawCircle(surfaceBg, radius = endR, center = ptPx)
+              drawCircle(accentColor, radius = endR * 0.65f, center = ptPx)
+            } else {
+              drawCircle(accentColor.copy(alpha = 0.22f), radius = bendR * 1.45f, center = ptPx)
+              drawCircle(surfaceBg, radius = bendR, center = ptPx)
+              drawCircle(accentColor, radius = bendR, center = ptPx, style = Stroke(width = 2.2f))
+              drawCircle(accentColor, radius = bendR * 0.36f, center = ptPx)
+            }
           }
         }
 
@@ -517,9 +749,9 @@ fun CircuitCanvas(
               (preferences.animateCurrentFlow && simulation.status == SimulationStatus.RUNNING))
         if (shouldShowFlow) {
           val signedCurrent = computeWireSignedCurrent(wire, simulation)
-          val currentMag = abs(signedCurrent)
+          val currentMag = if (signedCurrent.isFinite()) abs(signedCurrent) else 0.0
           if (currentMag > 1e-6) {
-            val speedScale = (1f + log10(currentMag * 1000.0 + 1.0).toFloat() * 0.65f).coerceIn(0.6f, 2.8f)
+            val speedScale = (1f + log10(currentMag * 1000.0 + 1.0).toFloat() * 0.65f).let { if (it.isFinite()) it else 1f }.coerceIn(0.6f, 2.8f)
             val particleColor =
               if (overlayMode == ElectricalOverlayMode.CURRENT) {
                 if (currentMag > 0.15) WarningAmberColor else ActiveCurrentColor
@@ -565,30 +797,35 @@ fun CircuitCanvas(
         }
       }
 
-      // 3. Components + Power Heatmap Overlay
+      // 3. Components + Power Heatmap Overlay + Overstress Badges
       for (comp in components) {
-        val def = ComponentCatalog.find(comp.typeId) ?: continue
+        val def = resolveDef(comp) ?: continue
         val isSelected = comp.id in selectedComponentIds
         val isLessonHighlight = comp.id in highlightedComponentIds
         val runtime = simulation.componentStates[comp.id]
+        val stressRep = overstressSummary?.reportsByComponentId?.get(comp.id)
 
         translate(left = comp.x * cellPx, top = comp.y * cellPx) {
           // Power Heatmap Aura
           if (overlayMode == ElectricalOverlayMode.POWER && isSimActive && runtime != null) {
-            val pw = runtime.powerWatts
+            val pw = runtime.powerWatts.takeIf { it.isFinite() } ?: 0.0
             if (abs(pw) > 1e-5 || runtime.blown) {
               val (bw, bh) = GeometryHelper.rotatedBounds(def, comp.rotationDeg)
               val pad = 0.56f * cellPx
-              val ratio = (abs(pw) / maxAbsPower).toFloat().coerceIn(0.15f, 1f)
+              val ratedMax = ComponentRatingsCatalog.ratingFor(comp)?.maxPowerWatts?.takeIf { it > 0.0 && it.isFinite() }
+              val ratio =
+                if (ratedMax != null) (abs(pw) / ratedMax).toFloat().coerceIn(0.12f, 1f)
+                else (abs(pw) / maxAbsPower).toFloat().coerceIn(0.15f, 1f)
+              val isOverRated = runtime.blown || (ratedMax != null && pw >= ratedMax) || (ratedMax == null && pw > 0.5)
               val heatColor =
                 when {
                   runtime.blown -> ErrorRedColor
                   pw < -1e-4 -> SuccessGreenColor // Supplying power
-                  pw > 0.5 -> ErrorRedColor // High thermal dissipation
+                  isOverRated -> ErrorRedColor // Exceeding rated thermal limit
                   else -> WarningAmberColor.mixWith(ErrorRedColor, ratio)
                 }
               drawRoundRect(
-                color = heatColor.copy(alpha = 0.14f + 0.18f * ratio),
+                color = heatColor.copy(alpha = (0.14f + 0.18f * ratio).coerceIn(0f, 1f)),
                 topLeft = Offset(-bw * 0.5f * cellPx - pad, -bh * 0.5f * cellPx - pad),
                 size = Size(bw * cellPx + pad * 2f, bh * cellPx + pad * 2f),
                 cornerRadius = CornerRadius(cellPx * 0.3f),
@@ -598,7 +835,7 @@ fun CircuitCanvas(
                 topLeft = Offset(-bw * 0.5f * cellPx - pad, -bh * 0.5f * cellPx - pad),
                 size = Size(bw * cellPx + pad * 2f, bh * cellPx + pad * 2f),
                 cornerRadius = CornerRadius(cellPx * 0.3f),
-                style = Stroke(width = if (pw > 0.5 || runtime.blown) 2.5f else 1.6f),
+                style = Stroke(width = if (isOverRated) 2.5f else 1.6f),
               )
             }
           }
@@ -688,6 +925,32 @@ fun CircuitCanvas(
               textMeasurer = textMeasurer,
             )
           }
+
+          // Non-color-only overstress warning badge ("!" exceeding, "▲" approaching)
+          if (stressRep != null && (stressRep.overallStatus == StressLevel.EXCEEDING || stressRep.overallStatus == StressLevel.APPROACHING)) {
+            val (bw, bh) = GeometryHelper.rotatedBounds(def, comp.rotationDeg)
+            val isExceeding = stressRep.overallStatus == StressLevel.EXCEEDING
+            val badgeColor = if (isExceeding) ErrorRedColor else WarningAmberColor
+            val badgeCenter = Offset(bw * 0.5f * cellPx + cellPx * 0.16f, -bh * 0.5f * cellPx - cellPx * 0.16f)
+            val badgeR = (cellPx * 0.30f).coerceIn(7f, 13f)
+            drawCircle(badgeColor, radius = badgeR, center = badgeCenter)
+            drawCircle(surfaceBg, radius = badgeR, center = badgeCenter, style = Stroke(width = 1.6f))
+            val badgeTxt =
+              textMeasurer.measure(
+                text = if (isExceeding) "!" else "▲",
+                style =
+                  TextStyle(
+                    fontFamily = PlusJakartaSansFontFamily,
+                    fontSize = (badgeR * 1.15f).coerceIn(7.5f, 12f).sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                  ),
+              )
+            drawText(
+              badgeTxt,
+              topLeft = Offset(badgeCenter.x - badgeTxt.size.width * 0.5f, badgeCenter.y - badgeTxt.size.height * 0.5f),
+            )
+          }
         }
 
         // 4. Terminals / Pins
@@ -732,7 +995,8 @@ fun CircuitCanvas(
       // 5. Active Wire Preview during drag
       val gesture = activeGesture
       if (gesture is ActiveDragGesture.DrawingWire) {
-        val snapTarget = findNearestPin(gesture.currentWorld, components, maxRadius = 0.95f)
+        val drawPinSnapRadius = maxOf(0.55f, with(density) { 24.dp.toPx() } / cellPx)
+        val snapTarget = findNearestPin(gesture.currentWorld, components, maxRadius = drawPinSnapRadius, subcircuits = subcircuits)
         val endPt =
           if (snapTarget != null) {
             drawCircle(
@@ -750,12 +1014,13 @@ fun CircuitCanvas(
           } else {
             WirePoint(gesture.currentWorld.x, gesture.currentWorld.y)
           }
+        val startPt = WirePoint(gesture.fromPin.x, gesture.fromPin.y)
         val poly =
-          GeometryHelper.computeWirePolyline(
-            WirePoint(gesture.fromPin.x, gesture.fromPin.y),
-            endPt,
-            emptyList(),
-          )
+          if (preferences.wireRoutingStyle == WireRoutingStyle.DIRECT) {
+            listOf(startPt, endPt)
+          } else {
+            GeometryHelper.computeWirePolyline(startPt, endPt, emptyList())
+          }
         val previewPath = Path().apply {
           moveTo(poly.first().x * cellPx, poly.first().y * cellPx)
           for (p in poly.drop(1)) lineTo(p.x * cellPx, p.y * cellPx)
@@ -829,35 +1094,59 @@ private fun DrawScope.drawEngineeringGrid(
   }
 }
 
+private fun isPointInAnnotationBounds(
+  worldPos: Offset,
+  ann: CanvasAnnotation,
+  cellPx: Float,
+  textMeasurer: TextMeasurer,
+): Boolean {
+  val safeCell = cellPx.coerceAtLeast(8f)
+  val measured =
+    textMeasurer.measure(
+      text = ann.text,
+      style = TextStyle(fontFamily = PlusJakartaSansFontFamily, fontSize = ann.fontSizeSp.sp, fontWeight = FontWeight.Medium),
+    )
+  val padH = 10f
+  val padV = 6f
+  val wPx = measured.size.width + padH * 2f + 6f
+  val hPx = measured.size.height + padV * 2f
+  val halfW = maxOf(wPx * 0.5f / safeCell, 0.5f)
+  val halfH = maxOf(hPx * 0.5f / safeCell, 0.4f)
+  return abs(worldPos.x - ann.x) <= halfW && abs(worldPos.y - ann.y) <= halfH
+}
+
 private fun voltageHeatmapColor(voltage: Double, maxAbsV: Double): Color {
-  val norm = (voltage / maxAbsV.coerceAtLeast(1.0)).toFloat().coerceIn(-1f, 1f)
-  return when {
-    abs(norm) < 0.04f -> GroundColor
-    norm > 0f -> {
-      if (norm < 0.5f) GroundColor.mixWith(WarningAmberColor, norm * 2f)
-      else WarningAmberColor.mixWith(PositiveRailColor, (norm - 0.5f) * 2f)
+  if (!voltage.isFinite() || !maxAbsV.isFinite()) return GroundColor
+  val safeMax = maxAbsV.coerceAtLeast(1.0)
+  // Compress dynamic range logarithmically when maxAbsV is high so low-voltage logic rails remain distinct from ground
+  val norm =
+    if (safeMax > 12.0) {
+      val logFrac = (ln(1.0 + abs(voltage)) / ln(1.0 + safeMax)).toFloat().coerceIn(0f, 1f)
+      if (voltage >= 0.0) logFrac else -logFrac
+    } else {
+      (voltage / safeMax).toFloat().coerceIn(-1f, 1f)
     }
-    else -> GroundColor.mixWith(NegativeRailColor, -norm)
+  return when {
+    abs(voltage) <= 0.05 || abs(norm) < 0.04f -> GroundColor
+    norm > 0f -> {
+      if (norm < 0.5f) GroundColor.mixWith(WarningAmberColor, (norm * 2f).coerceIn(0f, 1f))
+      else WarningAmberColor.mixWith(PositiveRailColor, ((norm - 0.5f) * 2f).coerceIn(0f, 1f))
+    }
+    else -> GroundColor.mixWith(NegativeRailColor, (-norm).coerceIn(0f, 1f))
   }
 }
 
 private fun computeWireSignedCurrent(wire: Wire, sim: SimulationSnapshot): Double {
   val p1 = sim.pinStates[wire.fromComponentId to wire.fromPinId]
   val p2 = sim.pinStates[wire.toComponentId to wire.toPinId]
-  if (p1 != null && abs(p1.currentIntoPin) > 1e-7) {
+  if (p1 != null && p1.currentIntoPin.isFinite() && abs(p1.currentIntoPin) > 1e-7) {
     // Current leaving fromPin into wire is -currentIntoPin
     return -p1.currentIntoPin
   }
-  if (p2 != null && abs(p2.currentIntoPin) > 1e-7) {
+  if (p2 != null && p2.currentIntoPin.isFinite() && abs(p2.currentIntoPin) > 1e-7) {
     return p2.currentIntoPin
   }
-  val c1 = sim.componentStates[wire.fromComponentId]?.branchCurrentAmps ?: 0.0
-  val c2 = sim.componentStates[wire.toComponentId]?.branchCurrentAmps ?: 0.0
-  val mag = max(abs(c1), abs(c2))
-  if (mag <= 1e-7) return 0.0
-  val v1 = p1?.voltage ?: 0.0
-  val v2 = p2?.voltage ?: 0.0
-  return if (v1 >= v2) mag else -mag
+  return 0.0
 }
 
 private fun DrawScope.drawWireCurrentParticles(
@@ -1028,11 +1317,12 @@ private fun findNearestPin(
   worldPos: Offset,
   components: List<PlacedComponent>,
   maxRadius: Float,
+  subcircuits: List<HierarchicalSubcircuitDef> = emptyList(),
 ): WorldPinPosition? {
   var best: WorldPinPosition? = null
   var bestDist = maxRadius
   for (c in components) {
-    val def = ComponentCatalog.find(c.typeId) ?: continue
+    val def = ComponentCatalog.resolve(c, subcircuits) ?: continue
     for (p in def.pins) {
       val wp = GeometryHelper.pinWorldPosition(c, p)
       val d = hypot(worldPos.x - wp.x, worldPos.y - wp.y)
@@ -1045,33 +1335,97 @@ private fun findNearestPin(
   return best
 }
 
-private fun findHitComponent(worldPos: Offset, components: List<PlacedComponent>): PlacedComponent? {
+private fun findHitComponent(
+  worldPos: Offset,
+  components: List<PlacedComponent>,
+  subcircuits: List<HierarchicalSubcircuitDef> = emptyList(),
+): PlacedComponent? {
   return components.lastOrNull { comp ->
-    val def = ComponentCatalog.find(comp.typeId) ?: return@lastOrNull false
+    val def = ComponentCatalog.resolve(comp, subcircuits) ?: return@lastOrNull false
     val (bw, bh) = GeometryHelper.rotatedBounds(def, comp.rotationDeg)
-    val hw = maxOf(bw * 0.5f, 0.9f)
-    val hh = maxOf(bh * 0.5f, 0.9f)
+    val hw = maxOf(bw * 0.5f + 0.1f, 0.72f)
+    val hh = maxOf(bh * 0.5f + 0.1f, 0.72f)
     abs(worldPos.x - comp.x) <= hw && abs(worldPos.y - comp.y) <= hh
   }
+}
+
+private fun isInsideComponentCore(
+  worldPos: Offset,
+  comp: PlacedComponent,
+  subcircuits: List<HierarchicalSubcircuitDef> = emptyList(),
+): Boolean {
+  val def = ComponentCatalog.resolve(comp, subcircuits) ?: return false
+  val (bw, bh) = GeometryHelper.rotatedBounds(def, comp.rotationDeg)
+  val hw = (bw * 0.5f - 0.3f).coerceAtLeast(0.4f)
+  val hh = (bh * 0.5f - 0.25f).coerceAtLeast(0.4f)
+  return abs(worldPos.x - comp.x) <= hw && abs(worldPos.y - comp.y) <= hh
+}
+
+private fun findNearestCornerIndex(
+  worldPos: Offset,
+  poly: List<WirePoint>,
+  maxRadius: Float,
+): Int? {
+  var bestIdx: Int? = null
+  var bestD = maxRadius
+  for (i in 1 until poly.lastIndex) {
+    val d = hypot(worldPos.x - poly[i].x, worldPos.y - poly[i].y)
+    if (d < bestD) {
+      bestD = d
+      bestIdx = i
+    }
+  }
+  return bestIdx
+}
+
+private fun findNearestMidpointSegIndex(
+  worldPos: Offset,
+  poly: List<WirePoint>,
+  maxRadius: Float,
+): Int? {
+  var bestIdx: Int? = null
+  var bestD = maxRadius
+  for (i in 0 until poly.lastIndex) {
+    val a = poly[i]
+    val b = poly[i + 1]
+    if (hypot(b.x - a.x, b.y - a.y) < 1.2f) continue
+    val mx = (a.x + b.x) * 0.5f
+    val my = (a.y + b.y) * 0.5f
+    val d = hypot(worldPos.x - mx, worldPos.y - my)
+    if (d < bestD) {
+      bestD = d
+      bestIdx = i
+    }
+  }
+  return bestIdx
 }
 
 private fun findNearestWire(
   worldPos: Offset,
   wires: List<Wire>,
+  routedPolys: Map<String, List<WirePoint>>,
   componentsById: Map<String, PlacedComponent>,
   maxDist: Float,
+  cycleFromWireId: String? = null,
+  subcircuits: List<HierarchicalSubcircuitDef> = emptyList(),
 ): Wire? {
-  var best: Wire? = null
-  var bestD = maxDist
-  for (w in wires) {
-    val poly = GeometryHelper.wirePointsFor(w, componentsById, ComponentCatalog::find) ?: continue
-    val d = GeometryHelper.distanceToPolyline(worldPos.x, worldPos.y, poly)
-    if (d < bestD) {
-      bestD = d
-      best = w
+  val resolveComp: (PlacedComponent) -> com.example.model.ComponentDefinition? = {
+    ComponentCatalog.resolve(it, subcircuits)
+  }
+  val hits =
+    wires.mapNotNull { w ->
+      val poly = routedPolys[w.id] ?: GeometryHelper.wirePointsFor(w, componentsById, ComponentCatalog::find, resolveComp) ?: return@mapNotNull null
+      val d = GeometryHelper.distanceToPolyline(worldPos.x, worldPos.y, poly)
+      if (d < maxDist) w to d else null
+    }.sortedBy { it.second }
+  if (hits.isEmpty()) return null
+  if (cycleFromWireId != null && hits.size > 1 && hits.first().first.id == cycleFromWireId) {
+    val second = hits[1]
+    if (second.second <= maxDist * 0.9f) {
+      return second.first
     }
   }
-  return best
+  return hits.first().first
 }
 
 private fun parseWireTagColor(tag: String, fallback: Color): Color =

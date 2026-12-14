@@ -3,10 +3,9 @@ package com.example.ui.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,6 +13,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -37,10 +37,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,7 +64,6 @@ import com.example.ui.theme.VoltLabThemeTokens
 import java.util.Locale
 import kotlin.math.roundToInt
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun QuickValueEditDialog(
   component: PlacedComponent,
@@ -69,6 +71,7 @@ fun QuickValueEditDialog(
   onApplyValue: (paramKey: String, rawValue: String) -> Unit,
   onOpenFullInspector: () -> Unit,
   onDismiss: () -> Unit,
+  onApplyParams: ((Map<String, String>) -> Unit)? = null,
 ) {
   val tokens = VoltLabThemeTokens.current
   val strings = LocalStrings.current
@@ -76,21 +79,29 @@ fun QuickValueEditDialog(
   val spec = remember(definition.typeId, catalog) { EngineeringValueHelper.primaryParamFor(definition, catalog) }
 
   if (spec == null) {
-    onOpenFullInspector()
-    onDismiss()
+    LaunchedEffect(component.id, definition.typeId) {
+      onOpenFullInspector()
+      onDismiss()
+    }
     return
   }
 
   val isWiper = component.typeId in setOf("potentiometer", "trimmer", "variable_resistor")
-  val currentRaw = UnitFormatter.getDouble(definition, component.params, spec.key)
-  val initialSplit = remember(component.id, spec.key) {
+  val currentRaw = UnitFormatter.getDouble(definition, component.params, spec.key).let { if (it.isFinite()) it else 0.0 }
+  val unitKey = remember(spec.unitChoices) { spec.unitChoices.joinToString("|") { "${it.label}:${it.suffix}" } }
+  val stateKey = "${component.id}|${definition.typeId}|${spec.key}|$unitKey|$currentRaw"
+  val initialSplit = remember(stateKey) {
     EngineeringValueHelper.splitValueAndUnit(currentRaw, spec.unitChoices)
   }
 
-  var numberText by remember(component.id) { mutableStateOf(initialSplit.first) }
-  var selectedUnit by remember(component.id) { mutableStateOf(initialSplit.second) }
-  var wiperPos by remember(component.id) {
-    mutableFloatStateOf(UnitFormatter.getDouble(definition, component.params, "wiperPos").toFloat().coerceIn(0.01f, 0.99f))
+  var numberText by rememberSaveable(stateKey) { mutableStateOf(initialSplit.first) }
+  var selectedUnitIndex by rememberSaveable(stateKey) {
+    mutableIntStateOf(spec.unitChoices.indexOf(initialSplit.second).coerceAtLeast(0))
+  }
+  val selectedUnit = spec.unitChoices.getOrElse(selectedUnitIndex) { initialSplit.second }
+  val rawWiper = UnitFormatter.getDouble(definition, component.params, "wiperPos").let { if (it.isFinite()) it.toFloat() else 0.5f }.coerceIn(0.01f, 0.99f)
+  var wiperPos by rememberSaveable("${component.id}|${definition.typeId}|$rawWiper") {
+    mutableFloatStateOf(rawWiper)
   }
 
   val combinedRaw = EngineeringValueHelper.combineToRawValue(numberText, selectedUnit)
@@ -119,9 +130,16 @@ fun QuickValueEditDialog(
         enabled = isValid,
         onClick = {
           if (combinedRaw != null) {
-            onApplyValue(spec.key, combinedRaw)
-            if (isWiper) {
-              onApplyValue("wiperPos", String.format(Locale.US, "%.2f", wiperPos))
+            val updates = buildMap {
+              put(spec.key, combinedRaw)
+              if (isWiper) {
+                put("wiperPos", String.format(Locale.US, "%.2f", wiperPos.coerceIn(0.01f, 0.99f)))
+              }
+            }
+            if (onApplyParams != null) {
+              onApplyParams(updates)
+            } else {
+              updates.forEach { (k, v) -> onApplyValue(k, v) }
             }
             onDismiss()
           }
@@ -180,11 +198,11 @@ fun QuickValueEditDialog(
     if (spec.unitChoices.size > 1) {
       Text(strings["quick_unit_multiplier"], style = MaterialTheme.typography.labelLarge, color = tokens.textSecondary)
       Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        spec.unitChoices.forEach { unitChoice ->
+        spec.unitChoices.forEachIndexed { idx, unitChoice ->
           VoltLabFilterChip(
-            selected = selectedUnit == unitChoice,
+            selected = selectedUnitIndex == idx,
             label = unitChoice.label,
-            onClick = { selectedUnit = unitChoice },
+            onClick = { selectedUnitIndex = idx },
             modifier = Modifier.weight(1f).testTag("quick_unit_${unitChoice.label}"),
           )
         }
@@ -193,16 +211,23 @@ fun QuickValueEditDialog(
 
     if (spec.presets.isNotEmpty()) {
       Text(strings["quick_presets"], style = MaterialTheme.typography.labelLarge, color = tokens.textSecondary)
-      FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+      Row(
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
         spec.presets.forEach { preset ->
           VoltLabFilterChip(
             selected = combinedRaw == preset.rawValue,
             label = preset.label,
             onClick = {
-              val parsed = UnitFormatter.parseSI(preset.rawValue) ?: 0.0
-              val split = EngineeringValueHelper.splitValueAndUnit(parsed, spec.unitChoices)
-              numberText = split.first
-              selectedUnit = split.second
+              val parsed = UnitFormatter.parseSI(preset.rawValue)
+              if (parsed != null && parsed.isFinite()) {
+                val split = EngineeringValueHelper.splitValueAndUnit(parsed, spec.unitChoices)
+                numberText = split.first
+                val idx = spec.unitChoices.indexOf(split.second)
+                if (idx >= 0) selectedUnitIndex = idx
+              }
             },
             modifier = Modifier.testTag("quick_preset_${preset.label.replace(" ", "_")}"),
           )
@@ -298,19 +323,21 @@ fun ComponentContextMenuDialog(
     if (definition.pins.isNotEmpty()) {
       HorizontalDivider(color = tokens.borderSubtle)
       Text(strings["ctx_wire_terminal"], style = MaterialTheme.typography.labelLarge, color = tokens.textSecondary)
-      Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        definition.pins.take(4).forEach { pin ->
-          OutlinedButton(
-            onClick = {
-              onDismiss()
-              onConnectPin(pin.id)
-            },
-            shape = RoundedCornerShape(8.dp),
-            modifier = Modifier.weight(1f).heightIn(min = 40.dp),
-          ) {
-            Icon(Icons.Rounded.Cable, contentDescription = null, modifier = Modifier.size(14.dp))
-            Spacer(Modifier.width(4.dp))
-            Text(pin.name, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+      definition.pins.chunked(4).forEach { pinRow ->
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+          pinRow.forEach { pin ->
+            OutlinedButton(
+              onClick = {
+                onDismiss()
+                onConnectPin(pin.id)
+              },
+              shape = RoundedCornerShape(8.dp),
+              modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+            ) {
+              Icon(Icons.Rounded.Cable, contentDescription = null, modifier = Modifier.size(14.dp))
+              Spacer(Modifier.width(4.dp))
+              Text(pin.name, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+            }
           }
         }
       }

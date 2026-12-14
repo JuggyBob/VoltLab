@@ -91,7 +91,7 @@
             "hints": [
                 "Mesurez la tension aux bornes de LP1 avec le Multimètre numérique.",
                 "La puissance évolue selon V²/R — à 2 V, une lampe 12 V reçoit moins de 3 % de sa puissance nominale !",
-                "Réglez V1 entre 10 V et 12 V."
+                "Réglez V1 entre 11 V et 12 V."
             ],
             "diagnosisOptions": {
                 "o1": "V1 est réglé à 2,0 V au lieu des 12 V nominaux de la lampe",

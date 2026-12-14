@@ -77,8 +77,8 @@ object VoltLabToolSchemas {
         description = "Execute a real Modified Nodal Analysis simulation (DC_OP, TRANSIENT, or AC_SWEEP) on the current circuit and return convergence, voltages, currents, power, and waveform/Bode metrics.",
         properties = {
           strProp("analysisMode", "Analysis mode: 'DC_OP', 'TRANSIENT', or 'AC_SWEEP'. Defaults to project's current mode.")
-          numProp("durationSec", "Transient duration in seconds (0.001..60.0). Optional.")
-          numProp("timeStepSec", "Transient time step in seconds (1e-6..0.05). Optional.")
+          numProp("durationSec", "Transient duration in seconds (0.0001..60.0). Optional.")
+          numProp("timeStepSec", "Transient time step in seconds (1e-6..0.05; must be less than durationSec). Optional.")
           numProp("acStartHz", "AC sweep start frequency in Hz (>= 0.1). Optional.")
           numProp("acStopHz", "AC sweep stop frequency in Hz (> acStartHz). Optional.")
           intProp("acPointsPerDecade", "AC sweep frequency resolution per decade (4..50). Optional.")
@@ -103,13 +103,89 @@ object VoltLabToolSchemas {
       ),
       readTool(
         name = "compute_thevenin_equivalent",
-        description = "Compute the exact DC Thevenin voltage (Vth), Thevenin resistance (Rth), and Norton current (In) between two circuit nets netA (+) and netB (-).",
+        description = "Compute the linearized DC operating-point Thevenin voltage (Vth), Thevenin resistance (Rth), and Norton current (In) between two circuit nets netA (+) and netB (-). Nonlinear devices are linearized at DC; capacitor-blocked or floating ports report open-circuit.",
         properties = {
           intProp("netA", "Positive port net ID.")
           intProp("netB", "Negative/reference port net ID (typically 0 for Ground).")
         },
         required = listOf("netA", "netB"),
         parallelSafe = false,
+      ),
+      readTool(
+        name = "analyze_overstress",
+        description = "Evaluate electrical power dissipation, voltage, and peak/RMS current stress against component rated limits, returning EXCEEDING, APPROACHING (>=80%), SAFE, or UNKNOWN alerts.",
+        properties = {},
+        required = emptyList(),
+        parallelSafe = true,
+      ),
+      readTool(
+        name = "run_monte_carlo",
+        description = "Run a deterministic Monte Carlo component tolerance simulation using each component's configured ComponentToleranceSpec (Uniform or Gaussian distribution; defaults to Uniform) and return mean, sigma, p5/p50/p95 percentiles, and worst-case bounds.",
+        properties = {
+          intProp("trialCount", "Number of randomized simulation trials (10..200, default 40).")
+          intProp("seed", "Deterministic PRNG seed (default 42).")
+          strProp("analysisMode", "Analysis mode: 'DC_OP', 'TRANSIENT', or 'AC_SWEEP' (default 'DC_OP').")
+          strProp("target", "Output metric: 'NODE_VOLTAGE', 'COMPONENT_CURRENT', or 'COMPONENT_POWER' (default 'NODE_VOLTAGE').")
+          intProp("targetNetId", "Optional target net ID when target is NODE_VOLTAGE.")
+          strProp("targetComponentId", "Optional target componentId when target is COMPONENT_CURRENT or COMPONENT_POWER.")
+          numProp("globalTolerancePercent", "Optional global tolerance override percentage (0.1..50.0) applied across tolerable parts.")
+        },
+        required = emptyList(),
+        parallelSafe = false,
+      ),
+      readTool(
+        name = "diagnose_troubleshooting_coach",
+        description = "Run the strictly read-only Troubleshooting Coach diagnostic engine to inspect confirmed faults, possible causes, and 5 progressive hint levels.",
+        properties = {},
+        required = emptyList(),
+        parallelSafe = true,
+      ),
+      readTool(
+        name = "export_spice_netlist",
+        description = "Generate the standard SPICE (.cir) netlist text for the active circuit (expanding hierarchical subcircuits automatically).",
+        properties = {},
+        required = emptyList(),
+        parallelSafe = true,
+      ),
+      readTool(
+        name = "inspect_subcircuit",
+        description = "Inspect all hierarchical subcircuit definitions in the project, or inspect one specific block's external port mappings and internal components/wires.",
+        properties = {
+          strProp("subcircuitId", "Optional HierarchicalSubcircuitDef.id to inspect.")
+          strProp("componentId", "Optional placed hierarchical_subcircuit componentId or label to resolve and inspect.")
+        },
+        required = emptyList(),
+        parallelSafe = true,
+      ),
+      readTool(
+        name = "inspect_breadboard",
+        description = "Inspect the synchronized solderless breadboard layout: component pin holes, tie-strip continuity mapping, jumper wires, and any breadboard strip shorts.",
+        properties = {},
+        required = emptyList(),
+        parallelSafe = true,
+      ),
+      mutTool(
+        name = "auto_arrange_circuit",
+        description = "Automatically arrange schematic component positions into clean topological layers to minimize wire crossings and eliminate overlaps while preserving 100% of connections.",
+        properties = {},
+        required = emptyList(),
+      ),
+      mutTool(
+        name = "create_hierarchical_subcircuit",
+        description = "Encapsulate a selected group of components into a reusable hierarchical subcircuit block with automatic boundary external pins.",
+        properties = {
+          strProp("name", "Human-readable name for the hierarchical subcircuit block (e.g., 'Gain Stage').")
+          strProp("shortPrefix", "Short 1-4 character schematic reference prefix (default 'BLK').")
+          put(
+            "componentIds",
+            buildJsonObject {
+              put("type", "array")
+              put("description", "Non-empty list of existing componentIds (or unambiguous labels) to encapsulate into the subcircuit.")
+              put("items", buildJsonObject { put("type", "string") })
+            },
+          )
+        },
+        required = listOf("name", "componentIds"),
       ),
       mutTool(
         name = "add_component",

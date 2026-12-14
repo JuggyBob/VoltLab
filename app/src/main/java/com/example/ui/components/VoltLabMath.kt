@@ -19,6 +19,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -89,6 +91,8 @@ sealed interface MathNode {
   data class BigOperator(val symbol: String, val lower: MathNode? = null, val upper: MathNode? = null) : MathNode
 
   data class Space(val em: Float) : MathNode
+
+  data class ErrorToken(val text: String = "?") : MathNode
 }
 
 object VoltLabLatexParser {
@@ -193,6 +197,8 @@ object VoltLabLatexParser {
       "cdots" to "⋯",
       "angle" to "∠",
       "prime" to "′",
+      "ohm" to "Ω",
+      "micro" to "μ",
       "%" to "%",
       "_" to "_",
       "&" to "&",
@@ -243,6 +249,32 @@ object VoltLabLatexParser {
       "while",
     )
 
+  private val plainTextUprightFunctions =
+    listOf(
+      "arcsin",
+      "arccos",
+      "arctan",
+      "sinh",
+      "cosh",
+      "tanh",
+      "clamp",
+      "round",
+      "sin",
+      "cos",
+      "tan",
+      "cot",
+      "sec",
+      "csc",
+      "log",
+      "exp",
+      "min",
+      "max",
+      "lim",
+      "det",
+      "deg",
+      "ln",
+    )
+
   private val unicodeSubMap =
     mapOf(
       '₀' to "0",
@@ -255,6 +287,21 @@ object VoltLabLatexParser {
       '₇' to "7",
       '₈' to "8",
       '₉' to "9",
+      '₊' to "+",
+      '₋' to "-",
+      '₌' to "=",
+      'ₐ' to "a",
+      'ₑ' to "e",
+      'ₒ' to "o",
+      'ₓ' to "x",
+      'ₕ' to "h",
+      'ₖ' to "k",
+      'ₗ' to "l",
+      'ₘ' to "m",
+      'ₙ' to "n",
+      'ₚ' to "p",
+      'ₛ' to "s",
+      'ₜ' to "t",
     )
 
   private val unicodeSupMap =
@@ -269,6 +316,11 @@ object VoltLabLatexParser {
       '⁷' to "7",
       '⁸' to "8",
       '⁹' to "9",
+      '⁺' to "+",
+      '⁻' to "-",
+      '⁼' to "=",
+      'ⁿ' to "n",
+      'ⁱ' to "i",
     )
 
   fun stripDelimiters(raw: String): String {
@@ -286,6 +338,8 @@ object VoltLabLatexParser {
     }
   }
 
+  private const val MAX_PARSE_DEPTH = 48
+
   fun parse(raw: String): MathNode {
     val clean = stripDelimiters(raw)
     if (clean.isEmpty()) return MathNode.TextRun("")
@@ -295,6 +349,7 @@ object VoltLabLatexParser {
 
   private class Parser(private val src: String) {
     private var pos = 0
+    private var recursionDepth = 0
 
     private fun eof(): Boolean = pos >= src.length
 
@@ -304,25 +359,64 @@ object VoltLabLatexParser {
       while (!eof() && src[pos].isWhitespace()) pos++
     }
 
-    fun parseExpression(stopChar: Char? = null, stopCommand: String? = null): MathNode {
-      val nodes = mutableListOf<MathNode>()
+    private fun skipRemainderAtMaxDepth(stopChar: Char? = null, stopCommand: String? = null) {
+      var braceDepth = 0
       while (!eof()) {
-        skipSpaces()
-        if (eof()) break
         val ch = peek()
-        if (stopChar != null && ch == stopChar) break
-        if (stopCommand != null && ch == '\\' && src.startsWith("\\$stopCommand", pos)) {
-          val after = pos + 1 + stopCommand.length
-          if (after >= src.length || !src[after].isLetter()) break
+        if (braceDepth == 0) {
+          if (stopChar != null && ch == stopChar) break
+          if (stopCommand != null && ch == '\\' && src.startsWith("\\$stopCommand", pos)) {
+            val after = pos + 1 + stopCommand.length
+            if (after >= src.length || !src[after].isLetter()) break
+          }
         }
-        val base = parseAtom(stopChar) ?: break
-        val attached = parseScripts(base)
-        nodes += attached
+        when (ch) {
+          '{' -> {
+            braceDepth++
+            pos++
+          }
+          '}' -> {
+            if (braceDepth == 0) break
+            braceDepth--
+            pos++
+          }
+          else -> pos++
+        }
       }
-      return when (nodes.size) {
-        0 -> MathNode.Row(emptyList())
-        1 -> nodes.first()
-        else -> MathNode.Row(nodes)
+    }
+
+    fun parseExpression(stopChar: Char? = null, stopCommand: String? = null): MathNode {
+      if (recursionDepth >= MAX_PARSE_DEPTH) {
+        val startPos = pos
+        skipRemainderAtMaxDepth(stopChar, stopCommand)
+        if (pos == startPos && !eof() && peek() != stopChar) {
+          pos++
+        }
+        return MathNode.TextRun("…")
+      }
+      recursionDepth++
+      return try {
+        val nodes = mutableListOf<MathNode>()
+        while (!eof()) {
+          skipSpaces()
+          if (eof()) break
+          val ch = peek()
+          if (stopChar != null && ch == stopChar) break
+          if (stopCommand != null && ch == '\\' && src.startsWith("\\$stopCommand", pos)) {
+            val after = pos + 1 + stopCommand.length
+            if (after >= src.length || !src[after].isLetter()) break
+          }
+          val base = parseAtom(stopChar) ?: break
+          val attached = parseScripts(base)
+          nodes += attached
+        }
+        when (nodes.size) {
+          0 -> MathNode.Row(emptyList())
+          1 -> nodes.first()
+          else -> MathNode.Row(nodes)
+        }
+      } finally {
+        recursionDepth--
       }
     }
 
@@ -331,17 +425,40 @@ object VoltLabLatexParser {
       var sub: MathNode? = null
       while (true) {
         skipSpaces()
-        if (eof()) break
-        when (peek()) {
-          '^' -> {
+        if (eof() || recursionDepth >= MAX_PARSE_DEPTH) break
+        val ch = peek()
+        when {
+          ch == '^' -> {
             pos++
             val arg = parseScriptArg()
-            sup = if (sup == null) arg else MathNode.Row(listOf(sup, arg))
+            sup = if (sup == null) arg else MathNode.Script(base = sup, sup = arg)
           }
-          '_' -> {
+          ch == '_' -> {
             pos++
             val arg = parseScriptArg()
-            sub = if (sub == null) arg else MathNode.Row(listOf(sub, arg))
+            sub = if (sub == null) arg else MathNode.Script(base = sub, sub = arg)
+          }
+          ch in unicodeSubMap -> {
+            val sb = StringBuilder()
+            while (!eof()) {
+              val mapped = unicodeSubMap[peek()] ?: break
+              sb.append(mapped)
+              pos++
+            }
+            val txt = sb.toString()
+            val arg = if (txt.all { it.isDigit() }) MathNode.NumberLit(txt) else MathNode.Identifier(txt, italic = false)
+            sub = if (sub == null) arg else MathNode.Script(base = sub, sub = arg)
+          }
+          ch in unicodeSupMap -> {
+            val sb = StringBuilder()
+            while (!eof()) {
+              val mapped = unicodeSupMap[peek()] ?: break
+              sb.append(mapped)
+              pos++
+            }
+            val txt = sb.toString()
+            val arg = if (txt.all { it.isDigit() }) MathNode.NumberLit(txt) else MathNode.TextRun(txt)
+            sup = if (sup == null) arg else MathNode.Script(base = sup, sup = arg)
           }
           else -> break
         }
@@ -349,9 +466,21 @@ object VoltLabLatexParser {
       return if (sup == null && sub == null) {
         initialBase
       } else if (initialBase is MathNode.BigOperator) {
+        val nextLower =
+          when {
+            sub == null -> initialBase.lower
+            initialBase.lower == null -> sub
+            else -> MathNode.Script(base = initialBase.lower, sub = sub)
+          }
+        val nextUpper =
+          when {
+            sup == null -> initialBase.upper
+            initialBase.upper == null -> sup
+            else -> MathNode.Script(base = initialBase.upper, sup = sup)
+          }
         initialBase.copy(
-          lower = sub ?: initialBase.lower,
-          upper = sup ?: initialBase.upper,
+          lower = nextLower,
+          upper = nextUpper,
         )
       } else {
         MathNode.Script(base = initialBase, sup = sup, sub = sub)
@@ -360,21 +489,28 @@ object VoltLabLatexParser {
 
     private fun parseScriptArg(): MathNode {
       skipSpaces()
-      if (eof()) return MathNode.TextRun("")
+      if (eof()) return MathNode.ErrorToken("?")
       return if (peek() == '{') {
         parseBracedGroup()
       } else {
-        parseAtom(null) ?: MathNode.TextRun("")
+        parseAtom(null) ?: MathNode.ErrorToken("?")
       }
     }
 
     private fun parseBracedGroup(): MathNode {
       skipSpaces()
-      if (eof() || peek() != '{') return parseAtom(null) ?: MathNode.TextRun("")
+      if (eof() || peek() != '{') return parseAtom(null) ?: MathNode.ErrorToken("?")
       pos++ // consume '{'
       val inner = parseExpression(stopChar = '}')
-      if (!eof() && peek() == '}') pos++
-      return inner
+      if (!eof() && peek() == '}') {
+        pos++
+        return inner
+      }
+      // Unclosed brace group: surface a visible placeholder rather than silently truncating
+      return when (inner) {
+        is MathNode.Row -> MathNode.Row(inner.items + MathNode.ErrorToken("?"))
+        else -> MathNode.Row(listOf(inner, MathNode.ErrorToken("?")))
+      }
     }
 
     private fun parseRawBracedText(): String {
@@ -386,6 +522,12 @@ object VoltLabLatexParser {
       while (!eof() && depth > 0) {
         val c = src[pos++]
         when (c) {
+          '\\' -> {
+            sb.append(c)
+            if (!eof()) {
+              sb.append(src[pos++])
+            }
+          }
           '{' -> {
             depth++
             sb.append(c)
@@ -397,6 +539,7 @@ object VoltLabLatexParser {
           else -> sb.append(c)
         }
       }
+      if (depth > 0) sb.append("?")
       return sb.toString()
     }
 
@@ -414,85 +557,131 @@ object VoltLabLatexParser {
       if (eof()) return null
       val ch = peek()
       if (stopChar != null && ch == stopChar) return null
-
-      if (ch == '{') {
-        return parseBracedGroup()
-      }
-
-      if (ch == '\\') {
-        return parseCommand()
-      }
-
-      // Numbers (digits + decimal points)
-      if (ch.isDigit()) {
-        val start = pos
-        while (!eof() && (src[pos].isDigit() || (src[pos] == '.' && pos + 1 < src.length && src[pos + 1].isDigit()))) {
+      if (recursionDepth >= MAX_PARSE_DEPTH) {
+        val before = pos
+        skipRemainderAtMaxDepth(stopChar, null)
+        if (pos == before && !eof() && peek() != stopChar) {
           pos++
         }
-        return MathNode.NumberLit(src.substring(start, pos))
+        return if (pos > before) MathNode.TextRun("…") else null
       }
+      recursionDepth++
+      return try {
+        if (ch == '{') {
+          return parseBracedGroup()
+        }
 
-      // Unicode superscript/subscript digits (e.g. R₁, I²)
-      unicodeSubMap[ch]?.let { digit ->
+        if (ch == '\\') {
+          return parseCommand()
+        }
+
+        // Numbers (digits, decimals, and optional scientific notation e[+-]?digits)
+        if (ch.isDigit()) {
+          val start = pos
+          while (!eof() && (src[pos].isDigit() || (src[pos] == '.' && pos + 1 < src.length && src[pos + 1].isDigit()))) {
+            pos++
+          }
+          if (!eof() && (src[pos] == 'e' || src[pos] == 'E')) {
+            var eLook = pos + 1
+            if (eLook < src.length && (src[eLook] == '+' || src[eLook] == '-')) eLook++
+            if (eLook < src.length && src[eLook].isDigit()) {
+              while (eLook < src.length && src[eLook].isDigit()) eLook++
+              pos = eLook
+            }
+          }
+          return MathNode.NumberLit(src.substring(start, pos).replace('-', '−'))
+        }
+
+        // Standalone Unicode superscript/subscript digits when not attached to a preceding base
+        if (ch in unicodeSubMap) {
+          val sb = StringBuilder()
+          while (!eof()) {
+            val mapped = unicodeSubMap[peek()] ?: break
+            sb.append(mapped)
+            pos++
+          }
+          val txt = sb.toString()
+          val arg = if (txt.all { it.isDigit() }) MathNode.NumberLit(txt) else MathNode.Identifier(txt, italic = false)
+          return MathNode.Script(base = MathNode.TextRun(""), sub = arg)
+        }
+        if (ch in unicodeSupMap) {
+          val sb = StringBuilder()
+          while (!eof()) {
+            val mapped = unicodeSupMap[peek()] ?: break
+            sb.append(mapped)
+            pos++
+          }
+          val txt = sb.toString()
+          val arg = if (txt.all { it.isDigit() }) MathNode.NumberLit(txt) else MathNode.TextRun(txt)
+          return MathNode.Script(base = MathNode.TextRun(""), sup = arg)
+        }
+
+        // Relational / binary operators
+        when (ch) {
+          '=', '+', '<', '>', '≈', '≡', '≠', '≤', '≥', '∝', '→', '←', '↔', '⇒', '∧', '∨', '⊕', '·', '×', '÷', '±', '∓', '∈' -> {
+            pos++
+            return MathNode.Operator(ch.toString(), spaced = true)
+          }
+          '-', '−' -> {
+            pos++
+            return MathNode.Operator("−", spaced = true)
+          }
+          '/' -> {
+            pos++
+            return MathNode.Operator("/", spaced = false)
+          }
+          ',', ';', ':' -> {
+            pos++
+            return MathNode.Operator(ch.toString(), spaced = false)
+          }
+          '(', ')', '[', ']', '|' -> {
+            pos++
+            return MathNode.Operator(ch.toString(), spaced = false)
+          }
+          '¬', '!', '°', '%', '\'' -> {
+            pos++
+            return MathNode.Operator(if (ch == '\'') "′" else ch.toString(), spaced = false)
+          }
+          '½' -> {
+            pos++
+            return MathNode.Fraction(MathNode.NumberLit("1"), MathNode.NumberLit("2"))
+          }
+          '√' -> {
+            pos++
+            val arg = parseAtom(stopChar) ?: MathNode.ErrorToken("?")
+            return MathNode.Sqrt(arg)
+          }
+        }
+
+        // Letters (plain-text function names on word boundary, or single identifier)
+        if (ch.isLetter()) {
+          val prevIsLetter = pos > 0 && src[pos - 1].isLetter()
+          if (!prevIsLetter) {
+            for (fn in plainTextUprightFunctions) {
+              if (src.startsWith(fn, pos)) {
+                val after = pos + fn.length
+                if (after >= src.length || !src[after].isLetter()) {
+                  pos = after
+                  return MathNode.TextRun(fn)
+                }
+              }
+            }
+          }
+          pos++
+          val isGreekUpperOrUnit = ch == 'Ω' || ch == 'Σ' || ch == 'Δ'
+          return if (isGreekUpperOrUnit) {
+            MathNode.TextRun(ch.toString())
+          } else {
+            MathNode.Identifier(ch.toString(), italic = true)
+          }
+        }
+
+        // Fallback single char
         pos++
-        return MathNode.TextRun(digit) // handled properly when standalone; normally attached via parser if needed
+        MathNode.TextRun(ch.toString())
+      } finally {
+        recursionDepth--
       }
-      unicodeSupMap[ch]?.let { digit ->
-        pos++
-        return MathNode.TextRun(digit)
-      }
-
-      // Relational / binary operators
-      when (ch) {
-        '=', '+', '<', '>', '≈', '≡', '≠', '≤', '≥', '∝', '→', '←', '↔', '⇒', '∧', '∨', '⊕', '·', '×', '÷', '±', '∓', '∈' -> {
-          pos++
-          return MathNode.Operator(ch.toString(), spaced = true)
-        }
-        '-', '−' -> {
-          pos++
-          return MathNode.Operator("−", spaced = true)
-        }
-        '/' -> {
-          pos++
-          return MathNode.Operator("/", spaced = false)
-        }
-        ',', ';', ':' -> {
-          pos++
-          return MathNode.Operator(ch.toString(), spaced = false)
-        }
-        '(', ')', '[', ']', '|' -> {
-          pos++
-          return MathNode.Operator(ch.toString(), spaced = false)
-        }
-        '¬', '!', '°', '%', '\'' -> {
-          pos++
-          return MathNode.Operator(if (ch == '\'') "′" else ch.toString(), spaced = false)
-        }
-        '½' -> {
-          pos++
-          return MathNode.Fraction(MathNode.NumberLit("1"), MathNode.NumberLit("2"))
-        }
-        '√' -> {
-          pos++
-          val arg = parseAtom(stopChar) ?: MathNode.TextRun("")
-          return MathNode.Sqrt(arg)
-        }
-      }
-
-      // Letters (single identifier or multi-char Greek unicode)
-      if (ch.isLetter()) {
-        pos++
-        val isGreekUpperOrUnit = ch == 'Ω' || ch == 'Σ' || ch == 'Δ'
-        return if (isGreekUpperOrUnit) {
-          MathNode.TextRun(ch.toString())
-        } else {
-          MathNode.Identifier(ch.toString(), italic = true)
-        }
-      }
-
-      // Fallback single char
-      pos++
-      return MathNode.TextRun(ch.toString())
     }
 
     private fun parseCommand(): MathNode {
@@ -556,19 +745,17 @@ object VoltLabLatexParser {
         }
         "SI", "si" -> {
           if (cmd == "SI") {
-            val value = parseRawBracedText()
-            val unit = parseRawBracedText()
-            val formattedUnit = formatSiUnitText(unit)
+            val value = parseBracedGroup()
+            val unit = parseSiUnitBracedGroup()
             MathNode.Row(
               listOf(
-                MathNode.NumberLit(value),
+                value,
                 MathNode.Space(0.18f),
-                MathNode.TextRun(formattedUnit),
+                unit,
               ),
             )
           } else {
-            val unit = parseRawBracedText()
-            MathNode.TextRun(formatSiUnitText(unit))
+            parseSiUnitBracedGroup()
           }
         }
         "quad" -> MathNode.Space(0.75f)
@@ -604,43 +791,88 @@ object VoltLabLatexParser {
     }
 
     private fun parseDelimiterToken(): String {
-      skipSpaces()
-      if (eof()) return ""
-      val ch = peek()
-      if (ch == '\\') {
-        pos++
+      while (true) {
+        skipSpaces()
         if (eof()) return ""
-        val next = peek()
-        if (!next.isLetter()) {
+        val ch = peek()
+        if (ch == '\\') {
+          val savePos = pos
           pos++
-          return next.toString()
+          if (eof()) return ""
+          val next = peek()
+          if (!next.isLetter()) {
+            pos++
+            return when (next) {
+              '|' -> "‖"
+              '{', '}' -> next.toString()
+              '\\' -> "\\"
+              else -> next.toString()
+            }
+          }
+          val start = pos
+          while (!eof() && src[pos].isLetter()) pos++
+          val cmd = src.substring(start, pos)
+          if (cmd in sizeCommandSet) {
+            continue
+          }
+          return when (cmd) {
+            "lvert", "rvert", "vert" -> "|"
+            "lVert", "rVert", "Vert" -> "‖"
+            "lbrace" -> "{"
+            "rbrace" -> "}"
+            "langle" -> "⟨"
+            "rangle" -> "⟩"
+            "lfloor" -> "⌊"
+            "rfloor" -> "⌋"
+            "lceil" -> "⌈"
+            "rceil" -> "⌉"
+            "slash" -> "/"
+            "backslash" -> "\\"
+            else -> ""
+          }
         }
-        val start = pos
-        while (!eof() && src[pos].isLetter()) pos++
-        return when (val cmd = src.substring(start, pos)) {
-          "lvert", "rvert", "vert" -> "|"
-          "lVert", "rVert", "Vert" -> "‖"
-          "lbrace" -> "{"
-          "rbrace" -> "}"
-          "langle" -> "⟨"
-          "rangle" -> "⟩"
-          else -> cmd
+        pos++
+        return when (ch) {
+          '.' -> ""
+          '(', ')', '[', ']', '{', '}', '|', '│', '‖', '⟨', '⟩', '⌊', '⌋', '⌈', '⌉', '/', '\\' -> ch.toString()
+          else -> ""
         }
       }
-      pos++
-      return if (ch == '.') "" else ch.toString()
     }
 
-    private fun formatSiUnitText(raw: String): String {
-      return raw
-        .replace("\\ohm", "Ω")
-        .replace("\\Omega", "Ω")
-        .replace("\\micro", "μ")
-        .replace("\\mu", "μ")
-        .replace("\\degree", "°")
-        .replace("\\cdot", "·")
-        .replace(".", "·")
-        .trim()
+    private fun parseSiUnitBracedGroup(): MathNode {
+      val raw = parseRawBracedText()
+      if (raw.isEmpty()) return MathNode.ErrorToken("?")
+      val normalized =
+        raw
+          .replace("\\ohm", "Ω")
+          .replace("\\Omega", "Ω")
+          .replace("\\micro", "μ")
+          .replace("\\mu", "μ")
+          .replace("\\degree", "°")
+          .replace(Regex("(?<=[A-Za-zΩμ])\\.(?=[A-Za-zΩμ\\\\])"), "\\\\cdot ")
+          .trim()
+      return toUprightMath(VoltLabLatexParser.parse(normalized))
+    }
+
+    private fun toUprightMath(node: MathNode): MathNode =
+      when (node) {
+        is MathNode.Identifier -> MathNode.TextRun(node.text)
+        is MathNode.Row -> MathNode.Row(node.items.map { toUprightMath(it) })
+        is MathNode.Script ->
+          MathNode.Script(
+            base = toUprightMath(node.base),
+            sup = node.sup?.let { toUprightMath(it) },
+            sub = node.sub?.let { toUprightMath(it) },
+          )
+        is MathNode.Fraction -> MathNode.Fraction(toUprightMath(node.numerator), toUprightMath(node.denominator))
+        is MathNode.Delimited -> node.copy(content = toUprightMath(node.content))
+        else -> node
+      }
+
+    companion object {
+      private val sizeCommandSet =
+        setOf("big", "Big", "bigg", "Bigg", "bigl", "Bigl", "biggl", "Biggl", "bigr", "Bigr", "biggr", "Biggr", "bigm", "Bigm", "biggm", "Biggm")
     }
   }
 }
@@ -653,7 +885,8 @@ fun VoltLabDisplayFormula(
   fontSize: TextUnit = 16.sp,
 ) {
   val ast = remember(latex) { VoltLabLatexParser.parse(latex) }
-  val scrollState = rememberScrollState()
+  val scrollState = key(latex) { rememberScrollState() }
+  LaunchedEffect(latex) { scrollState.scrollTo(0) }
   Box(
     modifier =
       modifier
@@ -670,12 +903,15 @@ fun VoltLabDisplayFormula(
   }
 }
 
+private const val MAX_MATH_RENDER_DEPTH = 48
+
 @Composable
 private fun MathNodeView(
   node: MathNode,
   color: Color,
   fontSize: TextUnit,
   scale: Float,
+  depth: Int = 0,
 ) {
   val density = LocalDensity.current
   val scaledSize = (fontSize.value * scale).coerceAtLeast(10f).sp
@@ -687,12 +923,20 @@ private fun MathNodeView(
       color = color,
     )
 
+  if (depth >= MAX_MATH_RENDER_DEPTH) {
+    MathTextLeaf(
+      text = "…",
+      style = baseStyle.copy(fontStyle = FontStyle.Normal),
+    )
+    return
+  }
+
   when (node) {
     is MathNode.Row -> {
       Layout(
         content = {
           node.items.forEach { child ->
-            MathNodeView(node = child, color = color, fontSize = fontSize, scale = scale)
+            MathNodeView(node = child, color = color, fontSize = fontSize, scale = scale, depth = depth + 1)
           }
         },
       ) { measurables, constraints ->
@@ -765,9 +1009,22 @@ private fun MathNodeView(
       }
     }
 
+    is MathNode.ErrorToken -> {
+      MathTextLeaf(
+        text = node.text,
+        style =
+          baseStyle.copy(
+            fontFamily = FontFamily.SansSerif,
+            fontStyle = FontStyle.Normal,
+            fontWeight = FontWeight.Bold,
+            color = com.example.ui.theme.ErrorRedColor,
+          ),
+      )
+    }
+
     is MathNode.Space -> {
-      val widthPx = with(density) { (scaledSize.value * node.em).dp }
-      Spacer(Modifier.width(widthPx.coerceAtLeast(0.dp)))
+      val widthDp = with(density) { (scaledSize.value * node.em).dp }
+      Spacer(Modifier.width(widthDp.coerceAtLeast(0.dp)))
     }
 
     is MathNode.Fraction -> {
@@ -779,8 +1036,8 @@ private fun MathNodeView(
       Box {
         Layout(
           content = {
-            MathNodeView(node.numerator, color, fontSize, childScale)
-            MathNodeView(node.denominator, color, fontSize, childScale)
+            MathNodeView(node.numerator, color, fontSize, childScale, depth + 1)
+            MathNodeView(node.denominator, color, fontSize, childScale, depth + 1)
             Box(Modifier.fillMaxWidth().height(with(density) { barHeightPx.toDp() }).background(color))
           },
         ) { measurables, constraints ->
@@ -805,14 +1062,14 @@ private fun MathNodeView(
       val smallGapPx = with(density) { 1.dp.roundToPx() }
       Layout(
         content = {
-          MathNodeView(node.base, color, fontSize, scale)
+          MathNodeView(node.base, color, fontSize, scale, depth + 1)
           if (node.sup != null) {
-            MathNodeView(node.sup, color, fontSize, scriptScale)
+            MathNodeView(node.sup, color, fontSize, scriptScale, depth + 1)
           } else {
             Spacer(Modifier.width(0.dp))
           }
           if (node.sub != null) {
-            MathNodeView(node.sub, color, fontSize, scriptScale)
+            MathNodeView(node.sub, color, fontSize, scriptScale, depth + 1)
           } else {
             Spacer(Modifier.width(0.dp))
           }
@@ -853,9 +1110,9 @@ private fun MathNodeView(
       val strokePx = with(density) { 1.35.dp.toPx() }
       Layout(
         content = {
-          MathNodeView(node.radicand, color, fontSize, radScale)
+          MathNodeView(node.radicand, color, fontSize, radScale, depth + 1)
           if (node.index != null) {
-            MathNodeView(node.index, color, fontSize, indexScale)
+            MathNodeView(node.index, color, fontSize, indexScale, depth + 1)
           } else {
             Spacer(Modifier.width(0.dp))
           }
@@ -900,7 +1157,7 @@ private fun MathNodeView(
       val strokePx = with(density) { 1.35.dp.toPx() }
       Layout(
         content = {
-          MathNodeView(node.content, color, fontSize, scale)
+          MathNodeView(node.content, color, fontSize, scale, depth + 1)
           DelimiterCanvas(symbol = node.left, color = color, strokeWidthPx = strokePx)
           DelimiterCanvas(symbol = node.right, color = color, strokeWidthPx = strokePx)
         },
@@ -933,7 +1190,7 @@ private fun MathNodeView(
       val strokePx = with(density) { 1.25.dp.toPx() }
       Layout(
         content = {
-          MathNodeView(node.content, color, fontSize, scale)
+          MathNodeView(node.content, color, fontSize, scale, depth + 1)
           Canvas(Modifier) {
             val w = size.width
             val y = strokePx
@@ -971,6 +1228,7 @@ private fun MathNodeView(
     }
 
     is MathNode.BigOperator -> {
+      val isIntegral = node.symbol == "∫" || node.symbol == "∮"
       val opScale = (scale * 1.38f).coerceAtLeast(1.1f)
       val limitScale = (scale * 0.65f).coerceAtLeast(0.55f)
       val opStyle =
@@ -980,16 +1238,17 @@ private fun MathNodeView(
           fontStyle = FontStyle.Normal,
         )
       val gapPx = with(density) { 1.dp.roundToPx() }
+      val sideGapPx = with(density) { 2.dp.roundToPx() }
       Layout(
         content = {
           MathTextLeaf(text = node.symbol, style = opStyle)
           if (node.upper != null) {
-            MathNodeView(node.upper, color, fontSize, limitScale)
+            MathNodeView(node.upper, color, fontSize, limitScale, depth + 1)
           } else {
             Spacer(Modifier.width(0.dp))
           }
           if (node.lower != null) {
-            MathNodeView(node.lower, color, fontSize, limitScale)
+            MathNodeView(node.lower, color, fontSize, limitScale, depth + 1)
           } else {
             Spacer(Modifier.width(0.dp))
           }
@@ -999,15 +1258,29 @@ private fun MathNodeView(
         val op = measurables[0].measure(loose)
         val upper = if (node.upper != null) measurables[1].measure(loose) else null
         val lower = if (node.lower != null) measurables[2].measure(loose) else null
-        val totalW = max(op.width, max(upper?.width ?: 0, lower?.width ?: 0))
-        val upperH = upper?.let { it.height + gapPx } ?: 0
-        val lowerH = lower?.let { it.height + gapPx } ?: 0
-        val totalH = upperH + op.height + lowerH
         val opAxis = op[MathAxisAlignmentLine].let { if (it != AlignmentLine.Unspecified) it else op.height / 2 }
-        layout(totalW, totalH, mapOf(MathAxisAlignmentLine to (upperH + opAxis))) {
-          upper?.placeRelative((totalW - upper.width) / 2, 0)
-          op.placeRelative((totalW - op.width) / 2, upperH)
-          lower?.placeRelative((totalW - lower.width) / 2, upperH + op.height + gapPx)
+        if (isIntegral) {
+          val limitsW = max(upper?.width ?: 0, lower?.width ?: 0)
+          val totalW = op.width + if (limitsW > 0) sideGapPx + limitsW else 0
+          val upperExtra = if (upper != null) max(0, (upper.height * 0.35f).roundToInt()) else 0
+          val lowerExtra = if (lower != null) max(0, (lower.height * 0.35f).roundToInt()) else 0
+          val totalH = upperExtra + op.height + lowerExtra
+          layout(totalW, totalH, mapOf(MathAxisAlignmentLine to (upperExtra + opAxis))) {
+            op.placeRelative(0, upperExtra)
+            val lx = op.width + sideGapPx
+            upper?.placeRelative(lx, 0)
+            lower?.placeRelative(lx, max(0, totalH - lower.height))
+          }
+        } else {
+          val totalW = max(op.width, max(upper?.width ?: 0, lower?.width ?: 0))
+          val upperH = upper?.let { it.height + gapPx } ?: 0
+          val lowerH = lower?.let { it.height + gapPx } ?: 0
+          val totalH = upperH + op.height + lowerH
+          layout(totalW, totalH, mapOf(MathAxisAlignmentLine to (upperH + opAxis))) {
+            upper?.placeRelative((totalW - upper.width) / 2, 0)
+            op.placeRelative((totalW - op.width) / 2, upperH)
+            lower?.placeRelative((totalW - lower.width) / 2, upperH + op.height + gapPx)
+          }
         }
       }
     }
@@ -1122,6 +1395,66 @@ private fun DelimiterCanvas(
         drawLine(color, Offset(w * 0.34f, top), Offset(w * 0.34f, bottom), strokeWidth = strokeWidthPx, cap = StrokeCap.Round)
         drawLine(color, Offset(w * 0.66f, top), Offset(w * 0.66f, bottom), strokeWidth = strokeWidthPx, cap = StrokeCap.Round)
       }
+      "⟨", "<" -> {
+        val p =
+          Path().apply {
+            moveTo(w * 0.78f, top)
+            lineTo(w * 0.22f, mid)
+            lineTo(w * 0.78f, bottom)
+          }
+        drawPath(p, color, style = stroke)
+      }
+      "⟩", ">" -> {
+        val p =
+          Path().apply {
+            moveTo(w * 0.22f, top)
+            lineTo(w * 0.78f, mid)
+            lineTo(w * 0.22f, bottom)
+          }
+        drawPath(p, color, style = stroke)
+      }
+      "⌊" -> {
+        val p =
+          Path().apply {
+            moveTo(w * 0.30f, top)
+            lineTo(w * 0.30f, bottom)
+            lineTo(w * 0.78f, bottom)
+          }
+        drawPath(p, color, style = stroke)
+      }
+      "⌋" -> {
+        val p =
+          Path().apply {
+            moveTo(w * 0.70f, top)
+            lineTo(w * 0.70f, bottom)
+            lineTo(w * 0.22f, bottom)
+          }
+        drawPath(p, color, style = stroke)
+      }
+      "⌈" -> {
+        val p =
+          Path().apply {
+            moveTo(w * 0.78f, top)
+            lineTo(w * 0.30f, top)
+            lineTo(w * 0.30f, bottom)
+          }
+        drawPath(p, color, style = stroke)
+      }
+      "⌉" -> {
+        val p =
+          Path().apply {
+            moveTo(w * 0.22f, top)
+            lineTo(w * 0.70f, top)
+            lineTo(w * 0.70f, bottom)
+          }
+        drawPath(p, color, style = stroke)
+      }
+      "/" -> {
+        drawLine(color, Offset(w * 0.78f, top), Offset(w * 0.22f, bottom), strokeWidth = strokeWidthPx, cap = StrokeCap.Round)
+      }
+      "\\" -> {
+        drawLine(color, Offset(w * 0.22f, top), Offset(w * 0.78f, bottom), strokeWidth = strokeWidthPx, cap = StrokeCap.Round)
+      }
     }
   }
 }
@@ -1130,6 +1463,37 @@ private sealed interface RichSegment {
   data class Prose(val text: String) : RichSegment
 
   data class DisplayMath(val latex: String) : RichSegment
+}
+
+private fun isEscapedAt(text: String, index: Int): Boolean {
+  var backslashes = 0
+  var k = index - 1
+  while (k >= 0 && text[k] == '\\') {
+    backslashes++
+    k--
+  }
+  return (backslashes % 2) == 1
+}
+
+private fun findUnescaped(text: String, needle: String, startIndex: Int): Int {
+  var idx = text.indexOf(needle, startIndex)
+  while (idx >= 0) {
+    if (!isEscapedAt(text, idx)) return idx
+    idx = text.indexOf(needle, idx + needle.length)
+  }
+  return -1
+}
+
+private fun looksLikeInlineMath(content: String, afterChar: Char?): Boolean {
+  if (content.isEmpty()) return false
+  if (content.first() == ' ' || content.last() == ' ') return false
+  // Currency guard: "$5 ... $10" where content begins with digit followed by space/prose before "$digit"
+  if (content.first().isDigit() && afterChar?.isDigit() == true &&
+    !content.contains('\\') && !content.contains('^') && !content.contains('_') && !content.contains('=')
+  ) {
+    return false
+  }
+  return true
 }
 
 private fun splitDisplaySegments(input: String): List<RichSegment> {
@@ -1141,8 +1505,8 @@ private fun splitDisplaySegments(input: String): List<RichSegment> {
   val buf = StringBuilder()
   while (i < input.length) {
     when {
-      input.startsWith("$$", i) -> {
-        val end = input.indexOf("$$", i + 2)
+      input.startsWith("$$", i) && !isEscapedAt(input, i) -> {
+        val end = findUnescaped(input, "$$", i + 2)
         if (end > i + 2) {
           if (buf.isNotEmpty()) {
             segments += RichSegment.Prose(buf.toString())
@@ -1154,8 +1518,8 @@ private fun splitDisplaySegments(input: String): List<RichSegment> {
           buf.append(input[i++])
         }
       }
-      input.startsWith("\\[", i) -> {
-        val end = input.indexOf("\\]", i + 2)
+      input.startsWith("\\[", i) && !isEscapedAt(input, i) -> {
+        val end = findUnescaped(input, "\\]", i + 2)
         if (end > i + 2) {
           if (buf.isNotEmpty()) {
             segments += RichSegment.Prose(buf.toString())
@@ -1182,19 +1546,28 @@ fun formatInlineMathAnnotated(
   return buildAnnotatedString {
     var i = 0
     while (i < text.length) {
+      if (text[i] == '\\' && i + 1 < text.length && text[i + 1] == '$') {
+        withStyle(SpanStyle(color = baseColor)) {
+          append('$')
+        }
+        i += 2
+        continue
+      }
       val inlineEnd: Int
       val mathContent: String?
       if (text[i] == '$') {
-        val next = text.indexOf('$', i + 1)
-        if (next > i + 1) {
-          mathContent = text.substring(i + 1, next)
+        val next = findUnescaped(text, "$", i + 1)
+        val candidate = if (next > i + 1) text.substring(i + 1, next) else null
+        val after = if (next >= 0 && next + 1 < text.length) text[next + 1] else null
+        if (candidate != null && looksLikeInlineMath(candidate, after)) {
+          mathContent = candidate
           inlineEnd = next + 1
         } else {
           mathContent = null
           inlineEnd = i + 1
         }
-      } else if (text.startsWith("\\(", i)) {
-        val next = text.indexOf("\\)", i + 2)
+      } else if (text.startsWith("\\(", i) && !isEscapedAt(text, i)) {
+        val next = findUnescaped(text, "\\)", i + 2)
         if (next > i + 2) {
           mathContent = text.substring(i + 2, next)
           inlineEnd = next + 2
@@ -1268,10 +1641,26 @@ private fun AnnotatedString.Builder.appendInlineMathNode(
         if (node.spaced) append(" ${node.symbol} ") else append(node.symbol)
       }
     is MathNode.Space -> append(" ")
+    is MathNode.ErrorToken ->
+      withStyle(
+        SpanStyle(
+          color = com.example.ui.theme.ErrorRedColor,
+          fontFamily = FontFamily.SansSerif,
+          fontWeight = FontWeight.Bold,
+        ),
+      ) {
+        append(node.text)
+      }
     is MathNode.Fraction -> {
+      val wrapNum = needsInlineParens(node.numerator)
+      val wrapDen = needsInlineParens(node.denominator)
+      if (wrapNum) withStyle(SpanStyle(color = color)) { append("(") }
       appendInlineMathNode(node.numerator, color, scaleFactor)
+      if (wrapNum) withStyle(SpanStyle(color = color)) { append(")") }
       withStyle(SpanStyle(color = color)) { append("/") }
+      if (wrapDen) withStyle(SpanStyle(color = color)) { append("(") }
       appendInlineMathNode(node.denominator, color, scaleFactor)
+      if (wrapDen) withStyle(SpanStyle(color = color)) { append(")") }
     }
     is MathNode.Script -> {
       appendInlineMathNode(node.base, color, scaleFactor)
@@ -1299,6 +1688,17 @@ private fun AnnotatedString.Builder.appendInlineMathNode(
       }
     }
     is MathNode.Sqrt -> {
+      if (node.index != null) {
+        withStyle(
+          SpanStyle(
+            color = color,
+            baselineShift = BaselineShift.Superscript,
+            fontSize = (11.5f * sizeScale).sp,
+          ),
+        ) {
+          appendInlineMathNode(node.index, color, scaleFactor * 0.75f)
+        }
+      }
       withStyle(SpanStyle(color = color)) { append("√(") }
       appendInlineMathNode(node.radicand, color, scaleFactor)
       withStyle(SpanStyle(color = color)) { append(")") }
@@ -1309,18 +1709,148 @@ private fun AnnotatedString.Builder.appendInlineMathNode(
       withStyle(SpanStyle(color = color)) { append(node.right) }
     }
     is MathNode.Overline -> {
-      if (node.style == MathAccentStyle.BAR) {
-        withStyle(SpanStyle(color = color)) { append("¬(") }
-        appendInlineMathNode(node.content, color, scaleFactor)
-        withStyle(SpanStyle(color = color)) { append(")") }
-      } else {
-        appendInlineMathNode(node.content, color, scaleFactor)
-      }
+      appendAccentedInline(node.content, node.style, color, scaleFactor, sizeScale)
     }
     is MathNode.BigOperator -> {
       withStyle(SpanStyle(color = color)) { append(node.symbol) }
+      if (node.lower != null) {
+        withStyle(
+          SpanStyle(
+            color = color,
+            baselineShift = BaselineShift.Subscript,
+            fontSize = (11.5f * sizeScale).sp,
+          ),
+        ) {
+          appendInlineMathNode(node.lower, color, scaleFactor * 0.75f)
+        }
+      }
+      if (node.upper != null) {
+        withStyle(
+          SpanStyle(
+            color = color,
+            baselineShift = BaselineShift.Superscript,
+            fontSize = (11.5f * sizeScale).sp,
+          ),
+        ) {
+          appendInlineMathNode(node.upper, color, scaleFactor * 0.75f)
+        }
+      }
     }
   }
+}
+
+private fun needsInlineParens(node: MathNode): Boolean =
+  when (node) {
+    is MathNode.Row -> node.items.size > 1
+    is MathNode.Fraction -> true
+    is MathNode.BigOperator -> node.lower != null || node.upper != null
+    else -> false
+  }
+
+private fun String.withCombiningAccent(mark: Char): String =
+  buildString(length * 2) {
+    for (ch in this@withCombiningAccent) {
+      append(ch)
+      if (!ch.isWhitespace()) {
+        append(mark)
+      }
+    }
+  }
+
+private fun AnnotatedString.Builder.appendAccentedInline(
+  node: MathNode,
+  accentStyle: MathAccentStyle,
+  color: Color,
+  scaleFactor: Float,
+  sizeScale: Float,
+) {
+  val mark =
+    when (accentStyle) {
+      MathAccentStyle.BAR -> '\u0304'
+      MathAccentStyle.HAT -> '\u0302'
+      MathAccentStyle.VEC -> '\u20D7'
+    }
+  when (node) {
+    is MathNode.Identifier ->
+      withStyle(
+        SpanStyle(
+          color = color,
+          fontFamily = FontFamily.Serif,
+          fontStyle = if (node.italic) FontStyle.Italic else FontStyle.Normal,
+          fontWeight = FontWeight.Medium,
+        ),
+      ) {
+        append(node.text.withCombiningAccent(mark))
+      }
+    is MathNode.NumberLit ->
+      withStyle(SpanStyle(color = color, fontFamily = FontFamily.Serif)) {
+        append(node.text.withCombiningAccent(mark))
+      }
+    is MathNode.TextRun ->
+      withStyle(
+        SpanStyle(
+          color = color,
+          fontFamily = FontFamily.SansSerif,
+          fontWeight = if (node.bold) FontWeight.SemiBold else FontWeight.Medium,
+        ),
+      ) {
+        append(node.text.withCombiningAccent(mark))
+      }
+    is MathNode.Script -> {
+      appendAccentedInline(node.base, accentStyle, color, scaleFactor, sizeScale)
+      if (node.sub != null) {
+        withStyle(SpanStyle(color = color, baselineShift = BaselineShift.Subscript, fontSize = (11.5f * sizeScale).sp)) {
+          appendInlineMathNode(node.sub, color, scaleFactor * 0.75f)
+        }
+      }
+      if (node.sup != null) {
+        withStyle(SpanStyle(color = color, baselineShift = BaselineShift.Superscript, fontSize = (11.5f * sizeScale).sp)) {
+          appendInlineMathNode(node.sup, color, scaleFactor * 0.75f)
+        }
+      }
+    }
+    is MathNode.Row -> {
+      val rowMark = if (accentStyle == MathAccentStyle.BAR) '\u0305' else mark
+      node.items.forEach { child ->
+        when (child) {
+          is MathNode.Operator ->
+            withStyle(SpanStyle(color = color, fontFamily = FontFamily.Serif)) {
+              if (accentStyle == MathAccentStyle.BAR) {
+                if (child.spaced) append(" ${child.symbol}$rowMark ") else append("${child.symbol}$rowMark")
+              } else {
+                if (child.spaced) append(" ${child.symbol} ") else append(child.symbol)
+              }
+            }
+          else -> appendAccentedInline(child, accentStyle, color, scaleFactor, sizeScale)
+        }
+      }
+    }
+    else -> {
+      appendInlineMathNode(node, color, scaleFactor)
+      withStyle(SpanStyle(color = color)) { append(mark) }
+    }
+  }
+}
+
+@Composable
+private fun RichMathProseSegment(
+  text: String,
+  style: TextStyle,
+  color: Color,
+  mathAccentColor: Color,
+  maxLines: Int,
+  overflow: TextOverflow,
+) {
+  val annotated =
+    remember(text, color, mathAccentColor) {
+      formatInlineMathAnnotated(text, color, mathAccentColor)
+    }
+  Text(
+    text = annotated,
+    style = style,
+    maxLines = maxLines,
+    overflow = overflow,
+  )
 }
 
 @Composable
@@ -1348,30 +1878,35 @@ fun VoltLabRichMathText(
     )
   } else {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-      segments.forEach { seg ->
-        when (seg) {
-          is RichSegment.Prose -> {
-            val trimmed = seg.text.trim()
-            if (trimmed.isNotEmpty()) {
-              val annotated =
-                remember(trimmed, color, mathAccentColor) {
-                  formatInlineMathAnnotated(trimmed, color, mathAccentColor)
-                }
-              Text(text = annotated, style = style)
+      segments.forEachIndexed { idx, seg ->
+        key(idx, seg) {
+          when (seg) {
+            is RichSegment.Prose -> {
+              val trimmed = seg.text.trim()
+              if (trimmed.isNotEmpty()) {
+                RichMathProseSegment(
+                  text = trimmed,
+                  style = style,
+                  color = color,
+                  mathAccentColor = mathAccentColor,
+                  maxLines = maxLines,
+                  overflow = overflow,
+                )
+              }
             }
-          }
-          is RichSegment.DisplayMath -> {
-            Surface(
-              color = VoltLabThemeTokens.current.canvasBg,
-              border = BorderStroke(1.dp, VoltLabThemeTokens.current.borderSubtle),
-              shape = RoundedCornerShape(8.dp),
-              modifier = Modifier.fillMaxWidth(),
-            ) {
-              VoltLabDisplayFormula(
-                latex = seg.latex,
-                color = mathAccentColor,
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-              )
+            is RichSegment.DisplayMath -> {
+              Surface(
+                color = VoltLabThemeTokens.current.canvasBg,
+                border = BorderStroke(1.dp, VoltLabThemeTokens.current.borderSubtle),
+                shape = RoundedCornerShape(8.dp),
+                modifier = Modifier.fillMaxWidth(),
+              ) {
+                VoltLabDisplayFormula(
+                  latex = seg.latex,
+                  color = mathAccentColor,
+                  modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                )
+              }
             }
           }
         }

@@ -39,10 +39,12 @@ VoltLab is a 100% offline-ready Android electronics simulator and structured lea
 
 ## Features
 
-### Real-Time MNA Simulation Engine
+### Real-Time MNA & Statistical Simulation Engine
 - **DC Operating Point (`DC_OP`)**: Steady-state node voltages, branch currents, component operating regions, and power dissipation.
 - **Transient Time-Domain (`TRANSIENT`)**: Reactive Trapezoidal integration with Newton-Raphson solving for diodes, LEDs, Zeners, BJTs, MOSFETs, and op-amps.
 - **AC Frequency Sweep (`AC_SWEEP`)**: Small-signal phasor analysis with Bode magnitude (dB) and phase (°) plots, peak gain, and -3 dB cutoff frequency detection.
+- **Monte Carlo & Tolerance Analysis**: Deterministic PRNG tolerance simulation across `10–200` trials with `UNIFORM` / `NORMAL` sampling, P5/P50/P95 percentiles, corner worst-case bounds, histograms, and waveform envelopes.
+- **Power Dissipation & Overstress Detection**: Continuous rated-limit checks (`SAFE`, `APPROACHING`, `EXCEEDING`, `UNKNOWN`) for power, voltage, and peak/RMS current with canvas badges and dedicated Overstress diagnostics.
 - **Parameter Sweeps & Equivalent Extraction**: Automated parameter sweeping across linear or logarithmic ranges plus **Thevenin / Norton** port extraction.
 - **Live Canvas Overlays**: Switch instantaneously between Standard, Voltage Heatmap, Animated Current Flow, and Power Dissipation overlays.
 
@@ -54,27 +56,29 @@ VoltLab is a 100% offline-ready Android electronics simulator and structured lea
 - **Digital Multimeter (DMM)**: DC Voltage, AC Voltage (True RMS), DC/AC Current, Resistance, Continuity beep threshold, and Diode junction test.
 - **Function Generator**: Live Sine, Square, Triangle, Sawtooth, Pulse, and DC waveform tuning.
 
-### 114 Components & Custom Subcircuits
-- **Dual Visual Modes**: Toggle seamlessly between crisp IEC/IEEE **Schematic Symbols** and tactile **Realistic Packages** (color-banded resistors, ceramic/film/electrolytic capacitors, DO-41/DO-35 diodes, TO-92/TO-220 transistors, DIP ICs, and bench meters).
-- **Obstacle-Avoiding CAD Wire Routing**: Orthogonal wire routing with outward pin exit stubs and padded component/label clearance.
+### 114 Components, Breadboard & Hierarchical Subcircuits
+- **Three Synchronized Visual Modes**: Toggle seamlessly between **Schematic CAD Symbols**, **Realistic Physical Packages**, and an **Interactive Solderless Breadboard** (`A–J` tie-strips, dual power rails, lead dragging, jumper wiring, and strip-short detection) sharing one underlying circuit topology.
+- **Hierarchical Subcircuits**: Encapsulate sub-circuits into reusable multi-port blocks (`HierarchicalSubcircuitDef`), drill in and out with breadcrumb navigation, choose between shared instance updates or unlinked copies, and expand per instance cleanly in MNA simulation.
+- **Smart Auto-Arrange & Obstacle-Avoiding Routing**: Topological layer arrangement minimizing wire crossings and overlaps while preserving 100% of connections alongside orthogonal outward-stub CAD wire routing.
 - **9 Component Categories**: Passives, Semiconductors, Integrated Circuits (NE555, Op-Amps, Regulators), Sources & Generators, Electromechanical, Measurement Instruments, Digital Logic Gates/Flip-Flops, Microcontrollers, and Connectors.
-- **Custom Subcircuits**: Create and reuse custom resistive, voltage, clamp, and divider blocks.
 - **Native Offline LaTeX Math Renderer**: Built-in parser and Jetpack Compose axis-aligned renderer displaying clean engineering formulas, fractions, roots, Greek symbols, and subscripts completely offline.
 
-### VoltLab AI Assistant (Optional BYOK)
-- **Context-Aware Circuit Analysis**: Inspects the active schematic, runs MNA simulations and sweeps via tool calls, diagnoses errors, and performs Undo-backed circuit edits when authorized (`Explain`, `Assist`, and `Build` permission modes).
+### VoltLab AI Assistant & Photo Reconstruction (Optional BYOK)
+- **Context-Aware Circuit Analysis & Repair**: Inspects circuits, hierarchical blocks, and breadboards; runs MNA simulations, parameter sweeps, Monte Carlo tolerance studies, overstress scans, and SPICE exports; and executes Undo-backed auto-layout and block refactoring when authorized (`Explain`, `Assist`, and `Build` modes).
+- **Photo-to-Circuit Reconstruction**: Select breadboard or paper schematic photos via the zero-permission Android Photo Picker (`PickVisualMedia`) to reconstruct an editable circuit draft with confidence and ambiguity annotations using vision-capable AI models.
 - **9 Supported Providers & Keystore Vault**: Configure Gemini, OpenAI, Anthropic, xAI, OpenRouter, MiniMax, Mistral, Alibaba Cloud, or custom OpenAI-compatible endpoints with Android Keystore encryption, live model discovery, and streaming Markdown + LaTeX replies.
 
-### Guided Curriculum & Troubleshooting Lab
+### Guided Curriculum & Troubleshooting Coach
 - **50 Guided Lessons across 5 Levels**: Progress from Charge, Voltage, and Ohm's Law through KVL/KCL, RC/RL reactance, BJT/MOSFET amplification, 555 timers, and full systems — complete with theory, step-by-step live sandboxes, hints, and quizzes.
-- **24 Troubleshooting Challenges**: Practice real-world diagnostics on single-fault and multi-fault broken schematics using probes, meters, and automated repair verification.
+- **24 Troubleshooting Challenges & Read-Only Coach**: Practice diagnostics on broken schematics and invoke the strictly read-only **Troubleshooting Coach** separating **Confirmed Faults** from **Possible Causes** with canvas highlights and 5 progressive hint levels.
 - **18 Interactive Demos & 6 Starter Templates**: Explore voltage dividers, rectifiers, filters, oscillators, H-bridges, and logic circuits immediately.
 
-### Personalization, Localization & Portability
-- **Themes & Accent Mixing**: Light, Dark (neutral charcoal), and true-black AMOLED modes, 8 curated accent presets, and a custom HSL accent mixer.
-- **21 Offline Bundled Typefaces**: Sans-serif, monospace, display, and serif typefaces including JetBrains Mono, Space Grotesk, Plus Jakarta Sans, IBM Plex Sans, and more.
+### Adaptive Workspace, SPICE I/O, QR Sharing & Localization
+- **Adaptive Tablet & Foldable Side Dock**: Automatically docks Inspector, Analysis Studio, Oscilloscope, Multimeter, Troubleshooting Coach, and VoltLab AI in a resizable side panel on wide viewports (`>= 840.dp`).
+- **Bidirectional SPICE Netlists (`.cir` / `.sp`)**: Import and export SPICE netlists with passives, sources, semiconductors, `.PARAM`, `.MODEL`, `.SUBCKT`, and line-by-line compatibility diagnostics.
+- **Shareable Circuit Links & QR Codes**: Generate compressed `voltlab://circuit?...` links and scannable QR codes (with capacity fallback notice for large schematics) plus one-tap deep-link import.
+- **Themes & Accent Mixing**: Light, Dark (neutral charcoal), and true-black AMOLED modes, 8 curated accent presets, custom HSL accent mixer, and **21 Offline Bundled Typefaces**.
 - **8-Language Localization**: Instant in-app switching across **Italiano**, **English**, **Русский**, **Français**, **Deutsch**, **Português (Brasil)**, **日本語**, and **简体中文**.
-- **Import, Export & Snapshots**: Share `.voltlab.json` schematics, export crisp SVG/PDF schematics and CSV data, and capture/compare operating-state snapshots.
 - **GitHub Releases Auto-Updater**: Checks [`JuggyBob/VoltLab`](https://github.com/JuggyBob/VoltLab/releases) cleanly in the background (or on demand in **Settings → About**), verifies downloaded APK package name, version, and signing certificate, and hands off to the Android installer.
 
 ---
@@ -85,15 +89,20 @@ VoltLab uses clean modular package organization under `app/src/main/java/com/exa
 
 | Package | Responsibility |
 |---|---|
-| `model` | Core immutable circuit, simulation, theme, font, localization, and preference data models |
-| `catalog` | 114-component specifications, 50 guided lessons, 24 troubleshooting challenges, 18 demos, and geometry helpers |
-| `simulation` | Modified Nodal Analysis solver (`DC_OP`, `TRANSIENT`, `AC_SWEEP`), Newton-Raphson stamps, Bode/FFT/Thevenin math |
+| `model` | Core immutable circuit, simulation, tolerance, subcircuit, breadboard, theme, font, localization, and preference models |
+| `catalog` | 114-component specifications, ratings catalog, 50 guided lessons, 24 troubleshooting challenges, 18 demos, and geometry helpers |
+| `simulation` | MNA solver (`DC_OP`, `TRANSIENT`, `AC_SWEEP`), Monte Carlo engine, Overstress analyzer, Subcircuit expander, Troubleshooting Coach |
+| `breadboard` | Interactive tie-strip/power-rail breadboard layout sync & strip-short detection |
+| `spice` | Bidirectional SPICE netlist (`.cir` / `.sp`) parser, `.SUBCKT`/`.MODEL`/`.PARAM` resolver, and exporter |
+| `layout` | Topological layer auto-arrangement & crossing minimization (`AutoLayoutEngine`) |
+| `sharing` | Compressed `voltlab://circuit?...` link codec & pure-Kotlin QR matrix encoder (`QrCodeGenerator`) |
+| `vision` | Capability-gated multimodal Photo-to-Circuit netlist draft extractor |
 | `data` | Room database (`ProjectRepository`), DataStore preferences (`PreferencesRepository`), JSON/SVG/PDF/CSV exporters |
-| `editor` | Reactive `EditorViewModel` coordinating undo/redo stacks, wiring state, multi-selection, and simulation loop |
+| `editor` | Reactive `EditorViewModel` coordinating undo/redo stacks, subcircuit drill-down, wiring state, and simulation loops |
 | `ai` | Optional BYOK VoltLab AI assistant, multi-provider HTTP/SSE clients, Android Keystore vault, and circuit tool executor |
 | `i18n` | Asset-backed 8-language bundle loader and runtime `CompositionLocal` localization provider |
 | `update` | GitHub Releases checker, `SemVer` comparator, verified APK downloader/installer, and update dialogs |
-| `ui` | Jetpack Compose Material 3 screens, adaptive navigation (`NavigationBar` / `NavigationRail`), custom canvas & math layout |
+| `ui` | Jetpack Compose Material 3 screens, adaptive navigation & tablet dock, schematic/realistic/breadboard renderers, math layout |
 
 ---
 

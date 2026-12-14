@@ -137,6 +137,8 @@ object CircuitTemplatesCatalog {
           name = "Non-Inverting Op-Amp",
           simulationSettings = SimulationSettings(AnalysisMode.DC_OP),
           components = listOf(
+            c("vp", "power_rail", "+12V", 0f, -5f, params = mapOf("voltage" to "12.0")),
+            c("vn", "power_rail", "-12V", 2f, 5f, params = mapOf("voltage" to "-12.0")),
             c("vin", "dc_voltage_source", "Vin", -7f, -2f, params = mapOf("voltage" to "2")),
             c("u1", "opamp", "U1", 0f, 0f),
             c("rf", "resistor", "Rf", 0f, 4f, params = mapOf("resistance" to "2000")),
@@ -153,6 +155,8 @@ object CircuitTemplatesCatalog {
             w("w6", "vin", "neg", "gnd", "gnd"),
             w("w7", "u1", "out", "rl", "p1"),
             w("w8", "rl", "p2", "gnd", "gnd"),
+            w("w9", "vp", "vcc", "u1", "vcc"),
+            w("w10", "vn", "vcc", "u1", "vee"),
           ),
         ),
       ),

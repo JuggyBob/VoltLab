@@ -3,16 +3,21 @@ package com.example.ui.screens
 import android.view.HapticFeedbackConstants
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -45,8 +50,9 @@ import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.RestartAlt
-import androidx.compose.material.icons.rounded.RotateRight
+import androidx.compose.material.icons.automirrored.rounded.RotateRight
 import androidx.compose.material.icons.rounded.Stop
+import androidx.compose.material.icons.rounded.Timeline
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material3.Button
@@ -65,10 +71,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalView
@@ -88,6 +96,7 @@ import com.example.model.SimulationSnapshot
 import com.example.model.SimulationStatus
 import com.example.model.TroubleshootingChallenge
 import com.example.model.UnitFormatter
+import com.example.model.VisualizationMode
 import com.example.ui.components.AcBodePlotSheet
 import com.example.ui.components.AnalysisStudioSheet
 import com.example.ui.components.ComponentContextMenuDialog
@@ -97,11 +106,13 @@ import com.example.ui.components.MultimeterDiagnosticsSheet
 import com.example.ui.components.OscilloscopeSheet
 import com.example.ui.components.PropertyInspectorSheet
 import com.example.ui.components.QuickValueEditDialog
+import com.example.ui.components.TroubleshootingCoachSheet
 import com.example.ui.components.VoltLabPanelCard
 import com.example.ui.components.VoltLabSegmentedControl
 import com.example.ui.components.VoltLabToolbarIconButton
 import com.example.i18n.LocalLocalizedCatalog
 import com.example.i18n.LocalStrings
+import com.example.ui.render.BreadboardCanvas
 import com.example.ui.render.CircuitCanvas
 import com.example.ui.theme.ActiveCurrentColor
 import com.example.ui.theme.ErrorRedColor
@@ -130,20 +141,33 @@ fun TroubleshootingChallengeScreen(
   val view = LocalView.current
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-  var activeTab by remember(challenge.id) { mutableStateOf(TroubleTab.BRIEF) }
-  var hintsRevealed by remember(challenge.id) { mutableIntStateOf(0) }
-  var selectedOptionId by remember(challenge.id) { mutableStateOf<String?>(null) }
-  var diagnosisChecked by remember(challenge.id) { mutableStateOf(false) }
-  var verifyResult by remember(challenge.id) { mutableStateOf<Pair<Boolean, String>?>(null) }
-  var baselineSnapshot by remember(challenge.id) { mutableStateOf<SimulationSnapshot?>(null) }
+  var activeTab by rememberSaveable(challenge.id) { mutableStateOf(TroubleTab.BRIEF) }
+  var hintsRevealed by rememberSaveable(challenge.id) { mutableIntStateOf(0) }
+  var selectedOptionId by rememberSaveable(challenge.id) { mutableStateOf<String?>(null) }
+  var diagnosisChecked by rememberSaveable(challenge.id) { mutableStateOf(false) }
+  var verifyPassed by rememberSaveable(challenge.id) { mutableStateOf<Boolean?>(null) }
+  var verifyMessage by rememberSaveable(challenge.id) { mutableStateOf<String?>(null) }
+  var isVerifying by remember(challenge.id) { mutableStateOf(false) }
+  var studiedSolution by rememberSaveable(challenge.id) { mutableStateOf(false) }
+  var baselinePowerWatts by rememberSaveable(challenge.id) { mutableStateOf<Double?>(null) }
+  val verifyResult = if (verifyPassed != null && verifyMessage != null) verifyPassed!! to verifyMessage!! else null
 
   LaunchedEffect(challenge.id) {
-    viewModel.loadSandboxAndSimulate(challenge.faultedProject)
+    isVerifying = false
+    viewModel.loadSandboxAndSimulateIfNeeded(challenge.faultedProject, sandboxKey = "trouble:${challenge.id}")
   }
 
-  LaunchedEffect(uiState.isLoaded, uiState.simulation.converged) {
-    if (baselineSnapshot == null && uiState.isLoaded && uiState.simulation.nodeVoltages.isNotEmpty()) {
-      baselineSnapshot = uiState.simulation
+  LaunchedEffect(challenge.id, uiState.project.id, uiState.isLoaded, uiState.simulation.converged) {
+    if (
+      baselinePowerWatts == null &&
+      !studiedSolution &&
+      uiState.isLoaded &&
+      uiState.project.id == challenge.faultedProject.id &&
+      uiState.simulation.converged &&
+      uiState.simulation.analysisMode == uiState.project.simulationSettings.analysisMode &&
+      uiState.simulation.nodeVoltages.isNotEmpty()
+    ) {
+      baselinePowerWatts = uiState.simulation.totalPowerWatts
     }
   }
 
@@ -168,7 +192,7 @@ fun TroubleshootingChallengeScreen(
     if (idx in 0 until all.lastIndex) all[idx + 1] else null
   }
   val locNextChallenge = remember(nextChallenge, catalog) { nextChallenge?.let { catalog.challenge(it) } }
-  val isSolvedInPrefs = challenge.id in preferences.troubleSolvedIds || verifyResult?.first == true
+  val isSolvedInPrefs = challenge.id in preferences.troubleSolvedIds || (verifyPassed == true && !studiedSolution)
 
   Column(
     modifier =
@@ -216,19 +240,35 @@ fun TroubleshootingChallengeScreen(
             contentDescription = strings["trouble_cd_reset"],
             onClick = {
               haptic()
-              verifyResult = null
-              viewModel.loadSandboxAndSimulate(challenge.faultedProject)
+              isVerifying = false
+              verifyPassed = null
+              verifyMessage = null
+              baselinePowerWatts = null
+              studiedSolution = false
+              viewModel.loadSandboxAndSimulate(challenge.faultedProject, sandboxKey = "trouble:${challenge.id}")
             },
             modifier = Modifier.testTag("trouble_reset_btn"),
           )
           Button(
             onClick = {
-              haptic()
-              viewModel.verifyTroubleshootingChallenge(challenge, hintsRevealed) { ok, msg, _ ->
-                verifyResult = ok to msg
-                if (!ok) activeTab = TroubleTab.BRIEF
+              if (!isVerifying) {
+                haptic()
+                isVerifying = true
+                viewModel.verifyTroubleshootingChallenge(
+                  challenge = challenge,
+                  hintsUsed = hintsRevealed,
+                  recordProgress = !studiedSolution,
+                ) { ok, msg, _ ->
+                  isVerifying = false
+                  verifyPassed = ok
+                  verifyMessage = msg
+                  if (ok) {
+                    activeTab = TroubleTab.BRIEF
+                  }
+                }
               }
             },
+            enabled = !isVerifying,
             shape = RoundedCornerShape(9.dp),
             contentPadding = PaddingValues(horizontal = 11.dp, vertical = 6.dp),
             colors = ButtonDefaults.buttonColors(
@@ -252,7 +292,7 @@ fun TroubleshootingChallengeScreen(
                 TroubleTab.BENCH -> strings["trouble_tab_lab"]
               }
             },
-            tagProvider = { "trouble_tab_${it.name.lowercase()}" },
+            tagProvider = { "trouble_tab_${it.name.lowercase(java.util.Locale.ROOT)}" },
             onSelect = { activeTab = it },
           )
         }
@@ -266,6 +306,23 @@ fun TroubleshootingChallengeScreen(
           modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
           verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+          if (studiedSolution) {
+            VoltLabPanelCard(
+              cornerRadius = 12.dp,
+              containerColor = WarningAmberColor.copy(alpha = 0.12f),
+              modifier = Modifier.fillMaxWidth().testTag("trouble_study_mode_banner"),
+            ) {
+              Row(
+                modifier = Modifier.padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+              ) {
+                Icon(Icons.Rounded.Lightbulb, contentDescription = null, tint = WarningAmberColor, modifier = Modifier.size(18.dp))
+                Text(strings["trouble_study_mode_banner"], style = MaterialTheme.typography.bodySmall, color = tokens.textPrimary)
+              }
+            }
+          }
+
           // Verification Feedback Card
           verifyResult?.let { (passed, msg) ->
             VoltLabPanelCard(
@@ -288,11 +345,14 @@ fun TroubleshootingChallengeScreen(
                   )
                 }
                 Text(msg, style = MaterialTheme.typography.bodyMedium, color = tokens.textPrimary)
-                baselineSnapshot?.let { base ->
+                if (passed && studiedSolution) {
+                  Text(strings["trouble_study_verified_note"], style = MaterialTheme.typography.labelMedium, color = WarningAmberColor)
+                }
+                baselinePowerWatts?.let { basePower ->
                   Text(
                     text = strings.format(
                       "trouble_before_now",
-                      UnitFormatter.formatSI(base.totalPowerWatts, "W", 2),
+                      UnitFormatter.formatSI(basePower, "W", 2),
                       UnitFormatter.formatSI(uiState.simulation.totalPowerWatts, "W", 2),
                     ),
                     style = TabularMonoMedium,
@@ -439,8 +499,11 @@ fun TroubleshootingChallengeScreen(
                 OutlinedButton(
                   onClick = {
                     haptic()
-                    verifyResult = null
-                    viewModel.loadSandboxAndSimulate(challenge.repairedProject)
+                    isVerifying = false
+                    verifyPassed = null
+                    verifyMessage = null
+                    studiedSolution = true
+                    viewModel.loadSandboxAndSimulate(challenge.repairedProject, sandboxKey = "trouble:${challenge.id}:solution")
                     activeTab = TroubleTab.BENCH
                   },
                   shape = RoundedCornerShape(9.dp),
@@ -456,36 +519,62 @@ fun TroubleshootingChallengeScreen(
 
       TroubleTab.BENCH -> {
         Box(modifier = Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
-          CircuitCanvas(
-            components = uiState.project.components,
-            wires = uiState.project.wires,
-            visualizationMode = uiState.visualizationMode,
-            preferences = preferences,
-            simulation = uiState.simulation,
-            selectedComponentIds = uiState.selectedComponentIds,
-            selectedWireId = uiState.selectedWireId,
-            activeTool = uiState.activeTool,
-            panOffsetPx = uiState.panOffsetPx,
-            zoom = uiState.zoom,
-            onPanZoomChange = { p, z -> viewModel.updatePanZoom(p, z) },
-            onSelectComponents = { ids, wid -> viewModel.selectComponents(ids, wid) },
-            onDoubleTapComponent = { comp -> viewModel.toggleInteractiveComponent(comp) },
-            onMoveComponentsLive = { pos, push -> viewModel.moveComponentsLive(pos, push) },
-            onCommitComponentMove = { viewModel.commitComponentMove() },
-            onCreateWire = { fc, fp, tc, tp -> viewModel.createWire(fc, fp, tc, tp) },
-            onTapWireToBranch = { fc, fp, w, pt -> viewModel.branchWireAtPoint(fc, fp, w, pt) },
-            onBoxSelectComplete = { ids -> viewModel.selectComponents(ids, null) },
-            wireConnectSource = uiState.wireConnectSource,
-            highlightedComponentIds = uiState.highlightedAnalysisIds,
-            onLongPressComponent = { comp -> viewModel.showLongPressMenu(comp.id) },
-            onTapPinForConnect = { worldPin -> viewModel.completeWireConnect(worldPin.componentId, worldPin.pin.id) },
-            overlayMode = uiState.overlayMode,
-            annotations = uiState.project.annotations,
-            netLabels = uiState.project.netLabels,
-            autoFitKey = if (uiState.isLoaded) "${uiState.project.id}_${uiState.loadSequence}" else null,
-            onAutoFitViewport = { w, h, cell -> viewModel.fitToScreen(w, h, cell) },
-            modifier = Modifier.fillMaxSize(),
-          )
+          if (uiState.visualizationMode == VisualizationMode.BREADBOARD) {
+            BreadboardCanvas(
+              project = uiState.project,
+              simulation = uiState.simulation,
+              overlayMode = uiState.overlayMode,
+              selectedComponentIds = uiState.selectedComponentIds,
+              highlightedIds = uiState.highlightedAnalysisIds,
+              onSelectComponent = { id -> viewModel.selectComponents(setOf(id), null) },
+              onMoveBreadboardPin = { cid, pid, hole -> haptic(); viewModel.moveBreadboardPin(cid, pid, hole) },
+              onAddBreadboardJumper = { f, t, col -> haptic(); viewModel.addBreadboardJumper(f, t, col) },
+              onRemoveBreadboardJumper = { jid -> haptic(); viewModel.removeBreadboardJumper(jid) },
+              onResetBreadboardLayout = { haptic(); viewModel.resetBreadboardLayout() },
+              overstressSummary = uiState.overstressSummary,
+              modifier = Modifier.fillMaxSize().padding(top = 48.dp, bottom = 74.dp),
+            )
+          } else {
+            CircuitCanvas(
+              components = uiState.project.components,
+              wires = uiState.project.wires,
+              visualizationMode = uiState.visualizationMode,
+              preferences = preferences,
+              simulation = uiState.simulation,
+              selectedComponentIds = uiState.selectedComponentIds,
+              selectedWireId = uiState.selectedWireId,
+              activeTool = uiState.activeTool,
+              panOffsetPx = uiState.panOffsetPx,
+              zoom = uiState.zoom,
+              onPanZoomChange = { p, z -> viewModel.updatePanZoom(p, z) },
+              onSelectComponents = { ids, wid -> viewModel.selectComponents(ids, wid) },
+              onDoubleTapComponent = { comp -> viewModel.toggleInteractiveComponent(comp) },
+              onMoveComponentsLive = { pos, push -> viewModel.moveComponentsLive(pos, push) },
+              onCommitComponentMove = { viewModel.commitComponentMove() },
+              onCreateWire = { fc, fp, tc, tp -> viewModel.createWire(fc, fp, tc, tp) },
+              onTapWireToBranch = { fc, fp, w, pt -> viewModel.branchWireAtPoint(fc, fp, w, pt) },
+              onBoxSelectComplete = { ids -> viewModel.selectComponents(ids, null) },
+              wireConnectSource = uiState.wireConnectSource,
+              highlightedComponentIds = uiState.highlightedAnalysisIds,
+              onLongPressComponent = { comp -> viewModel.showLongPressMenu(comp.id) },
+              onTapPinForConnect = { worldPin -> viewModel.completeWireConnect(worldPin.componentId, worldPin.pin.id) },
+              overlayMode = uiState.overlayMode,
+              annotations = uiState.project.annotations,
+              netLabels = uiState.project.netLabels,
+              autoFitKey = if (uiState.isLoaded) "${uiState.project.id}_${uiState.loadSequence}" else null,
+              onAutoFitViewport = { w, h, cell -> viewModel.fitToScreen(w, h, cell) },
+              onStartWireBendEdit = { viewModel.startWireBendEdit() },
+              onUpdateWireWaypointsLive = { wid, wps -> viewModel.updateWireWaypointsLive(wid, wps) },
+              onCommitWireBendEdit = { viewModel.commitWireBendEdit() },
+              onRemoveWireCorner = { wid, idx ->
+                haptic()
+                viewModel.removeWireBendCorner(wid, idx)
+              },
+              subcircuits = uiState.project.subcircuitDefinitions,
+              overstressSummary = uiState.overstressSummary,
+              modifier = Modifier.fillMaxSize(),
+            )
+          }
 
           // Overlay selector strip
           Row(
@@ -495,6 +584,7 @@ fun TroubleshootingChallengeScreen(
                 .padding(horizontal = 10.dp, vertical = 8.dp)
                 .horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
           ) {
             ElectricalOverlayMode.entries.forEach { mode ->
               val sel = uiState.overlayMode == mode
@@ -504,23 +594,59 @@ fun TroubleshootingChallengeScreen(
                 color = if (sel) MaterialTheme.colorScheme.primary else tokens.surfaceElevated,
                 border = BorderStroke(1.dp, if (sel) MaterialTheme.colorScheme.primary else tokens.borderSubtle),
               ) {
-                Text(
-                  text = strings.overlayLabel(mode),
-                  style = MaterialTheme.typography.labelSmall,
-                  color = if (sel) MaterialTheme.colorScheme.onPrimary else tokens.textPrimary,
-                  modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
-                )
+                Box(modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp), contentAlignment = Alignment.Center) {
+                  Text(
+                    text = strings.overlayLabel(mode),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (sel) MaterialTheme.colorScheme.onPrimary else tokens.textPrimary,
+                    maxLines = 1,
+                    softWrap = false,
+                  )
+                }
               }
             }
           }
+
+          val compMap = remember(uiState.project.components) { uiState.project.components.associateBy { it.id } }
 
           // Bottom bench bar + selection actions
           Column(
             modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
           ) {
+            if (verifyPassed == false && verifyMessage != null) {
+              Surface(
+                color = tokens.surfaceElevated,
+                border = BorderStroke(1.dp, ErrorRedColor.copy(alpha = 0.65f)),
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp).fillMaxWidth().testTag("verify_result_banner"),
+              ) {
+                Row(
+                  modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                  verticalAlignment = Alignment.CenterVertically,
+                  horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                  Icon(Icons.Rounded.ErrorOutline, contentDescription = null, tint = ErrorRedColor, modifier = Modifier.size(18.dp))
+                  Column(modifier = Modifier.weight(1f)) {
+                    Text(strings["trouble_fault_present_title"], style = MaterialTheme.typography.labelMedium, color = ErrorRedColor)
+                    Text(verifyMessage!!, style = MaterialTheme.typography.bodySmall, color = tokens.textPrimary)
+                  }
+                  VoltLabToolbarIconButton(
+                    icon = Icons.Rounded.Close,
+                    contentDescription = strings["common_close"],
+                    onClick = {
+                      verifyPassed = null
+                      verifyMessage = null
+                    },
+                    buttonSize = 32.dp,
+                    iconSize = 16.dp,
+                  )
+                }
+              }
+            }
+
             uiState.wireConnectSource?.let { src ->
-              val srcComp = uiState.project.components.firstOrNull { it.id == src.componentId }
+              val srcComp = compMap[src.componentId]
               Surface(
                 color = tokens.accentSoftFill,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)),
@@ -555,7 +681,7 @@ fun TroubleshootingChallengeScreen(
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
               ) {
                 if (uiState.selectedComponentIds.size == 1) {
-                  val comp = uiState.project.components.firstOrNull { it.id == uiState.selectedComponentIds.first() }
+                  val comp = compMap[uiState.selectedComponentIds.first()]
                   val def = comp?.let { ComponentCatalog.find(it.typeId) }
                   val runtime = comp?.let { uiState.simulation.componentStates[it.id] }
                   if (comp != null && def != null) {
@@ -576,15 +702,23 @@ fun TroubleshootingChallengeScreen(
                         }
                         BenchPill(Icons.Rounded.Tune, strings["trouble_pill_props"]) { viewModel.setInspectorVisible(true) }
                         BenchPill(Icons.Rounded.Cable, strings["editor_ctx_connect"]) { viewModel.beginWireConnect(comp.id) }
-                        BenchPill(Icons.Rounded.RotateRight, strings["editor_ctx_rotate"]) { haptic(); viewModel.rotateSelected() }
+                        BenchPill(Icons.AutoMirrored.Rounded.RotateRight, strings["editor_ctx_rotate"]) { haptic(); viewModel.rotateSelected() }
                         BenchPill(Icons.Rounded.Delete, strings["common_delete"], ErrorRedColor) { haptic(); viewModel.deleteSelected() }
                       }
                     }
                   }
                 } else {
-                  Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                  val selectedWire = uiState.project.wires.firstOrNull { it.id == uiState.selectedWireId }
+                  Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp).horizontalScroll(rememberScrollState()),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                  ) {
                     Text(strings["trouble_wire_selected"], style = MaterialTheme.typography.labelMedium, color = tokens.textPrimary)
-                    Spacer(Modifier.width(8.dp))
+                    BenchPill(Icons.Rounded.Timeline, strings["editor_wire_bend"]) { viewModel.addBendToSelectedWire() }
+                    if (selectedWire?.waypoints?.isNotEmpty() == true) {
+                      BenchPill(Icons.Rounded.RestartAlt, strings["common_reset"]) { viewModel.clearSelectedWireWaypoints() }
+                    }
                     BenchPill(Icons.Rounded.Delete, strings["editor_cd_delete_wire"], ErrorRedColor) { haptic(); viewModel.deleteSelected() }
                   }
                 }
@@ -664,6 +798,13 @@ fun TroubleshootingChallengeScreen(
                   pillHeight = 42.dp,
                   iconSize = 18.dp,
                 ) { viewModel.setAnalysisStudioVisible(true) }
+                BenchPill(
+                  icon = Icons.Rounded.Lightbulb,
+                  label = strings["editor_btn_coach"],
+                  tint = WarningAmberColor,
+                  pillHeight = 42.dp,
+                  iconSize = 18.dp,
+                ) { viewModel.setCoachVisible(true) }
                 Button(
                   onClick = { viewModel.setPaletteVisible(true) },
                   shape = RoundedCornerShape(10.dp),
@@ -697,8 +838,10 @@ fun TroubleshootingChallengeScreen(
     )
   }
 
+  val sheetCompMap = remember(uiState.project.components) { uiState.project.components.associateBy { it.id } }
+
   if (uiState.showInspectorSheet && uiState.selectedComponentIds.size == 1) {
-    val comp = uiState.project.components.firstOrNull { it.id == uiState.selectedComponentIds.first() }
+    val comp = sheetCompMap[uiState.selectedComponentIds.first()]
     val def = comp?.let { ComponentCatalog.find(it.typeId) }
     if (comp != null && def != null) {
       PropertyInspectorSheet(
@@ -708,12 +851,13 @@ fun TroubleshootingChallengeScreen(
         onSave = { lbl, ann, params -> viewModel.updateComponentProperties(comp.id, lbl, ann, params) },
         onOpenEducationalInfo = { viewModel.showInfoFor(def) },
         onDismiss = { viewModel.setInspectorVisible(false) },
+        existingLabels = uiState.project.components.filterNot { it.id == comp.id }.map { it.label }.toSet(),
       )
     }
   }
 
   if (uiState.showQuickValueDialog && uiState.selectedComponentIds.size == 1) {
-    val comp = uiState.project.components.firstOrNull { it.id == uiState.selectedComponentIds.first() }
+    val comp = sheetCompMap[uiState.selectedComponentIds.first()]
     val def = comp?.let { ComponentCatalog.find(it.typeId) }
     if (comp != null && def != null) {
       QuickValueEditDialog(
@@ -722,6 +866,7 @@ fun TroubleshootingChallengeScreen(
         onApplyValue = { key, rawVal -> viewModel.updateSingleParam(comp.id, key, rawVal) },
         onOpenFullInspector = { viewModel.setInspectorVisible(true) },
         onDismiss = { viewModel.setQuickValueVisible(false) },
+        onApplyParams = { updates -> viewModel.updateComponentParams(comp.id, updates) },
       )
     }
   }
@@ -755,6 +900,17 @@ fun TroubleshootingChallengeScreen(
       onComputeThevenin = { a, b -> viewModel.computeTheveninForNets(a, b) },
       onHighlightComponent = { cid -> viewModel.highlightComponentFromAnalysis(cid) },
       onDismiss = { viewModel.setAnalysisStudioVisible(false) },
+      overstressSummary = uiState.overstressSummary,
+    )
+  }
+
+  if (uiState.showCoachSheet) {
+    TroubleshootingCoachSheet(
+      report = uiState.troubleshootingCoachReport,
+      snapshot = uiState.simulation,
+      onHighlightTargets = { ids -> viewModel.highlightCoachTargets(ids) },
+      onRefresh = { viewModel.refreshTroubleshootingCoach() },
+      onDismiss = { viewModel.setCoachVisible(false) },
     )
   }
 
@@ -763,7 +919,7 @@ fun TroubleshootingChallengeScreen(
   }
 
   uiState.longPressMenuComponentId?.let { menuCompId ->
-    val comp = uiState.project.components.firstOrNull { it.id == menuCompId }
+    val comp = sheetCompMap[menuCompId]
     val def = comp?.let { ComponentCatalog.find(it.typeId) }
     if (comp != null && def != null) {
       ComponentContextMenuDialog(
@@ -795,20 +951,28 @@ private fun BenchPill(
 ) {
   val tokens = VoltLabThemeTokens.current
   val fg = tint ?: tokens.textPrimary
+  val interaction = remember { MutableInteractionSource() }
+  val pressed by interaction.collectIsPressedAsState()
+  val scale by animateFloatAsState(
+    targetValue = if (pressed && tokens.animationsEnabled) 0.94f else 1f,
+    animationSpec = tween(if (tokens.animationsEnabled) 90 else 0),
+    label = "bench_pill_scale",
+  )
   Surface(
     onClick = onClick,
+    interactionSource = interaction,
     shape = RoundedCornerShape(10.dp),
     color = tokens.surfaceCard,
     border = BorderStroke(1.dp, tokens.borderSubtle),
-    modifier = Modifier.height(pillHeight),
+    modifier = Modifier.height(pillHeight).scale(scale),
   ) {
     Row(
-      modifier = Modifier.padding(horizontal = 10.dp),
+      modifier = Modifier.fillMaxHeight().padding(horizontal = 10.dp),
       verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(5.dp),
+      horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
     ) {
       Icon(icon, contentDescription = label, tint = fg, modifier = Modifier.size(iconSize))
-      Text(label, style = MaterialTheme.typography.labelMedium, color = fg, maxLines = 1)
+      Text(label, style = MaterialTheme.typography.labelMedium, color = fg, maxLines = 1, softWrap = false)
     }
   }
 }

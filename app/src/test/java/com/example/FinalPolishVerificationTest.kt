@@ -57,20 +57,6 @@ class FinalPolishVerificationTest {
   @get:Rule
   val composeTestRule = createComposeRule()
 
-  private fun skipOnboardingIfShown() {
-    composeTestRule.waitUntil(timeoutMillis = 5000) {
-      composeTestRule.onAllNodesWithTag("onboarding_skip_btn").fetchSemanticsNodes().isNotEmpty() ||
-        composeTestRule.onAllNodesWithText("VoltLab Workbench").fetchSemanticsNodes().isNotEmpty()
-    }
-    if (composeTestRule.onAllNodesWithTag("onboarding_skip_btn").fetchSemanticsNodes().isNotEmpty()) {
-      composeTestRule.onNodeWithTag("onboarding_skip_btn").performClick()
-      composeTestRule.waitUntil(timeoutMillis = 5000) {
-        composeTestRule.onAllNodesWithText("VoltLab Workbench").fetchSemanticsNodes().isNotEmpty()
-      }
-    }
-    composeTestRule.waitForIdle()
-  }
-
   @Test
   fun aiCatalogs_haveModernDefaultsAndModelDiscoveryFiltersNonChatModels() = runBlocking {
     assertFalse(AiProviderCatalog.find(AiProviderId.OPENAI).defaultModelId == "gpt-4")
@@ -152,7 +138,7 @@ class FinalPolishVerificationTest {
   @Test
   fun aiToolsSettings_modelResetAndRecommendedSectionWorkCleanly() {
     composeTestRule.setContent { VoltLabApp() }
-    skipOnboardingIfShown()
+    composeTestRule.skipOnboardingIfShown()
 
     composeTestRule.onNodeWithTag("tab_settings").performClick()
     composeTestRule.waitForIdle()
@@ -180,7 +166,7 @@ class FinalPolishVerificationTest {
   @Test
   fun guidedLesson1_rendersCollapsibleGuideCleanCanvasAndAutoFit() {
     composeTestRule.setContent { VoltLabApp() }
-    skipOnboardingIfShown()
+    composeTestRule.skipOnboardingIfShown()
 
     composeTestRule.onNodeWithTag("tab_learn").performClick()
     composeTestRule.waitForIdle()
@@ -394,6 +380,41 @@ class FinalPolishVerificationTest {
               recordPoint(right, bottom)
               realCanvas.drawOval(left, top, right, bottom, paint)
             }
+
+            override fun drawArc(
+              left: Float,
+              top: Float,
+              right: Float,
+              bottom: Float,
+              startAngle: Float,
+              sweepAngle: Float,
+              useCenter: Boolean,
+              paint: androidx.compose.ui.graphics.Paint,
+            ) {
+              recordPoint(left, top)
+              recordPoint(right, bottom)
+              realCanvas.drawArc(left, top, right, bottom, startAngle, sweepAngle, useCenter, paint)
+            }
+
+            override fun drawPath(path: androidx.compose.ui.graphics.Path, paint: androidx.compose.ui.graphics.Paint) {
+              val b = path.getBounds()
+              if (!b.isEmpty) {
+                recordPoint(b.left, b.top)
+                recordPoint(b.right, b.bottom)
+              }
+              realCanvas.drawPath(path, paint)
+            }
+
+            override fun drawPoints(
+              pointMode: androidx.compose.ui.graphics.PointMode,
+              points: List<androidx.compose.ui.geometry.Offset>,
+              paint: androidx.compose.ui.graphics.Paint,
+            ) {
+              for (pt in points) {
+                recordPoint(pt.x, pt.y)
+              }
+              realCanvas.drawPoints(pointMode, points, paint)
+            }
           }
 
           val drawScope = androidx.compose.ui.graphics.drawscope.CanvasDrawScope()
@@ -449,7 +470,7 @@ class FinalPolishVerificationTest {
   @Test
   fun guidedLessonStepSelectorPills_areCompactSquare36dpAndToolbarsConsistent() {
     composeTestRule.setContent { VoltLabApp() }
-    skipOnboardingIfShown()
+    composeTestRule.skipOnboardingIfShown()
 
     // Verify bottom navigation tab switching animations complete smoothly
     composeTestRule.onNodeWithTag("tab_demos").performClick()
@@ -483,7 +504,7 @@ class FinalPolishVerificationTest {
   @Test
   fun editorScreen_topAndBottomToolbarsShareUniform42dpHeightsAndSquareIconButtons() {
     composeTestRule.setContent { VoltLabApp() }
-    skipOnboardingIfShown()
+    composeTestRule.skipOnboardingIfShown()
 
     composeTestRule.onNodeWithTag("tab_demos").performClick()
     composeTestRule.waitForIdle()

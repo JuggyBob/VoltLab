@@ -3,6 +3,7 @@ package com.example.ui.components
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,16 +14,20 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarOutline
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -30,14 +35,18 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -47,6 +56,7 @@ import com.example.i18n.LocalStrings
 import com.example.model.ComponentCategory
 import com.example.model.ComponentDefinition
 import com.example.model.CustomComponentDefinition
+import com.example.model.HierarchicalSubcircuitDef
 import com.example.model.PlacedComponent
 import com.example.model.VisualizationMode
 import com.example.ui.render.RealisticComponentRenderer
@@ -54,6 +64,7 @@ import com.example.ui.render.SchematicSymbolRenderer
 import com.example.ui.theme.VoltLabThemeTokens
 import com.example.ui.theme.WarningAmberColor
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ComponentPaletteSheet(
   visualizationMode: VisualizationMode,
@@ -66,14 +77,20 @@ fun ComponentPaletteSheet(
   onToggleFavorite: (String) -> Unit = {},
   onSelectCustomComponent: ((CustomComponentDefinition) -> Unit)? = null,
   onCreateCustomComponent: (() -> Unit)? = null,
+  hierarchicalSubcircuits: List<HierarchicalSubcircuitDef> = emptyList(),
+  onSelectHierarchicalSubcircuit: ((HierarchicalSubcircuitDef) -> Unit)? = null,
 ) {
   val tokens = VoltLabThemeTokens.current
   val strings = LocalStrings.current
   val catalog = LocalLocalizedCatalog.current
-  var query by remember { mutableStateOf("") }
-  var selectedCategory by remember { mutableStateOf<ComponentCategory?>(null) }
-  var showFavoritesOnly by remember { mutableStateOf(false) }
-  var showCustomTab by remember { mutableStateOf(false) }
+  val density = LocalDensity.current
+  var query by rememberSaveable { mutableStateOf("") }
+  var selectedCategoryName by rememberSaveable { mutableStateOf<String?>(null) }
+  val selectedCategory = remember(selectedCategoryName) {
+    selectedCategoryName?.let { runCatching { ComponentCategory.valueOf(it) }.getOrNull() }
+  }
+  var showFavoritesOnly by rememberSaveable { mutableStateOf(false) }
+  var showCustomTab by rememberSaveable { mutableStateOf(false) }
 
   val filtered =
     remember(query, selectedCategory, showFavoritesOnly, favoriteIds, catalog) {
@@ -82,8 +99,42 @@ fun ComponentPaletteSheet(
       }
     }
   val recentDefs = remember(recentIds) { recentIds.mapNotNull { ComponentCatalog.find(it) }.take(5) }
+  val deliberateHandleDismissPx = with(density) { 120.dp.toPx() }
 
-  VoltLabBottomSheet(onDismissRequest = onDismiss) {
+  VoltLabBottomSheet(
+    onDismissRequest = onDismiss,
+    sheetGesturesEnabled = false,
+    dragHandle = {
+      var handleDragY by remember { mutableFloatStateOf(0f) }
+      Box(
+        modifier =
+          Modifier
+            .fillMaxWidth()
+            .pointerInput(deliberateHandleDismissPx) {
+              detectVerticalDragGestures(
+                onDragStart = { handleDragY = 0f },
+                onDragCancel = { handleDragY = 0f },
+                onDragEnd = {
+                  if (handleDragY >= deliberateHandleDismissPx) {
+                    onDismiss()
+                  }
+                  handleDragY = 0f
+                },
+              ) { _, dragAmount ->
+                if (dragAmount > 0f) handleDragY += dragAmount
+              }
+            }
+            .padding(vertical = 2.dp),
+        contentAlignment = Alignment.Center,
+      ) {
+        BottomSheetDefaults.DragHandle(
+          color = tokens.borderStrong,
+          width = 36.dp,
+          height = 4.dp,
+        )
+      }
+    },
+  ) {
     Column(
       modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
       verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -93,17 +144,30 @@ fun ComponentPaletteSheet(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
       ) {
-        Column {
+        Column(modifier = Modifier.weight(1f)) {
           Text(strings["palette_title"], style = MaterialTheme.typography.titleLarge, color = tokens.textPrimary)
           Text(strings["palette_subtitle"], style = MaterialTheme.typography.bodySmall, color = tokens.textSecondary)
         }
-        Text(
-          text =
-            if (showCustomTab) strings.format("palette_custom_count", customComponents.size)
-            else strings.format("palette_models_count", filtered.size),
-          style = MaterialTheme.typography.labelMedium,
-          color = MaterialTheme.colorScheme.primary,
-        )
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+          Text(
+            text =
+              if (showCustomTab) strings.format("palette_custom_count", customComponents.size + hierarchicalSubcircuits.size)
+              else strings.format("palette_models_count", filtered.size),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.primary,
+          )
+          VoltLabToolbarIconButton(
+            icon = Icons.Rounded.Close,
+            contentDescription = strings["common_close"],
+            onClick = onDismiss,
+            buttonSize = 36.dp,
+            iconSize = 18.dp,
+            modifier = Modifier.testTag("palette_close_btn"),
+          )
+        }
       }
 
       VoltLabSearchField(
@@ -138,7 +202,7 @@ fun ComponentPaletteSheet(
           selected = selectedCategory == null && !showFavoritesOnly && !showCustomTab,
           label = strings.format("common_all_count", ComponentCatalog.all.size),
           onClick = {
-            selectedCategory = null
+            selectedCategoryName = null
             showFavoritesOnly = false
             showCustomTab = false
           },
@@ -155,7 +219,7 @@ fun ComponentPaletteSheet(
         )
         VoltLabFilterChip(
           selected = showCustomTab,
-          label = strings.format("palette_custom_chip", customComponents.size),
+          label = strings.format("palette_custom_chip", customComponents.size + hierarchicalSubcircuits.size),
           onClick = {
             showCustomTab = !showCustomTab
             showFavoritesOnly = false
@@ -167,7 +231,7 @@ fun ComponentPaletteSheet(
             selected = selectedCategory == cat && !showCustomTab,
             label = strings.componentCategoryShort(cat),
             onClick = {
-              selectedCategory = if (selectedCategory == cat) null else cat
+              selectedCategoryName = if (selectedCategory == cat) null else cat.name
               showCustomTab = false
             },
           )
@@ -186,12 +250,42 @@ fun ComponentPaletteSheet(
               Text(strings["palette_new_custom_btn"])
             }
           }
-          if (customComponents.isEmpty()) {
+          if (customComponents.isEmpty() && hierarchicalSubcircuits.isEmpty()) {
             Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
               Text(strings["palette_custom_empty"], style = MaterialTheme.typography.bodySmall, color = tokens.textSecondary)
             }
           } else {
             LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+              if (hierarchicalSubcircuits.isNotEmpty() && onSelectHierarchicalSubcircuit != null) {
+                item {
+                  VoltLabSectionHeader(title = strings["palette_subcircuits_hdr"])
+                }
+                items(hierarchicalSubcircuits, key = { "sub_${it.id}" }) { sub ->
+                  VoltLabPanelCard(
+                    onClick = { onSelectHierarchicalSubcircuit(sub) },
+                    cornerRadius = 10.dp,
+                    containerColor = tokens.surfaceMuted,
+                    modifier = Modifier.testTag("palette_subcircuit_${sub.id}"),
+                  ) {
+                    Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                      Column(Modifier.weight(1f)) {
+                        Text("${sub.shortPrefix} • ${sub.name}", style = MaterialTheme.typography.titleSmall, color = tokens.textPrimary)
+                        Text(
+                          strings.format("palette_subcircuit_meta", sub.internalComponents.size, sub.pins.size),
+                          style = MaterialTheme.typography.bodySmall,
+                          color = tokens.textSecondary,
+                        )
+                      }
+                      Icon(Icons.Rounded.Add, contentDescription = strings["palette_cd_insert"], tint = MaterialTheme.colorScheme.primary)
+                    }
+                  }
+                }
+              }
+              if (customComponents.isNotEmpty()) {
+                item {
+                  VoltLabSectionHeader(title = strings["palette_custom_hdr"])
+                }
+              }
               items(customComponents, key = { it.id }) { custom ->
                 VoltLabPanelCard(
                   onClick = { onSelectCustomComponent?.invoke(custom) },

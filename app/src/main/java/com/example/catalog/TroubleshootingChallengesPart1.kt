@@ -10,6 +10,7 @@ import com.example.model.TroubleshootingChallenge
 import com.example.model.WarningSeverity
 import com.example.model.Wire
 import kotlin.math.abs
+import java.util.Locale
 
 internal object TroubleshootingChallengesPart1 {
   private fun c(
@@ -84,9 +85,9 @@ internal object TroubleshootingChallengesPart1 {
           val st = snap.componentStates["d1"]
           val iMa = (st?.branchCurrentAmps ?: 0.0) * 1000.0
           if (snap.converged && iMa in 5.0..30.0) {
-            true to "LED forward current is %.1f mA — bright and within safe rating.".format(iMa)
+            true to "LED forward current is %.1f mA — bright and within safe rating.".format(Locale.ROOT, iMa)
           } else {
-            false to "LED current is %.2f mA (target: 5 mA to 30 mA).".format(iMa)
+            false to "LED current is %.2f mA (target: 5 mA to 30 mA).".format(Locale.ROOT, iMa)
           }
         },
         verifyFixLocalized = { snap, _, bundle ->
@@ -94,7 +95,7 @@ internal object TroubleshootingChallengesPart1 {
           val iMa = (st?.branchCurrentAmps ?: 0.0) * 1000.0
           val ok = snap.converged && iMa in 5.0..30.0
           val fb = if (ok) "LED forward current is %.1f mA — bright and within safe rating." else "LED current is %.2f mA (target: 5 mA to 30 mA)."
-          ok to (bundle?.challengeVerifyMessage("tb_b1_dim_led", if (ok) "pass" else "fail", fb, iMa) ?: fb.format(iMa))
+          ok to (bundle?.challengeVerifyMessage("tb_b1_dim_led", if (ok) "pass" else "fail", fb, iMa) ?: fb.format(Locale.ROOT, iMa))
         },
       ),
 
@@ -149,9 +150,9 @@ internal object TroubleshootingChallengesPart1 {
           val st = snap.componentStates["l1"]
           val cur = abs(st?.branchCurrentAmps ?: 0.0)
           if (snap.converged && cur > 0.1 && (st?.illumination ?: 0f) > 0.4f) {
-            true to "Closed loop verified — lamp current %.2f A and illuminated.".format(cur)
+            true to "Closed loop verified — lamp current %.2f A and illuminated.".format(Locale.ROOT, cur)
           } else {
-            false to "Lamp current is %.3f A. Ensure a complete return path to V1 negative.".format(cur)
+            false to "Lamp current is %.3f A. Ensure a complete return path to V1 negative.".format(Locale.ROOT, cur)
           }
         },
         verifyFixLocalized = { snap, _, bundle ->
@@ -159,7 +160,7 @@ internal object TroubleshootingChallengesPart1 {
           val cur = abs(st?.branchCurrentAmps ?: 0.0)
           val ok = snap.converged && cur > 0.1 && (st?.illumination ?: 0f) > 0.4f
           val fb = if (ok) "Closed loop verified — lamp current %.2f A and illuminated." else "Lamp current is %.3f A. Ensure a complete return path to V1 negative."
-          ok to (bundle?.challengeVerifyMessage("tb_b2_open_wire", if (ok) "pass" else "fail", fb, cur) ?: fb.format(cur))
+          ok to (bundle?.challengeVerifyMessage("tb_b2_open_wire", if (ok) "pass" else "fail", fb, cur) ?: fb.format(Locale.ROOT, cur))
         },
       ),
 
@@ -218,18 +219,18 @@ internal object TroubleshootingChallengesPart1 {
         verifyFix = { snap, _ ->
           val st = snap.componentStates["d1"]
           val iMa = (st?.branchCurrentAmps ?: 0.0) * 1000.0
-          if (snap.converged && iMa > 4.0) {
-            true to "LED forward-biased at %.1f mA!".format(iMa)
+          if (snap.converged && iMa in 4.0..50.0) {
+            true to "LED forward-biased at %.1f mA!".format(Locale.ROOT, iMa)
           } else {
-            false to "LED still reverse-biased or open (I = %.2f mA).".format(iMa)
+            false to "LED still reverse-biased or over-driven (I = %.2f mA, target 4–50 mA).".format(Locale.ROOT, iMa)
           }
         },
         verifyFixLocalized = { snap, _, bundle ->
           val st = snap.componentStates["d1"]
           val iMa = (st?.branchCurrentAmps ?: 0.0) * 1000.0
-          val ok = snap.converged && iMa > 4.0
+          val ok = snap.converged && iMa in 4.0..50.0
           val fb = if (ok) "LED forward-biased at %.1f mA!" else "LED still reverse-biased or open (I = %.2f mA)."
-          ok to (bundle?.challengeVerifyMessage("tb_b3_reversed_led", if (ok) "pass" else "fail", fb, iMa) ?: fb.format(iMa))
+          ok to (bundle?.challengeVerifyMessage("tb_b3_reversed_led", if (ok) "pass" else "fail", fb, iMa) ?: fb.format(Locale.ROOT, iMa))
         },
       ),
 
@@ -287,9 +288,9 @@ internal object TroubleshootingChallengesPart1 {
           val noErrorWarn = snap.warnings.none { it.severity == WarningSeverity.ERROR }
           val vR2 = abs(snap.componentStates["r2"]?.voltageDropVolts ?: 0.0)
           if (hasGnd && snap.converged && noErrorWarn && vR2 in 5.8..6.2) {
-            true to "Ground connected — midpoint stabilized at %.2f V.".format(vR2)
+            true to "Ground connected — midpoint stabilized at %.2f V.".format(Locale.ROOT, vR2)
           } else {
-            false to "Circuit still lacks Ground reference or midpoint isn't 6.0 V (got %.2f V).".format(vR2)
+            false to "Circuit still lacks Ground reference or midpoint isn't 6.0 V (got %.2f V).".format(Locale.ROOT, vR2)
           }
         },
         verifyFixLocalized = { snap, proj, bundle ->
@@ -298,7 +299,7 @@ internal object TroubleshootingChallengesPart1 {
           val vR2 = abs(snap.componentStates["r2"]?.voltageDropVolts ?: 0.0)
           val ok = hasGnd && snap.converged && noErrorWarn && vR2 in 5.8..6.2
           val fb = if (ok) "Ground connected — midpoint stabilized at %.2f V." else "Circuit still lacks Ground reference or midpoint isn't 6.0 V (got %.2f V)."
-          ok to (bundle?.challengeVerifyMessage("tb_b4_missing_gnd", if (ok) "pass" else "fail", fb, vR2) ?: fb.format(vR2))
+          ok to (bundle?.challengeVerifyMessage("tb_b4_missing_gnd", if (ok) "pass" else "fail", fb, vR2) ?: fb.format(Locale.ROOT, vR2))
         },
       ),
 
@@ -343,7 +344,7 @@ internal object TroubleshootingChallengesPart1 {
         hints = listOf(
           "Measure the voltage across LP1 using the Bench DMM.",
           "Power scales as V²/R — at 2 V, a 12 V lamp receives under 3% of its rated power!",
-          "Edit V1 to 10 V – 12 V.",
+          "Edit V1 to 11 V – 12 V.",
         ),
         diagnosisOptions = listOf(
           TroubleDiagnosisOption("o1", "V1 is set to 2.0 V instead of the lamp's 12 V supply", true),
@@ -364,7 +365,7 @@ internal object TroubleshootingChallengesPart1 {
           val pct = (illum * 100).toInt()
           val ok = snap.converged && illum >= 0.7f
           val fb = if (ok) "Lamp operating brightly (illumination %d%%)." else "Lamp brightness is %d%% (target: ≥ 70%%)."
-          ok to (bundle?.challengeVerifyMessage("tb_e1_low_source", if (ok) "pass" else "fail", fb, pct) ?: fb.format(pct))
+          ok to (bundle?.challengeVerifyMessage("tb_e1_low_source", if (ok) "pass" else "fail", fb, pct) ?: fb.format(Locale.ROOT, pct))
         },
       ),
 
@@ -424,9 +425,9 @@ internal object TroubleshootingChallengesPart1 {
           val rLoad = snap.componentStates["r1"]
           val cur = abs(rLoad?.branchCurrentAmps ?: 0.0)
           if (snap.converged && fuse?.blown == false && cur in 0.05..0.95) {
-            true to "Fuse intact! Safe load current %.2f A.".format(cur)
+            true to "Fuse intact! Safe load current %.2f A.".format(Locale.ROOT, cur)
           } else {
-            false to "Fuse blown=${fuse?.blown}, load current=%.2f A (target: intact and < 0.95 A).".format(cur)
+            false to "Fuse blown=${fuse?.blown}, load current=%.2f A (target: intact and < 0.95 A).".format(Locale.ROOT, cur)
           }
         },
         verifyFixLocalized = { snap, _, bundle ->
@@ -436,11 +437,11 @@ internal object TroubleshootingChallengesPart1 {
           val ok = snap.converged && fuse?.blown == false && cur in 0.05..0.95
           if (ok) {
             val fb = "Fuse intact! Safe load current %.2f A."
-            true to (bundle?.challengeVerifyMessage("tb_e2_blown_fuse", "pass", fb, cur) ?: fb.format(cur))
+            true to (bundle?.challengeVerifyMessage("tb_e2_blown_fuse", "pass", fb, cur) ?: fb.format(Locale.ROOT, cur))
           } else {
             val fb = "Fuse blown=%s, load current=%.2f A (target: intact and < 0.95 A)."
             false to (bundle?.challengeVerifyMessage("tb_e2_blown_fuse", "fail", fb, fuse?.blown.toString(), cur)
-              ?: fb.format(fuse?.blown.toString(), cur))
+              ?: fb.format(Locale.ROOT, fuse?.blown.toString(), cur))
           }
         },
       ),
@@ -500,16 +501,16 @@ internal object TroubleshootingChallengesPart1 {
         verifyFix = { snap, _ ->
           val vR2 = abs(snap.componentStates["r2"]?.voltageDropVolts ?: 0.0)
           if (snap.converged && vR2 in 4.75..5.25) {
-            true to "Midpoint voltage is %.2f V — right on target!".format(vR2)
+            true to "Midpoint voltage is %.2f V — right on target!".format(Locale.ROOT, vR2)
           } else {
-            false to "Midpoint voltage is %.2f V (target: 4.75 V – 5.25 V).".format(vR2)
+            false to "Midpoint voltage is %.2f V (target: 4.75 V – 5.25 V).".format(Locale.ROOT, vR2)
           }
         },
         verifyFixLocalized = { snap, _, bundle ->
           val vR2 = abs(snap.componentStates["r2"]?.voltageDropVolts ?: 0.0)
           val ok = snap.converged && vR2 in 4.75..5.25
           val fb = if (ok) "Midpoint voltage is %.2f V — right on target!" else "Midpoint voltage is %.2f V (target: 4.75 V – 5.25 V)."
-          ok to (bundle?.challengeVerifyMessage("tb_e3_wrong_divider", if (ok) "pass" else "fail", fb, vR2) ?: fb.format(vR2))
+          ok to (bundle?.challengeVerifyMessage("tb_e3_wrong_divider", if (ok) "pass" else "fail", fb, vR2) ?: fb.format(Locale.ROOT, vR2))
         },
       ),
 
@@ -568,16 +569,16 @@ internal object TroubleshootingChallengesPart1 {
         verifyFix = { snap, _ ->
           val vLoad = abs(snap.componentStates["r1"]?.voltageDropVolts ?: 0.0)
           if (snap.converged && vLoad >= 7.5) {
-            true to "Load energized at %.2f V across RL!".format(vLoad)
+            true to "Load energized at %.2f V across RL!".format(Locale.ROOT, vLoad)
           } else {
-            false to "Load voltage is %.2f V (target: ≥ 7.5 V).".format(vLoad)
+            false to "Load voltage is %.2f V (target: ≥ 7.5 V).".format(Locale.ROOT, vLoad)
           }
         },
         verifyFixLocalized = { snap, _, bundle ->
           val vLoad = abs(snap.componentStates["r1"]?.voltageDropVolts ?: 0.0)
           val ok = snap.converged && vLoad >= 7.5
           val fb = if (ok) "Load energized at %.2f V across RL!" else "Load voltage is %.2f V (target: ≥ 7.5 V)."
-          ok to (bundle?.challengeVerifyMessage("tb_e4_reversed_diode", if (ok) "pass" else "fail", fb, vLoad) ?: fb.format(vLoad))
+          ok to (bundle?.challengeVerifyMessage("tb_e4_reversed_diode", if (ok) "pass" else "fail", fb, vLoad) ?: fb.format(Locale.ROOT, vLoad))
         },
       ),
     )

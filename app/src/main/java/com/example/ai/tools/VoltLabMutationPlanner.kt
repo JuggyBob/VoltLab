@@ -4,15 +4,20 @@ import com.example.ai.model.AiComponentRef
 import com.example.ai.model.AiPendingMutationItem
 import com.example.catalog.ComponentCatalog
 import com.example.catalog.GeometryHelper
+import com.example.layout.AutoLayoutEngine
 import com.example.model.CircuitProject
 import com.example.model.ComponentDefinition
+import com.example.model.HierarchicalSubcircuitDef
 import com.example.model.ParamType
 import com.example.model.PlacedComponent
+import com.example.model.SubcircuitPinMapping
+import com.example.model.SubcircuitPortSide
 import com.example.model.UnitFormatter
 import com.example.model.Wire
 import com.example.simulation.ConnectivityAnalyzer
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
@@ -21,6 +26,7 @@ import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
+import java.util.Locale
 import java.util.UUID
 
 internal object VoltLabMutationPlanner {
@@ -39,8 +45,9 @@ internal object VoltLabMutationPlanner {
     // Track virtual state so multi-op batches and single mutations validate pin IDs, labels, and duplicates accurately
     val virtualComps = project.components.associateBy { it.id }.toMutableMap()
     val virtualWires = project.wires.toMutableList()
+    val virtualSubcircuits = project.subcircuitDefinitions.toMutableList()
     val tempRefToId = mutableMapOf<String, String>()
-    val usedLabels = project.components.map { it.label }.toMutableSet()
+    val usedLabels = project.components.map { it.label.lowercase(Locale.ROOT) }.toMutableSet()
 
     fun resolveRef(rawIdOrTemp: String, field: String): Pair<PlacedComponent?, AiToolPrecheckResult.ValidationError?> {
       val mappedId = tempRefToId[rawIdOrTemp] ?: rawIdOrTemp
@@ -78,7 +85,7 @@ internal object VoltLabMutationPlanner {
               options = ComponentCatalog.search(typeId).take(12).map { "${it.typeId} (${it.name})" }
                 .ifEmpty { ComponentCatalog.all.take(15).map { it.typeId } },
             )
-          val tempRef = obj.optString("tempRef")?.takeIf { it.isNotBlank() }
+          val tempRef = obj.optStringChecked("tempRef", rev, "${fieldPrefix}tempRef") { return it }?.takeIf { it.isNotBlank() }
           if (tempRef != null && tempRefToId.containsKey(tempRef)) {
             return err(
               category = AiToolErrorCategory.INVALID_PARAMETER_VALUE,
@@ -91,6 +98,26 @@ internal object VoltLabMutationPlanner {
           }
           val x = obj.optFloat("x", rev, "${fieldPrefix}x") { return it } ?: GeometryHelper.snap((virtualComps.size % 6) * 2f - 4f, true, 1f)
           val y = obj.optFloat("y", rev, "${fieldPrefix}y") { return it } ?: GeometryHelper.snap((virtualComps.size / 6) * 2f - 2f, true, 1f)
+          if (x !in -500f..500f) {
+            return err(
+              category = AiToolErrorCategory.INVALID_PARAMETER_VALUE,
+              message = "Coordinate x=$x is out of supported canvas bounds (-500..500).",
+              field = "${fieldPrefix}x",
+              expected = "-500..500",
+              received = x.toString(),
+              rev = rev,
+            )
+          }
+          if (y !in -500f..500f) {
+            return err(
+              category = AiToolErrorCategory.INVALID_PARAMETER_VALUE,
+              message = "Coordinate y=$y is out of supported canvas bounds (-500..500).",
+              field = "${fieldPrefix}y",
+              expected = "-500..500",
+              received = y.toString(),
+              rev = rev,
+            )
+          }
           val rot = obj.optInt("rotationDeg", rev, "${fieldPrefix}rotationDeg") { return it } ?: 0
           if (rot !in setOf(0, 90, 180, 270)) {
             return err(
@@ -102,15 +129,25 @@ internal object VoltLabMutationPlanner {
               rev = rev,
             )
           }
-          val customLabel = obj.optString("label")?.trim()?.takeIf { it.isNotEmpty() }
+          val customLabel = obj.optStringChecked("label", rev, "${fieldPrefix}label") { return it }?.trim()?.takeIf { it.isNotEmpty() }
+          if (customLabel != null && customLabel.lowercase(Locale.ROOT) in usedLabels) {
+            return err(
+              category = AiToolErrorCategory.INVALID_PARAMETER_VALUE,
+              message = "Component label '$customLabel' is already in use.",
+              field = "${fieldPrefix}label",
+              expected = "Unique component label",
+              received = customLabel,
+              rev = rev,
+            )
+          }
           val assignedLabel =
             customLabel ?: run {
               var n = 1
-              while ("${def.defaultPrefix}$n" in usedLabels) n++
+              while ("${def.defaultPrefix}$n".lowercase(Locale.ROOT) in usedLabels) n++
               "${def.defaultPrefix}$n"
             }
-          usedLabels.add(assignedLabel)
-          val annotation = obj.optString("annotation").orEmpty()
+          usedLabels.add(assignedLabel.lowercase(Locale.ROOT))
+          val annotation = obj.optStringChecked("annotation", rev, "${fieldPrefix}annotation") { return it }.orEmpty()
           val defaultParams = def.params.associate { it.key to it.defaultValue }.toMutableMap()
           val rawParams = obj["params"]
           if (rawParams != null) {
@@ -151,15 +188,27 @@ internal object VoltLabMutationPlanner {
             ?: return missingOrTypeErr(obj, "componentId", "${fieldPrefix}componentId", "string", rev)
           val (comp, compErr) = resolveRef(targetRef, "${fieldPrefix}componentId")
           if (compErr != null || comp == null) return compErr
-          val def = ComponentCatalog.find(comp.typeId)
+          val def = ComponentCatalog.resolve(comp, virtualSubcircuits)
             ?: return err(
               category = AiToolErrorCategory.UNKNOWN_COMPONENT_TYPE,
               message = "Component ${comp.label} uses unknown type '${comp.typeId}'.",
               field = "${fieldPrefix}componentId",
               rev = rev,
             )
-          val newLabel = obj.optString("label")?.trim()?.takeIf { it.isNotEmpty() }
-          val newAnnotation = if (obj.containsKey("annotation")) obj.optString("annotation").orEmpty() else null
+          val newLabel = obj.optStringChecked("label", rev, "${fieldPrefix}label") { return it }?.trim()?.takeIf { it.isNotEmpty() }
+          if (newLabel != null && !newLabel.equals(comp.label, ignoreCase = true) && newLabel.lowercase(Locale.ROOT) in usedLabels) {
+            return err(
+              category = AiToolErrorCategory.INVALID_PARAMETER_VALUE,
+              message = "Component label '$newLabel' is already in use.",
+              field = "${fieldPrefix}label",
+              expected = "Unique component label",
+              received = newLabel,
+              rev = rev,
+            )
+          }
+          val newAnnotation =
+            if (obj.containsKey("annotation")) obj.optStringChecked("annotation", rev, "${fieldPrefix}annotation") { return it }.orEmpty()
+            else null
           val rawParams = obj["params"]
           val paramUpdates = linkedMapOf<String, String>()
           if (rawParams != null) {
@@ -187,6 +236,10 @@ internal object VoltLabMutationPlanner {
               rev = rev,
             )
           }
+          if (newLabel != null) {
+            usedLabels.remove(comp.label.lowercase(Locale.ROOT))
+            usedLabels.add(newLabel.lowercase(Locale.ROOT))
+          }
           val nextComp =
             comp.copy(
               label = newLabel ?: comp.label,
@@ -211,6 +264,26 @@ internal object VoltLabMutationPlanner {
           if (compErr != null || comp == null) return compErr
           val nx = obj.optFloat("x", rev, "${fieldPrefix}x") { return it }
           val ny = obj.optFloat("y", rev, "${fieldPrefix}y") { return it }
+          if (nx != null && nx !in -500f..500f) {
+            return err(
+              category = AiToolErrorCategory.INVALID_PARAMETER_VALUE,
+              message = "Coordinate x=$nx is out of supported canvas bounds (-500..500).",
+              field = "${fieldPrefix}x",
+              expected = "-500..500",
+              received = nx.toString(),
+              rev = rev,
+            )
+          }
+          if (ny != null && ny !in -500f..500f) {
+            return err(
+              category = AiToolErrorCategory.INVALID_PARAMETER_VALUE,
+              message = "Coordinate y=$ny is out of supported canvas bounds (-500..500).",
+              field = "${fieldPrefix}y",
+              expected = "-500..500",
+              received = ny.toString(),
+              rev = rev,
+            )
+          }
           val rot = obj.optInt("rotationDeg", rev, "${fieldPrefix}rotationDeg") { return it }
           if (rot != null && rot !in setOf(0, 90, 180, 270)) {
             return err(
@@ -249,6 +322,7 @@ internal object VoltLabMutationPlanner {
           if (compErr != null || comp == null) return compErr
           val attachedWires = virtualWires.count { it.fromComponentId == comp.id || it.toComponentId == comp.id }
           virtualComps.remove(comp.id)
+          usedLabels.remove(comp.label.lowercase(Locale.ROOT))
           virtualWires.removeAll { it.fromComponentId == comp.id || it.toComponentId == comp.id }
           ops += AiValidatedBatchOp.RemoveComponent(comp.id)
           previews += AiPendingMutationItem("Remove ${comp.label}", "Deletes component and $attachedWires attached wire(s)", isDestructive = true)
@@ -273,7 +347,7 @@ internal object VoltLabMutationPlanner {
           val (toComp, toErr) = resolveRef(toRef, "${fieldPrefix}toComponentId")
           if (toErr != null || toComp == null) return toErr
 
-          val fromDef = ComponentCatalog.find(fromComp.typeId)
+          val fromDef = ComponentCatalog.resolve(fromComp, virtualSubcircuits)
           if (fromDef == null || fromDef.pins.none { it.id == fromPinId }) {
             return err(
               category = AiToolErrorCategory.INVALID_PIN_ID,
@@ -285,7 +359,7 @@ internal object VoltLabMutationPlanner {
               options = fromDef?.pins?.map { "${it.id} (${it.name})" }.orEmpty(),
             )
           }
-          val toDef = ComponentCatalog.find(toComp.typeId)
+          val toDef = ComponentCatalog.resolve(toComp, virtualSubcircuits)
           if (toDef == null || toDef.pins.none { it.id == toPinId }) {
             return err(
               category = AiToolErrorCategory.INVALID_PIN_ID,
@@ -318,7 +392,8 @@ internal object VoltLabMutationPlanner {
               rev = rev,
             )
           }
-          val colorTag = obj.optString("colorTag")?.lowercase()?.takeIf { it in validWireColors } ?: "auto"
+          val rawColor = obj.optStringChecked("colorTag", rev, "${fieldPrefix}colorTag") { return it }
+          val colorTag = rawColor?.lowercase(Locale.ROOT)?.takeIf { it in validWireColors } ?: "auto"
           val newWire = Wire(UUID.randomUUID().toString(), fromComp.id, fromPinId, toComp.id, toPinId, colorTag = colorTag)
           virtualWires.add(newWire)
           ops += AiValidatedBatchOp.ConnectWire(fromComp.id, fromPinId, toComp.id, toPinId, colorTag)
@@ -348,9 +423,140 @@ internal object VoltLabMutationPlanner {
         "set_net_label" -> {
           val netId = obj.reqInt("netId", "${fieldPrefix}netId", rev)
             ?: return missingOrTypeErr(obj, "netId", "${fieldPrefix}netId", "integer", rev)
-          val label = obj.optString("label").orEmpty().trim()
+          val virtualConn =
+            ConnectivityAnalyzer.analyze(
+              components = virtualComps.values.toList(),
+              wires = virtualWires,
+              subcircuits = virtualSubcircuits,
+            )
+          val validNetIds = virtualConn.netByTerminal.values.toSet()
+          if (netId < 0 || netId !in validNetIds) {
+            return err(
+              category = AiToolErrorCategory.INVALID_PARAMETER_VALUE,
+              message = "Unknown netId $netId in current circuit.",
+              field = "${fieldPrefix}netId",
+              expected = "Existing non-negative netId",
+              received = netId.toString(),
+              rev = rev,
+              options = validNetIds.sorted().take(20).map { it.toString() },
+            )
+          }
+          val label = obj.optStringChecked("label", rev, "${fieldPrefix}label") { return it }.orEmpty().trim()
           ops += AiValidatedBatchOp.SetNetLabel(netId, label)
           previews += AiPendingMutationItem("Label Net $netId", if (label.isEmpty()) "Clear custom net label" else "Set name to '$label'")
+        }
+
+        "auto_arrange_circuit" -> {
+          if (virtualComps.isEmpty()) {
+            return err(
+              category = AiToolErrorCategory.INVALID_PARAMETER_VALUE,
+              message = "Cannot auto-arrange an empty circuit.",
+              rev = rev,
+            )
+          }
+          val virtualProj =
+            project.copy(
+              components = virtualComps.values.toList(),
+              wires = virtualWires.toList(),
+              subcircuitDefinitions = virtualSubcircuits.toList(),
+            )
+          val planPreview = AutoLayoutEngine.plan(virtualProj)
+          ops += AiValidatedBatchOp.AutoArrangeCircuit
+          previews +=
+            AiPendingMutationItem(
+              "Auto-arrange schematic",
+              "Repositions ${planPreview.movedComponents} component(s); wire crossings ${planPreview.crossCountBefore} → ${planPreview.crossCountAfter}",
+            )
+        }
+
+        "create_hierarchical_subcircuit" -> {
+          val rawName = obj.reqString("name", "${fieldPrefix}name", rev)
+            ?: return missingOrTypeErr(obj, "name", "${fieldPrefix}name", "string", rev)
+          val prefix = (obj.optStringChecked("shortPrefix", rev, "${fieldPrefix}shortPrefix") { return it }?.trim()?.uppercase(Locale.ROOT)?.take(4)).orEmpty().ifBlank { "BLK" }
+          val idsEl = obj["componentIds"]
+            ?: return missingOrTypeErr(obj, "componentIds", "${fieldPrefix}componentIds", "array", rev)
+          val idsArr = idsEl as? JsonArray
+            ?: return err(
+              category = AiToolErrorCategory.INVALID_PARAMETER_TYPE,
+              message = "componentIds must be a JSON array of component IDs.",
+              field = "${fieldPrefix}componentIds",
+              expected = "array of componentId strings",
+              received = idsEl.toString(),
+              rev = rev,
+            )
+          if (idsArr.isEmpty()) {
+            return err(
+              category = AiToolErrorCategory.INVALID_PARAMETER_VALUE,
+              message = "componentIds cannot be empty.",
+              field = "${fieldPrefix}componentIds",
+              expected = "at least 1 componentId",
+              received = "[]",
+              rev = rev,
+            )
+          }
+          val resolvedIds = linkedSetOf<String>()
+          for ((i, el) in idsArr.withIndex()) {
+            val prim = el as? JsonPrimitive
+            val rawRef = prim?.content?.trim().orEmpty()
+            if (rawRef.isEmpty()) {
+              return err(
+                category = AiToolErrorCategory.INVALID_PARAMETER_VALUE,
+                message = "componentIds[$i] must be a non-empty string.",
+                field = "${fieldPrefix}componentIds[$i]",
+                rev = rev,
+              )
+            }
+            val (resolved, compErr) = resolveRef(rawRef, "${fieldPrefix}componentIds[$i]")
+            if (compErr != null || resolved == null) return compErr
+            resolvedIds.add(resolved.id)
+          }
+          val tempRef = obj.optStringChecked("tempRef", rev, "${fieldPrefix}tempRef") { return it }?.takeIf { it.isNotBlank() }
+          if (tempRef != null && tempRefToId.containsKey(tempRef)) {
+            return err(
+              category = AiToolErrorCategory.INVALID_PARAMETER_VALUE,
+              message = "Duplicate tempRef '$tempRef' inside operations batch.",
+              field = "${fieldPrefix}tempRef",
+              expected = "Unique tempRef string",
+              received = tempRef,
+              rev = rev,
+            )
+          }
+          val subId = "sub_${UUID.randomUUID().toString().take(8)}"
+          val instId = UUID.randomUUID().toString()
+          if (tempRef != null) tempRefToId[tempRef] = instId
+          val opObj = AiValidatedBatchOp.CreateHierarchicalSubcircuit(subId, instId, rawName.trim(), prefix, resolvedIds)
+          val virtualStep =
+            runCatching {
+              applyCreateHierarchicalSubcircuit(
+                op = opObj,
+                comps = virtualComps.values.toList(),
+                wires = virtualWires,
+                subcircuits = virtualSubcircuits,
+                tolerances = emptyMap(),
+              )
+            }.getOrElse { ex ->
+              return err(
+                category = AiToolErrorCategory.INVALID_PARAMETER_VALUE,
+                message = ex.message ?: "Failed to build subcircuit preview.",
+                field = "${fieldPrefix}componentIds",
+                rev = rev,
+              )
+            }
+          virtualComps.clear()
+          virtualStep.components.forEach { virtualComps[it.id] = it }
+          virtualWires.clear()
+          virtualWires.addAll(virtualStep.wires)
+          virtualSubcircuits.clear()
+          virtualSubcircuits.addAll(virtualStep.subcircuits)
+          usedLabels.clear()
+          virtualStep.components.forEach { usedLabels.add(it.label.lowercase(Locale.ROOT)) }
+          ops += opObj
+          previews +=
+            AiPendingMutationItem(
+              "Create subcircuit '$rawName'",
+              "Encapsulates ${resolvedIds.size} component(s) into reusable block $prefix",
+              isDestructive = true,
+            )
         }
 
         else -> {
@@ -476,7 +682,7 @@ internal object VoltLabMutationPlanner {
         )
       }
       is AiBatchApplyResult.Success -> {
-        val conn = ConnectivityAnalyzer.analyze(result.updatedProject.components, result.updatedProject.wires)
+        val conn = ConnectivityAnalyzer.analyze(result.updatedProject.components, result.updatedProject.wires, subcircuits = result.updatedProject.subcircuitDefinitions)
         val refs =
           (result.createdComponentIds + result.touchedComponentIds).distinct().mapNotNull { id ->
             result.updatedProject.components.firstOrNull { it.id == id }?.let { AiComponentRef(it.id, it.label, it.typeId) }
@@ -536,6 +742,8 @@ internal object VoltLabMutationPlanner {
     val comps = project.components.toMutableList()
     val wires = project.wires.toMutableList()
     val netLabels = project.netLabels.toMutableMap()
+    val subcircuits = project.subcircuitDefinitions.toMutableList()
+    var tolerances = project.tolerances
     val createdIds = mutableListOf<String>()
     val touchedIds = mutableListOf<String>()
 
@@ -618,16 +826,162 @@ internal object VoltLabMutationPlanner {
           if (op.label.isBlank()) netLabels.remove(op.netId.toString())
           else netLabels[op.netId.toString()] = op.label
         }
+        AiValidatedBatchOp.AutoArrangeCircuit -> {
+          val snapshotProj = project.copy(components = comps.toList(), wires = wires.toList(), subcircuitDefinitions = subcircuits.toList())
+          val plan = AutoLayoutEngine.plan(snapshotProj)
+          comps.clear()
+          comps.addAll(plan.updatedProject.components)
+          wires.clear()
+          wires.addAll(plan.updatedProject.wires)
+          touchedIds.addAll(comps.map { it.id })
+        }
+        is AiValidatedBatchOp.CreateHierarchicalSubcircuit -> {
+          val built =
+            applyCreateHierarchicalSubcircuit(
+              op = op,
+              comps = comps,
+              wires = wires,
+              subcircuits = subcircuits,
+              tolerances = tolerances,
+            )
+          comps.clear()
+          comps.addAll(built.components)
+          wires.clear()
+          wires.addAll(built.wires)
+          subcircuits.clear()
+          subcircuits.addAll(built.subcircuits)
+          tolerances = built.remainingTolerances
+          createdIds.add(op.instanceId)
+        }
       }
     }
 
-    val updated = project.copy(components = comps, wires = wires, netLabels = netLabels)
+    val updated =
+      project.copy(
+        components = comps,
+        wires = wires,
+        netLabels = netLabels,
+        tolerances = tolerances,
+        subcircuitDefinitions = subcircuits,
+      )
     return CircuitMutationResult(
       updatedProject = updated,
       createdComponentIds = createdIds.distinct(),
       touchedComponentIds = touchedIds.distinct(),
     )
   }
+
+  private data class HierarchicalBuildResult(
+    val components: List<PlacedComponent>,
+    val wires: List<Wire>,
+    val subcircuits: List<HierarchicalSubcircuitDef>,
+    val remainingTolerances: Map<String, com.example.model.ComponentToleranceSpec>,
+  )
+
+  private fun applyCreateHierarchicalSubcircuit(
+    op: AiValidatedBatchOp.CreateHierarchicalSubcircuit,
+    comps: List<PlacedComponent>,
+    wires: List<Wire>,
+    subcircuits: List<HierarchicalSubcircuitDef>,
+    tolerances: Map<String, com.example.model.ComponentToleranceSpec>,
+  ): HierarchicalBuildResult {
+    val selSet = op.componentIds.filter { cid -> comps.any { it.id == cid } }.toSet()
+    require(selSet.isNotEmpty()) { "Selected components for subcircuit no longer exist." }
+    val internalComps = comps.filter { it.id in selSet }
+    val internalWires = wires.filter { it.fromComponentId in selSet && it.toComponentId in selSet }
+    val internalTols = tolerances.filterKeys { it in selSet }
+    val cx = internalComps.map { it.x }.average().toFloat()
+    val cy = internalComps.map { it.y }.average().toFloat()
+    val recenteredComps = internalComps.map { c -> c.copy(x = c.x - cx, y = c.y - cy) }
+    val recenteredWires =
+      internalWires.map { w ->
+        w.copy(waypoints = w.waypoints.map { wp -> wp.copy(x = wp.x - cx, y = wp.y - cy) })
+      }
+
+    val boundaryTerminals =
+      wires.flatMap { w ->
+        listOfNotNull(
+          if (w.fromComponentId in selSet && w.toComponentId !in selSet) w.fromComponentId to w.fromPinId else null,
+          if (w.toComponentId in selSet && w.fromComponentId !in selSet) w.toComponentId to w.toPinId else null,
+        )
+      }.distinct()
+    val resolvedTerminals =
+      if (boundaryTerminals.isNotEmpty()) {
+        boundaryTerminals
+      } else {
+        internalComps.flatMap { c ->
+          ComponentCatalog.resolve(c, subcircuits)?.pins.orEmpty().map { c.id to it.id }
+        }.take(4)
+      }
+    val resolvedPins =
+      resolvedTerminals.mapIndexed { idx, (cid, pid) ->
+        val compObj = comps.firstOrNull { it.id == cid }
+        val compLabel = compObj?.label ?: cid.take(4)
+        val compX = compObj?.x ?: cx
+        SubcircuitPinMapping(
+          pinId = "p${idx + 1}",
+          pinName = "$compLabel.$pid".take(10),
+          internalComponentId = cid,
+          internalPinId = pid,
+          side = if (compX <= cx) SubcircuitPortSide.LEFT else SubcircuitPortSide.RIGHT,
+        )
+      }
+    val def =
+      HierarchicalSubcircuitDef(
+        id = op.subcircuitId,
+        name = op.name,
+        shortPrefix = op.shortPrefix,
+        description = "Reusable hierarchical module (${recenteredComps.size} parts, ${resolvedPins.size} pins)",
+        pins = resolvedPins,
+        internalComponents = recenteredComps,
+        internalWires = recenteredWires,
+        internalTolerances = internalTols,
+      )
+    val existingLabels = comps.map { it.label.lowercase(Locale.ROOT) }.toSet()
+    var n = 1
+    while ("${op.shortPrefix}$n".lowercase(Locale.ROOT) in existingLabels) n++
+    val instanceComp =
+      PlacedComponent(
+        id = op.instanceId,
+        typeId = HierarchicalSubcircuitDef.TYPE_ID,
+        label = "${op.shortPrefix}$n",
+        x = GeometryHelper.snap(cx, true, 1f),
+        y = GeometryHelper.snap(cy, true, 1f),
+        customComponentId = op.subcircuitId,
+        annotation = op.name,
+        params = mapOf("subcircuitId" to op.subcircuitId),
+      )
+    val pinLookup = resolvedPins.associateBy { it.internalComponentId to it.internalPinId }
+    val outsideWires =
+      wires.mapNotNull { w ->
+        val fIn = w.fromComponentId in selSet
+        val tIn = w.toComponentId in selSet
+        when {
+          fIn && tIn -> null
+          !fIn && !tIn -> w
+          fIn && !tIn -> {
+            val mapped = pinLookup[w.fromComponentId to w.fromPinId] ?: return@mapNotNull null
+            w.copy(fromComponentId = op.instanceId, fromPinId = mapped.pinId, waypoints = emptyList())
+          }
+          else -> {
+            val mapped = pinLookup[w.toComponentId to w.toPinId] ?: return@mapNotNull null
+            w.copy(toComponentId = op.instanceId, toPinId = mapped.pinId, waypoints = emptyList())
+          }
+        }
+      }
+    return HierarchicalBuildResult(
+      components = comps.filterNot { it.id in selSet } + instanceComp,
+      wires = outsideWires,
+      subcircuits = subcircuits + def,
+      remainingTolerances = tolerances.filterKeys { it !in selSet },
+    )
+  }
+
+  fun previewProjectWithPlan(
+    project: CircuitProject,
+    plan: AiValidatedMutationPlan,
+  ): CircuitProject? =
+    runCatching { applyOpsToProject(project, plan.operations).updatedProject }.getOrNull()
 
   private fun validateParamUpdates(
     def: ComponentDefinition,
@@ -724,7 +1078,7 @@ internal object VoltLabMutationPlanner {
           }
         }
         ParamType.BOOLEAN -> {
-          val low = strVal.trim().lowercase()
+          val low = strVal.trim().lowercase(Locale.ROOT)
           if (low != "true" && low != "false") {
             return err(
               category = AiToolErrorCategory.INVALID_PARAMETER_VALUE,
@@ -791,19 +1145,52 @@ internal object VoltLabMutationPlanner {
 
 internal fun JsonObject.reqString(key: String, field: String, rev: Long): String? {
   val el = this[key] as? JsonPrimitive ?: return null
-  if (!el.isString && el.booleanOrNull != null) return null
+  if (!el.isString || el is JsonNull) return null
   val content = el.content.trim()
   return content.takeIf { it.isNotEmpty() }
 }
 
 internal fun JsonObject.reqInt(key: String, field: String, rev: Long): Int? {
   val el = this[key] as? JsonPrimitive ?: return null
+  if (el is JsonNull) return null
   return el.intOrNull ?: el.content.trim().toIntOrNull()
 }
 
 internal fun JsonObject.optString(key: String): String? {
   val el = this[key] as? JsonPrimitive ?: return null
+  if (!el.isString || el is JsonNull) return null
   return el.content
+}
+
+internal inline fun JsonObject.optStringChecked(
+  key: String,
+  rev: Long,
+  field: String,
+  onError: (AiToolPrecheckResult.ValidationError) -> Nothing,
+): String? {
+  val el = this[key] ?: return null
+  if (el is JsonNull) return null
+  val prim = el as? JsonPrimitive
+  if (prim == null || !prim.isString) {
+    onError(
+      AiToolPrecheckResult.ValidationError(
+        AiToolExecutionOutcome(
+          isError = true,
+          resultJson =
+            AiToolErrorBuilder.build(
+              category = AiToolErrorCategory.INVALID_PARAMETER_TYPE,
+              message = "Field '$field' must be a string.",
+              field = field,
+              expected = "string",
+              received = el.toString(),
+              circuitRevision = rev,
+            ),
+          activitySummary = "Invalid string for $field",
+        )
+      )
+    )
+  }
+  return prim.content
 }
 
 internal inline fun JsonObject.optFloat(
@@ -876,7 +1263,7 @@ internal inline fun JsonObject.optBoolean(
 ): Boolean? {
   val el = this[key] ?: return null
   val prim = el as? JsonPrimitive
-  val v = prim?.booleanOrNull ?: prim?.content?.lowercase()?.let {
+  val v = prim?.booleanOrNull ?: prim?.content?.lowercase(Locale.ROOT)?.let {
     when (it) {
       "true" -> true
       "false" -> false

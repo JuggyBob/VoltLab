@@ -91,7 +91,7 @@
             "hints": [
                 "Meça a tensão sobre LP1 usando o Multímetro de Bancada.",
                 "A potência varia com V²/R — a 2 V, uma lâmpada de 12 V recebe menos de 3% da potência nominal!",
-                "Altere V1 para 10 V – 12 V."
+                "Altere V1 para 11 V – 12 V."
             ],
             "diagnosisOptions": {
                 "o1": "V1 está ajustada para 2,0 V em vez dos 12 V nominais da lâmpada",

@@ -38,6 +38,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,10 +56,12 @@ import com.example.ui.theme.VoltLabThemeTokens
 import com.example.ui.theme.WarningAmberColor
 import java.util.Locale
 
+private const val MAX_RELEASE_NOTES_CHARS = 4000
+
 fun openExternalUrlSafely(context: Context, url: String): Boolean {
   val parsed = runCatching { Uri.parse(url) }.getOrNull() ?: return false
-  val scheme = parsed.scheme?.lowercase()
-  if (scheme != "https" && scheme != "http") return false
+  val scheme = parsed.scheme?.lowercase(Locale.ROOT)
+  if (scheme != "https") return false
   val intent =
     Intent(Intent.ACTION_VIEW, parsed).apply {
       addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -72,8 +75,8 @@ fun openExternalUrlSafely(context: Context, url: String): Boolean {
 fun formatByteSize(bytes: Long): String {
   if (bytes <= 0L) return ""
   return when {
-    bytes >= 1024L * 1024L -> String.format(Locale.US, "%.1f MB", bytes / (1024.0 * 1024.0))
-    bytes >= 1024L -> String.format(Locale.US, "%.0f KB", bytes / 1024.0)
+    bytes >= 1024L * 1024L -> String.format(Locale.ROOT, "%.1f MiB", bytes / (1024.0 * 1024.0))
+    bytes >= 1024L -> String.format(Locale.ROOT, "%.0f KiB", bytes / 1024.0)
     else -> "$bytes B"
   }
 }
@@ -91,7 +94,7 @@ fun VoltLabUpdateDialog(
 ) {
   val tokens = VoltLabThemeTokens.current
   val strings = LocalStrings.current
-  var neverShowAgain by remember(update.normalizedVersion) { mutableStateOf(false) }
+  var neverShowAgain by rememberSaveable(update.normalizedVersion) { mutableStateOf(false) }
 
   when (downloadState) {
     UpdateDownloadState.Idle -> {
@@ -171,6 +174,14 @@ fun VoltLabUpdateDialog(
         }
 
         if (update.releaseNotes.isNotBlank()) {
+          val displayedNotes =
+            remember(update.releaseNotes) {
+              if (update.releaseNotes.length > MAX_RELEASE_NOTES_CHARS) {
+                update.releaseNotes.take(MAX_RELEASE_NOTES_CHARS).trimEnd() + "…"
+              } else {
+                update.releaseNotes
+              }
+            }
           Surface(
             color = tokens.surfaceMuted,
             border = BorderStroke(1.dp, tokens.borderSubtle),
@@ -191,7 +202,7 @@ fun VoltLabUpdateDialog(
                 color = tokens.textSecondary,
               )
               Text(
-                text = update.releaseNotes,
+                text = displayedNotes,
                 style = MaterialTheme.typography.bodySmall,
                 color = tokens.textPrimary,
               )
@@ -249,8 +260,10 @@ fun VoltLabUpdateDialog(
               progress = { progress },
               modifier = Modifier.fillMaxWidth(),
             )
+            val readLabel = formatByteSize(read).ifEmpty { "0 B" }
+            val totalLabel = formatByteSize(total)
             Text(
-              text = "${formatByteSize(read)} / ${formatByteSize(total)} (${(progress * 100).toInt()}%)",
+              text = "$readLabel / $totalLabel (${(progress * 100).toInt()}%)",
               style = TabularMonoMedium,
               color = tokens.textSecondary,
             )
@@ -270,10 +283,17 @@ fun VoltLabUpdateDialog(
 
     UpdateDownloadState.Verifying -> {
       VoltLabDialog(
-        onDismissRequest = {},
+        onDismissRequest = onCancelDownload,
         title = strings["update_verifying_title"],
         subtitle = strings["update_verifying_sub"],
-        buttons = {},
+        buttons = {
+          TextButton(
+            onClick = onCancelDownload,
+            modifier = Modifier.testTag("update_cancel_verify_btn"),
+          ) {
+            Text(strings["common_cancel"])
+          }
+        },
       ) {
         LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
       }

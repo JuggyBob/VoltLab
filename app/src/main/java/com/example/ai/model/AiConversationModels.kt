@@ -51,6 +51,30 @@ data class AiPendingApproval(
 )
 
 @Serializable
+data class AiToolCallSnapshot(
+  val id: String,
+  val name: String,
+  val rawArgumentsJson: String,
+  val metadata: Map<String, String> = emptyMap(),
+)
+
+@Serializable
+data class AiToolResultSnapshot(
+  val toolCallId: String,
+  val toolName: String,
+  val resultJson: String,
+  val isError: Boolean,
+)
+
+@Serializable
+data class AiAgentStepExchange(
+  val assistantText: String = "",
+  val reasoningContent: String? = null,
+  val toolCalls: List<AiToolCallSnapshot> = emptyList(),
+  val toolResults: List<AiToolResultSnapshot> = emptyList(),
+)
+
+@Serializable
 data class AiChatMessage(
   val id: String,
   val role: AiChatRole,
@@ -59,6 +83,8 @@ data class AiChatMessage(
   val selectedComponentContext: AiComponentRef? = null,
   val toolActivities: List<AiToolActivityItem> = emptyList(),
   val referencedComponents: List<AiComponentRef> = emptyList(),
+  val replayExchanges: List<AiAgentStepExchange> = emptyList(),
+  val reasoningContent: String? = null,
   val isStreaming: Boolean = false,
   val isError: Boolean = false,
   val providerName: String = "",

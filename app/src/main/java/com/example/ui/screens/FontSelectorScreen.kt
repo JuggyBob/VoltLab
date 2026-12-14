@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -31,6 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,19 +64,21 @@ fun FontSelectorScreen(
   val tokens = VoltLabThemeTokens.current
   val strings = LocalStrings.current
   val catalog = LocalLocalizedCatalog.current
-  var query by remember { mutableStateOf("") }
-  var selectedCategory by remember { mutableStateOf<FontCategory?>(null) }
+  var query by rememberSaveable { mutableStateOf("") }
+  var selectedCategory by rememberSaveable { mutableStateOf<FontCategory?>(null) }
+  val listState = rememberLazyListState()
 
   val currentFont = remember(selectedFontId) { FontCatalog.find(selectedFontId) }
   val currentFamily = remember(selectedFontId) { FontCatalog.fontFamilyFor(selectedFontId) }
 
   val filtered =
-    remember(query, selectedCategory, catalog) {
-      val q = query.trim().lowercase()
+    remember(query, selectedCategory, catalog, strings.language) {
+      val loc = strings.language.locale
+      val q = query.trim().lowercase(loc)
       FontCatalog.all.filter { f ->
-        val locSub = catalog.fontSubtitle(f).lowercase()
+        val locSub = catalog.fontSubtitle(f).lowercase(loc)
         val catOk = selectedCategory == null || f.category == selectedCategory
-        val qOk = q.isEmpty() || f.name.lowercase().contains(q) || f.subtitle.lowercase().contains(q) || locSub.contains(q)
+        val qOk = q.isEmpty() || f.name.lowercase(loc).contains(q) || f.subtitle.lowercase(loc).contains(q) || locSub.contains(q)
         catOk && qOk
       }
     }
@@ -160,6 +164,7 @@ fun FontSelectorScreen(
     }
 
     LazyColumn(
+      state = listState,
       modifier = Modifier.weight(1f),
       contentPadding = PaddingValues(bottom = 24.dp),
       verticalArrangement = Arrangement.spacedBy(8.dp),

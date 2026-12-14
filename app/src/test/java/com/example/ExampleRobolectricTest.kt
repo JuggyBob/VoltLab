@@ -30,20 +30,6 @@ class ExampleRobolectricTest {
   @get:Rule
   val composeTestRule = createComposeRule()
 
-  private fun skipOnboardingIfShown() {
-    composeTestRule.waitUntil(timeoutMillis = 5000) {
-      composeTestRule.onAllNodesWithTag("onboarding_skip_btn").fetchSemanticsNodes().isNotEmpty() ||
-        composeTestRule.onAllNodesWithText("VoltLab Workbench").fetchSemanticsNodes().isNotEmpty()
-    }
-    if (composeTestRule.onAllNodesWithTag("onboarding_skip_btn").fetchSemanticsNodes().isNotEmpty()) {
-      composeTestRule.onNodeWithTag("onboarding_skip_btn").performClick()
-      composeTestRule.waitUntil(timeoutMillis = 5000) {
-        composeTestRule.onAllNodesWithText("VoltLab Workbench").fetchSemanticsNodes().isNotEmpty()
-      }
-    }
-    composeTestRule.waitForIdle()
-  }
-
   @Test
   fun `read string from context`() {
     val context = ApplicationProvider.getApplicationContext<Context>()
@@ -107,7 +93,7 @@ class ExampleRobolectricTest {
     composeTestRule.setContent {
       VoltLabApp()
     }
-    skipOnboardingIfShown()
+    composeTestRule.skipOnboardingIfShown()
 
     // Redundant shortcut rows were removed from Home
     assertTrue(composeTestRule.onAllNodesWithTag("home_quick_learn").fetchSemanticsNodes().isEmpty())
@@ -133,7 +119,7 @@ class ExampleRobolectricTest {
     composeTestRule.setContent {
       VoltLabApp()
     }
-    skipOnboardingIfShown()
+    composeTestRule.skipOnboardingIfShown()
 
     // Projects dashboard renders cleanly
     composeTestRule.onNodeWithText("VoltLab Workbench").assertIsDisplayed()
@@ -156,7 +142,7 @@ class ExampleRobolectricTest {
     composeTestRule.setContent {
       VoltLabApp()
     }
-    skipOnboardingIfShown()
+    composeTestRule.skipOnboardingIfShown()
 
     composeTestRule.onNodeWithTag("tab_demos").performClick()
     composeTestRule.waitForIdle()
@@ -192,7 +178,7 @@ class ExampleRobolectricTest {
     composeTestRule.setContent {
       VoltLabApp()
     }
-    skipOnboardingIfShown()
+    composeTestRule.skipOnboardingIfShown()
 
     // Switch theme in Settings (Light -> AMOLED)
     composeTestRule.onNodeWithTag("tab_settings").performClick()
@@ -227,7 +213,7 @@ class ExampleRobolectricTest {
     composeTestRule.setContent {
       VoltLabApp()
     }
-    skipOnboardingIfShown()
+    composeTestRule.skipOnboardingIfShown()
 
     composeTestRule.onNodeWithTag("tab_settings").performClick()
     composeTestRule.waitForIdle()
@@ -248,7 +234,7 @@ class ExampleRobolectricTest {
     composeTestRule.setContent {
       VoltLabApp()
     }
-    skipOnboardingIfShown()
+    composeTestRule.skipOnboardingIfShown()
 
     composeTestRule.onNodeWithTag("tab_demos").performClick()
     composeTestRule.waitForIdle()
@@ -283,7 +269,7 @@ class ExampleRobolectricTest {
     composeTestRule.setContent {
       VoltLabApp()
     }
-    skipOnboardingIfShown()
+    composeTestRule.skipOnboardingIfShown()
 
     composeTestRule.onNodeWithTag("tab_learn").performClick()
     composeTestRule.waitForIdle()
@@ -346,7 +332,7 @@ class ExampleRobolectricTest {
     composeTestRule.setContent {
       VoltLabApp()
     }
-    skipOnboardingIfShown()
+    composeTestRule.skipOnboardingIfShown()
 
     composeTestRule.onNodeWithTag("tab_demos").performClick()
     composeTestRule.waitForIdle()
@@ -380,7 +366,7 @@ class ExampleRobolectricTest {
     composeTestRule.setContent {
       VoltLabApp()
     }
-    skipOnboardingIfShown()
+    composeTestRule.skipOnboardingIfShown()
 
     // Open Troubleshooting Lab via Learn tab
     composeTestRule.onNodeWithTag("tab_learn").performClick()

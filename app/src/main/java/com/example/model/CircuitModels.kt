@@ -6,7 +6,81 @@ import kotlinx.serialization.Serializable
 enum class VisualizationMode(val label: String) {
   SCHEMATIC("Schematic"),
   REALISTIC("Realistic"),
+  BREADBOARD("Breadboard"),
 }
+
+@Serializable
+enum class ToleranceDistribution(val label: String) {
+  UNIFORM("Uniform"),
+  NORMAL("Gaussian (Normal)"),
+}
+
+@Serializable
+data class ComponentToleranceSpec(
+  val componentId: String,
+  val paramKey: String,
+  val percentTolerance: Double = 5.0,
+  val distribution: ToleranceDistribution = ToleranceDistribution.NORMAL,
+  val minLimit: Double? = null,
+  val maxLimit: Double? = null,
+)
+
+@Serializable
+enum class SubcircuitPortSide {
+  LEFT,
+  RIGHT,
+  TOP,
+  BOTTOM,
+}
+
+@Serializable
+data class SubcircuitPinMapping(
+  val pinId: String,
+  val pinName: String,
+  val internalComponentId: String,
+  val internalPinId: String,
+  val side: SubcircuitPortSide = SubcircuitPortSide.LEFT,
+)
+
+@Serializable
+data class HierarchicalSubcircuitDef(
+  val id: String,
+  val name: String,
+  val shortPrefix: String = "BLK",
+  val description: String = "",
+  val pins: List<SubcircuitPinMapping> = emptyList(),
+  val internalComponents: List<PlacedComponent> = emptyList(),
+  val internalWires: List<Wire> = emptyList(),
+  val internalNetLabels: Map<String, String> = emptyMap(),
+  val internalTolerances: Map<String, ComponentToleranceSpec> = emptyMap(),
+  val updatedAtMillis: Long = System.currentTimeMillis(),
+) {
+  companion object {
+    const val TYPE_ID = "hierarchical_subcircuit"
+  }
+}
+
+@Serializable
+data class BreadboardPartPlacement(
+  val componentId: String,
+  val pinHoles: Map<String, String> = emptyMap(),
+)
+
+@Serializable
+data class BreadboardJumperWire(
+  val id: String,
+  val fromHole: String,
+  val toHole: String,
+  val colorTag: String = "blue",
+  val sourceWireId: String? = null,
+)
+
+@Serializable
+data class BreadboardLayoutState(
+  val columns: Int = 30,
+  val placements: Map<String, BreadboardPartPlacement> = emptyMap(),
+  val jumpers: List<BreadboardJumperWire> = emptyList(),
+)
 
 @Serializable
 enum class ElectricalOverlayMode(val label: String, val shortLabel: String) {
@@ -129,9 +203,12 @@ data class CircuitProject(
   val annotations: List<CanvasAnnotation> = emptyList(),
   val netLabels: Map<String, String> = emptyMap(),
   val snapshots: List<SimulationSnapshotRecord> = emptyList(),
+  val tolerances: Map<String, ComponentToleranceSpec> = emptyMap(),
+  val subcircuitDefinitions: List<HierarchicalSubcircuitDef> = emptyList(),
+  val breadboardState: BreadboardLayoutState? = null,
 ) {
   companion object {
-    const val CURRENT_SCHEMA_VERSION = 1
+    const val CURRENT_SCHEMA_VERSION = 2
   }
 }
 
@@ -176,6 +253,7 @@ data class EditorPreferences(
   val favoriteComponentIds: Set<String> = emptySet(),
   val recentComponentIds: List<String> = emptyList(),
   val customComponents: List<CustomComponentDefinition> = emptyList(),
+  val hierarchicalSubcircuits: List<HierarchicalSubcircuitDef> = emptyList(),
   val troubleSolvedIds: Set<String> = emptySet(),
   val troubleAttempts: Map<String, Int> = emptyMap(),
   val troubleHintsUsed: Map<String, Int> = emptyMap(),

@@ -26,7 +26,7 @@ object ElectroDigitalMcuCatalog {
   private fun gateInfo(name: String, expr: String, truth: String) =
     EducationalInfo(
       purpose = "Implements the Boolean $name logic operation on thresholded analog/digital signals.",
-      operatingPrinciple = "Inputs ≥ V_IH (2.5 V) register as Logic 1; ≤ V_IL (1.5 V) register as Logic 0. Output drives 0 V or Vhigh.",
+      operatingPrinciple = "Inputs ≥ 2.2 V register as Logic 1; < 2.2 V register as Logic 0 (keep drivers ≥ 2.5 V / ≤ 1.5 V for clean margin). Output drives 0 V or Vhigh.",
       characteristics = listOf("Truth table: $truth", "Co-simulated seamlessly with resistors, LEDs, and RC delays"),
       applications = listOf("Combinational logic", "Control interlocks", "Arithmetic & decoding"),
       advantagesAndLimitations = "Outputs can directly drive LEDs through current-limiting resistors.",

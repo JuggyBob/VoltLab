@@ -154,8 +154,8 @@ object GuidedLessonsLevel2 {
         summary = "Sweep a 3-terminal rotary potentiometer wiper smoothly from 0 V to 5 V.",
         objectives = listOf("Wire A, W, and B pins properly", "Sweep wiper position α from 0.01 to 0.99"),
         intro = "A potentiometer builds an entire adjustable voltage divider into one rotary knob.",
-        theory = "When A connects to 5 V and B to GND, wiper W outputs V_W = α · 5 V continuously as you turn the knob.",
-        equations = listOf(lEq("Wiper Voltage", "V_W = V_B + α · (V_A - V_B)", "α ∈ (0.01, 0.99).")),
+        theory = "When A connects to 5 V and B to GND, wiper W outputs V_W = (1 - α) · 5 V continuously as you turn the knob.",
+        equations = listOf(lEq("Wiper Voltage", "V_W = V_A + α · (V_B - V_A)", "α ∈ (0.01, 0.99).")),
         project = lProject(
           id = "gl_l2_04",
           name = "Potentiometer Dial",
@@ -176,7 +176,7 @@ object GuidedLessonsLevel2 {
           ),
         ),
         steps = listOf(
-          lStep(1, "Simulate at α = 0.60", "Tap Simulate to see V_WIPER read 2.00 V (0.4 from p1 or 0.6 toward A depending on orientation).", "Use Quick Value on POT1 to drag the Wiper Slider!", comps = listOf("pot", "vm"), requireSim = true),
+          lStep(1, "Simulate at α = 0.60", "Tap Simulate to see V_WIPER read 2.00 V (with A at 5 V and B at 0 V, V_W = (1 - 0.60) × 5 V = 2.00 V).", "Use Quick Value on POT1 to drag the Wiper Slider!", comps = listOf("pot", "vm"), requireSim = true),
         ),
         experiments = listOf("Tap POT1 -> Value and slide Wiper Position to 25% and 80%."),
         quiz = listOf(
@@ -425,8 +425,8 @@ object GuidedLessonsLevel2 {
         summary = "Protect batteries and wiring by triggering a 500 mA fuse during an accidental overload.",
         objectives = listOf("Observe normal safe operation below rated current", "Trigger fuse blow above 500 mA"),
         intro = "Short circuits or failed components can pull dangerous currents that melt wires and overheat batteries. Fuses sacrifice a thin metal link to break the circuit automatically.",
-        theory = "When current stays below ratedCurrent (e.g. 500 mA), the fuse conducts at ~0.05 Ω. Exceeding the rating opens the fuse into a permanent break until reset.",
-        equations = listOf(lEq("Fuse Trip Condition", "|I_branch| > I_rated", "Latches open on overcurrent fault.")),
+        theory = "When current stays below ratedCurrent (e.g. 500 mA), the fuse conducts at ~0.05 Ω. In this simulator, exceeding ratedCurrent trips the fuse immediately into an open break until reset (real physical fuses follow an inverse-time I²t thermal curve).",
+        equations = listOf(lEq("Fuse Trip Condition", "|I_branch| > I_rated", "Latches open immediately in simulation.")),
         project = lProject(
           id = "gl_l2_10",
           name = "Fuse Overload Lab",
@@ -448,7 +448,7 @@ object GuidedLessonsLevel2 {
         ),
         steps = listOf(
           lStep(1, "Simulate Safe Load (400 mA)", "With 25 Ω load at 10 V, I = 400 mA < 500 mA, so F1 stays intact!", "Normal continuous operation.", comps = listOf("f1", "am"), requireSim = true),
-          lStep(2, "Cause an Overload (10 Ω)", "Quick-edit RLOAD to 10 Ω (1.0 A demand) and simulate—watch F1 blow and drop current to 0 A!", "Reset 'Tripped State' in F1 Props after fixing RLOAD.", comps = listOf("r1", "f1")),
+          lStep(2, "Cause an Overload (10 Ω)", "Quick-edit RLOAD to 10 Ω (1.0 A demand) and simulate—watch F1 trip immediately and drop current to 0 A!", "Reset 'Tripped State' in F1 Props after fixing RLOAD.", comps = listOf("r1", "f1")),
         ),
         experiments = listOf("Swap F1 for a Circuit Breaker rated at 0.25 A and test an overload."),
         quiz = listOf(

@@ -1,7 +1,13 @@
 package com.example.editor
 
+import com.example.model.BreadboardLayoutState
 import com.example.model.CanvasAnnotation
+import com.example.model.ComponentToleranceSpec
+import com.example.model.HierarchicalSubcircuitDef
 import com.example.model.PlacedComponent
+import com.example.model.SimulationSettings
+import com.example.model.SimulationSnapshotRecord
+import com.example.model.VisualizationMode
 import com.example.model.Wire
 
 data class CircuitEditState(
@@ -9,6 +15,12 @@ data class CircuitEditState(
   val wires: List<Wire>,
   val annotations: List<CanvasAnnotation> = emptyList(),
   val netLabels: Map<String, String> = emptyMap(),
+  val tolerances: Map<String, ComponentToleranceSpec> = emptyMap(),
+  val subcircuitDefinitions: List<HierarchicalSubcircuitDef> = emptyList(),
+  val breadboardState: BreadboardLayoutState? = null,
+  val simulationSettings: SimulationSettings? = null,
+  val snapshots: List<SimulationSnapshotRecord>? = null,
+  val preferredVisualization: VisualizationMode? = null,
 )
 
 class UndoRedoStack(private val maxHistory: Int = 60) {
@@ -19,7 +31,14 @@ class UndoRedoStack(private val maxHistory: Int = 60) {
   val canRedo: Boolean get() = redoStack.isNotEmpty()
 
   fun push(previousState: CircuitEditState) {
-    if (undoStack.lastOrNull() == previousState) return
+    if (maxHistory <= 0) {
+      redoStack.clear()
+      return
+    }
+    if (undoStack.lastOrNull() == previousState) {
+      redoStack.clear()
+      return
+    }
     if (undoStack.size >= maxHistory) {
       undoStack.removeFirst()
     }

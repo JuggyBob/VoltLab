@@ -91,7 +91,7 @@
             "hints": [
                 "Miss die Spannung über LP1 mit dem Labor-Multimeter.",
                 "Die Leistung steigt mit V²/R — bei 2 V erhält eine 12-V-Lampe unter 3 % der Nennleistung!",
-                "Stelle V1 auf 10 V – 12 V ein."
+                "Stelle V1 auf 11 V – 12 V ein."
             ],
             "diagnosisOptions": {
                 "o1": "V1 steht auf 2,0 V statt der 12-V-Nennspannung der Lampe",

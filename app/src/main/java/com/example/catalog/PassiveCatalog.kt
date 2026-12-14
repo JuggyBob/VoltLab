@@ -224,10 +224,10 @@ object PassiveCatalog {
         params =
           listOf(
             ParamDefinition("r25", "R at 25°C", ParamType.DOUBLE, "100", "Ω", 0.5, 1e6),
-            ParamDefinition("alpha", "Temp Coeff α", ParamType.DOUBLE, "0.02", "1/°C", 0.001, 0.2),
+            ParamDefinition("alpha", "Temp Coeff α", ParamType.DOUBLE, "0.02", "1/°C", 0.001, 0.05),
             ParamDefinition("temperatureC", "Temperature", ParamType.DOUBLE, "25", "°C", -55.0, 180.0),
           ),
-        educationalInfo = resistorInfo("Resistance increases with temperature; used in resettable polyfuses."),
+        educationalInfo = resistorInfo("Resistance increases linearly with temperature (clamped at 0.5 Ω floor below zero); used in resettable polyfuses."),
       ),
       ComponentDefinition(
         typeId = "ldr",
@@ -382,7 +382,7 @@ object PassiveCatalog {
             operatingPrinciple = "Alternating current in the primary induces magnetic flux in the core, inducing proportional EMF in the secondary.",
             characteristics = listOf("V₁/V₂ = N₁/N₂", "I₂/I₁ = N₁/N₂ (ideal power conservation)"),
             applications = listOf("AC mains step-down power supplies", "Impedance matching", "Galvanic isolation"),
-            advantagesAndLimitations = "Simple and rugged; only transforms changing (AC) currents, saturates on DC.",
+            advantagesAndLimitations = "Simple and rugged; modeled with an ideal turns ratio + winding resistance (no finite magnetizing inductance or core saturation). Only transforms changing (AC) currents.",
             equations = listOf(FormulaEntry("Turns Ratio", "V_sec / V_pri = N₂ / N₁", "Voltage scales inversely with N1:N2 ratio.")),
             practicalExample = "A 10:1 transformer turns 120 Vrms into 12 Vrms before a bridge rectifier.",
           ),
@@ -405,10 +405,10 @@ object PassiveCatalog {
           ),
         params =
           listOf(
-            ParamDefinition("ratio", "Coupling Ratio", ParamType.DOUBLE, "1.0", "", 0.1, 20.0),
+            ParamDefinition("ratio", "Turns Ratio (N1:N2)", ParamType.DOUBLE, "1.0", "", 0.1, 20.0),
             ParamDefinition("windingR", "Winding R", ParamType.DOUBLE, "0.5", "Ω", 0.05, 500.0),
           ),
-        educationalInfo = inductorInfo("Shares magnetic core flux between two windings."),
+        educationalInfo = inductorInfo("Ideal turns ratio + winding resistance model (omits finite magnetizing inductance and leakage flux)."),
       ),
       ComponentDefinition(
         typeId = "ferrite_bead",
@@ -423,7 +423,7 @@ object PassiveCatalog {
             ParamDefinition("inductance", "HF Inductance", ParamType.DOUBLE, "10e-6", "H", 1e-8, 1e-2),
             ParamDefinition("seriesResistance", "DCR", ParamType.DOUBLE, "0.2", "Ω", 0.01, 50.0),
           ),
-        educationalInfo = inductorInfo("Dissipates high-frequency RF noise while passing DC cleanly."),
+        educationalInfo = inductorInfo("Modeled as simplified L + DCR impedance (omits frequency-dependent resistive HF loss)."),
       ),
       ComponentDefinition(
         typeId = "fuse",

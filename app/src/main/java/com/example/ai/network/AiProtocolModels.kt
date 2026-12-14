@@ -22,10 +22,18 @@ data class AiToolExecutionMessage(
   val isError: Boolean,
 )
 
+data class AiImageAttachment(
+  val mimeType: String,
+  val base64Data: String,
+)
+
 sealed interface AiProtocolMessage {
   data class System(val text: String) : AiProtocolMessage
 
-  data class User(val text: String) : AiProtocolMessage
+  data class User(
+    val text: String,
+    val images: List<AiImageAttachment> = emptyList(),
+  ) : AiProtocolMessage
 
   data class Assistant(
     val text: String,

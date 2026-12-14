@@ -5,12 +5,11 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -61,6 +60,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -74,6 +74,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.BuildConfig
 import com.example.catalog.ComponentCatalog
@@ -128,13 +129,13 @@ internal fun SettingsSubpageScaffold(
       Modifier
         .fillMaxSize()
         .verticalScroll(rememberScrollState())
-        .padding(horizontal = 16.dp, vertical = 10.dp),
+        .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
     verticalArrangement = Arrangement.spacedBy(12.dp),
   ) {
     Row(
-      modifier = Modifier.fillMaxWidth(),
+      modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
       verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(8.dp),
+      horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
       VoltLabToolbarIconButton(
         icon = Icons.AutoMirrored.Rounded.ArrowBack,
@@ -142,13 +143,25 @@ internal fun SettingsSubpageScaffold(
         onClick = onBack,
         modifier = Modifier.testTag("settings_subpage_back_btn"),
       )
-      Column(modifier = Modifier.weight(1f)) {
-        Text(title, style = MaterialTheme.typography.headlineMedium, color = tokens.textPrimary)
-        Text(subtitle, style = MaterialTheme.typography.labelSmall, color = tokens.textSecondary)
+      Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+        Text(
+          text = title,
+          style = MaterialTheme.typography.headlineMedium,
+          color = tokens.textPrimary,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+          text = subtitle,
+          style = MaterialTheme.typography.labelSmall,
+          color = tokens.textSecondary,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+        )
       }
     }
     content()
-    Spacer(Modifier.height(20.dp))
+    Spacer(Modifier.height(12.dp))
   }
 }
 
@@ -226,6 +239,19 @@ internal fun AppearanceSettingsSubscreen(
         ) {
           item(key = "custom_wheel") {
             val isCustom = preferences.customAccentHex != null
+            val rainbowBrush = remember {
+              Brush.sweepGradient(
+                listOf(
+                  Color(0xFFFF3B30),
+                  Color(0xFFFFCC00),
+                  Color(0xFF34C759),
+                  Color(0xFF00C7BE),
+                  Color(0xFF007AFF),
+                  Color(0xFFAF52DE),
+                  Color(0xFFFF3B30),
+                )
+              )
+            }
             Box(
               modifier =
                 Modifier
@@ -236,20 +262,7 @@ internal fun AppearanceSettingsSubscreen(
               contentAlignment = Alignment.Center,
             ) {
               Canvas(modifier = Modifier.fillMaxSize()) {
-                drawCircle(
-                  brush =
-                    Brush.sweepGradient(
-                      listOf(
-                        Color(0xFFFF3B30),
-                        Color(0xFFFFCC00),
-                        Color(0xFF34C759),
-                        Color(0xFF00C7BE),
-                        Color(0xFF007AFF),
-                        Color(0xFFAF52DE),
-                        Color(0xFFFF3B30),
-                      )
-                    ),
-                )
+                drawCircle(brush = rainbowBrush)
                 drawCircle(
                   color = tokens.surfaceCard,
                   radius = size.minDimension * 0.30f,
@@ -351,12 +364,15 @@ internal fun AppearanceSettingsSubscreen(
 
         HorizontalDivider(color = tokens.borderSubtle)
 
-        SettingToggleRow(
-          strings["settings_default_vis_toggle_title"],
-          strings["settings_default_vis_toggle_sub"],
-          preferences.defaultVisualization == VisualizationMode.REALISTIC,
-        ) { realistic ->
-          onUpdatePrefs { it.copy(defaultVisualization = if (realistic) VisualizationMode.REALISTIC else VisualizationMode.SCHEMATIC) }
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+          Text(strings["settings_default_vis_toggle_title"], style = MaterialTheme.typography.titleSmall, color = tokens.textPrimary)
+          VoltLabSegmentedControl(
+            items = VisualizationMode.entries,
+            selected = preferences.defaultVisualization,
+            labelProvider = { strings.visModeLabel(it) },
+            onSelect = { vm -> onUpdatePrefs { it.copy(defaultVisualization = vm) } },
+          )
+          Text(strings["settings_default_vis_toggle_sub"], style = MaterialTheme.typography.bodySmall, color = tokens.textSecondary)
         }
       }
     }
@@ -489,24 +505,28 @@ internal fun EditorSettingsSubscreen(
         }
         HorizontalDivider(color = tokens.borderSubtle)
         Column {
+          var gridSpacingDraft by remember(preferences.gridSpacingDp) { mutableFloatStateOf(preferences.gridSpacingDp) }
           Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(strings["settings_ed_grid_spacing"], style = MaterialTheme.typography.bodyMedium, color = tokens.textPrimary)
-            Text("${preferences.gridSpacingDp.roundToInt()} dp", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+            Text("${gridSpacingDraft.roundToInt()} dp", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
           }
           Slider(
-            value = preferences.gridSpacingDp,
-            onValueChange = { v -> onUpdatePrefs { it.copy(gridSpacingDp = v) } },
+            value = gridSpacingDraft,
+            onValueChange = { gridSpacingDraft = it },
+            onValueChangeFinished = { onUpdatePrefs { it.copy(gridSpacingDp = gridSpacingDraft) } },
             valueRange = 16f..36f,
           )
         }
         Column {
+          var defaultZoomDraft by remember(preferences.defaultZoom) { mutableFloatStateOf(preferences.defaultZoom) }
           Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(strings["settings_ed_default_zoom"], style = MaterialTheme.typography.bodyMedium, color = tokens.textPrimary)
-            Text("${(preferences.defaultZoom * 100).roundToInt()}%", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+            Text("${(defaultZoomDraft * 100).roundToInt()}%", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
           }
           Slider(
-            value = preferences.defaultZoom,
-            onValueChange = { v -> onUpdatePrefs { it.copy(defaultZoom = v) } },
+            value = defaultZoomDraft,
+            onValueChange = { defaultZoomDraft = it },
+            onValueChangeFinished = { onUpdatePrefs { it.copy(defaultZoom = defaultZoomDraft) } },
             valueRange = 0.6f..1.5f,
           )
         }
@@ -540,7 +560,6 @@ internal fun EditorSettingsSubscreen(
   }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SimulationSettingsSubscreen(
   preferences: EditorPreferences,
@@ -566,20 +585,26 @@ internal fun SimulationSettingsSubscreen(
         )
 
         Column {
+          var simSpeedDraft by remember(preferences.defaultSimSpeed) { mutableFloatStateOf(preferences.defaultSimSpeed) }
           Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(strings["settings_sim_speed"], style = MaterialTheme.typography.bodyMedium, color = tokens.textPrimary)
-            Text("${UnitFormatter.formatNumber(preferences.defaultSimSpeed.toDouble(), 2)}x", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+            Text("${UnitFormatter.formatNumber(simSpeedDraft.toDouble(), 2)}x", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
           }
           Slider(
-            value = preferences.defaultSimSpeed,
-            onValueChange = { s -> onUpdatePrefs { it.copy(defaultSimSpeed = s) } },
+            value = simSpeedDraft,
+            onValueChange = { simSpeedDraft = it },
+            onValueChangeFinished = { onUpdatePrefs { it.copy(defaultSimSpeed = simSpeedDraft) } },
             valueRange = 0.25f..4.0f,
           )
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
           Text(strings["settings_sim_dt"], style = MaterialTheme.typography.bodyMedium, color = tokens.textPrimary)
-          FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+          Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("sim_dt_selector_row"),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
             listOf(
               1e-4 to strings["settings_sim_dt_fine"],
               5e-4 to strings["settings_sim_dt_default"],
@@ -597,7 +622,11 @@ internal fun SimulationSettingsSubscreen(
 
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
           Text(strings["settings_sim_dur"], style = MaterialTheme.typography.bodyMedium, color = tokens.textPrimary)
-          FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+          Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("sim_dur_selector_row"),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
             listOf(
               0.05 to UnitFormatter.formatSI(0.05, "s", 0),
               0.2 to UnitFormatter.formatSI(0.2, "s", 0),
@@ -611,6 +640,22 @@ internal fun SimulationSettingsSubscreen(
               )
             }
           }
+          val estimatedSteps = kotlin.math.round(
+            preferences.defaultDurationSec / preferences.defaultTimeStepSec.coerceAtLeast(1e-6)
+          ).toLong().coerceAtLeast(1L)
+          val highStepCount = estimatedSteps > 20_000L
+          Text(
+            text = strings.format("settings_sim_steps_preview", estimatedSteps.toString()),
+            style = MaterialTheme.typography.labelSmall,
+            color = if (highStepCount) WarningAmberColor else tokens.textSecondary,
+          )
+          if (highStepCount) {
+            Text(
+              text = strings["settings_sim_steps_high"],
+              style = MaterialTheme.typography.bodySmall,
+              color = WarningAmberColor,
+            )
+          }
         }
       }
     }
@@ -619,7 +664,11 @@ internal fun SimulationSettingsSubscreen(
     VoltLabPanelCard(cornerRadius = 12.dp, modifier = Modifier.fillMaxWidth()) {
       Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(strings["settings_sim_precision"], style = MaterialTheme.typography.titleSmall, color = tokens.textPrimary)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(
+          modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("sim_precision_selector_row"),
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
           listOf(1, 2, 3).forEach { dec ->
             VoltLabFilterChip(
               selected = preferences.measurementDecimals == dec,
@@ -769,7 +818,11 @@ internal fun LearningSettingsSubscreen(
         }
         HorizontalDivider(color = tokens.borderSubtle)
         Text(strings["settings_learn_focus"], style = MaterialTheme.typography.titleSmall, color = tokens.textPrimary)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(
+          modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
           LearningLevel.entries.forEach { lvl ->
             VoltLabFilterChip(
               selected = preferences.preferredLearningLevel == lvl.number,
@@ -854,6 +907,7 @@ internal fun StorageSettingsSubscreen(
       Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Button(
           onClick = onExportBackup,
+          enabled = projects.isNotEmpty(),
           shape = RoundedCornerShape(9.dp),
           modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
         ) {
@@ -925,7 +979,7 @@ internal fun SupportSettingsSubscreen(
     subtitle = strings["support_subtitle"],
     onBack = onBack,
   ) {
-    if (launchError != null) {
+    launchError?.let { errMsg ->
       Surface(
         color = ErrorRedColor.copy(alpha = 0.12f),
         border = BorderStroke(1.dp, ErrorRedColor.copy(alpha = 0.35f)),
@@ -933,7 +987,7 @@ internal fun SupportSettingsSubscreen(
         modifier = Modifier.fillMaxWidth(),
       ) {
         Text(
-          text = launchError!!,
+          text = errMsg,
           style = MaterialTheme.typography.bodySmall,
           color = ErrorRedColor,
           modifier = Modifier.padding(12.dp),
@@ -1184,24 +1238,6 @@ private fun InfoRow(label: String, detail: String) {
   Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
     Text(label, style = MaterialTheme.typography.labelLarge, color = tokens.textPrimary)
     Text(detail, style = MaterialTheme.typography.bodySmall, color = tokens.textSecondary)
-  }
-}
-
-@Composable
-private fun SettingSliderRow(
-  label: String,
-  valueText: String,
-  value: Float,
-  range: ClosedFloatingPointRange<Float>,
-  onValueChange: (Float) -> Unit,
-) {
-  val tokens = VoltLabThemeTokens.current
-  Column {
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-      Text(label, style = MaterialTheme.typography.labelSmall, color = tokens.textSecondary)
-      Text(valueText, style = MaterialTheme.typography.labelSmall, color = tokens.textPrimary)
-    }
-    Slider(value = value, onValueChange = onValueChange, valueRange = range)
   }
 }
 

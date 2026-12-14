@@ -34,6 +34,7 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -44,6 +45,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,6 +64,7 @@ import com.example.model.GuidedLesson
 import com.example.model.LearningLevel
 import com.example.model.LearningProgress
 import com.example.model.TroubleDifficulty
+import com.example.ui.components.VoltLabPageHeader
 import com.example.ui.components.VoltLabPanelCard
 import com.example.ui.components.VoltLabSectionHeader
 import com.example.ui.theme.SuccessGreenColor
@@ -79,98 +82,94 @@ fun LearnScreen(
   val tokens = VoltLabThemeTokens.current
   val strings = LocalStrings.current
   val catalog = LocalLocalizedCatalog.current
-  val progress by preferencesRepository.learningProgress.collectAsStateWithLifecycle(initialValue = LearningProgress())
+  val loadedProgress by preferencesRepository.learningProgress.collectAsStateWithLifecycle(initialValue = null)
+  if (loadedProgress == null) {
+    Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+      CircularProgressIndicator()
+    }
+    return
+  }
+  val progress = loadedProgress ?: LearningProgress()
   val allLessons = GuidedLearningCatalog.allLessons
-  val completedCount = progress.completedLessonIds.size
+  val completedCount = allLessons.count { progress.isLessonCompleted(it.id) }
+  val allCompleted = allLessons.isNotEmpty() && completedCount == allLessons.size
 
-  var expandedLevelNumber by remember(preferences.preferredLearningLevel) {
+  var expandedLevelNumber by rememberSaveable(preferences.preferredLearningLevel) {
     mutableIntStateOf(preferences.preferredLearningLevel.coerceIn(1, 5))
   }
 
   val resumeLesson =
-    remember(progress) {
-      GuidedLearningCatalog.findLesson(progress.currentLessonId ?: "")
-        ?: allLessons.firstOrNull { !progress.isLessonCompleted(it.id) }
-        ?: allLessons.first()
+    remember(progress, allLessons) {
+      if (allLessons.isEmpty()) null
+      else {
+        GuidedLearningCatalog.findLesson(progress.currentLessonId ?: "")
+          ?: allLessons.firstOrNull { !progress.isLessonCompleted(it.id) }
+          ?: allLessons.firstOrNull()
+      }
     }
 
   Column(
     modifier = modifier.fillMaxSize().padding(horizontal = 16.dp),
     verticalArrangement = Arrangement.spacedBy(10.dp),
   ) {
-    Spacer(Modifier.height(6.dp))
-
-    // Header
-    Row(
-      modifier = Modifier.fillMaxWidth(),
-      verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-      Box(
-        modifier =
-          Modifier
-            .size(36.dp)
-            .clip(RoundedCornerShape(9.dp))
-            .background(tokens.accentSoftFill)
-            .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f), RoundedCornerShape(9.dp)),
-        contentAlignment = Alignment.Center,
-      ) {
-        Icon(Icons.Rounded.School, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-      }
-      Column(modifier = Modifier.weight(1f)) {
-        Text(
-          text = strings["learn_title"],
-          style = MaterialTheme.typography.headlineMedium,
-          color = tokens.textPrimary,
-        )
-        Text(
-          text = strings.format("learn_subtitle_progress", completedCount, allLessons.size),
-          style = MaterialTheme.typography.labelSmall,
-          color = tokens.textSecondary,
-        )
-      }
-    }
+    VoltLabPageHeader(
+      icon = Icons.Rounded.School,
+      title = strings["learn_title"],
+      subtitle = strings.format("learn_subtitle_progress", completedCount, allLessons.size),
+    )
 
     // Overall Progress & Continue Card
-    val locResumeLesson = remember(resumeLesson, catalog) { catalog.lesson(resumeLesson) }
-    VoltLabPanelCard(cornerRadius = 12.dp, modifier = Modifier.fillMaxWidth()) {
-      Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-          Column(Modifier.weight(1f)) {
-            Text(
-              text = strings.format(
-                if (completedCount == 0) "learn_next_up_badge" else "learn_resume_badge",
-                strings.learningLevelBadge(resumeLesson.level),
-              ),
-              style = MaterialTheme.typography.labelSmall,
-              color = MaterialTheme.colorScheme.primary,
-            )
-            Text(
-              text = locResumeLesson.title,
-              style = MaterialTheme.typography.titleSmall,
-              color = tokens.textPrimary,
-              maxLines = 1,
-              overflow = TextOverflow.Ellipsis,
-            )
+    if (resumeLesson != null) {
+      val locResumeLesson = remember(resumeLesson, catalog) { catalog.lesson(resumeLesson) }
+      VoltLabPanelCard(cornerRadius = 12.dp, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+          Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.weight(1f)) {
+              Text(
+                text =
+                  when {
+                    allCompleted -> strings["learn_all_complete_badge"]
+                    completedCount == 0 -> strings.format("learn_next_up_badge", strings.learningLevelBadge(resumeLesson.level))
+                    else -> strings.format("learn_resume_badge", strings.learningLevelBadge(resumeLesson.level))
+                  },
+                style = MaterialTheme.typography.labelSmall,
+                color = if (allCompleted) SuccessGreenColor else MaterialTheme.colorScheme.primary,
+              )
+              Text(
+                text = locResumeLesson.title,
+                style = MaterialTheme.typography.titleSmall,
+                color = tokens.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+              )
+            }
+            Spacer(Modifier.width(8.dp))
+            Button(
+              onClick = { onOpenLesson(resumeLesson.id) },
+              shape = RoundedCornerShape(9.dp),
+              contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+              modifier = Modifier.testTag("learn_resume_btn"),
+            ) {
+              Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
+              Spacer(Modifier.width(4.dp))
+              Text(
+                text =
+                  when {
+                    allCompleted -> strings["learn_review_btn"]
+                    completedCount == 0 -> strings["learn_start_btn"]
+                    else -> strings["lesson_btn_resume"]
+                  },
+                style = MaterialTheme.typography.labelLarge,
+              )
+            }
           }
-          Spacer(Modifier.width(8.dp))
-          Button(
-            onClick = { onOpenLesson(resumeLesson.id) },
-            shape = RoundedCornerShape(9.dp),
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-            modifier = Modifier.testTag("learn_resume_btn"),
-          ) {
-            Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
-            Spacer(Modifier.width(4.dp))
-            Text(if (completedCount == 0) strings["learn_start_btn"] else strings["lesson_btn_resume"], style = MaterialTheme.typography.labelLarge)
-          }
+          LinearProgressIndicator(
+            progress = { (completedCount.toFloat() / allLessons.size.coerceAtLeast(1)).coerceIn(0f, 1f) },
+            modifier = Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(3.dp)),
+            color = if (allCompleted) SuccessGreenColor else MaterialTheme.colorScheme.primary,
+            trackColor = tokens.surfaceMuted,
+          )
         }
-        LinearProgressIndicator(
-          progress = { (completedCount.toFloat() / allLessons.size.coerceAtLeast(1)).coerceIn(0f, 1f) },
-          modifier = Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(3.dp)),
-          color = MaterialTheme.colorScheme.primary,
-          trackColor = tokens.surfaceMuted,
-        )
       }
     }
 
@@ -238,6 +237,7 @@ fun LearnScreen(
       items(LearningLevel.entries, key = { it.name }) { level ->
         val levelLessons = remember(level) { GuidedLearningCatalog.lessonsForLevel(level) }
         val doneInLevel = levelLessons.count { progress.isLessonCompleted(it.id) }
+        val levelComplete = levelLessons.isNotEmpty() && doneInLevel == levelLessons.size
         val isExpanded = expandedLevelNumber == level.number
 
         VoltLabPanelCard(
@@ -257,10 +257,10 @@ fun LearnScreen(
                       Modifier
                         .size(34.dp)
                         .clip(RoundedCornerShape(8.dp))
-                        .background(if (doneInLevel == levelLessons.size) SuccessGreenColor.copy(alpha = 0.16f) else tokens.accentSoftFill)
+                        .background(if (levelComplete) SuccessGreenColor.copy(alpha = 0.16f) else tokens.accentSoftFill)
                         .border(
                           1.dp,
-                          if (doneInLevel == levelLessons.size) SuccessGreenColor.copy(alpha = 0.45f)
+                          if (levelComplete) SuccessGreenColor.copy(alpha = 0.45f)
                           else MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
                           RoundedCornerShape(8.dp),
                         ),
@@ -269,7 +269,7 @@ fun LearnScreen(
                     Text(
                       text = "L${level.number}",
                       style = MaterialTheme.typography.titleSmall,
-                      color = if (doneInLevel == levelLessons.size) SuccessGreenColor else MaterialTheme.colorScheme.primary,
+                      color = if (levelComplete) SuccessGreenColor else MaterialTheme.colorScheme.primary,
                     )
                   }
                   Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -287,7 +287,7 @@ fun LearnScreen(
                   LinearProgressIndicator(
                     progress = { (doneInLevel.toFloat() / levelLessons.size.coerceAtLeast(1)).coerceIn(0f, 1f) },
                     modifier = Modifier.weight(1f).height(4.dp).clip(RoundedCornerShape(2.dp)),
-                    color = if (doneInLevel == levelLessons.size) SuccessGreenColor else MaterialTheme.colorScheme.primary,
+                    color = if (levelComplete) SuccessGreenColor else MaterialTheme.colorScheme.primary,
                     trackColor = tokens.surfaceMuted,
                   )
                   Text(

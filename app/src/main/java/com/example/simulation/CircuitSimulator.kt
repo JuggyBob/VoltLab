@@ -31,60 +31,93 @@ class CircuitSimulator {
     project: CircuitProject,
     localization: LocalizedCatalogBundle? = null,
   ): SimulationSnapshot {
+    val expanded = SubcircuitExpander.expand(project)
+    if (expanded.expansionErrors.isNotEmpty()) {
+      return SimulationSnapshot(
+        status = SimulationStatus.ERROR,
+        analysisMode = AnalysisMode.DC_OP,
+        warnings = expanded.expansionErrors,
+        errorMessage = expanded.expansionErrors.first().message,
+      )
+    }
+    val flatProj = expanded.flatProject
     val strings = localization?.ui
-    val connectivity = ConnectivityAnalyzer.analyze(project.components, project.wires, strings, localization)
+    val connectivity = ConnectivityAnalyzer.analyze(flatProj.components, flatProj.wires, strings, localization)
     val (snap, sol) =
       MnaEngine.solveStep(
-        components = project.components,
+        components = flatProj.components,
         connectivity = connectivity,
         state = MnaTransientState(),
         timeSec = 0.0,
         dtSec = 0.0,
         isTransient = false,
-        ambientTempC = project.simulationSettings.ambientTempC,
+        ambientTempC = flatProj.simulationSettings.ambientTempC,
         prevSolution = null,
         strings = strings,
       )
     lastSolution = sol
-    return snap.copy(
-      status = if (snap.status == SimulationStatus.ERROR) SimulationStatus.ERROR else SimulationStatus.RUNNING,
-      analysisMode = AnalysisMode.DC_OP,
-    )
+    val normalized =
+      snap.copy(
+        status = if (snap.status == SimulationStatus.ERROR || !snap.converged) SimulationStatus.ERROR else SimulationStatus.RUNNING,
+        analysisMode = AnalysisMode.DC_OP,
+      )
+    return SubcircuitExpander.projectSnapshotBack(expanded, normalized)
   }
 
   fun runAcAnalysis(
     project: CircuitProject,
     localization: LocalizedCatalogBundle? = null,
+    probeNetIdOverride: Int? = null,
+    checkActive: () -> Unit = {},
   ): SimulationSnapshot {
+    checkActive()
+    val expanded = SubcircuitExpander.expand(project)
+    if (expanded.expansionErrors.isNotEmpty()) {
+      return SimulationSnapshot(
+        status = SimulationStatus.ERROR,
+        analysisMode = AnalysisMode.AC_SWEEP,
+        warnings = expanded.expansionErrors,
+        errorMessage = expanded.expansionErrors.first().message,
+      )
+    }
+    val flatProj = expanded.flatProject
     val strings = localization?.ui
-    val connectivity = ConnectivityAnalyzer.analyze(project.components, project.wires, strings, localization)
+    val connectivity = ConnectivityAnalyzer.analyze(flatProj.components, flatProj.wires, strings, localization)
     val (dcSnap, dcSol) =
       MnaEngine.solveStep(
-        components = project.components,
+        components = flatProj.components,
         connectivity = connectivity,
         state = MnaTransientState(),
         timeSec = 0.0,
         dtSec = 0.0,
         isTransient = false,
-        ambientTempC = project.simulationSettings.ambientTempC,
+        ambientTempC = flatProj.simulationSettings.ambientTempC,
         strings = strings,
       )
-    if (dcSnap.status == SimulationStatus.ERROR) {
-      return dcSnap.copy(analysisMode = AnalysisMode.AC_SWEEP)
+    if (dcSnap.status == SimulationStatus.ERROR || !dcSnap.converged) {
+      return SubcircuitExpander.projectSnapshotBack(
+        expanded,
+        dcSnap.copy(status = SimulationStatus.ERROR, analysisMode = AnalysisMode.AC_SWEEP),
+      )
     }
     val sweep =
       MnaEngine.runAcSweep(
-        components = project.components,
+        components = flatProj.components,
         connectivity = connectivity,
         dcSolution = dcSol,
-        startHz = project.simulationSettings.acStartHz,
-        stopHz = project.simulationSettings.acStopHz,
-        pointsPerDecade = project.simulationSettings.acPointsPerDecade,
+        startHz = flatProj.simulationSettings.acStartHz,
+        stopHz = flatProj.simulationSettings.acStopHz,
+        pointsPerDecade = flatProj.simulationSettings.acPointsPerDecade,
+        probeNetIdOverride = probeNetIdOverride,
+        checkActive = checkActive,
       )
-    return dcSnap.copy(
-      status = SimulationStatus.RUNNING,
-      analysisMode = AnalysisMode.AC_SWEEP,
-      acSweepPoints = sweep,
+    return SubcircuitExpander.projectSnapshotBack(
+      expanded,
+      dcSnap.copy(
+        status = SimulationStatus.RUNNING,
+        analysisMode = AnalysisMode.AC_SWEEP,
+        acSweepPoints = sweep,
+      ),
     )
   }
 
@@ -101,6 +134,7 @@ class CircuitSimulator {
     logarithmic: Boolean,
     probeNetId: Int? = null,
     localization: LocalizedCatalogBundle? = null,
+    checkActive: () -> Unit = {},
   ): List<com.example.model.ParameterSweepPoint> {
     val count = steps.coerceIn(2, 60)
     val results = mutableListOf<com.example.model.ParameterSweepPoint>()
@@ -108,6 +142,7 @@ class CircuitSimulator {
     val maxV = if (logarithmic) stopVal.coerceAtLeast(minV * 1.01) else stopVal
 
     for (i in 0 until count) {
+      checkActive()
       val frac = if (count <= 1) 0.0 else i.toDouble() / (count - 1)
       val valStep =
         if (logarithmic) {
@@ -125,7 +160,20 @@ class CircuitSimulator {
             }
         )
       val snap = solveDcOperatingPoint(mutated, localization)
-      val targetNet = probeNetId ?: snap.nodeVoltages.keys.filter { it > 0 }.maxOrNull() ?: 0
+      val targetNet =
+        probeNetId
+          ?: mutated.components.firstOrNull { it.typeId == "voltage_probe" }
+            ?.let { snap.netByTerminal[it.id to "p"] }
+            ?.takeIf { it > 0 }
+          ?: mutated.components.firstOrNull { it.typeId == "oscilloscope" }
+            ?.let { snap.netByTerminal[it.id to "ch1"] }
+            ?.takeIf { it > 0 }
+          ?: mutated.components.firstOrNull { it.typeId == "opamp" }
+            ?.let { snap.netByTerminal[it.id to "out"] }
+            ?.takeIf { it > 0 }
+          ?: mutated.netLabels.keys.mapNotNull { it.toIntOrNull() }.firstOrNull { it > 0 && snap.nodeVoltages.containsKey(it) }
+          ?: snap.nodeVoltages.keys.filter { it > 0 }.maxOrNull()
+          ?: 0
       val vOut = snap.nodeVoltages[targetNet] ?: 0.0
       val iOut = snap.componentStates[componentId]?.branchCurrentAmps ?: 0.0
       results.add(
@@ -134,6 +182,7 @@ class CircuitSimulator {
           outputVoltage = vOut,
           outputCurrent = iOut,
           totalPowerWatts = snap.totalPowerWatts,
+          converged = snap.converged && snap.status != SimulationStatus.ERROR,
         )
       )
     }
@@ -149,32 +198,55 @@ class CircuitSimulator {
     steps: Int = 1,
     dtSec: Double = project.simulationSettings.timeStepSec,
     localization: LocalizedCatalogBundle? = null,
+    checkActive: () -> Unit = {},
   ): SimulationSnapshot {
+    checkActive()
+    if (!dtSec.isFinite() || dtSec <= 0.0) {
+      return SimulationSnapshot(
+        status = SimulationStatus.ERROR,
+        analysisMode = AnalysisMode.TRANSIENT,
+        errorMessage = "Invalid transient time step ($dtSec s); must be finite and positive.",
+        oscilloscopeHistory = scopeHistory.toList(),
+      )
+    }
+    val expanded = SubcircuitExpander.expand(project)
+    if (expanded.expansionErrors.isNotEmpty()) {
+      return SimulationSnapshot(
+        status = SimulationStatus.ERROR,
+        analysisMode = AnalysisMode.TRANSIENT,
+        warnings = expanded.expansionErrors,
+        errorMessage = expanded.expansionErrors.first().message,
+        oscilloscopeHistory = scopeHistory.toList(),
+      )
+    }
+    val flatProj = expanded.flatProject
     val strings = localization?.ui
-    val connectivity = ConnectivityAnalyzer.analyze(project.components, project.wires, strings, localization)
+    val connectivity = ConnectivityAnalyzer.analyze(flatProj.components, flatProj.wires, strings, localization)
     var latestSnap = SimulationSnapshot(warnings = connectivity.warnings)
     val safeDt = dtSec.coerceIn(1e-6, 0.05)
+    val safeSteps = steps.coerceIn(1, 2000)
 
-    for (i in 0 until steps.coerceAtLeast(1)) {
+    for (i in 0 until safeSteps) {
+      checkActive()
       val (snap, sol) =
         MnaEngine.solveStep(
-          components = project.components,
+          components = flatProj.components,
           connectivity = connectivity,
           state = transientState,
           timeSec = simTimeSec,
           dtSec = safeDt,
           isTransient = true,
-          ambientTempC = project.simulationSettings.ambientTempC,
+          ambientTempC = flatProj.simulationSettings.ambientTempC,
           prevSolution = lastSolution,
           strings = strings,
         )
       lastSolution = sol
-      latestSnap = snap
+      latestSnap = SubcircuitExpander.projectSnapshotBack(expanded, snap)
       if (snap.status == SimulationStatus.ERROR) {
-        return snap.copy(oscilloscopeHistory = scopeHistory.toList())
+        return latestSnap.copy(oscilloscopeHistory = scopeHistory.toList())
       }
 
-      recordScopeSample(project, snap, simTimeSec)
+      recordScopeSample(flatProj, snap, simTimeSec)
       simTimeSec += safeDt
     }
 
@@ -189,10 +261,22 @@ class CircuitSimulator {
     durationSec: Double = project.simulationSettings.durationSec,
     dtSec: Double = project.simulationSettings.timeStepSec,
     localization: LocalizedCatalogBundle? = null,
+    checkActive: () -> Unit = {},
   ): SimulationSnapshot {
     reset()
-    val steps = (durationSec / dtSec).roundToInt().coerceIn(1, 2000)
-    return stepTransient(project, steps = steps, dtSec = dtSec, localization = localization)
+    if (!durationSec.isFinite() || durationSec <= 0.0 || !dtSec.isFinite() || dtSec <= 0.0) {
+      return SimulationSnapshot(
+        status = SimulationStatus.ERROR,
+        analysisMode = AnalysisMode.TRANSIENT,
+        errorMessage = "Invalid transient settings (duration=$durationSec s, dt=$dtSec s); values must be finite and positive.",
+      )
+    }
+    val safeDuration = durationSec.coerceAtLeast(1e-6)
+    val safeDt = dtSec.coerceIn(1e-6, 0.05)
+    val rawSteps = safeDuration / safeDt
+    val steps = if (rawSteps.isFinite()) rawSteps.roundToInt().coerceIn(1, 2000) else 2000
+    val effectiveDt = if (rawSteps > 2000.0 || !rawSteps.isFinite()) (safeDuration / 2000.0).coerceIn(1e-6, 0.05) else safeDt
+    return stepTransient(project, steps = steps, dtSec = effectiveDt, localization = localization, checkActive = checkActive)
   }
 
   private fun recordScopeSample(

@@ -28,6 +28,7 @@ data class SemVer(
   val minor: Int,
   val patch: Int,
   val preRelease: List<String> = emptyList(),
+  val buildMetadata: String = "",
 ) : Comparable<SemVer> {
 
   val normalized: String
@@ -37,6 +38,10 @@ data class SemVer(
         if (preRelease.isNotEmpty()) {
           append("-")
           append(preRelease.joinToString("."))
+        }
+        if (buildMetadata.isNotBlank()) {
+          append("+")
+          append(buildMetadata)
         }
       }
 
@@ -69,23 +74,38 @@ data class SemVer(
 
   companion object {
     fun parseOrNull(raw: String): SemVer? {
-      val cleaned = raw.trim().removePrefix("v").removePrefix("V").substringBefore('+').trim()
+      val withoutPrefix = raw.trim().removePrefix("v").removePrefix("V").trim()
+      if (withoutPrefix.isEmpty()) return null
+      val plusIdx = withoutPrefix.indexOf('+')
+      val build = if (plusIdx >= 0) withoutPrefix.substring(plusIdx + 1).trim() else ""
+      if (plusIdx >= 0 && build.isEmpty()) return null
+      val cleaned = if (plusIdx >= 0) withoutPrefix.substring(0, plusIdx).trim() else withoutPrefix
       if (cleaned.isEmpty()) return null
+
       val dashIdx = cleaned.indexOf('-')
       val corePart = if (dashIdx >= 0) cleaned.substring(0, dashIdx) else cleaned
       val prePart = if (dashIdx >= 0) cleaned.substring(dashIdx + 1) else ""
+      if (dashIdx >= 0 && prePart.isEmpty()) return null
+
       val segments = corePart.split('.')
-      if (segments.isEmpty() || segments.size > 3) return null
+      if (segments.isEmpty() || segments.size > 3 || segments.any { it.isEmpty() }) return null
       val nums = segments.map { it.toIntOrNull() ?: return null }
       if (nums.any { it < 0 }) return null
+
       val preList =
-        if (prePart.isBlank()) emptyList()
-        else prePart.split('.').filter { it.isNotBlank() }
+        if (dashIdx < 0) {
+          emptyList()
+        } else {
+          val tokens = prePart.split('.')
+          if (tokens.any { it.isEmpty() }) return null
+          tokens
+        }
       return SemVer(
         major = nums[0],
         minor = nums.getOrElse(1) { 0 },
         patch = nums.getOrElse(2) { 0 },
         preRelease = preList,
+        buildMetadata = build,
       )
     }
 

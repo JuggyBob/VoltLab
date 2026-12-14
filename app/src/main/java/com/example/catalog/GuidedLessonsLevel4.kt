@@ -70,7 +70,7 @@ object GuidedLessonsLevel4 {
         summary = "Build the world's most iconic clock generator from an NE555, two resistors, and a capacitor.",
         objectives = listOf("Calculate f = 1.44 / ((R1 + 2·R2) · C)", "Observe 1/3 Vcc to 2/3 Vcc triangle sawtooth on C1"),
         intro = "Inside the 555 Timer sit three 5 kΩ resistors creating exact 1/3 Vcc and 2/3 Vcc trip points, driving an internal flip-flop and discharge transistor.",
-        theory = "C1 charges through R1 + R2 toward 2/3 Vcc, then DISCH turns on and drains C1 through R2 down to 1/3 Vcc—oscillating indefinitely.",
+        theory = "C1 charges through R1 + R2 toward 2/3 Vcc, then DISCH turns on and drains C1 through R2 down to 1/3 Vcc—oscillating indefinitely. CTRL stays internally referenced at 2/3 Vcc when left unconnected (add a 10 nF bypass cap on real hardware).",
         equations = listOf(
           lEq("555 Astable Frequency", "f = 1.44 / ((R₁ + 2·R₂) · C)", "R1=1k, R2=10k, C=10µF → ~6.86 Hz."),
           lEq("Duty Cycle", "D = (R₁ + R₂) / (R₁ + 2·R₂)", "Always slightly > 50%."),
@@ -132,7 +132,7 @@ object GuidedLessonsLevel4 {
         summary = "Generate a precise single timed output pulse T = 1.1 · R · C on every falling trigger edge.",
         objectives = listOf("Wire 555 in Monostable one-shot mode", "Measure T = 1.1 · R · C pulse width"),
         intro = "Need a timer that keeps a porch light on for 10 seconds or debounces a button cleanly? Configure the 555 in Monostable mode!",
-        theory = "Normally DISCH holds C1 discharged at 0 V. Pulling TRIG below 1/3 Vcc sets OUT HIGH while C1 charges through R toward 2/3 Vcc, ending cleanly after T = 1.1 · R · C.",
+        theory = "Normally DISCH holds C1 discharged at 0 V. Pulling TRIG below 1/3 Vcc sets OUT HIGH while C1 charges through R toward 2/3 Vcc (default internal CTRL level), ending cleanly after T = 1.1 · R · C.",
         equations = listOf(lEq("Monostable Pulse Width", "T_pulse = 1.1 · R · C", "With R = 10 kΩ, C = 10 µF → T ≈ 110 ms.")),
         project = lProject(
           id = "gl_l4_03",
@@ -230,7 +230,7 @@ object GuidedLessonsLevel4 {
         summary = "Test interactive 2-input AND and OR truth tables using Logic Switches and Indicators.",
         objectives = listOf("Verify all 4 combinations of AND and OR gates", "Inspect analog voltage levels of Logic 0/1"),
         intro = "Digital gates evaluate continuous voltages against logic thresholds (HIGH ≥ 2.5 V, LOW ≤ 1.5 V) and drive crisp 0 V or 5 V outputs.",
-        theory = "An AND gate outputs 1 ONLY when both inputs are 1. An OR gate outputs 1 whenever AT LEAST one input is 1.",
+        theory = "An AND gate outputs 1 ONLY when both inputs are 1. An OR gate outputs 1 whenever AT LEAST one input is 1. Logic switches and gates share the simulator's internal 0 V reference.",
         equations = listOf(
           lEq("AND", "Y = A · B", "1 only if A=1 and B=1."),
           lEq("OR", "Y = A + B", "1 if A=1 or B=1 (or both)."),
@@ -246,7 +246,6 @@ object GuidedLessonsLevel4 {
             lComp("or1", "gate_or", "OR1", 0f, 3f),
             lComp("ind1", "logic_indicator", "A_AND_B", 6f, -2f),
             lComp("ind2", "logic_indicator", "A_OR_B", 6f, 3f),
-            lComp("gnd", "ground", "GND", -7f, 6f),
           ),
           wires = listOf(
             lWire("w1", "inA", "out", "and1", "a"),
@@ -290,7 +289,6 @@ object GuidedLessonsLevel4 {
             lComp("nand2", "gate_nand", "NAND2", 0f, 3f),
             lComp("ind1", "logic_indicator", "NOT_A", 6f, -2f),
             lComp("ind2", "logic_indicator", "A_NAND_B", 6f, 3f),
-            lComp("gnd", "ground", "GND", -7f, 6f),
           ),
           wires = listOf(
             lWire("w1", "inA", "out", "nand1", "a"),
@@ -337,7 +335,6 @@ object GuidedLessonsLevel4 {
             lComp("and1", "gate_and", "CARRY", 0f, 3f),
             lComp("indS", "logic_indicator", "BIT0_SUM", 6f, -2f),
             lComp("indC", "logic_indicator", "BIT1_CRY", 6f, 3f),
-            lComp("gnd", "ground", "GND", -7f, 6f),
           ),
           wires = listOf(
             lWire("w1", "inA", "out", "xor1", "a"),
@@ -422,7 +419,7 @@ object GuidedLessonsLevel4 {
           desc = "4 Hz Clock → 4-bit Counter → 4-LED Bar Graph.",
           mode = AnalysisMode.TRANSIENT,
           dt = 0.005,
-          dur = 2.0,
+          dur = 4.0,
           components = listOf(
             lComp("clk", "clock_generator", "CLK", -7f, -1f, params = mapOf("frequency" to "4.0")),
             lComp("rst", "logic_switch", "RST", -7f, 2f, params = mapOf("state" to "false")),
@@ -469,7 +466,7 @@ object GuidedLessonsLevel4 {
           desc = "PWM Controller (500Hz, 50% duty) smoothed by 1kΩ + 10µF RC filter.",
           mode = AnalysisMode.TRANSIENT,
           dt = 0.0001,
-          dur = 0.03,
+          dur = 0.06,
           components = listOf(
             lComp("vcc", "power_rail", "5V", -7f, -4f, params = mapOf("voltage" to "5.0")),
             lComp("pwm", "pwm_controller", "PWM1", -5f, 0f, params = mapOf("frequency" to "500", "dutyCycle" to "50", "vHigh" to "5.0")),
@@ -490,7 +487,7 @@ object GuidedLessonsLevel4 {
           ),
         ),
         steps = listOf(
-          lStep(1, "Simulate 50% Duty → 2.50 V", "Simulate and view Scope: CH1 pulses 0–5 V while filtered CH2 settles cleanly right at 2.50 V!", "Classic PWM DAC technique.", comps = listOf("pwm", "osc"), requireSim = true),
+          lStep(1, "Simulate 50% Duty → 2.50 V", "Simulate and view Scope: CH1 pulses 0–5 V while filtered CH2 ramps from 0 V and settles cleanly right at 2.50 V!", "Classic PWM DAC technique.", comps = listOf("pwm", "osc"), requireSim = true),
           lStep(2, "Sweep Duty to 80%", "Tap PWM1 -> Props, change Duty Cycle to 80%, and see CH2 climb smoothly to 4.00 V!", "Zero resistor heat loss in the switch.", comps = listOf("pwm")),
         ),
         experiments = listOf("Drive a DC Motor directly with PWM1 to control speed smoothly!"),

@@ -53,6 +53,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -72,6 +73,7 @@ import com.example.ai.model.AiSettings
 import com.example.ai.security.AiKeyVault
 import com.example.catalog.ComponentCatalog
 import com.example.catalog.GuidedLearningCatalog
+import com.example.data.CircuitExporter
 import com.example.data.CircuitJsonSerializer
 import com.example.data.PreferencesRepository
 import com.example.data.ProjectRepository
@@ -82,12 +84,14 @@ import com.example.model.EditorPreferences
 import com.example.model.LearningProgress
 import com.example.model.ThemeMode
 import com.example.model.UnitFormatter
+import com.example.ui.components.VoltLabPageHeader
 import com.example.ui.components.VoltLabPanelCard
 import com.example.ui.components.VoltLabSectionHeader
 import com.example.ui.components.VoltLabSegmentedControl
 import com.example.ui.theme.FontCatalog
 import com.example.ui.theme.VoltLabThemeTokens
 import com.example.update.UpdateCheckResult
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 enum class SettingsSubRoute {
@@ -131,7 +135,7 @@ fun SettingsScreen(
   val resolvedAiVault = remember(aiKeyVault) { aiKeyVault ?: AiKeyVault.getInstance(context) }
   val resolvedAiPrefsRepo = remember(aiPreferencesRepository) { aiPreferencesRepository ?: AiPreferencesRepository(context) }
 
-  var currentRoute by remember { mutableStateOf(initialSubRoute ?: SettingsSubRoute.HUB) }
+  var currentRoute by rememberSaveable { mutableStateOf(initialSubRoute ?: SettingsSubRoute.HUB) }
 
   androidx.compose.runtime.LaunchedEffect(initialSubRoute) {
     if (initialSubRoute != null) {
@@ -150,11 +154,20 @@ fun SettingsScreen(
 
   val exportBackupLauncher =
     rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-      val latest = projects.firstOrNull()
-      if (uri != null && latest != null) {
+      if (uri != null) {
         scope.launch {
-          context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use {
-            it.write(CircuitJsonSerializer.encode(latest))
+          val allProjects = projects.ifEmpty { projectRepository.allProjects.first() }
+          if (allProjects.isEmpty()) {
+            runCatching { android.provider.DocumentsContract.deleteDocument(context.contentResolver, uri) }
+            android.widget.Toast.makeText(context, strings["export_toast_failed"], android.widget.Toast.LENGTH_SHORT).show()
+            return@launch
+          }
+          CircuitExporter.writeTextToUri(context, uri) {
+            CircuitJsonSerializer.encodeWorkspace(allProjects)
+          }.onSuccess {
+            android.widget.Toast.makeText(context, strings["export_toast_backup"], android.widget.Toast.LENGTH_SHORT).show()
+          }.onFailure {
+            android.widget.Toast.makeText(context, strings["export_toast_failed"], android.widget.Toast.LENGTH_SHORT).show()
           }
         }
       }
@@ -180,26 +193,14 @@ fun SettingsScreen(
             Modifier
               .fillMaxSize()
               .verticalScroll(rememberScrollState())
-              .padding(horizontal = 16.dp, vertical = 12.dp),
+              .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
           verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-          Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Box(
-              modifier =
-                Modifier
-                  .size(36.dp)
-                  .clip(RoundedCornerShape(9.dp))
-                  .background(tokens.accentSoftFill)
-                  .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f), RoundedCornerShape(9.dp)),
-              contentAlignment = Alignment.Center,
-            ) {
-              Icon(Icons.Rounded.Tune, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(19.dp))
-            }
-            Column {
-              Text(strings["settings_title"], style = MaterialTheme.typography.headlineMedium, color = tokens.textPrimary)
-              Text(strings["settings_subtitle"], style = MaterialTheme.typography.labelSmall, color = tokens.textSecondary)
-            }
-          }
+          VoltLabPageHeader(
+            icon = Icons.Rounded.Tune,
+            title = strings["settings_title"],
+            subtitle = strings["settings_subtitle"],
+          )
 
           // Group 1: Quick Theme + Language inside a unified Workspace Card
           VoltLabPanelCard(cornerRadius = 12.dp, modifier = Modifier.fillMaxWidth()) {
@@ -430,9 +431,8 @@ fun SettingsScreen(
           projects = projects,
           onRestoreStarters = { scope.launch { projectRepository.seedInitialProjectsIfEmpty() } },
           onExportBackup = {
-            val latest = projects.firstOrNull()
-            if (latest != null) {
-              exportBackupLauncher.launch("${latest.name.replace(" ", "_")}_backup.voltlab.json")
+            if (projects.isNotEmpty()) {
+              exportBackupLauncher.launch("voltlab_workspace_backup.json")
             }
           },
           onClearAllProjects = { scope.launch { projectRepository.clearAllUserProjects() } },

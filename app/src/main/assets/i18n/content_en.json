@@ -91,7 +91,7 @@
             "hints": [
                 "Measure the voltage across LP1 using the Bench DMM.",
                 "Power scales as V²/R — at 2 V, a 12 V lamp receives under 3% of its rated power!",
-                "Edit V1 to 10 V – 12 V."
+                "Edit V1 to 11 V – 12 V."
             ],
             "diagnosisOptions": {
                 "o1": "V1 is set to 2.0 V instead of the lamp's 12 V supply",

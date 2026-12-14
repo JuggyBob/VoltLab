@@ -21,6 +21,7 @@ import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.PictureAsPdf
+import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Button
@@ -34,10 +35,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -73,15 +76,24 @@ fun ExportAndSnapshotsSheet(
   onDeleteSnapshot: (String) -> Unit,
   onStatusToast: (String) -> Unit,
   onDismiss: () -> Unit,
+  onExportSpiceNetlist: (() -> String)? = null,
+  onOpenQrShare: (() -> Unit)? = null,
 ) {
   val tokens = VoltLabThemeTokens.current
   val strings = LocalStrings.current
   val catalog = LocalLocalizedCatalog.current
   val context = LocalContext.current
   val scope = rememberCoroutineScope()
-  var snapshotName by remember { mutableStateOf("") }
-  var compareAId by remember(project.snapshots) { mutableStateOf(project.snapshots.getOrNull(0)?.id) }
-  var compareBId by remember(project.snapshots) { mutableStateOf(project.snapshots.getOrNull(1)?.id) }
+  var snapshotName by rememberSaveable { mutableStateOf("") }
+  var compareAId by rememberSaveable(project.id) { mutableStateOf(project.snapshots.getOrNull(0)?.id) }
+  var compareBId by rememberSaveable(project.id) { mutableStateOf(project.snapshots.getOrNull(1)?.id) }
+  LaunchedEffect(project.snapshots) {
+    val ids = project.snapshots.map { it.id }.toSet()
+    if (compareAId !in ids) compareAId = project.snapshots.getOrNull(0)?.id
+    if (compareBId !in ids || compareBId == compareAId) {
+      compareBId = project.snapshots.firstOrNull { it.id != compareAId }?.id
+    }
+  }
 
   val safeName = remember(project.name) {
     project.name.replace(Regex("[^A-Za-z0-9_-]"), "_").ifBlank { "voltlab_circuit" }
@@ -91,10 +103,9 @@ fun ExportAndSnapshotsSheet(
     rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/svg+xml")) { uri ->
       if (uri != null) {
         scope.launch {
-          context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use {
-            it.write(CircuitExporter.exportSvg(project))
-          }
-          onStatusToast(strings["export_toast_svg"])
+          CircuitExporter.writeTextToUri(context, uri) { CircuitExporter.exportSvg(project) }
+            .onSuccess { onStatusToast(strings["export_toast_svg"]) }
+            .onFailure { onStatusToast(strings["export_toast_failed"]) }
         }
       }
     }
@@ -103,10 +114,9 @@ fun ExportAndSnapshotsSheet(
     rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
       if (uri != null) {
         scope.launch {
-          context.contentResolver.openOutputStream(uri)?.use { stream ->
-            CircuitExporter.writePdfSchematic(project, snapshot, stream, strings = strings, catalog = catalog)
-          }
-          onStatusToast(strings["export_toast_pdf"])
+          CircuitExporter.writePdfToUri(context, uri, project, snapshot, strings = strings, catalog = catalog)
+            .onSuccess { onStatusToast(strings["export_toast_pdf"]) }
+            .onFailure { onStatusToast(strings["export_toast_failed"]) }
         }
       }
     }
@@ -115,10 +125,20 @@ fun ExportAndSnapshotsSheet(
     rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
       if (uri != null) {
         scope.launch {
-          context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use {
-            it.write(CircuitJsonSerializer.encode(project))
-          }
-          onStatusToast(strings["export_toast_json"])
+          CircuitExporter.writeTextToUri(context, uri) { CircuitJsonSerializer.encode(project) }
+            .onSuccess { onStatusToast(strings["export_toast_json"]) }
+            .onFailure { onStatusToast(strings["export_toast_failed"]) }
+        }
+      }
+    }
+
+  val spiceLauncher =
+    rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("*/*")) { uri ->
+      if (uri != null && onExportSpiceNetlist != null) {
+        scope.launch {
+          CircuitExporter.writeTextToUri(context, uri) { onExportSpiceNetlist() }
+            .onSuccess { onStatusToast(strings["export_toast_spice"]) }
+            .onFailure { onStatusToast(strings["export_toast_failed"]) }
         }
       }
     }
@@ -166,19 +186,64 @@ fun ExportAndSnapshotsSheet(
             }
             OutlinedButton(
               onClick = {
-                CircuitExporter.shareTextFile(
-                  context,
-                  "$safeName.svg",
-                  "image/svg+xml",
-                  CircuitExporter.exportSvg(project),
-                  chooserTitle = strings.format("export_share_title", "$safeName.svg"),
-                )
+                scope.launch {
+                  CircuitExporter.shareTextFileAsync(
+                    context = context,
+                    fileName = "$safeName.svg",
+                    mimeType = "image/svg+xml",
+                    contentProvider = { CircuitExporter.exportSvg(project) },
+                    chooserTitle = strings.format("export_share_title", "$safeName.svg"),
+                  ).onFailure { onStatusToast(strings["export_toast_failed"]) }
+                }
               },
               shape = RoundedCornerShape(9.dp),
             ) {
               Icon(Icons.Rounded.Share, null, Modifier.size(16.dp))
               Spacer(Modifier.width(4.dp))
               Text(strings["export_share_svg"])
+            }
+            if (onExportSpiceNetlist != null) {
+              OutlinedButton(
+                onClick = { spiceLauncher.launch("$safeName.cir") },
+                shape = RoundedCornerShape(9.dp),
+                modifier = Modifier.testTag("export_spice_btn"),
+              ) {
+                Icon(Icons.Rounded.Download, null, Modifier.size(16.dp))
+                Spacer(Modifier.width(4.dp))
+                Text(strings["export_save_spice"])
+              }
+              OutlinedButton(
+                onClick = {
+                  scope.launch {
+                    CircuitExporter.shareTextFileAsync(
+                      context = context,
+                      fileName = "$safeName.cir",
+                      mimeType = "text/plain",
+                      contentProvider = { onExportSpiceNetlist() },
+                      chooserTitle = strings.format("export_share_title", "$safeName.cir"),
+                    ).onFailure { onStatusToast(strings["export_toast_failed"]) }
+                  }
+                },
+                shape = RoundedCornerShape(9.dp),
+              ) {
+                Icon(Icons.Rounded.Share, null, Modifier.size(16.dp))
+                Spacer(Modifier.width(4.dp))
+                Text(strings["export_share_spice"])
+              }
+            }
+            if (onOpenQrShare != null) {
+              OutlinedButton(
+                onClick = {
+                  onDismiss()
+                  onOpenQrShare()
+                },
+                shape = RoundedCornerShape(9.dp),
+                modifier = Modifier.testTag("export_qr_share_btn"),
+              ) {
+                Icon(Icons.Rounded.QrCode2, null, Modifier.size(16.dp))
+                Spacer(Modifier.width(4.dp))
+                Text(strings["export_qr_share_btn"])
+              }
             }
           }
         }
@@ -292,8 +357,10 @@ fun AnnotationEditDialog(
   onDismiss: () -> Unit,
 ) {
   val strings = LocalStrings.current
-  var text by remember(initial) { mutableStateOf(initial?.text ?: "") }
-  var colorTag by remember(initial) { mutableStateOf(initial?.colorTag ?: "amber") }
+  val annKey = initial?.id ?: ""
+  var text by rememberSaveable(annKey) { mutableStateOf(initial?.text ?: "") }
+  var colorTag by rememberSaveable(annKey) { mutableStateOf(initial?.colorTag ?: "amber") }
+  val canSave = text.isNotBlank()
 
   VoltLabDialog(
     onDismissRequest = onDismiss,
@@ -307,9 +374,10 @@ fun AnnotationEditDialog(
       Spacer(Modifier.width(6.dp))
       Button(
         onClick = {
-          onSave(text, colorTag)
+          onSave(text.trim(), colorTag)
           onDismiss()
         },
+        enabled = canSave,
         shape = RoundedCornerShape(9.dp),
       ) { Text(strings["common_save"]) }
     },
@@ -319,6 +387,7 @@ fun AnnotationEditDialog(
       onValueChange = { text = it },
       label = { Text(strings["ann_label"]) },
       placeholder = { Text(strings["ann_placeholder"]) },
+      isError = text.isBlank(),
       modifier = Modifier.fillMaxWidth().testTag("annotation_text_input"),
     )
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
@@ -348,7 +417,7 @@ fun TemplatesPickerSheet(
       .map { it.category to catalog.templateCategory(it.id, it.category) }
       .distinctBy { it.first }
   }
-  var selectedCategory by remember { mutableStateOf<String?>(null) }
+  var selectedCategory by rememberSaveable { mutableStateOf<String?>(null) }
   val shown = remember(selectedCategory) {
     if (selectedCategory == null) CircuitTemplatesCatalog.all
     else CircuitTemplatesCatalog.all.filter { it.category == selectedCategory }
@@ -400,13 +469,26 @@ fun CustomComponentBuilderDialog(
   onDismiss: () -> Unit,
 ) {
   val strings = LocalStrings.current
-  var name by remember { mutableStateOf("") }
-  var prefix by remember { mutableStateOf("SUB") }
-  var behavior by remember { mutableStateOf(CustomComponentBehavior.RESISTIVE_LOAD) }
-  var resistanceText by remember { mutableStateOf("1000") }
-  var voltageText by remember { mutableStateOf("5.0") }
-  var forwardDropText by remember { mutableStateOf("0.7") }
-  var ratioText by remember { mutableStateOf("0.5") }
+  var name by rememberSaveable { mutableStateOf("") }
+  var prefix by rememberSaveable { mutableStateOf("SUB") }
+  var behavior by rememberSaveable { mutableStateOf(CustomComponentBehavior.RESISTIVE_LOAD) }
+  var resistanceText by rememberSaveable { mutableStateOf("1000") }
+  var voltageText by rememberSaveable { mutableStateOf("5.0") }
+  var forwardDropText by rememberSaveable { mutableStateOf("0.7") }
+  var ratioText by rememberSaveable { mutableStateOf("0.5") }
+
+  val parsedR = remember(resistanceText) { UnitFormatter.parseSI(resistanceText)?.takeIf { it.isFinite() && it in 0.1..1e8 } }
+  val parsedV = remember(voltageText) { UnitFormatter.parseSI(voltageText)?.takeIf { it.isFinite() && it in -100.0..100.0 } }
+  val parsedVf = remember(forwardDropText) { UnitFormatter.parseSI(forwardDropText)?.takeIf { it.isFinite() && it in 0.1..10.0 } }
+  val parsedRatio = remember(ratioText) { UnitFormatter.parseSI(ratioText)?.takeIf { it.isFinite() && it in 0.05..0.95 } }
+
+  val isFormValid =
+    when (behavior) {
+      CustomComponentBehavior.RESISTIVE_LOAD -> parsedR != null
+      CustomComponentBehavior.VOLTAGE_SOURCE -> parsedV != null
+      CustomComponentBehavior.DIODE_DROP -> parsedVf != null
+      CustomComponentBehavior.POTENTIOMETER_DIVIDER -> parsedR != null && parsedRatio != null
+    }
 
   VoltLabDialog(
     onDismissRequest = onDismiss,
@@ -425,14 +507,15 @@ fun CustomComponentBuilderDialog(
               shortPrefix = prefix.trim().uppercase().take(4).ifBlank { "SUB" },
               description = strings.customBehaviorDesc(behavior),
               behavior = behavior,
-              resistanceOhms = (resistanceText.trim().replace(',', '.').toDoubleOrNull() ?: 1000.0).coerceIn(0.1, 1e8),
-              voltageVolts = (voltageText.trim().replace(',', '.').toDoubleOrNull() ?: 5.0).coerceIn(-100.0, 100.0),
-              forwardDropVolts = (forwardDropText.trim().replace(',', '.').toDoubleOrNull() ?: 0.7).coerceIn(0.1, 10.0),
-              dividerRatio = (ratioText.trim().replace(',', '.').toDoubleOrNull() ?: 0.5).coerceIn(0.05, 0.95),
+              resistanceOhms = parsedR ?: 1000.0,
+              voltageVolts = parsedV ?: 5.0,
+              forwardDropVolts = parsedVf ?: 0.7,
+              dividerRatio = parsedRatio ?: 0.5,
             )
           onSaveCustomComponent(def)
           onDismiss()
         },
+        enabled = isFormValid,
         shape = RoundedCornerShape(9.dp),
         modifier = Modifier.testTag("save_custom_block_btn"),
       ) { Text(strings["custom_dialog_save_btn"]) }
@@ -462,17 +545,57 @@ fun CustomComponentBuilderDialog(
       }
       when (behavior) {
         CustomComponentBehavior.RESISTIVE_LOAD -> {
-          OutlinedTextField(value = resistanceText, onValueChange = { resistanceText = it }, label = { Text(strings["custom_dialog_res_label"]) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+          OutlinedTextField(
+            value = resistanceText,
+            onValueChange = { resistanceText = it },
+            label = { Text(strings["custom_dialog_res_label"]) },
+            isError = parsedR == null,
+            supportingText = if (parsedR == null) { { Text("${strings["validation_invalid_number"]} (0.1–100M)") } } else null,
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+          )
         }
         CustomComponentBehavior.VOLTAGE_SOURCE -> {
-          OutlinedTextField(value = voltageText, onValueChange = { voltageText = it }, label = { Text(strings["custom_dialog_v_label"]) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+          OutlinedTextField(
+            value = voltageText,
+            onValueChange = { voltageText = it },
+            label = { Text(strings["custom_dialog_v_label"]) },
+            isError = parsedV == null,
+            supportingText = if (parsedV == null) { { Text("${strings["validation_invalid_number"]} (-100–100)") } } else null,
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+          )
         }
         CustomComponentBehavior.DIODE_DROP -> {
-          OutlinedTextField(value = forwardDropText, onValueChange = { forwardDropText = it }, label = { Text(strings["custom_dialog_vf_label"]) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+          OutlinedTextField(
+            value = forwardDropText,
+            onValueChange = { forwardDropText = it },
+            label = { Text(strings["custom_dialog_vf_label"]) },
+            isError = parsedVf == null,
+            supportingText = if (parsedVf == null) { { Text("${strings["validation_invalid_number"]} (0.1–10)") } } else null,
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+          )
         }
         CustomComponentBehavior.POTENTIOMETER_DIVIDER -> {
-          OutlinedTextField(value = resistanceText, onValueChange = { resistanceText = it }, label = { Text(strings["custom_dialog_tot_res_label"]) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-          OutlinedTextField(value = ratioText, onValueChange = { ratioText = it }, label = { Text(strings["custom_dialog_ratio_label"]) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+          OutlinedTextField(
+            value = resistanceText,
+            onValueChange = { resistanceText = it },
+            label = { Text(strings["custom_dialog_tot_res_label"]) },
+            isError = parsedR == null,
+            supportingText = if (parsedR == null) { { Text("${strings["validation_invalid_number"]} (0.1–100M)") } } else null,
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+          )
+          OutlinedTextField(
+            value = ratioText,
+            onValueChange = { ratioText = it },
+            label = { Text(strings["custom_dialog_ratio_label"]) },
+            isError = parsedRatio == null,
+            supportingText = if (parsedRatio == null) { { Text("${strings["validation_invalid_number"]} (0.05–0.95)") } } else null,
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+          )
         }
       }
     }

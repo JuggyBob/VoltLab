@@ -47,6 +47,7 @@ import com.example.ai.model.AiComponentRef
 import com.example.ui.components.VoltLabDisplayFormula
 import com.example.ui.components.formatInlineMathAnnotated
 import com.example.ui.theme.VoltLabThemeTokens
+import java.util.Locale
 
 private sealed interface MdBlock {
   data class Heading(val level: Int, val text: String) : MdBlock
@@ -177,7 +178,7 @@ fun VoltLabMarkdown(
             Column(modifier = Modifier.fillMaxWidth()) {
               if (block.language.isNotBlank()) {
                 Text(
-                  text = block.language.uppercase(),
+                  text = block.language.uppercase(Locale.ROOT),
                   style = MaterialTheme.typography.labelSmall,
                   color = tokens.textSecondary,
                   modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
@@ -319,6 +320,32 @@ fun VoltLabComponentRefChips(
   }
 }
 
+private fun findUnescapedChar(input: String, target: Char, fromIndex: Int): Int {
+  var i = fromIndex
+  while (i < input.length) {
+    if (input[i] == '\\' && i + 1 < input.length) {
+      i += 2
+      continue
+    }
+    if (input[i] == target) return i
+    i++
+  }
+  return -1
+}
+
+private fun isLikelyCurrencySpan(input: String, startDollar: Int, endDollar: Int): Boolean {
+  val inner = input.substring(startDollar + 1, endDollar)
+  if (inner.isEmpty()) return true
+  if (inner.first().isWhitespace() || inner.last().isWhitespace()) return true
+  // Currency phrases like "$5 resistor and the $10 capacitor" start with a digit and contain plain spaces without TeX markers
+  if (inner.first().isDigit() && inner.any { it.isWhitespace() } &&
+    !inner.contains('\\') && !inner.contains('^') && !inner.contains('_') && !inner.contains('=')
+  ) {
+    return true
+  }
+  return false
+}
+
 private fun buildInlineMarkdownAnnotated(
   input: String,
   baseColor: Color,
@@ -328,10 +355,18 @@ private fun buildInlineMarkdownAnnotated(
   return buildAnnotatedString {
     var i = 0
     while (i < input.length) {
+      // Escaped punctuation (\$ \* \` \\)
+      if (input[i] == '\\' && i + 1 < input.length && input[i + 1] in charArrayOf('$', '*', '`', '\\')) {
+        withStyle(SpanStyle(color = baseColor)) {
+          append(input[i + 1])
+        }
+        i += 2
+        continue
+      }
       // Inline math $...$ or \(...\)
       if (input[i] == '$' && (i + 1 < input.length && input[i + 1] != '$')) {
-        val end = input.indexOf('$', i + 1)
-        if (end > i + 1) {
+        val end = findUnescapedChar(input, '$', i + 1)
+        if (end > i + 1 && !isLikelyCurrencySpan(input, i, end)) {
           append(formatInlineMathAnnotated(input.substring(i, end + 1), baseColor, accentColor))
           i = end + 1
           continue
@@ -374,15 +409,19 @@ private fun buildInlineMarkdownAnnotated(
           continue
         }
       }
-      // Italic *...* (single *)
-      if (input[i] == '*' && !input.startsWith("**", i)) {
-        val end = input.indexOf('*', i + 1)
-        if (end > i + 1 && input[i + 1] != ' ') {
-          withStyle(SpanStyle(fontStyle = FontStyle.Italic, color = baseColor)) {
-            append(input.substring(i + 1, end))
+      // Italic *...* (single *, non-alphanumeric word boundary so 2*3*4 stays literal)
+      val prevIsWord = i > 0 && input[i - 1].isLetterOrDigit()
+      if (input[i] == '*' && !input.startsWith("**", i) && !prevIsWord) {
+        val end = findUnescapedChar(input, '*', i + 1)
+        if (end > i + 1 && !input[i + 1].isWhitespace() && !input[end - 1].isWhitespace()) {
+          val nextIsWord = end + 1 < input.length && input[end + 1].isLetterOrDigit()
+          if (!nextIsWord) {
+            withStyle(SpanStyle(fontStyle = FontStyle.Italic, color = baseColor)) {
+              append(input.substring(i + 1, end))
+            }
+            i = end + 1
+            continue
           }
-          i = end + 1
-          continue
         }
       }
       withStyle(SpanStyle(color = baseColor)) {
@@ -392,6 +431,31 @@ private fun buildInlineMarkdownAnnotated(
     }
   }
 }
+
+private val MD_HEADING_REGEX = Regex("^(#{1,6})\\s+(.+)$")
+private val MD_ORDERED_REGEX = Regex("^(\\d+)\\.\\s+(.+)$")
+private val MD_TABLE_SEP_CELL_REGEX = Regex("^:?-{3,}:?$")
+
+private fun isRuleLine(trimmed: String): Boolean =
+  trimmed == "---" || trimmed == "***" || trimmed == "___"
+
+private fun splitTableRowCells(trimmedLine: String): List<String> {
+  val stripped =
+    trimmedLine
+      .let { if (it.startsWith("|")) it.drop(1) else it }
+      .let { if (it.endsWith("|") && !it.endsWith("\\|")) it.dropLast(1) else it }
+  return stripped.split('|').map { it.trim() }
+}
+
+private fun isTableSeparatorLine(line: String): Boolean {
+  val t = line.trim()
+  if (!t.startsWith("|") && !t.contains("|")) return false
+  val cells = splitTableRowCells(t)
+  return cells.isNotEmpty() && cells.all { MD_TABLE_SEP_CELL_REGEX.matches(it) }
+}
+
+private fun isTableStart(lines: List<String>, idx: Int): Boolean =
+  idx + 1 < lines.size && lines[idx].trim().startsWith("|") && isTableSeparatorLine(lines[idx + 1])
 
 private fun parseMarkdownBlocks(raw: String): List<MdBlock> {
   val lines = raw.replace("\r\n", "\n").split('\n')
@@ -426,42 +490,52 @@ private fun parseMarkdownBlocks(raw: String): List<MdBlock> {
       val isDollar = trimmed.startsWith("$$")
       val closeToken = if (isDollar) "$$" else "\\]"
       val startContent = trimmed.drop(2).trim()
-      if (startContent.endsWith(closeToken) && startContent.length >= closeToken.length) {
-        blocks += MdBlock.DisplayMath(startContent.dropLast(closeToken.length).trim())
+      val closeIdx = startContent.indexOf(closeToken)
+      if (closeIdx >= 0) {
+        val mathBody = startContent.substring(0, closeIdx).trim()
+        val trailing = startContent.substring(closeIdx + closeToken.length).trim()
+        if (mathBody.isNotEmpty()) blocks += MdBlock.DisplayMath(mathBody)
+        if (trailing.isNotEmpty()) blocks += MdBlock.Paragraph(trailing)
         idx++
         continue
       } else {
         idx++
         val mathBuf = StringBuilder(startContent)
+        var trailingAfterClose = ""
         while (idx < lines.size) {
           val cur = lines[idx].trim()
-          if (cur.endsWith(closeToken)) {
-            val part = cur.dropLast(closeToken.length).trim()
+          val closeInCur = cur.indexOf(closeToken)
+          if (closeInCur >= 0) {
+            val part = cur.substring(0, closeInCur).trim()
             if (part.isNotEmpty()) {
-              if (mathBuf.isNotEmpty()) mathBuf.append(" ")
+              if (mathBuf.isNotEmpty()) mathBuf.append("\n")
               mathBuf.append(part)
             }
+            trailingAfterClose = cur.substring(closeInCur + closeToken.length).trim()
             idx++
             break
           }
-          if (mathBuf.isNotEmpty()) mathBuf.append(" ")
-          mathBuf.append(cur)
+          if (cur.isNotEmpty()) {
+            if (mathBuf.isNotEmpty()) mathBuf.append("\n")
+            mathBuf.append(cur)
+          }
           idx++
         }
         if (mathBuf.isNotBlank()) blocks += MdBlock.DisplayMath(mathBuf.toString())
+        if (trailingAfterClose.isNotEmpty()) blocks += MdBlock.Paragraph(trailingAfterClose)
         continue
       }
     }
 
     // Horizontal rule
-    if (trimmed == "---" || trimmed == "***") {
+    if (isRuleLine(trimmed)) {
       blocks += MdBlock.Rule
       idx++
       continue
     }
 
     // Heading
-    val headingMatch = Regex("^(#{1,4})\\s+(.+)$").matchEntire(trimmed)
+    val headingMatch = MD_HEADING_REGEX.matchEntire(trimmed)
     if (headingMatch != null) {
       blocks += MdBlock.Heading(headingMatch.groupValues[1].length, headingMatch.groupValues[2].trim())
       idx++
@@ -469,12 +543,12 @@ private fun parseMarkdownBlocks(raw: String): List<MdBlock> {
     }
 
     // Table
-    if (trimmed.startsWith("|") && idx + 1 < lines.size && lines[idx + 1].trim().contains("---")) {
-      val headers = trimmed.trim('|').split('|').map { it.trim() }
+    if (isTableStart(lines, idx)) {
+      val headers = splitTableRowCells(trimmed)
       idx += 2
       val rows = mutableListOf<List<String>>()
       while (idx < lines.size && lines[idx].trim().startsWith("|")) {
-        rows += lines[idx].trim().trim('|').split('|').map { it.trim() }
+        rows += splitTableRowCells(lines[idx].trim())
         idx++
       }
       blocks += MdBlock.Table(headers, rows)
@@ -507,11 +581,10 @@ private fun parseMarkdownBlocks(raw: String): List<MdBlock> {
     }
 
     // Ordered list
-    val ordRegex = Regex("^(\\d+)\\.\\s+(.+)$")
-    if (ordRegex.matches(trimmed)) {
+    if (MD_ORDERED_REGEX.matches(trimmed)) {
       val items = mutableListOf<Pair<Int, String>>()
       while (idx < lines.size) {
-        val m = ordRegex.matchEntire(lines[idx].trim()) ?: break
+        val m = MD_ORDERED_REGEX.matchEntire(lines[idx].trim()) ?: break
         items += (m.groupValues[1].toIntOrNull() ?: (items.size + 1)) to m.groupValues[2].trim()
         idx++
       }
@@ -524,23 +597,30 @@ private fun parseMarkdownBlocks(raw: String): List<MdBlock> {
     while (idx < lines.size) {
       val t = lines[idx].trim()
       if (
-        t.isEmpty() ||
-        t.startsWith("```") ||
-        t.startsWith("$$") ||
-        t.startsWith("\\[") ||
-        t.startsWith("#") ||
-        t.startsWith(">") ||
-        t.startsWith("- ") ||
-        t.startsWith("* ") ||
-        ordRegex.matches(t)
+        paraLines.isNotEmpty() && (
+          t.isEmpty() ||
+          t.startsWith("```") ||
+          t.startsWith("$$") ||
+          t.startsWith("\\[") ||
+          MD_HEADING_REGEX.matches(t) ||
+          isRuleLine(t) ||
+          isTableStart(lines, idx) ||
+          t.startsWith(">") ||
+          t.startsWith("- ") ||
+          t.startsWith("* ") ||
+          t.startsWith("• ") ||
+          MD_ORDERED_REGEX.matches(t)
+        )
       ) {
         break
       }
-      paraLines += lines[idx].trim()
+      paraLines += t
       idx++
     }
     if (paraLines.isNotEmpty()) {
       blocks += MdBlock.Paragraph(paraLines.joinToString("\n"))
+    } else {
+      idx++
     }
   }
   return blocks

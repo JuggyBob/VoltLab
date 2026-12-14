@@ -33,40 +33,80 @@ import kotlin.math.tanh
  */
 class MnaTransientState {
   val capVoltages = mutableMapOf<String, Double>()
+  val capCurrents = mutableMapOf<String, Double>()
   val indCurrents = mutableMapOf<String, Double>()
   val latchStates = mutableMapOf<String, Boolean>()
   val counterValues = mutableMapOf<String, Int>()
   val prevClkHigh = mutableMapOf<String, Boolean>()
   val blownFuses = mutableSetOf<String>()
+  val prevParamBlown = mutableMapOf<String, Boolean>()
   val scrLatched = mutableMapOf<String, Boolean>()
   val relayEnergized = mutableMapOf<String, Boolean>()
   val stepperAngle = mutableMapOf<String, Float>()
   val servoAngle = mutableMapOf<String, Float>()
+  val servoPulseHighSec = mutableMapOf<String, Double>()
+  val servoFrameSec = mutableMapOf<String, Double>()
+  val servoPrevHigh = mutableMapOf<String, Boolean>()
+  val servoTargetDeg = mutableMapOf<String, Float>()
+  val servoEnergized = mutableMapOf<String, Boolean>()
   val prevCoilSigns = mutableMapOf<String, Pair<Int, Int>>()
   val freqCrossings = mutableMapOf<String, MutableList<Double>>()
   val prevFreqInputHigh = mutableMapOf<String, Boolean>()
 
   fun reset() {
     capVoltages.clear()
+    capCurrents.clear()
     indCurrents.clear()
     latchStates.clear()
     counterValues.clear()
     prevClkHigh.clear()
     blownFuses.clear()
+    prevParamBlown.clear()
     scrLatched.clear()
     relayEnergized.clear()
     stepperAngle.clear()
     servoAngle.clear()
+    servoPulseHighSec.clear()
+    servoFrameSec.clear()
+    servoPrevHigh.clear()
+    servoTargetDeg.clear()
+    servoEnergized.clear()
     prevCoilSigns.clear()
     freqCrossings.clear()
     prevFreqInputHigh.clear()
+  }
+
+  fun pruneExcept(activeIds: Set<String>) {
+    capVoltages.keys.retainAll(activeIds)
+    capCurrents.keys.retainAll(activeIds)
+    indCurrents.keys.retainAll { key ->
+      val baseId = if (key.endsWith("_mag")) key.removeSuffix("_mag") else key
+      baseId in activeIds
+    }
+    latchStates.keys.retainAll(activeIds)
+    counterValues.keys.retainAll(activeIds)
+    prevClkHigh.keys.retainAll(activeIds)
+    blownFuses.retainAll(activeIds)
+    prevParamBlown.keys.retainAll(activeIds)
+    scrLatched.keys.retainAll(activeIds)
+    relayEnergized.keys.retainAll(activeIds)
+    stepperAngle.keys.retainAll(activeIds)
+    servoAngle.keys.retainAll(activeIds)
+    servoPulseHighSec.keys.retainAll(activeIds)
+    servoFrameSec.keys.retainAll(activeIds)
+    servoPrevHigh.keys.retainAll(activeIds)
+    servoTargetDeg.keys.retainAll(activeIds)
+    servoEnergized.keys.retainAll(activeIds)
+    prevCoilSigns.keys.retainAll(activeIds)
+    freqCrossings.keys.retainAll(activeIds)
+    prevFreqInputHigh.keys.retainAll(activeIds)
   }
 }
 
 object MnaEngine {
   private const val VT = 0.02585 // Thermal voltage kT/q at 300K
   private const val G_MIN = 1e-11
-  private const val MAX_EXP_ARG = 44.0
+  private const val MAX_EXP_ARG = 100.0
 
   fun solveStep(
     components: List<PlacedComponent>,
@@ -79,7 +119,7 @@ object MnaEngine {
     prevSolution: DoubleArray? = null,
     strings: UiStrings? = null,
   ): Pair<SimulationSnapshot, DoubleArray?> {
-    if (connectivity.groundNetId == null || connectivity.netCount == 0 && components.none { it.typeId == "power_rail" }) {
+    if (connectivity.groundNetId == null || (connectivity.netCount == 0 && components.none { it.typeId == "power_rail" })) {
       return SimulationSnapshot(
         status = if (components.isEmpty()) SimulationStatus.STOPPED else SimulationStatus.ERROR,
         warnings = connectivity.warnings,
@@ -122,6 +162,8 @@ object MnaEngine {
       ) to DoubleArray(0)
     }
 
+    state.pruneExcept(components.mapTo(HashSet(components.size)) { it.id })
+
     // Initialize capacitor initial voltages & inductor initial currents on first transient step
     if (isTransient && dtSec > 0.0) {
       for (c in components) {
@@ -131,6 +173,9 @@ object MnaEngine {
         }
         if (c.typeId in indTypes && !state.indCurrents.containsKey(c.id)) {
           state.indCurrents[c.id] = UnitFormatter.getDouble(def, c.params, "initialCurrent")
+        }
+        if ((c.typeId == "transformer" || c.typeId == "coupled_inductor") && !state.indCurrents.containsKey("${c.id}_mag")) {
+          state.indCurrents["${c.id}_mag"] = 0.0
         }
       }
     }
@@ -203,7 +248,7 @@ object MnaEngine {
       ) {
         val nVt = nIdeality * VT
         val maxG = 1.0 / max(rSeries, 0.05)
-        val vKnee = (nVt * ln((maxG * nVt / max(isCurrent, 1e-22)).coerceAtLeast(1.0))).coerceAtMost(maxForwardV)
+        val vKnee = (nVt * ln((maxG * nVt / max(isCurrent, 1e-48)).coerceAtLeast(1.0))).coerceAtMost(maxForwardV)
         val vClamped = vPrev.coerceAtLeast(-40.0)
         val (iD, gD) =
           if (vClamped <= vKnee) {
@@ -286,11 +331,12 @@ object MnaEngine {
         }
       }
 
-      // 2. Stamp transformers & coupled inductors
+      // 2. Stamp transformers & coupled inductors with magnetizing inductance (blocks DC, couples AC)
       for ((idx, c) in transformerComponents.withIndex()) {
         val def = ComponentCatalog.find(c.typeId) ?: continue
         val ratio = UnitFormatter.getDouble(def, c.params, "ratio").coerceAtLeast(0.05) // N1 / N2
         val rw = UnitFormatter.getDouble(def, c.params, "windingR").coerceAtLeast(0.05)
+        val lm = if (c.typeId == "coupled_inductor") 0.05 else 0.5
         val bP = txBranchBase + idx * 2
         val bS = bP + 1
         val p1 = net(c.id, "p1")
@@ -302,35 +348,35 @@ object MnaEngine {
         if (p2 > 0) a[p2 - 1][bP] -= 1.0
         if (s1 > 0) a[s1 - 1][bS] += 1.0
         if (s2 > 0) a[s2 - 1][bS] -= 1.0
-        // Transformer voltage relation: Vp - Ip*Rw - ratio*Vs = 0
+        // Primary winding equation: Vp - Ip*Rw - ratio*Vs = 0
         if (p1 > 0) a[bP][p1 - 1] += 1.0
         if (p2 > 0) a[bP][p2 - 1] -= 1.0
         if (s1 > 0) a[bP][s1 - 1] -= ratio
         if (s2 > 0) a[bP][s2 - 1] += ratio
         a[bP][bP] -= rw
-        // Current ratio relation: Ip + Is/ratio = 0 -> ratio*Ip + Is = 0
-        a[bS][bP] += ratio
-        a[bS][bS] += 1.0
+        // Magnetizing core equation: ratio*Vs - Zmag*(Ip + Is/ratio) = -(Lm/dt)*Imag_prev
+        val zMag =
+          if (isTransient && dtSec > 0.0) 1e-3 + (lm / dtSec)
+          else 1e-3
+        val iMagPrev = state.indCurrents["${c.id}_mag"] ?: 0.0
+        if (s1 > 0) a[bS][s1 - 1] += ratio
+        if (s2 > 0) a[bS][s2 - 1] -= ratio
+        a[bS][bP] -= zMag
+        a[bS][bS] -= zMag / ratio
+        b[bS] = if (isTransient && dtSec > 0.0) -(lm / dtSec) * iMagPrev else 0.0
         // Soft return path on secondary if floating relative to primary ground
         if (s2 > 0) a[s2 - 1][s2 - 1] += 1e-6
-        // Magnetizing shunt across primary for DC stability
-        stampConductance(p1, p2, 1e-4)
+        // Leakage conductance across primary for DC stability
+        stampConductance(p1, p2, 1e-5)
       }
 
       // 3. Stamp all remaining passive, semiconductor, IC, digital, electro, MCU, instrument elements
       for (c in components) {
         val def = ComponentCatalog.find(c.typeId) ?: continue
         when (c.typeId) {
-          "resistor" -> {
-            val r = UnitFormatter.getDouble(def, c.params, "resistance")
-            val tc = UnitFormatter.getDouble(def, c.params, "tempCoeff")
-            val rTemp = r * (1.0 + tc * 1e-6 * (ambientTempC - 25.0))
-            stampConductance(net(c.id, "p1"), net(c.id, "p2"), 1.0 / max(rTemp, 1e-3))
-          }
-          "variable_resistor" -> {
-            val rMax = UnitFormatter.getDouble(def, c.params, "maxResistance")
-            val pos = UnitFormatter.getDouble(def, c.params, "wiperPos").coerceIn(0.01, 1.0)
-            stampConductance(net(c.id, "p1"), net(c.id, "p2"), 1.0 / max(rMax * pos, 0.1))
+          "resistor", "variable_resistor", "thermistor_ntc", "thermistor_ptc", "ldr" -> {
+            val r = computeEffectiveResistanceOhms(c.typeId, def, c.params, ambientTempC)
+            stampConductance(net(c.id, "p1"), net(c.id, "p2"), 1.0 / r)
           }
           "potentiometer", "trimmer" -> {
             val rTot = UnitFormatter.getDouble(def, c.params, "resistance")
@@ -345,30 +391,12 @@ object MnaEngine {
             stampConductance(na, nw, 1.0 / rA)
             stampConductance(nw, nb, 1.0 / rB)
           }
-          "thermistor_ntc" -> {
-            val r25 = UnitFormatter.getDouble(def, c.params, "r25")
-            val beta = UnitFormatter.getDouble(def, c.params, "beta")
-            val tempC = UnitFormatter.getDouble(def, c.params, "temperatureC")
-            val tempK = tempC + 273.15
-            val r = r25 * exp(beta * (1.0 / tempK - 1.0 / 298.15))
-            stampConductance(net(c.id, "p1"), net(c.id, "p2"), 1.0 / max(r, 1.0))
-          }
-          "thermistor_ptc" -> {
-            val r25 = UnitFormatter.getDouble(def, c.params, "r25")
-            val alpha = UnitFormatter.getDouble(def, c.params, "alpha")
-            val tempC = UnitFormatter.getDouble(def, c.params, "temperatureC")
-            val r = max(r25 * (1.0 + alpha * (tempC - 25.0)), 0.5)
-            stampConductance(net(c.id, "p1"), net(c.id, "p2"), 1.0 / r)
-          }
-          "ldr" -> {
-            val lux = UnitFormatter.getDouble(def, c.params, "lux").coerceAtLeast(0.1)
-            val r10 = UnitFormatter.getDouble(def, c.params, "r10Lux")
-            val gamma = UnitFormatter.getDouble(def, c.params, "gamma")
-            val r = (r10 * (10.0 / lux).pow(gamma)).coerceIn(20.0, 5e6)
-            stampConductance(net(c.id, "p1"), net(c.id, "p2"), 1.0 / r)
-          }
           "fuse", "circuit_breaker" -> {
             val paramBlown = UnitFormatter.getBool(def, c.params, "blown")
+            if (state.prevParamBlown[c.id] == true && !paramBlown) {
+              state.blownFuses.remove(c.id)
+            }
+            state.prevParamBlown[c.id] = paramBlown
             val isBlown = paramBlown || c.id in state.blownFuses
             val r = if (isBlown) 1e8 else 0.05
             stampConductance(net(c.id, "p1"), net(c.id, "p2"), 1.0 / r)
@@ -418,18 +446,18 @@ object MnaEngine {
           "diode", "rectifier_diode", "schottky_diode" -> {
             val na = net(c.id, "anode")
             val nk = net(c.id, "cathode")
-            val isCur = UnitFormatter.getDouble(def, c.params, "saturationCurrent")
             val nId = UnitFormatter.getDouble(def, c.params, "ideality")
-            val vPrev = (vNet(na, x) - vNet(nk, x)).coerceIn(-50.0, 1.1)
+            val isCur = resolveDiodeIs(c, def, nId)
+            val vPrev = (vNet(na, x) - vNet(nk, x)).coerceIn(-50.0, 1.5)
             stampLinearizedDiode(na, nk, vPrev, isCur, nId, 0.5)
           }
           "led" -> {
             val na = net(c.id, "anode")
             val nk = net(c.id, "cathode")
             val vf = UnitFormatter.getDouble(def, c.params, "forwardVoltage")
-            // Scale Is so knee aligns accurately with specified Vf at ~10 mA
+            // Scale Is so knee aligns accurately with specified Vf at ~10 mA (supports high-Vf blue/white LEDs)
             val nId = 2.0
-            val isCur = (0.010 / exp((vf / (nId * VT)).coerceAtMost(MAX_EXP_ARG))).coerceIn(1e-20, 1e-4)
+            val isCur = (0.010 / exp((vf / (nId * VT)).coerceAtMost(MAX_EXP_ARG))).coerceIn(1e-45, 1e-4)
             val vPrev = (vNet(na, x) - vNet(nk, x)).coerceIn(-20.0, vf + 0.5)
             stampLinearizedDiode(na, nk, vPrev, isCur, nId, 2.0, maxForwardV = vf + 0.5)
           }
@@ -448,9 +476,10 @@ object MnaEngine {
             val nk = net(c.id, "cathode")
             val vz = UnitFormatter.getDouble(def, c.params, "zenerVoltage")
             val rz = UnitFormatter.getDouble(def, c.params, "zenerResistance").coerceAtLeast(0.5)
+            val isFwd = resolveZenerFwdIs(c, def)
             val vD = vNet(na, x) - vNet(nk, x)
-            // Forward conduction (Vf ~0.7V)
-            stampLinearizedDiode(na, nk, vD, 1e-9, 1.7, 0.8)
+            // Forward conduction honoring configured forwardVoltage Vf
+            stampLinearizedDiode(na, nk, vD, isFwd, 1.7, 0.8)
             // Reverse Zener breakdown when V(K) - V(A) > vz  <=>  -vD > vz
             val vRev = -vD
             if (vRev > vz - 0.1) {
@@ -505,7 +534,7 @@ object MnaEngine {
             val pos = net(c.id, "pos")
             val neg = net(c.id, "neg")
             val vf = UnitFormatter.getDouble(def, c.params, "vfPerDiode")
-            val isCur = (0.01 / exp((vf / (1.8 * VT)).coerceAtMost(MAX_EXP_ARG))).coerceIn(1e-18, 1e-4)
+            val isCur = (0.01 / exp((vf / (1.8 * VT)).coerceAtMost(MAX_EXP_ARG))).coerceIn(1e-45, 1e-4)
             stampLinearizedDiode(ac1, pos, vNet(ac1, x) - vNet(pos, x), isCur, 1.8, 0.5, vf + 0.4)
             stampLinearizedDiode(ac2, pos, vNet(ac2, x) - vNet(pos, x), isCur, 1.8, 0.5, vf + 0.4)
             stampLinearizedDiode(neg, ac1, vNet(neg, x) - vNet(ac1, x), isCur, 1.8, 0.5, vf + 0.4)
@@ -518,7 +547,7 @@ object MnaEngine {
             val ne = net(c.id, "e")
             val ctr = UnitFormatter.getDouble(def, c.params, "ctr") / 100.0
             val vf = UnitFormatter.getDouble(def, c.params, "ledVf")
-            val isLed = (0.01 / exp((vf / (1.8 * VT)).coerceAtMost(MAX_EXP_ARG))).coerceIn(1e-18, 1e-4)
+            val isLed = (0.01 / exp((vf / (1.8 * VT)).coerceAtMost(MAX_EXP_ARG))).coerceIn(1e-45, 1e-4)
             val vLed = vNet(na, x) - vNet(nk, x)
             stampLinearizedDiode(na, nk, vLed, isLed, 1.8, 2.0, vf + 0.4)
             val iLed = max(0.0, (vLed - vf) / 2.0 + isLed * (exp((vLed / (1.8 * VT)).coerceIn(-20.0, MAX_EXP_ARG)) - 1.0)).coerceAtMost(0.1)
@@ -534,7 +563,7 @@ object MnaEngine {
             val ne = net(c.id, "e")
             val betaF = UnitFormatter.getDouble(def, c.params, "beta").coerceAtLeast(1.0)
             val betaR = 4.0
-            val isCur = UnitFormatter.getDouble(def, c.params, "isCurrent").coerceAtLeast(1e-18)
+            val isCur = resolveBjtIs(c, def)
             val maxG = 10.0
             val vKnee = VT * min(MAX_EXP_ARG, ln((maxG * VT / isCur).coerceAtLeast(1.0)))
 
@@ -587,7 +616,7 @@ object MnaEngine {
             val ne = net(c.id, "e")
             val betaF = UnitFormatter.getDouble(def, c.params, "beta").coerceAtLeast(1.0)
             val betaR = 4.0
-            val isCur = UnitFormatter.getDouble(def, c.params, "isCurrent").coerceAtLeast(1e-18)
+            val isCur = resolveBjtIs(c, def)
             val maxG = 10.0
             val vKnee = VT * min(MAX_EXP_ARG, ln((maxG * VT / isCur).coerceAtLeast(1.0)))
 
@@ -635,32 +664,41 @@ object MnaEngine {
             stampCurrentSource(ne, nc, iECq)
           }
           "nmos", "igbt" -> {
+            val isIgbt = c.typeId == "igbt"
             val ng = net(c.id, "g")
-            val nd = if (c.typeId == "nmos") net(c.id, "d") else net(c.id, "c")
-            val ns = if (c.typeId == "nmos") net(c.id, "s") else net(c.id, "e")
+            val nd = if (!isIgbt) net(c.id, "d") else net(c.id, "c")
+            val ns = if (!isIgbt) net(c.id, "s") else net(c.id, "e")
             val vth = UnitFormatter.getDouble(def, c.params, "vth")
-            val kp = if (c.typeId == "nmos") UnitFormatter.getDouble(def, c.params, "kp") else 0.8
-            val rdsMin = if (c.typeId == "nmos") UnitFormatter.getDouble(def, c.params, "rdsOn") else 0.2
+            val kp = if (!isIgbt) UnitFormatter.getDouble(def, c.params, "kp") else 0.8
+            val vceKnee =
+              if (isIgbt) (UnitFormatter.getDouble(def, c.params, "vceSat") * 0.5).coerceIn(0.0, 2.5)
+              else 0.0
+            val rdsMin =
+              if (!isIgbt) UnitFormatter.getDouble(def, c.params, "rdsOn")
+              else max(0.2, vceKnee * 0.3)
             stampConductance(ng, ns, 1e-9)
             val vGs = vNet(ng, x) - vNet(ns, x)
             val vDs = vNet(nd, x) - vNet(ns, x)
             if (vGs <= vth) {
               stampConductance(nd, ns, 1e-7)
+            } else if (isIgbt && vDs >= 0.0 && vDs < vceKnee) {
+              stampConductance(nd, ns, 1e-3)
             } else {
+              val vDsEff = if (vDs >= 0.0) vDs - vceKnee else vDs
               val vOv = vGs - vth
               val idRaw: Double
               val gm: Double
               val gds: Double
-              if (vDs >= vOv) {
+              if (vDsEff >= vOv) {
                 // Saturation
-                idRaw = 0.5 * kp * vOv * vOv * (1.0 + 0.01 * max(vDs, 0.0))
+                idRaw = 0.5 * kp * vOv * vOv * (1.0 + 0.01 * max(vDsEff, 0.0))
                 gm = kp * vOv
                 gds = 0.005 * kp * vOv * vOv + 1e-5
               } else if (vDs >= 0.0) {
                 // Triode
-                idRaw = kp * (vOv * vDs - 0.5 * vDs * vDs)
-                gm = kp * vDs
-                gds = max(kp * (vOv - vDs), 1e-5).coerceAtMost(1.0 / rdsMin)
+                idRaw = kp * (vOv * vDsEff - 0.5 * vDsEff * vDsEff)
+                gm = kp * vDsEff
+                gds = max(kp * (vOv - vDsEff), 1e-5).coerceAtMost(1.0 / rdsMin)
               } else {
                 // Body diode reverse conduction
                 idRaw = vDs / max(rdsMin, 0.2)
@@ -773,16 +811,19 @@ object MnaEngine {
             val np = net(c.id, "in_p")
             val nn = net(c.id, "in_n")
             val nOut = net(c.id, "out")
-            val nVcc = net(c.id, "vcc")
             val nGnd = if (isConn(c.id, "gnd")) net(c.id, "gnd").coerceAtLeast(0) else 0
-            val vHigh = if (isConn(c.id, "vcc")) vNet(nVcc, x) else UnitFormatter.getDouble(def, c.params, "vHigh")
             val vLow = if (nGnd > 0) vNet(nGnd, x) else 0.0
             val hyst = UnitFormatter.getDouble(def, c.params, "hysteresis")
             stampConductance(np, nn, 1e-7)
             val diff = vNet(np, x) - vNet(nn, x)
             val prevHigh = state.latchStates[c.id] ?: (diff > 0.0)
             val high = if (prevHigh) diff > -hyst else diff > hyst
-            stampNorton(nOut, nGnd, if (high) vHigh else vLow, 25.0)
+            // Open-collector LM393 output stage: sinks LOW to GND, releases Hi-Z when HIGH (needs pull-up)
+            if (high) {
+              stampConductance(nOut, nGnd, 1e-8)
+            } else {
+              stampNorton(nOut, nGnd, vLow, 25.0)
+            }
           }
           "vreg_7805" -> {
             val nIn = net(c.id, "vin")
@@ -805,8 +846,18 @@ object MnaEngine {
             stampConductance(nAdj, 0, 1e-6)
             val vIn = vNet(nIn, x)
             val vAdj = if (isConn(c.id, "adj")) vNet(nAdj, x) else 0.0
-            val vTarget = min(vAdj + vRef, max(0.0, vIn - drop))
-            stampNorton(nOut, 0, vTarget, 0.2)
+            val vMax = max(0.0, vIn - drop)
+            val gOut = 1.0 / 0.2
+            if (vAdj + vRef <= vMax) {
+              // Stamp linear Norton + exact VCVS Jacobian ∂I_out/∂V_adj = -gOut so V_out - V_adj = vRef converges in 1-2 NR steps
+              stampConductance(nOut, 0, gOut)
+              if (isConn(c.id, "adj") && nOut > 0 && nAdj > 0) {
+                a[nOut - 1][nAdj - 1] -= gOut
+              }
+              stampCurrentSource(0, nOut, gOut * vRef)
+            } else {
+              stampNorton(nOut, 0, vMax, 0.2)
+            }
           }
           "timer_555" -> {
             val nVcc = net(c.id, "vcc")
@@ -1092,7 +1143,7 @@ object MnaEngine {
           "seven_segment" -> {
             val com = if (isConn(c.id, "com")) net(c.id, "com").coerceAtLeast(0) else 0
             val vf = UnitFormatter.getDouble(def, c.params, "vf")
-            val isLed = (0.01 / exp((vf / (2.0 * VT)).coerceAtMost(MAX_EXP_ARG))).coerceIn(1e-20, 1e-4)
+            val isLed = (0.01 / exp((vf / (2.0 * VT)).coerceAtMost(MAX_EXP_ARG))).coerceIn(1e-45, 1e-4)
             for (seg in listOf("a", "b", "c", "d", "e", "f", "g")) {
               val ns = net(c.id, seg)
               stampLinearizedDiode(ns, com, vNet(ns, x) - vNet(com, x), isLed, 2.0, 2.5, vf + 0.4)
@@ -1101,7 +1152,7 @@ object MnaEngine {
           "led_array" -> {
             val com = if (isConn(c.id, "com")) net(c.id, "com").coerceAtLeast(0) else 0
             val vf = UnitFormatter.getDouble(def, c.params, "vf")
-            val isLed = (0.01 / exp((vf / (2.0 * VT)).coerceAtMost(MAX_EXP_ARG))).coerceIn(1e-20, 1e-4)
+            val isLed = (0.01 / exp((vf / (2.0 * VT)).coerceAtMost(MAX_EXP_ARG))).coerceIn(1e-45, 1e-4)
             for (ch in listOf("d0", "d1", "d2", "d3")) {
               val nc = net(c.id, ch)
               stampLinearizedDiode(nc, com, vNet(nc, x) - vNet(com, x), isLed, 2.0, 2.5, vf + 0.4)
@@ -1118,11 +1169,12 @@ object MnaEngine {
             stampConductance(n1, n2, 1.0 / max(rShunt, 1e-4))
           }
           "ohmmeter" -> {
-            val testI = UnitFormatter.getDouble(def, c.params, "testCurrent")
+            val testI = UnitFormatter.getDouble(def, c.params, "testCurrent").coerceAtLeast(1e-6)
+            val vComp = 12.0
+            val rSrc = vComp / testI
             val np = net(c.id, "pos")
             val nn = net(c.id, "neg")
-            stampCurrentSource(nn, np, testI)
-            stampConductance(np, nn, 1e-8)
+            stampNorton(np, nn, vComp, rSrc)
           }
           "multimeter" -> {
             val mode = UnitFormatter.getString(def, c.params, "mode")
@@ -1130,10 +1182,8 @@ object MnaEngine {
             val nn = net(c.id, "neg")
             when (mode) {
               "Current" -> stampConductance(np, nn, 1.0 / 0.005)
-              "Resistance", "Continuity", "Diode" -> {
-                stampCurrentSource(nn, np, 0.001)
-                stampConductance(np, nn, 1e-8)
-              }
+              "Resistance", "Continuity" -> stampNorton(np, nn, 12.0, 12000.0)
+              "Diode" -> stampNorton(np, nn, 5.0, 5000.0)
               else -> stampConductance(np, nn, 1e-7)
             }
           }
@@ -1163,7 +1213,7 @@ object MnaEngine {
               }
               "DIODE_DROP" -> {
                 val vf = UnitFormatter.getDouble(def, c.params, "forwardDropVolts")
-                val isCur = (0.01 / exp((vf / (1.8 * VT)).coerceAtMost(MAX_EXP_ARG))).coerceIn(1e-20, 1e-4)
+                val isCur = (0.01 / exp((vf / (1.8 * VT)).coerceAtMost(MAX_EXP_ARG))).coerceIn(1e-45, 1e-4)
                 stampLinearizedDiode(n1, n2, vNet(n1, x) - vNet(n2, x), isCur, 1.8, 0.5, vf + 0.4)
               }
               else -> {
@@ -1268,7 +1318,14 @@ object MnaEngine {
     }
 
     // Update transient states AFTER step converges
-    if (isTransient && dtSec > 0.0) {
+    if (converged && isTransient && dtSec > 0.0) {
+      for ((idx, tx) in transformerComponents.withIndex()) {
+        val def = ComponentCatalog.find(tx.typeId) ?: continue
+        val ratio = UnitFormatter.getDouble(def, tx.params, "ratio").coerceAtLeast(0.05)
+        val bP = txBranchBase + idx * 2
+        val bS = bP + 1
+        state.indCurrents["${tx.id}_mag"] = x[bP] + x[bS] / ratio
+      }
       updateTransientStates(components, state, timeSec, dtSec, ::net, x, ::vNet)
     }
 
@@ -1292,32 +1349,66 @@ object MnaEngine {
     val compStates = mutableMapOf<String, ComponentRuntimeState>()
     var totalPower = 0.0
     val vSourceIndexByCompId = vSourceComponents.mapIndexed { i, comp -> comp.id to (vBranchBase + i) }.toMap()
+    val txIndexByCompId = transformerComponents.mapIndexed { i, comp -> comp.id to (txBranchBase + i * 2) }.toMap()
 
     for (c in components) {
       val def = ComponentCatalog.find(c.typeId) ?: continue
-      val runtime = computeRuntimeState(c, def, state, timeSec, vSourceIndexByCompId, ::net, x, ::vNet, warnings, strings)
+      val runtime =
+        computeRuntimeState(
+          c = c,
+          def = def,
+          state = state,
+          timeSec = timeSec,
+          ambientTempC = ambientTempC,
+          vSourceIndex = vSourceIndexByCompId,
+          txIndex = txIndexByCompId,
+          net = ::net,
+          isConn = ::isConn,
+          x = x,
+          vNet = ::vNet,
+          warnings = warnings,
+          strings = strings,
+        )
       compStates[c.id] = runtime
-      if (c.typeId !in sourceTypes && !runtime.powerWatts.isNaN()) {
-        totalPower += abs(runtime.powerWatts)
+      val isCustomSource =
+        c.typeId == "custom_subcircuit_2pin" &&
+          UnitFormatter.getString(def, c.params, "behavior") == "VOLTAGE_SOURCE"
+      if (!isCustomSource && c.typeId !in sourceTypes && runtime.powerWatts.isFinite()) {
+        totalPower += runtime.powerWatts.coerceAtLeast(0.0)
       }
-      // Populate directional pin currents for primary 2-terminal components
-      if (def.pins.size >= 2 && abs(runtime.branchCurrentAmps) > 1e-12) {
+      // Populate directional pin currents
+      if (c.typeId == "power_rail" && abs(runtime.branchCurrentAmps) > 1e-12) {
+        pinStates[c.id to "vcc"]?.let { pinStates[c.id to "vcc"] = it.copy(currentIntoPin = runtime.branchCurrentAmps) }
+      } else if (def.pins.size >= 2 && abs(runtime.branchCurrentAmps) > 1e-12) {
         val p0 = def.pins[0].id
         val p1 = def.pins[1].id
         val i = runtime.branchCurrentAmps
-        if (c.typeId in vSourceIndexByCompId) {
-          // For vSource, x[bIdx] leaves pos when negative; currentIntoPin(+) = x[bIdx]
-          pinStates[c.id to p0]?.let { pinStates[c.id to p0] = it.copy(currentIntoPin = i) }
-          pinStates[c.id to p1]?.let { pinStates[c.id to p1] = it.copy(currentIntoPin = -i) }
-        } else {
-          pinStates[c.id to p0]?.let { pinStates[c.id to p0] = it.copy(currentIntoPin = i) }
-          pinStates[c.id to p1]?.let { pinStates[c.id to p1] = it.copy(currentIntoPin = -i) }
-        }
+        pinStates[c.id to p0]?.let { pinStates[c.id to p0] = it.copy(currentIntoPin = i) }
+        pinStates[c.id to p1]?.let { pinStates[c.id to p1] = it.copy(currentIntoPin = -i) }
       }
     }
 
+    if (!converged) {
+      warnings.add(
+        SimulationWarning(
+          WarningSeverity.ERROR,
+          strings?.get("sim_nonconverged_title") ?: "Solver Did Not Converge",
+          strings?.format("sim_nonconverged_msg", iters)
+            ?: "Newton-Raphson iterations ($iters) did not converge cleanly. Check feedback loops or component values.",
+        )
+      )
+    }
+
+    val errorMsg =
+      if (!converged) {
+        strings?.format("sim_nonconverged_msg", iters)
+          ?: "Newton-Raphson iterations ($iters) did not converge cleanly."
+      } else {
+        null
+      }
+
     return SimulationSnapshot(
-      status = SimulationStatus.RUNNING,
+      status = if (converged) SimulationStatus.RUNNING else SimulationStatus.ERROR,
       analysisMode = if (isTransient) AnalysisMode.TRANSIENT else AnalysisMode.DC_OP,
       simTimeSec = timeSec,
       iterationCount = iters,
@@ -1327,6 +1418,7 @@ object MnaEngine {
       netByTerminal = netOf,
       componentStates = compStates,
       warnings = warnings.distinctBy { it.title + it.componentId },
+      errorMessage = errorMsg,
       totalPowerWatts = totalPower,
     ) to x
   }
@@ -1391,7 +1483,9 @@ object MnaEngine {
       }
       fw.startsWith("Servo Sweep") -> {
         val sweep = if (phase < 0.5) phase * 2.0 else (1.0 - phase) * 2.0
-        vD9 = vLogic * (0.05 + 0.05 * sweep) // 5%..10% equivalent duty
+        val pulseSec = 0.001 + 0.001 * sweep // standard 50 Hz servo pulse 1 ms..2 ms
+        val framePhase = ((timeSec % 0.02) + 0.02) % 0.02
+        vD9 = if (framePhase < pulseSec) vLogic else 0.0
       }
     }
 
@@ -1418,6 +1512,7 @@ object MnaEngine {
           val vTerm = vNet(net(c.id, "p1"), x) - vNet(net(c.id, "p2"), x)
           val vPrev = state.capVoltages[c.id] ?: 0.0
           val iCap = (vTerm - vPrev) / (esr + dtSec / max(cap, 1e-13))
+          state.capCurrents[c.id] = iCap
           state.capVoltages[c.id] = vPrev + iCap * (dtSec / max(cap, 1e-13))
         }
         in indTypes -> {
@@ -1526,10 +1621,46 @@ object MnaEngine {
           state.scrLatched[c.id] = if (was) (vMt / 0.5) > holdI else vG >= vTrig
         }
         "servo_motor" -> {
-          val sig = vNet(net(c.id, "sig"), x) - vNet(net(c.id, "gnd").coerceAtLeast(0), x)
-          val targetDeg = ((sig / 5.0) * 180.0).toFloat().coerceIn(0f, 180f)
-          val prev = state.servoAngle[c.id] ?: 90f
-          state.servoAngle[c.id] = prev + (targetDeg - prev) * 0.25f
+          val nGnd = net(c.id, "gnd").coerceAtLeast(0)
+          val nVcc = net(c.id, "vcc")
+          val nSig = net(c.id, "sig")
+          val vGnd = vNet(nGnd, x)
+          val vccOk = nVcc > 0 && (vNet(nVcc, x) - vGnd) >= 2.5
+          val sigConnected = nSig > 0
+          val sigHigh = sigConnected && (vNet(nSig, x) - vGnd) >= 1.8
+          if (!vccOk || !sigConnected) {
+            state.servoEnergized[c.id] = false
+            state.servoPulseHighSec[c.id] = 0.0
+            state.servoFrameSec[c.id] = 0.0
+            state.servoPrevHigh[c.id] = false
+          } else {
+            val wasHigh = state.servoPrevHigh[c.id] ?: false
+            var highAccum = state.servoPulseHighSec[c.id] ?: 0.0
+            var frameAccum = (state.servoFrameSec[c.id] ?: 0.0) + dtSec
+            if (sigHigh) {
+              highAccum += dtSec
+            } else if (wasHigh && highAccum > 0.0) {
+              // Falling edge of a control pulse: map 1 ms..2 ms pulse width to 0..180 deg
+              val targetDeg = (((highAccum - 0.001) / 0.001) * 180.0).toFloat().coerceIn(0f, 180f)
+              state.servoTargetDeg[c.id] = targetDeg
+              highAccum = 0.0
+            }
+            if (frameAccum >= 0.02) {
+              if (highAccum >= 0.0005) {
+                val targetDeg = (((highAccum - 0.001) / 0.001) * 180.0).toFloat().coerceIn(0f, 180f)
+                state.servoTargetDeg[c.id] = targetDeg
+              }
+              frameAccum = 0.0
+            }
+            state.servoPrevHigh[c.id] = sigHigh
+            state.servoPulseHighSec[c.id] = highAccum
+            state.servoFrameSec[c.id] = frameAccum
+            val targetDeg = state.servoTargetDeg[c.id] ?: 90f
+            val prev = state.servoAngle[c.id] ?: 90f
+            val alpha = (1.0 - exp(-dtSec / 0.08)).toFloat().coerceIn(0.02f, 1f)
+            state.servoAngle[c.id] = prev + (targetDeg - prev) * alpha
+            state.servoEnergized[c.id] = true
+          }
         }
         "stepper_motor" -> {
           val stepDeg = UnitFormatter.getDouble(def, c.params, "stepAngle").toFloat()
@@ -1560,13 +1691,37 @@ object MnaEngine {
     }
   }
 
+  private fun sourcePinPair(typeId: String): Pair<String, String?> =
+    when (typeId) {
+      "power_rail" -> "vcc" to null
+      "clock_generator" -> "out" to "gnd"
+      else -> "pos" to "neg"
+    }
+
+  private fun evalDiodeCurrent(dv: Double, isCur: Double, nId: Double, rSeries: Double, maxForwardV: Double): Double {
+    val nVt = nId * VT
+    val maxG = 1.0 / max(rSeries, 0.05)
+    val vKnee = (nVt * ln((maxG * nVt / max(isCur, 1e-48)).coerceAtLeast(1.0))).coerceAtMost(maxForwardV)
+    val vClamped = dv.coerceAtLeast(-40.0)
+    return if (vClamped <= vKnee) {
+      val arg = (vClamped / nVt).coerceIn(-40.0, MAX_EXP_ARG)
+      isCur * (exp(arg) - 1.0) + vClamped * 1e-9
+    } else {
+      val iKnee = isCur * (exp((vKnee / nVt).coerceAtMost(MAX_EXP_ARG)) - 1.0)
+      iKnee + maxG * (vClamped - vKnee)
+    }
+  }
+
   private fun computeRuntimeState(
     c: PlacedComponent,
     def: com.example.model.ComponentDefinition,
     state: MnaTransientState,
     timeSec: Double,
+    ambientTempC: Double,
     vSourceIndex: Map<String, Int>,
+    txIndex: Map<String, Int>,
     net: (String, String) -> Int,
+    isConn: (String, String) -> Boolean,
     x: DoubleArray,
     vNet: (Int, DoubleArray) -> Double,
     warnings: MutableList<SimulationWarning>,
@@ -1575,8 +1730,9 @@ object MnaEngine {
     if (c.typeId in vSourceIndex) {
       val bIdx = vSourceIndex.getValue(c.id)
       val iBranch = x[bIdx]
-      val p1 = if (c.typeId == "power_rail") net(c.id, "vcc") else net(c.id, "pos")
-      val p2 = if (c.typeId == "power_rail") 0 else net(c.id, "neg")
+      val (pPin, nPin) = sourcePinPair(c.typeId)
+      val p1 = net(c.id, pPin)
+      val p2 = if (nPin != null) net(c.id, nPin) else 0
       val dv = vNet(p1, x) - vNet(p2, x)
       return ComponentRuntimeState(
         componentId = c.id,
@@ -1587,29 +1743,36 @@ object MnaEngine {
       )
     }
 
+    if (c.typeId in txIndex) {
+      val bP = txIndex.getValue(c.id)
+      val bS = bP + 1
+      val iP = x[bP]
+      val iS = x[bS]
+      val rw = UnitFormatter.getDouble(def, c.params, "windingR").coerceAtLeast(0.05)
+      val vP = vNet(net(c.id, "p1"), x) - vNet(net(c.id, "p2"), x)
+      val vS = vNet(net(c.id, "s1"), x) - vNet(net(c.id, "s2"), x)
+      val pLoss = iP * iP * rw
+      return ComponentRuntimeState(
+        componentId = c.id,
+        branchCurrentAmps = iP,
+        voltageDropVolts = vS,
+        powerWatts = abs(vS * iS) + pLoss,
+        secondaryReading = "Ip=${UnitFormatter.formatSI(iP, "A", 2)} Vp=${UnitFormatter.formatSI(vP, "V", 2)}",
+        meterReading = UnitFormatter.formatSI(vS, "V"),
+      )
+    }
+
     return when (c.typeId) {
       "resistor", "variable_resistor", "thermistor_ntc", "thermistor_ptc", "ldr" -> {
         val v1 = vNet(net(c.id, "p1"), x)
         val v2 = vNet(net(c.id, "p2"), x)
         val dv = v1 - v2
-        val r =
-          when (c.typeId) {
-            "resistor" -> UnitFormatter.getDouble(def, c.params, "resistance")
-            "variable_resistor" -> UnitFormatter.getDouble(def, c.params, "maxResistance") * UnitFormatter.getDouble(def, c.params, "wiperPos")
-            "thermistor_ntc" -> {
-              val r25 = UnitFormatter.getDouble(def, c.params, "r25")
-              val beta = UnitFormatter.getDouble(def, c.params, "beta")
-              val tempK = UnitFormatter.getDouble(def, c.params, "temperatureC") + 273.15
-              r25 * exp(beta * (1.0 / tempK - 1.0 / 298.15))
-            }
-            "thermistor_ptc" -> UnitFormatter.getDouble(def, c.params, "r25") * (1.0 + UnitFormatter.getDouble(def, c.params, "alpha") * (UnitFormatter.getDouble(def, c.params, "temperatureC") - 25.0))
-            else -> UnitFormatter.getDouble(def, c.params, "r10Lux") * (10.0 / UnitFormatter.getDouble(def, c.params, "lux").coerceAtLeast(0.1)).pow(UnitFormatter.getDouble(def, c.params, "gamma"))
-          }.coerceAtLeast(0.01)
+        val r = computeEffectiveResistanceOhms(c.typeId, def, c.params, ambientTempC)
         val i = dv / r
         val p = dv * i
         if (c.typeId == "resistor") {
           val maxP = UnitFormatter.getDouble(def, c.params, "powerRating")
-          if (p > maxP * 1.2) {
+          if (p > maxP * 1.05) {
             val pFmt = UnitFormatter.formatSI(p, "W")
             val maxFmt = UnitFormatter.formatSI(maxP, "W")
             warnings.add(
@@ -1629,6 +1792,45 @@ object MnaEngine {
           voltageDropVolts = dv,
           powerWatts = p,
           meterReading = UnitFormatter.formatSI(i, "A"),
+        )
+      }
+      "potentiometer", "trimmer" -> {
+        val rTot = UnitFormatter.getDouble(def, c.params, "resistance")
+        val pos = UnitFormatter.getDouble(def, c.params, "wiperPos").coerceIn(0.01, 0.99)
+        val taper = if (c.typeId == "potentiometer") UnitFormatter.getString(def, c.params, "taper") else "Linear"
+        val eff = if (taper == "Logarithmic") (10.0.pow(pos) - 1.0) / 9.0 else pos
+        val rA = max(rTot * eff, 0.5)
+        val rB = max(rTot * (1.0 - eff), 0.5)
+        val vA = vNet(net(c.id, "p1"), x)
+        val vW = vNet(net(c.id, "wiper"), x)
+        val vB = vNet(net(c.id, "p2"), x)
+        val iA = (vA - vW) / rA
+        val iB = (vW - vB) / rB
+        val pTotal = abs((vA - vW) * iA) + abs((vW - vB) * iB)
+        ComponentRuntimeState(
+          componentId = c.id,
+          branchCurrentAmps = if (abs(iA) >= abs(iB)) iA else iB,
+          voltageDropVolts = vA - vB,
+          powerWatts = pTotal,
+          meterReading = "${(pos * 100).roundToInt()}% · ${UnitFormatter.formatSI(vW, "V", 2)}",
+        )
+      }
+      "dc_current_source", "ac_current_source" -> {
+        val curr =
+          if (c.typeId == "dc_current_source") UnitFormatter.getDouble(def, c.params, "current")
+          else {
+            val off = UnitFormatter.getDouble(def, c.params, "offset")
+            val amp = UnitFormatter.getDouble(def, c.params, "amplitude")
+            val freq = UnitFormatter.getDouble(def, c.params, "frequency")
+            off + amp * sin(2.0 * PI * freq * timeSec)
+          }
+        val dv = vNet(net(c.id, "out"), x) - vNet(net(c.id, "in"), x)
+        ComponentRuntimeState(
+          componentId = c.id,
+          branchCurrentAmps = curr,
+          voltageDropVolts = dv,
+          powerWatts = dv * curr,
+          meterReading = UnitFormatter.formatSI(curr, "A"),
         )
       }
       "fuse", "circuit_breaker" -> {
@@ -1657,12 +1859,47 @@ object MnaEngine {
       }
       in capTypes -> {
         val cap = UnitFormatter.getDouble(def, c.params, "capacitance")
+        val vRated = UnitFormatter.getDouble(def, c.params, "ratedVoltage")
         val dv = vNet(net(c.id, "p1"), x) - vNet(net(c.id, "p2"), x)
         val vCap = state.capVoltages[c.id] ?: dv
+        val iCap = state.capCurrents[c.id] ?: 0.0
         val energyJ = 0.5 * cap * vCap * vCap
+        if (vRated > 0.0 && abs(vCap) > vRated) {
+          val vFmt = UnitFormatter.formatSI(abs(vCap), "V")
+          val rFmt = UnitFormatter.formatSI(vRated, "V")
+          warnings.add(
+            SimulationWarning(
+              WarningSeverity.WARNING,
+              strings?.get("sim_cap_overvoltage_title") ?: "Capacitor Overvoltage",
+              strings?.format("sim_cap_overvoltage_msg", c.label, vFmt, rFmt)
+                ?: "${c.label} has $vFmt across it (> $rFmt rated voltage).",
+              c.id,
+            )
+          )
+        }
+        if (c.typeId == "capacitor_electrolytic" && vCap < -0.5) {
+          val vFmt = UnitFormatter.formatSI(abs(vCap), "V")
+          warnings.add(
+            SimulationWarning(
+              WarningSeverity.WARNING,
+              strings?.get("sim_cap_reversed_title") ?: "Capacitor Reverse Polarity",
+              strings?.format("sim_cap_reversed_msg", c.label, vFmt)
+                ?: "${c.label} is reverse-biased by $vFmt.",
+              c.id,
+            )
+          )
+        }
+        val esr =
+          if (c.params.containsKey("esr") || def.params.any { it.key == "esr" }) {
+            UnitFormatter.getDouble(def, c.params, "esr").coerceAtLeast(0.0)
+          } else {
+            0.02
+          }
         ComponentRuntimeState(
           componentId = c.id,
+          branchCurrentAmps = iCap,
           voltageDropVolts = vCap,
+          powerWatts = iCap * iCap * esr,
           storedEnergyJoules = energyJ,
           operatingRegion = "Reactive E=${UnitFormatter.formatSI(energyJ, "J", 2)}",
           meterReading = UnitFormatter.formatSI(vCap, "V"),
@@ -1670,17 +1907,400 @@ object MnaEngine {
       }
       in indTypes -> {
         val ind = UnitFormatter.getDouble(def, c.params, "inductance")
+        val rs = UnitFormatter.getDouble(def, c.params, "seriesResistance").coerceAtLeast(0.01)
         val dv = vNet(net(c.id, "p1"), x) - vNet(net(c.id, "p2"), x)
-        val iL = state.indCurrents[c.id] ?: (dv / UnitFormatter.getDouble(def, c.params, "seriesResistance").coerceAtLeast(0.01))
+        val iL = state.indCurrents[c.id] ?: (dv / rs)
         val energyJ = 0.5 * ind * iL * iL
         ComponentRuntimeState(
           componentId = c.id,
           branchCurrentAmps = iL,
           voltageDropVolts = dv,
-          powerWatts = abs(dv * iL),
+          powerWatts = iL * iL * rs,
           storedEnergyJoules = energyJ,
           operatingRegion = "Magnetic E=${UnitFormatter.formatSI(energyJ, "J", 2)}",
           meterReading = UnitFormatter.formatSI(iL, "A"),
+        )
+      }
+      "diode", "rectifier_diode", "schottky_diode" -> {
+        val dv = vNet(net(c.id, "anode"), x) - vNet(net(c.id, "cathode"), x)
+        val nId = UnitFormatter.getDouble(def, c.params, "ideality")
+        val isCur = resolveDiodeIs(c, def, nId)
+        val i = evalDiodeCurrent(dv, isCur, nId, 0.5, 1.5)
+        ComponentRuntimeState(
+          componentId = c.id,
+          branchCurrentAmps = i,
+          voltageDropVolts = dv,
+          powerWatts = max(0.0, dv * i),
+          operatingRegion = if (dv > 0.35) "Forward" else if (dv < -0.1) "Reverse" else "Cutoff",
+          meterReading = UnitFormatter.formatSI(i, "A"),
+        )
+      }
+      "zener_diode" -> {
+        val dv = vNet(net(c.id, "anode"), x) - vNet(net(c.id, "cathode"), x)
+        val vz = UnitFormatter.getDouble(def, c.params, "zenerVoltage")
+        val rz = UnitFormatter.getDouble(def, c.params, "zenerResistance").coerceAtLeast(0.5)
+        val isFwd = resolveZenerFwdIs(c, def)
+        val iFwd = evalDiodeCurrent(dv, isFwd, 1.7, 0.8, 1.5)
+        val vRev = -dv
+        val iZ = if (vRev > vz - 0.1) (vRev - vz) / rz else 0.0
+        val iNet = iFwd - iZ
+        ComponentRuntimeState(
+          componentId = c.id,
+          branchCurrentAmps = iNet,
+          voltageDropVolts = dv,
+          powerWatts = abs(dv * iNet),
+          operatingRegion = if (vRev >= vz - 0.1) "Zener Breakdown" else if (dv > 0.35) "Forward" else "Blocking",
+          meterReading = UnitFormatter.formatSI(vRev, "V"),
+        )
+      }
+      "photodiode" -> {
+        val dv = vNet(net(c.id, "anode"), x) - vNet(net(c.id, "cathode"), x)
+        val lux = UnitFormatter.getDouble(def, c.params, "lux")
+        val sens = UnitFormatter.getDouble(def, c.params, "sensitivity")
+        val iNet = evalDiodeCurrent(dv, 1e-9, 1.5, 2.0, 1.2) - lux * sens
+        ComponentRuntimeState(
+          componentId = c.id,
+          branchCurrentAmps = iNet,
+          voltageDropVolts = dv,
+          powerWatts = abs(dv * iNet),
+          meterReading = UnitFormatter.formatSI(iNet, "A"),
+        )
+      }
+      "diac" -> {
+        val dv = vNet(net(c.id, "p1"), x) - vNet(net(c.id, "p2"), x)
+        val vbo = UnitFormatter.getDouble(def, c.params, "breakoverV")
+        val cond = abs(dv) >= vbo
+        val i = dv * (if (cond) 1.0 / 15.0 else 1e-7)
+        ComponentRuntimeState(
+          componentId = c.id,
+          branchCurrentAmps = i,
+          voltageDropVolts = dv,
+          powerWatts = abs(dv * i),
+          operatingRegion = if (cond) "Breakover On" else "Blocking",
+          meterReading = UnitFormatter.formatSI(i, "A"),
+        )
+      }
+      "scr" -> {
+        val vAk = vNet(net(c.id, "anode"), x) - vNet(net(c.id, "cathode"), x)
+        val vGk = vNet(net(c.id, "gate"), x) - vNet(net(c.id, "cathode"), x)
+        val vTrig = UnitFormatter.getDouble(def, c.params, "triggerV")
+        val latched = state.scrLatched[c.id] ?: false
+        val on = (latched || vGk >= vTrig) && vAk > 0.5
+        val iAk = if (on) evalDiodeCurrent(vAk, 1e-6, 1.6, 0.2, 1.2) else vAk * 1e-7
+        ComponentRuntimeState(
+          componentId = c.id,
+          branchCurrentAmps = iAk,
+          voltageDropVolts = vAk,
+          powerWatts = abs(vAk * iAk) + max(0.0, vGk * vGk / 200.0),
+          operatingRegion = if (on) "Latched ON" else "Blocking",
+          meterReading = UnitFormatter.formatSI(iAk, "A"),
+        )
+      }
+      "triac" -> {
+        val vMt = vNet(net(c.id, "mt1"), x) - vNet(net(c.id, "mt2"), x)
+        val vG = abs(vNet(net(c.id, "gate"), x) - vNet(net(c.id, "mt1"), x))
+        val vTrig = UnitFormatter.getDouble(def, c.params, "triggerV")
+        val latched = state.scrLatched[c.id] ?: false
+        val on = latched || vG >= vTrig
+        val iMt = vMt * (if (on) 2.0 else 1e-7)
+        ComponentRuntimeState(
+          componentId = c.id,
+          branchCurrentAmps = iMt,
+          voltageDropVolts = vMt,
+          powerWatts = abs(vMt * iMt) + vG * vG / 220.0,
+          operatingRegion = if (on) "Conducting" else "Blocking",
+          meterReading = UnitFormatter.formatSI(iMt, "A"),
+        )
+      }
+      "bridge_rectifier" -> {
+        val ac1 = vNet(net(c.id, "ac1"), x)
+        val ac2 = vNet(net(c.id, "ac2"), x)
+        val pos = vNet(net(c.id, "pos"), x)
+        val neg = vNet(net(c.id, "neg"), x)
+        val vf = UnitFormatter.getDouble(def, c.params, "vfPerDiode")
+        val isCur = (0.01 / exp((vf / (1.8 * VT)).coerceAtMost(MAX_EXP_ARG))).coerceIn(1e-45, 1e-4)
+        val d1v = ac1 - pos
+        val d2v = ac2 - pos
+        val d3v = neg - ac1
+        val d4v = neg - ac2
+        val i1 = evalDiodeCurrent(d1v, isCur, 1.8, 0.5, vf + 0.4)
+        val i2 = evalDiodeCurrent(d2v, isCur, 1.8, 0.5, vf + 0.4)
+        val i3 = evalDiodeCurrent(d3v, isCur, 1.8, 0.5, vf + 0.4)
+        val i4 = evalDiodeCurrent(d4v, isCur, 1.8, 0.5, vf + 0.4)
+        val pTot = max(0.0, d1v * i1) + max(0.0, d2v * i2) + max(0.0, d3v * i3) + max(0.0, d4v * i4)
+        val vOut = pos - neg
+        ComponentRuntimeState(
+          componentId = c.id,
+          branchCurrentAmps = max(0.0, i1) + max(0.0, i2),
+          voltageDropVolts = vOut,
+          powerWatts = pTot,
+          meterReading = UnitFormatter.formatSI(vOut, "V"),
+        )
+      }
+      "optocoupler" -> {
+        val vLed = vNet(net(c.id, "a"), x) - vNet(net(c.id, "k"), x)
+        val vCe = vNet(net(c.id, "c"), x) - vNet(net(c.id, "e"), x)
+        val ctr = UnitFormatter.getDouble(def, c.params, "ctr") / 100.0
+        val vf = UnitFormatter.getDouble(def, c.params, "ledVf")
+        val isLed = (0.01 / exp((vf / (1.8 * VT)).coerceAtMost(MAX_EXP_ARG))).coerceIn(1e-45, 1e-4)
+        val iLed = max(0.0, evalDiodeCurrent(vLed, isLed, 1.8, 2.0, vf + 0.4)).coerceAtMost(0.1)
+        val iCol = ctr * iLed * tanh(max(vCe, 0.0) / 0.2) + vCe * 1e-6
+        ComponentRuntimeState(
+          componentId = c.id,
+          branchCurrentAmps = iCol,
+          voltageDropVolts = vCe,
+          powerWatts = max(0.0, vLed * iLed) + max(0.0, vCe * iCol),
+          operatingRegion = if (iLed > 5e-4) "Active (CTR ${(ctr * 100).roundToInt()}%)" else "Dark",
+          meterReading = UnitFormatter.formatSI(iCol, "A"),
+        )
+      }
+      "npn_bjt", "pnp_bjt" -> {
+        val isNpn = c.typeId == "npn_bjt"
+        val vb = vNet(net(c.id, "b"), x)
+        val vc = vNet(net(c.id, "c"), x)
+        val ve = vNet(net(c.id, "e"), x)
+        val betaF = UnitFormatter.getDouble(def, c.params, "beta").coerceAtLeast(1.0)
+        val betaR = 4.0
+        val isCur = resolveBjtIs(c, def)
+        val maxG = 10.0
+        val vKnee = VT * min(MAX_EXP_ARG, ln((maxG * VT / isCur).coerceAtLeast(1.0)))
+        fun ebersCurrent(vJ: Double): Double {
+          val vcJ = vJ.coerceAtLeast(-40.0)
+          return if (vcJ <= vKnee) {
+            isCur * (exp((vcJ / VT).coerceAtLeast(-40.0)) - 1.0)
+          } else {
+            isCur * (exp((vKnee / VT).coerceAtMost(MAX_EXP_ARG)) - 1.0) + maxG * (vcJ - vKnee)
+          }
+        }
+        val vJ1 = if (isNpn) vb - ve else ve - vb
+        val vJ2 = if (isNpn) vb - vc else vc - vb
+        val iF = ebersCurrent(vJ1)
+        val iR = ebersCurrent(vJ2)
+        val iB = iF / betaF + iR / betaR + 1e-8 * (vJ1 + vJ2)
+        val iC = (iF - iR) - iR / betaR + (if (isNpn) (vc - ve) else (ve - vc)) * 1e-6
+        val vCe = if (isNpn) vc - ve else ve - vc
+        val region =
+          when {
+            vJ1 < 0.4 -> "Cutoff"
+            vJ2 > 0.35 -> "Saturation"
+            else -> "Active"
+          }
+        val pTotal = abs(vJ1 * iB) + abs(vCe * iC)
+        ComponentRuntimeState(
+          componentId = c.id,
+          branchCurrentAmps = iC,
+          voltageDropVolts = vCe,
+          powerWatts = pTotal,
+          operatingRegion = region,
+          meterReading = "$region · ${UnitFormatter.formatSI(iC, "A")}",
+        )
+      }
+      "nmos", "pmos", "igbt" -> {
+        val isP = c.typeId == "pmos"
+        val isIgbt = c.typeId == "igbt"
+        val vg = vNet(net(c.id, "g"), x)
+        val vd = vNet(if (isIgbt) net(c.id, "c") else net(c.id, "d"), x)
+        val vs = vNet(if (isIgbt) net(c.id, "e") else net(c.id, "s"), x)
+        val vth = UnitFormatter.getDouble(def, c.params, "vth")
+        val kp = if (isIgbt) 0.8 else UnitFormatter.getDouble(def, c.params, "kp")
+        val vceKnee =
+          if (isIgbt) (UnitFormatter.getDouble(def, c.params, "vceSat") * 0.5).coerceIn(0.0, 2.5)
+          else 0.0
+        val rdsMin =
+          if (!isIgbt) UnitFormatter.getDouble(def, c.params, "rdsOn")
+          else max(0.2, vceKnee * 0.3)
+        val vCtrl = if (isP) vs - vg else vg - vs
+        val vChan = if (isP) vs - vd else vd - vs
+        val vChanEff = if (!isP && vChan >= 0.0) max(0.0, vChan - vceKnee) else vChan
+        val (iD, region) =
+          when {
+            vCtrl <= vth -> (vChan * 1e-7) to "Cutoff"
+            isIgbt && vChan >= 0.0 && vChan < vceKnee -> (vChan * 1e-3) to "Saturation Knee"
+            vChanEff >= vCtrl - vth -> {
+              val vOv = vCtrl - vth
+              val id = if (isP) 0.5 * kp * vOv * vOv else 0.5 * kp * vOv * vOv * (1.0 + 0.01 * max(vChanEff, 0.0))
+              id to "Saturation"
+            }
+            vChan >= 0.0 -> {
+              val vOv = vCtrl - vth
+              kp * (vOv * vChanEff - 0.5 * vChanEff * vChanEff) to "Triode"
+            }
+            else -> (vChan / max(rdsMin, 0.2)) to "Body Diode"
+          }
+        ComponentRuntimeState(
+          componentId = c.id,
+          branchCurrentAmps = iD,
+          voltageDropVolts = vChan,
+          powerWatts = abs(vChan * iD),
+          operatingRegion = region,
+          meterReading = "$region · ${UnitFormatter.formatSI(iD, "A")}",
+        )
+      }
+      "jfet_n" -> {
+        val vGs = vNet(net(c.id, "g"), x) - vNet(net(c.id, "s"), x)
+        val vDs = vNet(net(c.id, "d"), x) - vNet(net(c.id, "s"), x)
+        val idss = UnitFormatter.getDouble(def, c.params, "idss")
+        val vp = UnitFormatter.getDouble(def, c.params, "vp")
+        val (iD, region) =
+          if (vGs <= -vp) {
+            (vDs * 1e-7) to "Pinch-off"
+          } else {
+            val ratio = (1.0 + vGs / vp).coerceIn(0.0, 2.0)
+            val iSat = idss * ratio * ratio
+            (iSat * tanh(vDs / 0.5)) to (if (abs(vDs) >= vGs + vp) "Saturation" else "Ohmic")
+          }
+        ComponentRuntimeState(
+          componentId = c.id,
+          branchCurrentAmps = iD,
+          voltageDropVolts = vDs,
+          powerWatts = abs(vDs * iD),
+          operatingRegion = region,
+          meterReading = UnitFormatter.formatSI(iD, "A"),
+        )
+      }
+      "opamp" -> {
+        val np = net(c.id, "in_p")
+        val nn = net(c.id, "in_n")
+        val nOut = net(c.id, "out")
+        val gain = UnitFormatter.getDouble(def, c.params, "gain")
+        val rOut = UnitFormatter.getDouble(def, c.params, "rOut").coerceAtLeast(1.0)
+        val vPlusRail = if (isConn(c.id, "vcc")) vNet(net(c.id, "vcc"), x) else UnitFormatter.getDouble(def, c.params, "vSatPos")
+        val vMinusRail = if (isConn(c.id, "vee")) vNet(net(c.id, "vee"), x) else UnitFormatter.getDouble(def, c.params, "vSatNeg")
+        val vMid = 0.5 * (vPlusRail + vMinusRail)
+        val vHalfSpan = max(0.5 * (vPlusRail - vMinusRail), 0.5)
+        val vDiff = vNet(np, x) - vNet(nn, x)
+        val vTarget = vMid + vHalfSpan * tanh((gain * vDiff / vHalfSpan).coerceIn(-25.0, 25.0))
+        val vOut = vNet(nOut, x)
+        val iOut = (vTarget - vOut) / rOut
+        val vStageDrop = if (iOut >= 0.0) abs(vPlusRail - vOut) else abs(vOut - vMinusRail)
+        ComponentRuntimeState(
+          componentId = c.id,
+          branchCurrentAmps = iOut,
+          voltageDropVolts = vOut,
+          powerWatts = abs(vStageDrop * iOut),
+          meterReading = UnitFormatter.formatSI(vOut, "V", 2),
+        )
+      }
+      "comparator" -> {
+        val nOut = net(c.id, "out")
+        val nGnd = if (isConn(c.id, "gnd")) net(c.id, "gnd").coerceAtLeast(0) else 0
+        val vLow = if (nGnd > 0) vNet(nGnd, x) else 0.0
+        val diff = vNet(net(c.id, "in_p"), x) - vNet(net(c.id, "in_n"), x)
+        val high = state.latchStates[c.id] ?: (diff > 0.0)
+        val vOutNode = vNet(nOut, x)
+        val vOut = vOutNode - vLow
+        val iOut = if (!high) (vLow - vOutNode) / 25.0 else (vLow - vOutNode) * 1e-8
+        ComponentRuntimeState(
+          componentId = c.id,
+          branchCurrentAmps = iOut,
+          voltageDropVolts = vOut,
+          powerWatts = abs(vOut * iOut),
+          logicHigh = high,
+          operatingRegion = if (high) "Open-Collector (Hi-Z)" else "Sinking (LOW)",
+          meterReading = if (high) "Hi-Z (${UnitFormatter.formatSI(vOutNode, "V", 1)})" else "LOW (${UnitFormatter.formatSI(vOutNode, "V", 1)})",
+        )
+      }
+      "vreg_7805" -> {
+        val nIn = net(c.id, "vin")
+        val nOut = net(c.id, "vout")
+        val nGnd = if (isConn(c.id, "gnd")) net(c.id, "gnd").coerceAtLeast(0) else 0
+        val vReg = UnitFormatter.getDouble(def, c.params, "vOut")
+        val drop = UnitFormatter.getDouble(def, c.params, "dropout")
+        val vGnd = vNet(nGnd, x)
+        val vInRel = vNet(nIn, x) - vGnd
+        val vOutRel = vNet(nOut, x) - vGnd
+        val vTarget = if (vInRel > drop) min(vReg, vInRel - drop) else max(0.0, vInRel * 0.2)
+        val iOut = (vTarget - vOutRel) / 0.2
+        val pDiss = abs((vInRel - vOutRel) * iOut)
+        val region = if (vInRel >= vReg + drop) "Regulating" else "Dropout"
+        ComponentRuntimeState(
+          componentId = c.id,
+          branchCurrentAmps = iOut,
+          voltageDropVolts = vOutRel,
+          powerWatts = pDiss,
+          operatingRegion = region,
+          meterReading = UnitFormatter.formatSI(vOutRel, "V", 2),
+        )
+      }
+      "vreg_lm317" -> {
+        val nIn = net(c.id, "vin")
+        val nOut = net(c.id, "vout")
+        val nAdj = net(c.id, "adj")
+        val vRef = UnitFormatter.getDouble(def, c.params, "vRef")
+        val drop = UnitFormatter.getDouble(def, c.params, "dropout")
+        val vIn = vNet(nIn, x)
+        val vOut = vNet(nOut, x)
+        val vAdj = if (isConn(c.id, "adj")) vNet(nAdj, x) else 0.0
+        val vTarget = min(vAdj + vRef, max(0.0, vIn - drop))
+        val iOut = (vTarget - vOut) / 0.2
+        val pDiss = abs((vIn - vOut) * iOut)
+        val region = if (vIn - vOut >= drop) "Regulating" else "Dropout"
+        ComponentRuntimeState(
+          componentId = c.id,
+          branchCurrentAmps = iOut,
+          voltageDropVolts = vOut,
+          powerWatts = pDiss,
+          operatingRegion = region,
+          meterReading = UnitFormatter.formatSI(vOut, "V", 2),
+        )
+      }
+      "timer_555" -> {
+        val nGnd = if (isConn(c.id, "gnd")) net(c.id, "gnd").coerceAtLeast(0) else 0
+        val nVcc = net(c.id, "vcc")
+        val vGnd = vNet(nGnd, x)
+        val vCc = if (isConn(c.id, "vcc")) vNet(nVcc, x) - vGnd else UnitFormatter.getDouble(def, c.params, "defaultVcc")
+        val q = state.latchStates[c.id] ?: true
+        val vOutDrive = if (q) max(0.0, vCc - 0.8) else 0.1
+        val vOut = vNet(net(c.id, "out"), x) - vGnd
+        val iOut = (vOutDrive - vOut) / 15.0
+        ComponentRuntimeState(
+          componentId = c.id,
+          branchCurrentAmps = iOut,
+          voltageDropVolts = vOut,
+          powerWatts = abs(vOut * iOut),
+          logicHigh = q,
+          meterReading = if (q) "OUT HIGH" else "OUT LOW",
+        )
+      }
+      "speaker" -> {
+        val dv = vNet(net(c.id, "p1"), x) - vNet(net(c.id, "p2"), x)
+        val r = UnitFormatter.getDouble(def, c.params, "impedance").coerceAtLeast(2.0)
+        val i = dv / r
+        val p = dv * i
+        ComponentRuntimeState(
+          componentId = c.id,
+          branchCurrentAmps = i,
+          voltageDropVolts = dv,
+          powerWatts = p,
+          energized = p > 0.005,
+          meterReading = UnitFormatter.formatSI(p, "W"),
+        )
+      }
+      "spst_switch", "push_button", "toggle_switch" -> {
+        val closed = UnitFormatter.getBool(def, c.params, "closed")
+        val dv = vNet(net(c.id, "p1"), x) - vNet(net(c.id, "p2"), x)
+        val i = dv * (if (closed) 100.0 else 1e-8)
+        ComponentRuntimeState(
+          componentId = c.id,
+          branchCurrentAmps = i,
+          voltageDropVolts = dv,
+          powerWatts = abs(dv * i),
+          energized = closed,
+          meterReading = if (closed) "CLOSED (${UnitFormatter.formatSI(i, "A")})" else "OPEN",
+        )
+      }
+      "spdt_switch" -> {
+        val pos = UnitFormatter.getString(def, c.params, "position")
+        val dvA = vNet(net(c.id, "com"), x) - vNet(net(c.id, "a"), x)
+        val dvB = vNet(net(c.id, "com"), x) - vNet(net(c.id, "b"), x)
+        val dv = if (pos == "A") dvA else dvB
+        val i = dv * 100.0
+        ComponentRuntimeState(
+          componentId = c.id,
+          branchCurrentAmps = i,
+          voltageDropVolts = dv,
+          powerWatts = abs(dv * i),
+          meterReading = "POS $pos",
         )
       }
       "led" -> {
@@ -1689,7 +2309,7 @@ object MnaEngine {
         val ratedI = UnitFormatter.getDouble(def, c.params, "ratedCurrent")
         val nVt = 2.0 * VT
         val maxG = 1.0 / 2.0
-        val isCur = (0.010 / exp((vf / nVt).coerceAtMost(MAX_EXP_ARG))).coerceIn(1e-20, 1e-4)
+        val isCur = (0.010 / exp((vf / nVt).coerceAtMost(MAX_EXP_ARG))).coerceIn(1e-45, 1e-4)
         val vKnee = (nVt * ln((maxG * nVt / isCur).coerceAtLeast(1.0))).coerceAtMost(vf + 0.5)
         val i =
           when {
@@ -1757,7 +2377,7 @@ object MnaEngine {
         ComponentRuntimeState(
           componentId = c.id,
           angleDeg = angle,
-          energized = true,
+          energized = state.servoEnergized[c.id] ?: false,
           meterReading = "${angle.roundToInt()}°",
         )
       }
@@ -1820,12 +2440,16 @@ object MnaEngine {
         )
       }
       "ohmmeter" -> {
-        val testI = UnitFormatter.getDouble(def, c.params, "testCurrent")
+        val testI = UnitFormatter.getDouble(def, c.params, "testCurrent").coerceAtLeast(1e-6)
+        val vComp = 12.0
+        val rSrc = vComp / testI
         val dv = vNet(net(c.id, "pos"), x) - vNet(net(c.id, "neg"), x)
-        val r = dv / max(testI, 1e-6)
+        val iDut = ((vComp - dv) / rSrc).coerceAtLeast(0.0)
+        val r = if (iDut <= 1e-9) 1e12 else (dv / iDut).coerceAtLeast(0.0)
         val reading = if (r > 1e7) (strings?.get("meter_open") ?: "OPEN") else UnitFormatter.formatSI(r, "Ω", 2)
         ComponentRuntimeState(
           componentId = c.id,
+          branchCurrentAmps = iDut,
           voltageDropVolts = dv,
           meterReading = reading,
         )
@@ -1837,11 +2461,13 @@ object MnaEngine {
           when (mode) {
             "Current" -> UnitFormatter.formatSI(dv / 0.005, "A", 3)
             "Resistance" -> {
-              val r = dv / 0.001
+              val iDut = ((12.0 - dv) / 12000.0).coerceAtLeast(0.0)
+              val r = if (iDut <= 1e-9) 1e12 else (dv / iDut).coerceAtLeast(0.0)
               if (r > 1e7) (strings?.get("meter_dmm_ol") ?: "OL (Open)") else UnitFormatter.formatSI(r, "Ω", 2)
             }
             "Continuity" -> {
-              val r = dv / 0.001
+              val iDut = ((12.0 - dv) / 12000.0).coerceAtLeast(0.0)
+              val r = if (iDut <= 1e-9) 1e12 else (dv / iDut).coerceAtLeast(0.0)
               if (r < 25.0) {
                 val rFmt = UnitFormatter.formatSI(r, "Ω", 1)
                 strings?.format("meter_dmm_beep", rFmt) ?: "BEEP ($rFmt)"
@@ -2005,6 +2631,295 @@ object MnaEngine {
           meterReading = UnitFormatter.formatSI(vOut, "V", 2),
         )
       }
+      "dpst_switch" -> {
+        val closed = UnitFormatter.getBool(def, c.params, "closed")
+        val g = if (closed) 100.0 else 1e-8
+        val dvA = vNet(net(c.id, "a1"), x) - vNet(net(c.id, "a2"), x)
+        val dvB = vNet(net(c.id, "b1"), x) - vNet(net(c.id, "b2"), x)
+        val iA = dvA * g
+        val iB = dvB * g
+        val iMax = if (abs(iA) >= abs(iB)) iA else iB
+        val dvMax = if (abs(dvA) >= abs(dvB)) dvA else dvB
+        ComponentRuntimeState(
+          componentId = c.id,
+          branchCurrentAmps = iMax,
+          voltageDropVolts = dvMax,
+          powerWatts = abs(dvA * iA) + abs(dvB * iB),
+          energized = closed,
+          meterReading = if (closed) "CLOSED (${UnitFormatter.formatSI(iMax, "A")})" else (strings?.get("meter_open") ?: "OPEN"),
+        )
+      }
+      "dpdt_switch" -> {
+        val pos = UnitFormatter.getString(def, c.params, "position")
+        val dv1 = vNet(net(c.id, "c1"), x) - vNet(net(c.id, if (pos == "A") "a1" else "b1"), x)
+        val dv2 = vNet(net(c.id, "c2"), x) - vNet(net(c.id, if (pos == "A") "a2" else "b2"), x)
+        val i1 = dv1 * 100.0
+        val i2 = dv2 * 100.0
+        val iMax = if (abs(i1) >= abs(i2)) i1 else i2
+        val dvMax = if (abs(dv1) >= abs(dv2)) dv1 else dv2
+        ComponentRuntimeState(
+          componentId = c.id,
+          branchCurrentAmps = iMax,
+          voltageDropVolts = dvMax,
+          powerWatts = abs(dv1 * i1) + abs(dv2 * i2),
+          meterReading = "POS $pos",
+        )
+      }
+      "pwm_controller" -> {
+        val nVcc = net(c.id, "vcc")
+        val nGnd = if (isConn(c.id, "gnd")) net(c.id, "gnd").coerceAtLeast(0) else 0
+        val vGnd = vNet(nGnd, x)
+        val vHighDefault = UnitFormatter.getDouble(def, c.params, "vHigh")
+        val vHigh = if (isConn(c.id, "vcc")) max(0.0, vNet(nVcc, x) - vGnd) else vHighDefault
+        val freq = UnitFormatter.getDouble(def, c.params, "frequency")
+        val duty = UnitFormatter.getDouble(def, c.params, "dutyCycle")
+        val phase = ((timeSec * freq) % 1.0 + 1.0) % 1.0
+        val vTarget = if (phase < duty / 100.0) vHigh else 0.0
+        val vOut = vNet(net(c.id, "out"), x) - vGnd
+        val iOut = (vTarget - vOut) / 15.0
+        ComponentRuntimeState(
+          componentId = c.id,
+          branchCurrentAmps = iOut,
+          voltageDropVolts = vOut,
+          powerWatts = abs(vOut * iOut),
+          logicHigh = vOut >= 2.2,
+          meterReading = "${duty.roundToInt()}% · ${UnitFormatter.formatSI(vOut, "V", 1)}",
+        )
+      }
+      "hbridge_driver" -> {
+        val in1 = vNet(net(c.id, "in1"), x) >= 2.2
+        val in2 = vNet(net(c.id, "in2"), x) >= 2.2
+        val nVcc = net(c.id, "vcc")
+        val nGnd = if (isConn(c.id, "gnd")) net(c.id, "gnd").coerceAtLeast(0) else 0
+        val vGnd = vNet(nGnd, x)
+        val vm = if (isConn(c.id, "vcc")) max(0.0, vNet(nVcc, x) - vGnd) else UnitFormatter.getDouble(def, c.params, "vmDefault")
+        val vDrop = (vm - 1.2).coerceAtLeast(0.0)
+        val (vM1, vM2, dir) =
+          when {
+            in1 && !in2 -> Triple(vDrop, 0.2, "FWD")
+            !in1 && in2 -> Triple(0.2, vDrop, "REV")
+            in1 && in2 -> Triple(0.0, 0.0, "BRAKE")
+            else -> Triple(0.0, 0.0, "COAST")
+          }
+        val v1 = vNet(net(c.id, "out1"), x) - vGnd
+        val v2 = vNet(net(c.id, "out2"), x) - vGnd
+        val i1 = (vM1 - v1) / 1.5
+        val i2 = (vM2 - v2) / 1.5
+        val iLoad = if (abs(i1) >= abs(i2)) i1 else i2
+        ComponentRuntimeState(
+          componentId = c.id,
+          branchCurrentAmps = iLoad,
+          voltageDropVolts = v1 - v2,
+          powerWatts = abs((vM1 - v1) * i1) + abs((vM2 - v2) * i2),
+          energized = in1 xor in2,
+          operatingRegion = dir,
+          meterReading = "$dir · ${UnitFormatter.formatSI(v1 - v2, "V", 1)}",
+        )
+      }
+      "dac_ic" -> {
+        val vRef = UnitFormatter.getDouble(def, c.params, "vRef")
+        val nGnd = net(c.id, "gnd").coerceAtLeast(0)
+        val vGnd = vNet(nGnd, x)
+        val b3 = if (vNet(net(c.id, "d3"), x) >= 2.2) 4 else 0
+        val b2 = if (vNet(net(c.id, "d2"), x) >= 2.2) 2 else 0
+        val b1 = if (vNet(net(c.id, "d1"), x) >= 2.2) 1 else 0
+        val code = b3 + b2 + b1
+        val vTarget = vRef * code / 8.0
+        val vOut = vNet(net(c.id, "vout"), x) - vGnd
+        val iOut = (vTarget - vOut) / 20.0
+        ComponentRuntimeState(
+          componentId = c.id,
+          branchCurrentAmps = iOut,
+          voltageDropVolts = vOut,
+          powerWatts = abs(vOut * iOut),
+          meterReading = "$code/8 · ${UnitFormatter.formatSI(vOut, "V", 2)}",
+        )
+      }
+      "microphone" -> {
+        val dv = vNet(net(c.id, "pos"), x) - vNet(net(c.id, "neg"), x)
+        val rOut = UnitFormatter.getDouble(def, c.params, "rOut").coerceAtLeast(10.0)
+        val i = dv / rOut
+        ComponentRuntimeState(
+          componentId = c.id,
+          branchCurrentAmps = i,
+          voltageDropVolts = dv,
+          powerWatts = abs(dv * i),
+          meterReading = UnitFormatter.formatSI(dv, "V", 2),
+        )
+      }
+      "gate_and", "gate_or", "gate_not", "gate_nand", "gate_nor", "gate_xor", "gate_xnor", "gate_buffer", "gate_tristate" -> {
+        val vHigh = UnitFormatter.getDouble(def, c.params, "vHigh")
+        val aHigh = vNet(net(c.id, "a"), x) >= 2.2
+        val bHigh = if (c.typeId != "gate_not" && c.typeId != "gate_buffer" && c.typeId != "gate_tristate") vNet(net(c.id, "b"), x) >= 2.2 else false
+        val vOut = vNet(net(c.id, "y"), x)
+        if (c.typeId == "gate_tristate") {
+          val en = vNet(net(c.id, "en"), x) >= 2.2
+          val vTarget = if (aHigh) vHigh else 0.0
+          val iOut = if (en) (vTarget - vOut) / 25.0 else -vOut * 1e-8
+          ComponentRuntimeState(
+            componentId = c.id,
+            branchCurrentAmps = iOut,
+            voltageDropVolts = vOut,
+            powerWatts = abs(vOut * iOut),
+            logicHigh = en && aHigh,
+            operatingRegion = if (en) (if (aHigh) "HIGH" else "LOW") else "Hi-Z",
+            meterReading = if (!en) "Hi-Z" else if (aHigh) "1 (${UnitFormatter.formatSI(vOut, "V", 1)})" else "0 (${UnitFormatter.formatSI(vOut, "V", 1)})",
+          )
+        } else {
+          val yHigh =
+            when (c.typeId) {
+              "gate_and" -> aHigh && bHigh
+              "gate_or" -> aHigh || bHigh
+              "gate_not" -> !aHigh
+              "gate_nand" -> !(aHigh && bHigh)
+              "gate_nor" -> !(aHigh || bHigh)
+              "gate_xor" -> aHigh xor bHigh
+              "gate_xnor" -> !(aHigh xor bHigh)
+              "gate_buffer" -> aHigh
+              else -> false
+            }
+          val vTarget = if (yHigh) vHigh else 0.0
+          val iOut = (vTarget - vOut) / 25.0
+          ComponentRuntimeState(
+            componentId = c.id,
+            branchCurrentAmps = iOut,
+            voltageDropVolts = vOut,
+            powerWatts = abs(vOut * iOut),
+            logicHigh = yHigh,
+            meterReading = if (yHigh) "1 (${UnitFormatter.formatSI(vOut, "V", 1)})" else "0 (${UnitFormatter.formatSI(vOut, "V", 1)})",
+          )
+        }
+      }
+      "flipflop_d", "flipflop_jk", "latch_sr" -> {
+        val vHigh = UnitFormatter.getDouble(def, c.params, "vHigh")
+        val q =
+          if (c.typeId == "latch_sr") {
+            val s = vNet(net(c.id, "s"), x) >= 2.2
+            val r = vNet(net(c.id, "r"), x) >= 2.2
+            when {
+              s && !r -> true
+              !s && r -> false
+              else -> state.latchStates[c.id] ?: false
+            }
+          } else {
+            state.latchStates[c.id] ?: false
+          }
+        val vQ = vNet(net(c.id, "q"), x)
+        val vQn = vNet(net(c.id, "qn"), x)
+        val iQ = ((if (q) vHigh else 0.0) - vQ) / 25.0
+        val iQn = ((if (!q) vHigh else 0.0) - vQn) / 25.0
+        ComponentRuntimeState(
+          componentId = c.id,
+          branchCurrentAmps = iQ,
+          voltageDropVolts = vQ,
+          powerWatts = abs(vQ * iQ) + abs(vQn * iQn),
+          logicHigh = q,
+          meterReading = if (q) "Q=1" else "Q=0",
+        )
+      }
+      "shift_register" -> {
+        val reg = state.counterValues[c.id] ?: 0
+        ComponentRuntimeState(
+          componentId = c.id,
+          logicHigh = (reg and 0xF) != 0,
+          meterReading = "0b${reg.toString(2).padStart(4, '0')}",
+        )
+      }
+      "mux_2to1" -> {
+        val vHigh = UnitFormatter.getDouble(def, c.params, "vHigh")
+        val aIn = vNet(net(c.id, "a"), x) >= 2.2
+        val bIn = vNet(net(c.id, "b"), x) >= 2.2
+        val sel = vNet(net(c.id, "sel"), x) >= 2.2
+        val out = if (sel) bIn else aIn
+        val vY = vNet(net(c.id, "y"), x)
+        val iOut = ((if (out) vHigh else 0.0) - vY) / 25.0
+        ComponentRuntimeState(
+          componentId = c.id,
+          branchCurrentAmps = iOut,
+          voltageDropVolts = vY,
+          powerWatts = abs(vY * iOut),
+          logicHigh = out,
+          meterReading = if (out) "Y=1 (S=${if (sel) 1 else 0})" else "Y=0 (S=${if (sel) 1 else 0})",
+        )
+      }
+      "demux_1to2" -> {
+        val vHigh = UnitFormatter.getDouble(def, c.params, "vHigh")
+        val dIn = vNet(net(c.id, "d"), x) >= 2.2
+        val sel = vNet(net(c.id, "sel"), x) >= 2.2
+        val y0 = !sel && dIn
+        val y1 = sel && dIn
+        val vY0 = vNet(net(c.id, "y0"), x)
+        val vY1 = vNet(net(c.id, "y1"), x)
+        val i0 = ((if (y0) vHigh else 0.0) - vY0) / 25.0
+        val i1 = ((if (y1) vHigh else 0.0) - vY1) / 25.0
+        ComponentRuntimeState(
+          componentId = c.id,
+          branchCurrentAmps = if (sel) i1 else i0,
+          voltageDropVolts = if (sel) vY1 else vY0,
+          powerWatts = abs(vY0 * i0) + abs(vY1 * i1),
+          logicHigh = y0 || y1,
+          meterReading = "Y${if (sel) 1 else 0}=${if (dIn) 1 else 0}",
+        )
+      }
+      "decoder_2to4" -> {
+        val a0 = if (vNet(net(c.id, "a0"), x) >= 2.2) 1 else 0
+        val a1 = if (vNet(net(c.id, "a1"), x) >= 2.2) 2 else 0
+        val sel = a0 + a1
+        ComponentRuntimeState(
+          componentId = c.id,
+          logicHigh = true,
+          meterReading = "Y$sel=1",
+        )
+      }
+      "encoder_4to2" -> {
+        val d3 = vNet(net(c.id, "d3"), x) >= 2.2
+        val d2 = vNet(net(c.id, "d2"), x) >= 2.2
+        val d1 = vNet(net(c.id, "d1"), x) >= 2.2
+        val code = when {
+          d3 -> 3
+          d2 -> 2
+          d1 -> 1
+          else -> 0
+        }
+        ComponentRuntimeState(
+          componentId = c.id,
+          logicHigh = code > 0,
+          meterReading = "$code (0b${code.toString(2).padStart(2, '0')})",
+        )
+      }
+      "digital_io_pin" -> {
+        val dir = UnitFormatter.getString(def, c.params, "direction")
+        val vPin = vNet(net(c.id, "pin"), x)
+        val high = if (dir == "Output") UnitFormatter.getBool(def, c.params, "level") else vPin >= 2.0
+        val iPin =
+          if (dir == "Output") {
+            val vh = UnitFormatter.getDouble(def, c.params, "vHigh")
+            ((if (high) vh else 0.0) - vPin) / 20.0
+          } else {
+            vPin * 1e-7
+          }
+        ComponentRuntimeState(
+          componentId = c.id,
+          branchCurrentAmps = iPin,
+          voltageDropVolts = vPin,
+          powerWatts = abs(vPin * iPin),
+          logicHigh = high,
+          operatingRegion = dir,
+          meterReading = "$dir: ${if (high) "1" else "0"}",
+        )
+      }
+      "logic_analyzer" -> {
+        val b0 = if (vNet(net(c.id, "d0"), x) >= 2.2) 1 else 0
+        val b1 = if (vNet(net(c.id, "d1"), x) >= 2.2) 2 else 0
+        val b2 = if (vNet(net(c.id, "d2"), x) >= 2.2) 4 else 0
+        val b3 = if (vNet(net(c.id, "d3"), x) >= 2.2) 8 else 0
+        val word = b0 or b1 or b2 or b3
+        ComponentRuntimeState(
+          componentId = c.id,
+          logicHigh = word != 0,
+          meterReading = "0b${word.toString(2).padStart(4, '0')}",
+        )
+      }
       else -> ComponentRuntimeState(componentId = c.id)
     }
   }
@@ -2045,7 +2960,10 @@ object MnaEngine {
     startHz: Double,
     stopHz: Double,
     pointsPerDecade: Int,
+    probeNetIdOverride: Int? = null,
+    checkActive: () -> Unit = {},
   ): List<AcFrequencyPoint> {
+    checkActive()
     val nNets = connectivity.netCount
     if (nNets == 0 || connectivity.groundNetId == null) return emptyList()
     val netOf = connectivity.netByTerminal
@@ -2055,20 +2973,29 @@ object MnaEngine {
       components.firstOrNull {
         it.typeId in setOf("ac_voltage_source", "function_generator", "ac_current_source")
       } ?: components.firstOrNull {
-        it.typeId in setOf("dc_voltage_source", "battery", "pulse_generator")
+        it.typeId in setOf("dc_voltage_source", "battery", "battery_pack", "pulse_generator", "clock_generator", "power_rail")
       } ?: return emptyList()
 
     val vSources =
       components.filter {
         it.typeId in setOf("dc_voltage_source", "battery", "battery_pack", "ac_voltage_source", "function_generator", "pulse_generator", "clock_generator", "power_rail")
       }
-    val total = nNets + vSources.size
+    val txComponents =
+      components.filter {
+        it.typeId in setOf("transformer", "coupled_inductor")
+      }
+    val txBranchBase = nNets + vSources.size
+    val total = nNets + vSources.size + txComponents.size * 2
 
-    // Pick output measurement node: first voltage_probe, oscilloscope ch1, or highest-indexed non-source net
+    fun dcV(n: Int): Double = if (dcSolution != null && n > 0 && n <= dcSolution.size) dcSolution[n - 1] else 0.0
+
+    // Pick output measurement node
     val probeNode =
-      components.firstOrNull { it.typeId == "voltage_probe" }?.let { net(it.id, "p") }
-        ?: components.firstOrNull { it.typeId == "oscilloscope" }?.let { net(it.id, "ch1") }
-        ?: components.firstOrNull { it.typeId == "opamp" }?.let { net(it.id, "out") }
+      probeNetIdOverride?.takeIf { it in 1..nNets }
+        ?: components.firstOrNull { it.typeId == "voltage_probe" }?.let { net(it.id, "p") }?.takeIf { it in 1..nNets }
+        ?: components.firstOrNull { it.typeId == "oscilloscope" }?.let { net(it.id, "ch1") }?.takeIf { it in 1..nNets }
+        ?: components.firstOrNull { it.typeId == "opamp" }?.let { net(it.id, "out") }?.takeIf { it in 1..nNets && it != connectivity.groundNetId }
+        ?: components.firstOrNull { it.typeId == "multimeter" }?.let { net(it.id, "v_ohm") }?.takeIf { it in 1..nNets && it != connectivity.groundNetId }
         ?: nNets
     if (probeNode <= 0 || probeNode > nNets) return emptyList()
 
@@ -2079,6 +3006,7 @@ object MnaEngine {
     val results = mutableListOf<AcFrequencyPoint>()
 
     for (k in 0..totalPts) {
+      checkActive()
       val frac = k.toDouble() / totalPts
       val freq = fMin * 10.0.pow(frac * decades)
       val omega = 2.0 * PI * freq
@@ -2101,8 +3029,9 @@ object MnaEngine {
 
       for ((idx, vs) in vSources.withIndex()) {
         val bIdx = nNets + idx
-        val nP = if (vs.typeId == "power_rail") net(vs.id, "vcc") else net(vs.id, "pos")
-        val nN = if (vs.typeId == "power_rail") 0 else net(vs.id, "neg")
+        val (pPin, nPin) = sourcePinPair(vs.typeId)
+        val nP = net(vs.id, pPin)
+        val nN = if (nPin != null) net(vs.id, nPin) else 0
         if (nP > 0) {
           y[nP - 1][bIdx] = y[nP - 1][bIdx] + Complex.ONE
           y[bIdx][nP - 1] = y[bIdx][nP - 1] + Complex.ONE
@@ -2117,6 +3046,43 @@ object MnaEngine {
         }
       }
 
+      for ((idx, tx) in txComponents.withIndex()) {
+        val def = ComponentCatalog.find(tx.typeId) ?: continue
+        val ratio = UnitFormatter.getDouble(def, tx.params, "ratio").coerceAtLeast(0.05)
+        val rw = UnitFormatter.getDouble(def, tx.params, "windingR").coerceAtLeast(0.05)
+        val lm = if (tx.typeId == "coupled_inductor") 0.05 else 0.5
+        val zMag = Complex(1e-3, omega * lm)
+        val bP = txBranchBase + idx * 2
+        val bS = bP + 1
+        val p1 = net(tx.id, "p1")
+        val p2 = net(tx.id, "p2")
+        val s1 = net(tx.id, "s1")
+        val s2 = net(tx.id, "s2")
+        if (p1 > 0) {
+          y[p1 - 1][bP] = y[p1 - 1][bP] + Complex.ONE
+          y[bP][p1 - 1] = y[bP][p1 - 1] + Complex.ONE
+        }
+        if (p2 > 0) {
+          y[p2 - 1][bP] = y[p2 - 1][bP] - Complex.ONE
+          y[bP][p2 - 1] = y[bP][p2 - 1] - Complex.ONE
+        }
+        if (s1 > 0) {
+          y[s1 - 1][bS] = y[s1 - 1][bS] + Complex.ONE
+          y[bP][s1 - 1] = y[bP][s1 - 1] - Complex(ratio, 0.0)
+          y[bS][s1 - 1] = y[bS][s1 - 1] + Complex(ratio, 0.0)
+        }
+        if (s2 > 0) {
+          y[s2 - 1][bS] = y[s2 - 1][bS] - Complex.ONE
+          y[bP][s2 - 1] = y[bP][s2 - 1] + Complex(ratio, 0.0)
+          y[bS][s2 - 1] = y[bS][s2 - 1] - Complex(ratio, 0.0)
+        }
+        y[bP][bP] = y[bP][bP] - Complex(rw, 0.0)
+        y[bS][bP] = y[bS][bP] - zMag
+        y[bS][bS] = y[bS][bS] - (zMag * (1.0 / ratio))
+        if (s2 > 0) y[s2 - 1][s2 - 1] = y[s2 - 1][s2 - 1] + Complex(1e-6, 0.0)
+        stampY(p1, p2, Complex(1e-5, 0.0))
+      }
+
       if (acSource.typeId == "ac_current_source") {
         val nOut = net(acSource.id, "out")
         val nIn = net(acSource.id, "in")
@@ -2127,21 +3093,58 @@ object MnaEngine {
       for (c in components) {
         val def = ComponentCatalog.find(c.typeId) ?: continue
         when (c.typeId) {
-          "resistor", "lamp" -> {
-            val r =
-              if (c.typeId == "resistor") UnitFormatter.getDouble(def, c.params, "resistance")
-              else {
-                val vr = UnitFormatter.getDouble(def, c.params, "ratedV")
-                val wr = UnitFormatter.getDouble(def, c.params, "ratedW").coerceAtLeast(0.05)
-                vr * vr / wr
-              }
-            stampY(net(c.id, "p1"), net(c.id, "p2"), Complex(1.0 / max(r, 1e-3), 0.0))
+          "resistor", "lamp", "variable_resistor", "thermistor_ntc", "thermistor_ptc", "ldr" -> {
+            val r = computeEffectiveResistanceOhms(c.typeId, def, c.params, ambientTempC = 25.0)
+            stampY(net(c.id, "p1"), net(c.id, "p2"), Complex(1.0 / r, 0.0))
           }
           "potentiometer", "trimmer" -> {
             val rTot = UnitFormatter.getDouble(def, c.params, "resistance")
             val pos = UnitFormatter.getDouble(def, c.params, "wiperPos").coerceIn(0.01, 0.99)
-            stampY(net(c.id, "p1"), net(c.id, "wiper"), Complex(1.0 / (rTot * pos), 0.0))
-            stampY(net(c.id, "wiper"), net(c.id, "p2"), Complex(1.0 / (rTot * (1.0 - pos)), 0.0))
+            val taper = if (c.typeId == "potentiometer") UnitFormatter.getString(def, c.params, "taper") else "Linear"
+            val eff = if (taper == "Logarithmic") (10.0.pow(pos) - 1.0) / 9.0 else pos
+            val rA = max(rTot * eff, 0.5)
+            val rB = max(rTot * (1.0 - eff), 0.5)
+            stampY(net(c.id, "p1"), net(c.id, "wiper"), Complex(1.0 / rA, 0.0))
+            stampY(net(c.id, "wiper"), net(c.id, "p2"), Complex(1.0 / rB, 0.0))
+          }
+          "fuse", "circuit_breaker" -> {
+            val blown = UnitFormatter.getBool(def, c.params, "blown")
+            stampY(net(c.id, "p1"), net(c.id, "p2"), Complex(1.0 / (if (blown) 1e8 else 0.05), 0.0))
+          }
+          "spst_switch", "push_button", "toggle_switch" -> {
+            val closed = UnitFormatter.getBool(def, c.params, "closed")
+            stampY(net(c.id, "p1"), net(c.id, "p2"), Complex(if (closed) 100.0 else 1e-8, 0.0))
+          }
+          "spdt_switch" -> {
+            val pos = UnitFormatter.getString(def, c.params, "position")
+            stampY(net(c.id, "com"), net(c.id, "a"), Complex(if (pos == "A") 100.0 else 1e-8, 0.0))
+            stampY(net(c.id, "com"), net(c.id, "b"), Complex(if (pos == "B") 100.0 else 1e-8, 0.0))
+          }
+          "dpst_switch" -> {
+            val closed = UnitFormatter.getBool(def, c.params, "closed")
+            val g = if (closed) 100.0 else 1e-8
+            stampY(net(c.id, "a1"), net(c.id, "a2"), Complex(g, 0.0))
+            stampY(net(c.id, "b1"), net(c.id, "b2"), Complex(g, 0.0))
+          }
+          "dpdt_switch" -> {
+            val pos = UnitFormatter.getString(def, c.params, "position")
+            val gA = if (pos == "A") 100.0 else 1e-8
+            val gB = if (pos == "B") 100.0 else 1e-8
+            stampY(net(c.id, "c1"), net(c.id, "a1"), Complex(gA, 0.0))
+            stampY(net(c.id, "c1"), net(c.id, "b1"), Complex(gB, 0.0))
+            stampY(net(c.id, "c2"), net(c.id, "a2"), Complex(gA, 0.0))
+            stampY(net(c.id, "c2"), net(c.id, "b2"), Complex(gB, 0.0))
+          }
+          "relay_spdt" -> {
+            val coilR = UnitFormatter.getDouble(def, c.params, "coilR").coerceAtLeast(10.0)
+            val pullIn = UnitFormatter.getDouble(def, c.params, "pullInV")
+            val nc1 = net(c.id, "coil1")
+            val nc2 = net(c.id, "coil2")
+            stampY(nc1, nc2, Complex(1.0 / coilR, 0.0))
+            val energized = abs(dcV(nc1) - dcV(nc2)) >= pullIn
+            val com = net(c.id, "com")
+            stampY(com, net(c.id, "no"), Complex(if (energized) 50.0 else 1e-8, 0.0))
+            stampY(com, net(c.id, "nc"), Complex(if (!energized) 50.0 else 1e-8, 0.0))
           }
           in capTypes -> {
             val cap = UnitFormatter.getDouble(def, c.params, "capacitance")
@@ -2156,8 +3159,38 @@ object MnaEngine {
             stampY(net(c.id, "p1"), net(c.id, "p2"), Complex.ONE / zInd)
           }
           "speaker" -> {
-            val r = UnitFormatter.getDouble(def, c.params, "impedance")
+            val r = UnitFormatter.getDouble(def, c.params, "impedance").coerceAtLeast(2.0)
             stampY(net(c.id, "p1"), net(c.id, "p2"), Complex(1.0 / r, 0.0))
+          }
+          "buzzer" -> {
+            val r = UnitFormatter.getDouble(def, c.params, "resistance").coerceAtLeast(8.0)
+            stampY(net(c.id, "pos"), net(c.id, "neg"), Complex(1.0 / r, 0.0))
+          }
+          "diode", "rectifier_diode", "schottky_diode", "zener_diode", "led" -> {
+            val na = net(c.id, "anode")
+            val nk = net(c.id, "cathode")
+            val vD = dcV(na) - dcV(nk)
+            val (isCur, nId, rSeries) =
+              when (c.typeId) {
+                "led" -> {
+                  val vf = UnitFormatter.getDouble(def, c.params, "forwardVoltage")
+                  Triple((0.010 / exp((vf / (2.0 * VT)).coerceAtMost(MAX_EXP_ARG))).coerceIn(1e-45, 1e-4), 2.0, 2.0)
+                }
+                "zener_diode" -> Triple(resolveZenerFwdIs(c, def), 1.7, 0.8)
+                else -> {
+                  val nId = UnitFormatter.getDouble(def, c.params, "ideality")
+                  Triple(resolveDiodeIs(c, def, nId), nId, 0.5)
+                }
+              }
+            val nVt = nId * VT
+            val maxG = 1.0 / max(rSeries, 0.05)
+            var gD = min(maxG, (isCur / nVt) * exp((vD / nVt).coerceIn(-40.0, MAX_EXP_ARG)) + 1e-9)
+            if (c.typeId == "zener_diode") {
+              val vz = UnitFormatter.getDouble(def, c.params, "zenerVoltage")
+              val rz = UnitFormatter.getDouble(def, c.params, "zenerResistance").coerceAtLeast(0.5)
+              if (-vD > vz - 0.1) gD += 1.0 / rz
+            }
+            stampY(na, nk, Complex(gD, 0.0))
           }
           "opamp" -> {
             val gain = UnitFormatter.getDouble(def, c.params, "gain").coerceAtMost(100000.0)
@@ -2171,19 +3204,19 @@ object MnaEngine {
             if (nOut > 0 && np > 0) y[nOut - 1][np - 1] = y[nOut - 1][np - 1] - Complex(gm, 0.0)
             if (nOut > 0 && nn > 0) y[nOut - 1][nn - 1] = y[nOut - 1][nn - 1] + Complex(gm, 0.0)
           }
-          "npn_bjt" -> {
-            // Linearized small-signal hybrid-pi around DC operating point
+          "npn_bjt", "pnp_bjt" -> {
+            val isNpn = c.typeId == "npn_bjt"
             val nb = net(c.id, "b")
             val nc = net(c.id, "c")
             val ne = net(c.id, "e")
-            val beta = UnitFormatter.getDouble(def, c.params, "beta")
-            val isCur = UnitFormatter.getDouble(def, c.params, "isCurrent")
-            val vBe = if (dcSolution != null) {
-              val vb = if (nb > 0) dcSolution[nb - 1] else 0.0
-              val ve = if (ne > 0) dcSolution[ne - 1] else 0.0
-              (vb - ve).coerceIn(-2.0, 0.85)
-            } else 0.68
-            val ic = (isCur * (exp((vBe / VT).coerceAtMost(28.0)) - 1.0)).coerceIn(1e-5, 0.1)
+            val beta = UnitFormatter.getDouble(def, c.params, "beta").coerceAtLeast(1.0)
+            val isCur = resolveBjtIs(c, def)
+            val vJ =
+              if (dcSolution != null) {
+                val raw = if (isNpn) dcV(nb) - dcV(ne) else dcV(ne) - dcV(nb)
+                raw.coerceIn(-2.0, 0.85)
+              } else 0.68
+            val ic = (isCur * (exp((vJ / VT).coerceAtMost(28.0)) - 1.0)).coerceIn(1e-5, 0.1)
             val gm = ic / VT
             val gPi = gm / beta
             stampY(nb, ne, Complex(gPi, 0.0))
@@ -2192,6 +3225,62 @@ object MnaEngine {
             if (nc > 0 && ne > 0) y[nc - 1][ne - 1] = y[nc - 1][ne - 1] - Complex(gm, 0.0)
             if (ne > 0 && nb > 0) y[ne - 1][nb - 1] = y[ne - 1][nb - 1] - Complex(gm, 0.0)
             if (ne > 0 && ne > 0) y[ne - 1][ne - 1] = y[ne - 1][ne - 1] + Complex(gm, 0.0)
+          }
+          "nmos", "pmos", "igbt" -> {
+            val isP = c.typeId == "pmos"
+            val isIgbt = c.typeId == "igbt"
+            val ng = net(c.id, "g")
+            val nd = net(c.id, if (isIgbt) "c" else "d")
+            val ns = net(c.id, if (isIgbt) "e" else "s")
+            val vth = UnitFormatter.getDouble(def, c.params, "vth")
+            val kp = if (isIgbt) 0.8 else UnitFormatter.getDouble(def, c.params, "kp")
+            val vceKnee =
+              if (isIgbt) (UnitFormatter.getDouble(def, c.params, "vceSat") * 0.5).coerceIn(0.0, 2.5)
+              else 0.0
+            val rdsMin =
+              if (!isIgbt) UnitFormatter.getDouble(def, c.params, "rdsOn")
+              else max(0.2, vceKnee * 0.3)
+            val vCtrl = if (isP) dcV(ns) - dcV(ng) else dcV(ng) - dcV(ns)
+            val vChan = if (isP) dcV(ns) - dcV(nd) else dcV(nd) - dcV(ns)
+            val vChanEff = if (!isP && vChan >= 0.0) max(0.0, vChan - vceKnee) else vChan
+            if (vCtrl <= vth) {
+              stampY(nd, ns, Complex(1e-7, 0.0))
+            } else if (isIgbt && vChan >= 0.0 && vChan < vceKnee) {
+              stampY(nd, ns, Complex(1e-3, 0.0))
+            } else {
+              val vOv = vCtrl - vth
+              val gm = if (vChanEff >= vOv) kp * vOv else kp * max(vChanEff, 0.0)
+              val gds = if (vChanEff >= vOv) 1e-4 else max(kp * (vOv - max(vChanEff, 0.0)), 1e-5).coerceAtMost(1.0 / rdsMin)
+              stampY(nd, ns, Complex(gds, 0.0))
+              if (nd > 0 && ng > 0) y[nd - 1][ng - 1] = y[nd - 1][ng - 1] + Complex(gm, 0.0)
+              if (nd > 0 && ns > 0) y[nd - 1][ns - 1] = y[nd - 1][ns - 1] - Complex(gm, 0.0)
+              if (ns > 0 && ng > 0) y[ns - 1][ng - 1] = y[ns - 1][ng - 1] - Complex(gm, 0.0)
+              if (ns > 0 && ns > 0) y[ns - 1][ns - 1] = y[ns - 1][ns - 1] + Complex(gm, 0.0)
+            }
+          }
+          "custom_subcircuit_2pin" -> {
+            val beh = UnitFormatter.getString(def, c.params, "behavior")
+            val n1 = net(c.id, "p1")
+            val n2 = net(c.id, "p2")
+            val g =
+              when (beh) {
+                "VOLTAGE_SOURCE" -> 10.0
+                "DIODE_DROP" -> {
+                  val vf = UnitFormatter.getDouble(def, c.params, "forwardDropVolts")
+                  if (dcV(n1) - dcV(n2) > vf - 0.1) 2.0 else 1e-7
+                }
+                else -> 1.0 / UnitFormatter.getDouble(def, c.params, "resistanceOhms").coerceAtLeast(0.1)
+              }
+            stampY(n1, n2, Complex(g, 0.0))
+          }
+          "custom_subcircuit_3pin" -> {
+            val rTot = UnitFormatter.getDouble(def, c.params, "resistanceOhms").coerceAtLeast(10.0)
+            val ratio = UnitFormatter.getDouble(def, c.params, "dividerRatio").coerceIn(0.05, 0.95)
+            val nIn = net(c.id, "in")
+            val nOut = net(c.id, "out")
+            val nGnd = net(c.id, "gnd").coerceAtLeast(0)
+            stampY(nIn, nOut, Complex(1.0 / (rTot * (1.0 - ratio)).coerceAtLeast(1.0), 0.0))
+            stampY(nOut, nGnd, Complex(1.0 / (rTot * ratio).coerceAtLeast(1.0), 0.0))
           }
           "voltmeter", "oscilloscope", "voltage_probe" -> {
             if (c.typeId == "voltmeter") stampY(net(c.id, "pos"), net(c.id, "neg"), Complex(1e-7, 0.0))
@@ -2282,6 +3371,95 @@ object MnaEngine {
       "hbridge_driver",
       "adc_ic",
       "dac_ic",
+      "pwm_controller",
+      "servo_motor",
+      "stepper_motor",
       "custom_subcircuit_2pin",
-    )
+    ) + mcuTypes
+
+  private fun resolveDiodeIs(
+    c: PlacedComponent,
+    def: com.example.model.ComponentDefinition,
+    nId: Double,
+  ): Double {
+    val isParam = UnitFormatter.getDouble(def, c.params, "saturationCurrent").coerceAtLeast(1e-18)
+    val vf = UnitFormatter.getDouble(def, c.params, "forwardVoltage").coerceIn(0.05, 5.0)
+    val isDef = def.params.firstOrNull { it.key == "saturationCurrent" }?.defaultValue?.toDoubleOrNull()
+    val vfDef = def.params.firstOrNull { it.key == "forwardVoltage" }?.defaultValue?.toDoubleOrNull()
+    val isAtDefault = isDef != null && abs(isParam - isDef) / max(isDef, 1e-18) < 1e-5
+    val vfEdited = vfDef != null && abs(vf - vfDef) > 1e-6
+    return if (vfEdited && isAtDefault) {
+      (0.010 / exp((vf / (nId * VT)).coerceAtMost(MAX_EXP_ARG))).coerceIn(1e-45, 1e-4)
+    } else {
+      isParam
+    }
+  }
+
+  private fun resolveZenerFwdIs(
+    c: PlacedComponent,
+    def: com.example.model.ComponentDefinition,
+  ): Double {
+    val vf = UnitFormatter.getDouble(def, c.params, "forwardVoltage").coerceIn(0.2, 2.0)
+    return (0.010 / exp((vf / (1.7 * VT)).coerceAtMost(MAX_EXP_ARG))).coerceIn(1e-45, 1e-4)
+  }
+
+  private fun computeEffectiveResistanceOhms(
+    typeId: String,
+    def: com.example.model.ComponentDefinition,
+    params: Map<String, String>,
+    ambientTempC: Double,
+  ): Double =
+    when (typeId) {
+      "resistor" -> {
+        val r = UnitFormatter.getDouble(def, params, "resistance")
+        val tc = UnitFormatter.getDouble(def, params, "tempCoeff")
+        max(r * (1.0 + tc * 1e-6 * (ambientTempC - 25.0)), 1e-3)
+      }
+      "variable_resistor" -> {
+        val rMax = UnitFormatter.getDouble(def, params, "maxResistance")
+        val pos = UnitFormatter.getDouble(def, params, "wiperPos").coerceIn(0.01, 1.0)
+        max(rMax * pos, 0.1)
+      }
+      "thermistor_ntc" -> {
+        val r25 = UnitFormatter.getDouble(def, params, "r25")
+        val beta = UnitFormatter.getDouble(def, params, "beta")
+        val tempK = UnitFormatter.getDouble(def, params, "temperatureC") + 273.15
+        max(r25 * exp(beta * (1.0 / tempK - 1.0 / 298.15)), 1.0)
+      }
+      "thermistor_ptc" -> {
+        val r25 = UnitFormatter.getDouble(def, params, "r25")
+        val alpha = UnitFormatter.getDouble(def, params, "alpha")
+        val tempC = UnitFormatter.getDouble(def, params, "temperatureC")
+        max(r25 * (1.0 + alpha * (tempC - 25.0)), 0.5)
+      }
+      "ldr" -> {
+        val lux = UnitFormatter.getDouble(def, params, "lux").coerceAtLeast(0.1)
+        val r10 = UnitFormatter.getDouble(def, params, "r10Lux")
+        val gamma = UnitFormatter.getDouble(def, params, "gamma")
+        (r10 * (10.0 / lux).pow(gamma)).coerceIn(20.0, 5e6)
+      }
+      "lamp" -> {
+        val vr = UnitFormatter.getDouble(def, params, "ratedV")
+        val wr = UnitFormatter.getDouble(def, params, "ratedW").coerceAtLeast(0.05)
+        (vr * vr / wr).coerceIn(1.0, 50000.0)
+      }
+      else -> 1e3
+    }
+
+  private fun resolveBjtIs(
+    c: PlacedComponent,
+    def: com.example.model.ComponentDefinition,
+  ): Double {
+    val isParam = UnitFormatter.getDouble(def, c.params, "isCurrent").coerceAtLeast(1e-18)
+    val vbeOn = UnitFormatter.getDouble(def, c.params, "vbeOn").coerceIn(0.3, 1.2)
+    val isDef = def.params.firstOrNull { it.key == "isCurrent" }?.defaultValue?.toDoubleOrNull()
+    val vbeDef = def.params.firstOrNull { it.key == "vbeOn" }?.defaultValue?.toDoubleOrNull()
+    val isAtDefault = isDef != null && abs(isParam - isDef) / max(isDef, 1e-18) < 1e-5
+    val vbeEdited = vbeDef != null && abs(vbeOn - vbeDef) > 1e-6
+    return if (vbeEdited && isAtDefault) {
+      (0.005 / exp((vbeOn / VT).coerceAtMost(MAX_EXP_ARG))).coerceIn(1e-18, 1e-6)
+    } else {
+      isParam
+    }
+  }
 }

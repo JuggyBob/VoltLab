@@ -23,13 +23,15 @@ class AiPreferencesRepository(private val context: Context) {
 
   private object Keys {
     val AI_SETTINGS_JSON = stringPreferencesKey("ai_settings_json")
+    val AI_SETTINGS_CORRUPT_BACKUP_JSON = stringPreferencesKey("ai_settings_corrupt_backup_json")
   }
 
   val aiSettings: Flow<AiSettings> =
     context.voltLabAiDataStore.data.map { prefs ->
       val raw = prefs[Keys.AI_SETTINGS_JSON]
-      if (raw.isNullOrBlank()) AiSettings()
-      else runCatching { normalizeLegacySettings(json.decodeFromString<AiSettings>(raw)) }.getOrDefault(AiSettings())
+      if (raw.isNullOrBlank()) AiSettings().normalized()
+      else runCatching { normalizeLegacySettings(json.decodeFromString<AiSettings>(raw)).normalized() }
+        .getOrDefault(AiSettings().normalized())
     }
 
   private fun normalizeLegacySettings(settings: AiSettings): AiSettings {
@@ -72,7 +74,7 @@ class AiPreferencesRepository(private val context: Context) {
 
   private fun isRetiredOrNonChatId(providerId: AiProviderId, modelId: String): Boolean {
     if (providerId == AiProviderId.CUSTOM) return false
-    val lower = modelId.trim().lowercase()
+    val lower = modelId.trim().lowercase(java.util.Locale.ROOT)
     return lower.contains("embedding") ||
       lower.contains("embed") ||
       lower.contains("whisper") ||
@@ -89,12 +91,15 @@ class AiPreferencesRepository(private val context: Context) {
 
   suspend fun updateSettings(transform: (AiSettings) -> AiSettings) {
     context.voltLabAiDataStore.edit { prefs ->
-      val current =
-        prefs[Keys.AI_SETTINGS_JSON]
+      val raw = prefs[Keys.AI_SETTINGS_JSON]
+      val decoded =
+        raw
           ?.takeIf { it.isNotBlank() }
-          ?.let { runCatching { json.decodeFromString<AiSettings>(it) }.getOrNull() }
-          ?: AiSettings()
-      val next = transform(current)
+          ?.let { runCatching { normalizeLegacySettings(json.decodeFromString<AiSettings>(it)) }.getOrNull() }
+      if (!raw.isNullOrBlank() && decoded == null) {
+        prefs[Keys.AI_SETTINGS_CORRUPT_BACKUP_JSON] = raw
+      }
+      val next = transform((decoded ?: AiSettings()).normalized()).normalized()
       prefs[Keys.AI_SETTINGS_JSON] = json.encodeToString(next)
     }
   }

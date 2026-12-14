@@ -103,8 +103,10 @@ object EquivalentCircuitSolver {
     if (netA == netB) {
       return TheveninResult(netA, netB, 0.0, 0.0, 0.0, note = strings?.get("dmm_select_distinct") ?: "Select two distinct circuit nets.")
     }
+    val expanded = SubcircuitExpander.expand(project)
+    val flatProj = expanded.flatProject
     val sim = CircuitSimulator()
-    val ocSnap = sim.solveDcOperatingPoint(project, localization)
+    val ocSnap = sim.solveDcOperatingPoint(flatProj, localization)
     if (!ocSnap.converged || ocSnap.errorMessage != null) {
       return TheveninResult(
         netA,
@@ -122,16 +124,25 @@ object EquivalentCircuitSolver {
 
     // Build passive network with independent sources zeroed out
     val zeroedComponents =
-      project.components.map { comp ->
+      flatProj.components.map { comp ->
         when (comp.typeId) {
           "dc_voltage_source", "battery", "battery_pack", "power_rail" ->
             comp.copy(params = comp.params + ("voltage" to "0.0"))
           "ac_voltage_source", "function_generator" ->
             comp.copy(params = comp.params + ("offset" to "0.0") + ("amplitude" to "0.0"))
+          "pulse_generator" ->
+            comp.copy(params = comp.params + ("vLow" to "0.0") + ("vHigh" to "0.0"))
+          "clock_generator", "pwm_controller" ->
+            comp.copy(params = comp.params + ("vHigh" to "0.0") + ("dutyCycle" to "0.0"))
+          "microphone" ->
+            comp.copy(params = comp.params + ("amplitude" to "0.0"))
           "dc_current_source" ->
             comp.copy(params = comp.params + ("current" to "0.0"))
           "ac_current_source" ->
             comp.copy(params = comp.params + ("offset" to "0.0") + ("amplitude" to "0.0"))
+          "custom_subcircuit_2pin" ->
+            if (comp.params["behavior"] == "VOLTAGE_SOURCE") comp.copy(params = comp.params + ("voltageVolts" to "0.0"))
+            else comp
           else -> comp
         }
       }
@@ -168,17 +179,28 @@ object EquivalentCircuitSolver {
         Wire(id = "${testId}_w2", fromComponentId = testId, fromPinId = "in", toComponentId = pinB.first, toPinId = pinB.second),
       )
 
-    val zeroProject = project.copy(components = zeroedComponents + testComp, wires = project.wires + testWires)
+    val zeroProject = flatProj.copy(components = zeroedComponents + testComp, wires = flatProj.wires + testWires)
     val rSnap = sim.solveDcOperatingPoint(zeroProject, localization)
+    if (!rSnap.converged || rSnap.errorMessage != null) {
+      return TheveninResult(
+        netA,
+        netB,
+        vTh,
+        0.0,
+        0.0,
+        isOpenCircuit = true,
+        note = rSnap.errorMessage ?: strings?.get("sim_singular_err") ?: "Passive port test did not converge.",
+      )
+    }
     val vTestA = rSnap.pinStates[pinA]?.voltage ?: 0.0
     val vTestB = rSnap.pinStates[pinB]?.voltage ?: 0.0
-    val rTh = abs(vTestA - vTestB) / iTest
-    val isOpen = rTh > 5e6
-    val iNorton = if (rTh > 1e-6 && !isOpen) vTh / rTh else 0.0
+    val rTh = (vTestA - vTestB) / iTest
+    val isOpen = !rTh.isFinite() || abs(rTh) > 1e9
+    val iNorton = if (!isOpen && abs(rTh) > 1e-6) vTh / rTh else 0.0
     val desc =
       when {
-        isOpen -> strings?.get("eq_th_floating") ?: "Open-circuit port (> 5 MΩ); voltage defined only via leakage."
-        else -> strings?.get("eq_th_valid") ?: "Valid linear DC Thevenin/Norton model around operating point."
+        isOpen -> strings?.get("eq_th_floating") ?: "Open-circuit port (> 1 GΩ); voltage defined only via leakage."
+        else -> strings?.get("eq_th_valid") ?: "DC Thevenin/Norton model (independent sources deactivated)."
       }
 
     return TheveninResult(

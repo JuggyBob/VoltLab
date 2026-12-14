@@ -5,7 +5,11 @@ import com.example.model.AnalysisMode
 import com.example.model.CircuitProject
 import com.example.model.ParameterSweepPoint
 import com.example.model.SimulationSnapshot
+import com.example.simulation.CircuitOverstressSummary
+import com.example.simulation.MonteCarloConfig
+import com.example.simulation.MonteCarloResult
 import com.example.simulation.TheveninResult
+import com.example.simulation.TroubleshootingCoachReport
 
 class EditorViewModelWorkbenchGateway(
   private val editorViewModel: EditorViewModel,
@@ -61,6 +65,15 @@ class EditorViewModelWorkbenchGateway(
     netA: Int,
     netB: Int,
   ): TheveninResult = editorViewModel.computeTheveninForAi(netA, netB)
+
+  override suspend fun runMonteCarlo(config: MonteCarloConfig): MonteCarloResult =
+    editorViewModel.runMonteCarloForAi(config)
+
+  override fun analyzeOverstress(): CircuitOverstressSummary =
+    editorViewModel.computeOverstressForAi()
+
+  override fun diagnoseTroubleshootingCoach(): TroubleshootingCoachReport =
+    editorViewModel.computeCoachForAi()
 
   override suspend fun applyMutation(
     expectedRevision: Long,

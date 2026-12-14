@@ -1,6 +1,5 @@
 package com.example.ui.screens
 
-import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -30,7 +29,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -41,16 +39,19 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.automirrored.rounded.ViewList
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AddAPhoto
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Checklist
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.SelectAll
@@ -60,6 +61,7 @@ import androidx.compose.material.icons.rounded.StarOutline
 import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FloatingActionButton
@@ -73,11 +75,19 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import android.content.Context
+import android.net.Uri
+import android.provider.OpenableColumns
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -92,10 +102,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.ai.model.AiSettings
+import com.example.ai.network.AiProviderRouter
+import com.example.ai.security.AiKeyVault
 import com.example.catalog.ComponentCatalog
 import com.example.catalog.GeometryHelper
+import com.example.data.CircuitExporter
 import com.example.data.CircuitJsonSerializer
 import com.example.data.PreferencesRepository
 import com.example.data.ProjectRepository
@@ -103,9 +116,19 @@ import com.example.i18n.LocalLocalizedCatalog
 import com.example.i18n.LocalStrings
 import com.example.model.CircuitProject
 import com.example.model.EditorPreferences
+import com.example.model.HierarchicalSubcircuitDef
+import com.example.model.PlacedComponent
+import com.example.model.Wire
+import com.example.model.WirePoint
+import com.example.spice.SpiceCodec
+import com.example.spice.SpiceImportResult
+import com.example.ui.components.PasteShareLinkDialog
+import com.example.ui.components.PhotoToCircuitSheet
+import com.example.ui.components.SpiceImportPreviewDialog
 import com.example.ui.components.VoltLabDialog
 import com.example.ui.components.VoltLabEmptyState
 import com.example.ui.components.VoltLabFilterChip
+import com.example.ui.components.VoltLabPageHeader
 import com.example.ui.components.VoltLabPanelCard
 import com.example.ui.components.VoltLabSearchField
 import com.example.ui.components.VoltLabSectionHeader
@@ -117,7 +140,10 @@ import com.example.ui.theme.WarningAmberColor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import java.util.Collections
+import java.util.UUID
 
 enum class ProjectSortOption(val label: String) {
   MODIFIED("Last Modified"),
@@ -126,39 +152,167 @@ enum class ProjectSortOption(val label: String) {
   SIZE("Component Count"),
 }
 
+internal enum class ImportedCircuitFormat {
+  JSON,
+  SPICE,
+  INVALID,
+}
+
+private val SPICE_DIRECTIVE_REGEX =
+  Regex("^\\s*\\.(?:subckt|ends|tran|ac|dc|op|model|param|include|lib|ic|nodeset|end)\\b", RegexOption.IGNORE_CASE)
+private val SPICE_PASSIVE_LINE_REGEX =
+  Regex("^\\s*[RCL][A-Z0-9_]*\\s+\\S+\\s+\\S+\\s+(?:[-+]?(?:\\d|\\.)|\\{|\\S+=\\S+)", RegexOption.IGNORE_CASE)
+private val SPICE_SOURCE_LINE_REGEX =
+  Regex("^\\s*[VI][A-Z0-9_]*\\s+\\S+\\s+\\S+\\s+(?:[-+]?(?:\\d|\\.)|\\{|(?:DC|AC|SIN|PULSE|PWL|EXP|SFFM)\\b)", RegexOption.IGNORE_CASE)
+private val SPICE_ACTIVE_LINE_REGEX =
+  Regex("^\\s*[DQMXKEFGHSW][0-9_][A-Z0-9_]*\\s+\\S+\\s+\\S+\\s+\\S+", RegexOption.IGNORE_CASE)
+
+internal fun sniffImportedCircuitFormat(raw: String, fileName: String?): ImportedCircuitFormat {
+  if (raw.any { it == '\u0000' || (it.code < 0x20 && it != '\n' && it != '\r' && it != '\t') }) {
+    return ImportedCircuitFormat.INVALID
+  }
+  val clean = raw.removePrefix("\uFEFF").trimStart()
+  if (clean.isEmpty()) return ImportedCircuitFormat.INVALID
+
+  val lowerName = fileName?.lowercase().orEmpty()
+  if (clean.startsWith("{") || clean.startsWith("[")) {
+    return ImportedCircuitFormat.JSON
+  }
+  if (lowerName.endsWith(".json")) {
+    return ImportedCircuitFormat.INVALID
+  }
+  val hasSpiceExt =
+    lowerName.endsWith(".cir") ||
+      lowerName.endsWith(".sp") ||
+      lowerName.endsWith(".spice") ||
+      lowerName.endsWith(".net") ||
+      lowerName.endsWith(".ckt")
+  if (hasSpiceExt) {
+    return ImportedCircuitFormat.SPICE
+  }
+
+  val nonCommentLines =
+    clean.lineSequence()
+      .map { it.trim() }
+      .filter { it.isNotEmpty() && !it.startsWith("*") && !it.startsWith(";") }
+      .take(40)
+      .toList()
+  val hasDirective = nonCommentLines.any { SPICE_DIRECTIVE_REGEX.containsMatchIn(it) }
+  val elementLines =
+    nonCommentLines.filter { line ->
+      SPICE_PASSIVE_LINE_REGEX.containsMatchIn(line) ||
+        SPICE_SOURCE_LINE_REGEX.containsMatchIn(line) ||
+        SPICE_ACTIVE_LINE_REGEX.containsMatchIn(line)
+    }
+  val hasDigitPrefixedElement =
+    elementLines.any { line ->
+      val firstTok = line.trimStart().substringBefore(' ').substringBefore('\t')
+      firstTok.any { it.isDigit() }
+    }
+  val looksLikeSpiceContent = hasDirective || elementLines.size >= 2 || hasDigitPrefixedElement
+  return if (looksLikeSpiceContent) ImportedCircuitFormat.SPICE else ImportedCircuitFormat.INVALID
+}
+
+private fun resolveUriDisplayName(context: Context, uri: Uri): String? {
+  val queried =
+    runCatching {
+      context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+        val idx = c.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+        if (idx >= 0 && c.moveToFirst()) c.getString(idx) else null
+      }
+    }.getOrNull()
+  return queried?.takeIf { it.isNotBlank() } ?: uri.lastPathSegment?.substringAfterLast('/')
+}
+
+private data class ThumbnailCacheKey(
+  val wires: List<Wire>,
+  val components: List<PlacedComponent>,
+  val subcircuits: List<HierarchicalSubcircuitDef>,
+)
+
+private val thumbnailRouteCache: MutableMap<ThumbnailCacheKey, Map<String, List<WirePoint>>> =
+  Collections.synchronizedMap(
+    object : LinkedHashMap<ThumbnailCacheKey, Map<String, List<WirePoint>>>(64, 0.75f, true) {
+      override fun removeEldestEntry(eldest: MutableMap.MutableEntry<ThumbnailCacheKey, Map<String, List<WirePoint>>>): Boolean =
+        size > 64
+    },
+  )
+
+private val spiceImportResultSaver: Saver<SpiceImportResult?, String> =
+  Saver(
+    save = { res -> res?.let { Json.encodeToString(it) } ?: "" },
+    restore = { raw ->
+      if (raw.isBlank()) null else runCatching { Json.decodeFromString<SpiceImportResult>(raw) }.getOrNull()
+    },
+  )
+
 @Composable
 fun ProjectsScreen(
   projectRepository: ProjectRepository,
   preferencesRepository: PreferencesRepository,
   preferences: EditorPreferences = EditorPreferences(),
   onOpenProject: (String) -> Unit,
+  aiSettings: AiSettings = AiSettings(),
+  aiKeyVault: AiKeyVault? = null,
+  onOpenAiSettings: () -> Unit = {},
   modifier: Modifier = Modifier,
 ) {
   val tokens = VoltLabThemeTokens.current
   val strings = LocalStrings.current
   val catalog = LocalLocalizedCatalog.current
-  val projects by projectRepository.allProjects.collectAsStateWithLifecycle(initialValue = emptyList())
+  val loadedProjects by projectRepository.allProjects.collectAsStateWithLifecycle(initialValue = null)
+  val projects = loadedProjects ?: emptyList()
   val recoveryJson by preferencesRepository.recoveryJson.collectAsStateWithLifecycle(initialValue = null)
   val scope = rememberCoroutineScope()
   val context = LocalContext.current
+  val aiRouter = remember { AiProviderRouter() }
 
-  var searchQuery by remember { mutableStateOf("") }
-  var onlyFavorites by remember { mutableStateOf(false) }
-  var isGridMode by remember(preferences.defaultProjectGrid) { mutableStateOf(preferences.defaultProjectGrid) }
-  var sortOption by remember(preferences.defaultProjectSort) {
+  fun sanitizeProjectFileName(raw: String): String =
+    raw.replace(Regex("[^A-Za-z0-9_-]"), "_").ifBlank { "circuit" }
+
+  var searchQuery by rememberSaveable { mutableStateOf("") }
+  var onlyFavorites by rememberSaveable { mutableStateOf(false) }
+  var isGridMode by rememberSaveable(preferences.defaultProjectGrid) { mutableStateOf(preferences.defaultProjectGrid) }
+  var sortOption by rememberSaveable(preferences.defaultProjectSort) {
     mutableStateOf(runCatching { ProjectSortOption.valueOf(preferences.defaultProjectSort) }.getOrDefault(ProjectSortOption.MODIFIED))
   }
-  var showSortMenu by remember { mutableStateOf(false) }
-  var showCreateDialog by remember { mutableStateOf(false) }
-  var renameTarget by remember { mutableStateOf<CircuitProject?>(null) }
-  var deleteTarget by remember { mutableStateOf<CircuitProject?>(null) }
-  var pendingExportProject by remember { mutableStateOf<CircuitProject?>(null) }
-  var statusMessage by remember { mutableStateOf<String?>(null) }
+  var showSortMenu by rememberSaveable { mutableStateOf(false) }
+  var showCreateDialog by rememberSaveable { mutableStateOf(false) }
+  var showPhotoSheet by rememberSaveable { mutableStateOf(false) }
+  var showPasteLinkDialog by rememberSaveable { mutableStateOf(false) }
+  var pendingSpiceImport by rememberSaveable(stateSaver = spiceImportResultSaver) { mutableStateOf<SpiceImportResult?>(null) }
+  var renameTargetId by rememberSaveable { mutableStateOf<String?>(null) }
+  var deleteTargetId by rememberSaveable { mutableStateOf<String?>(null) }
+  var pendingExportProjectId by rememberSaveable { mutableStateOf<String?>(null) }
+  var statusMessage by rememberSaveable { mutableStateOf<String?>(null) }
+  var loadedPhotoApiKey by remember { mutableStateOf<String?>(null) }
+
+  LaunchedEffect(showPhotoSheet, aiSettings.activeProvider, aiKeyVault) {
+    if (showPhotoSheet) {
+      loadedPhotoApiKey =
+        withContext(Dispatchers.IO) {
+          aiKeyVault?.getApiKey(aiSettings.activeProvider)
+        }
+    }
+  }
 
   // Multi-selection mode state
-  var selectionMode by remember { mutableStateOf(false) }
-  var selectedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
-  var showBatchDeleteDialog by remember { mutableStateOf(false) }
+  var selectionMode by rememberSaveable { mutableStateOf(false) }
+  var selectedIds by
+    rememberSaveable(
+      stateSaver =
+        listSaver<Set<String>, String>(
+          save = { it.toList() },
+          restore = { it.toSet() },
+        ),
+    ) { mutableStateOf<Set<String>>(emptySet()) }
+  var showBatchDeleteDialog by rememberSaveable { mutableStateOf(false) }
+
+  LaunchedEffect(loadedProjects) {
+    val validIds = loadedProjects?.map { it.id }?.toSet() ?: return@LaunchedEffect
+    val pruned = selectedIds.intersect(validIds)
+    if (pruned != selectedIds) selectedIds = pruned
+  }
 
   fun exitSelectionMode() {
     selectionMode = false
@@ -178,67 +332,110 @@ fun ProjectsScreen(
     rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
       if (uri != null) {
         scope.launch {
-          val raw = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-          if (raw != null) {
-            projectRepository.importFromJson(raw, importedFallback = strings["repo_imported"]).onSuccess { imported ->
-              withContext(Dispatchers.Main) {
-                statusMessage = strings.format("projects_toast_imported", catalog.projectDisplayName(imported))
-                onOpenProject(imported.id)
-              }
-            }.onFailure {
-              statusMessage = strings["projects_toast_invalid_json"]
+          val raw =
+            CircuitExporter.readTextFromUri(context, uri).getOrElse {
+              statusMessage = strings["import_toast_failed"]
+              return@launch
+            }
+          val fileName = withContext(Dispatchers.IO) { resolveUriDisplayName(context, uri) }
+          when (sniffImportedCircuitFormat(raw, fileName)) {
+            ImportedCircuitFormat.SPICE -> {
+              val baseName = fileName?.substringBeforeLast('.')?.ifBlank { null } ?: "SPICE Import"
+              val res = withContext(Dispatchers.Default) { SpiceCodec.importNetlist(raw.removePrefix("\uFEFF"), baseName) }
+              pendingSpiceImport = res
+            }
+            ImportedCircuitFormat.JSON -> {
+              projectRepository.importWorkspaceFromJson(raw.removePrefix("\uFEFF"), importedFallback = strings["repo_imported"])
+                .onSuccess { importedList ->
+                  if (importedList.size == 1) {
+                    val imported = importedList.first()
+                    statusMessage = strings.format("projects_toast_imported", catalog.projectDisplayName(imported))
+                    onOpenProject(imported.id)
+                  } else {
+                    statusMessage = strings.format("projects_toast_imported_multi", importedList.size)
+                  }
+                }
+                .onFailure {
+                  statusMessage = strings["projects_toast_invalid_json"]
+                }
+            }
+            ImportedCircuitFormat.INVALID -> {
+              statusMessage = strings["import_toast_failed"]
             }
           }
         }
       }
     }
 
+  val spiceLauncher =
+    rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+      if (uri != null) {
+        scope.launch {
+          val raw =
+            CircuitExporter.readTextFromUri(context, uri).getOrElse {
+              statusMessage = strings["import_toast_failed"]
+              return@launch
+            }
+          val fileName = withContext(Dispatchers.IO) { resolveUriDisplayName(context, uri) }
+          val baseName = fileName?.substringBeforeLast('.')?.ifBlank { null } ?: "SPICE Import"
+          pendingSpiceImport = withContext(Dispatchers.Default) { SpiceCodec.importNetlist(raw.removePrefix("\uFEFF"), baseName) }
+        }
+      }
+    }
+
   val exportLauncher =
     rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-      val target = pendingExportProject
-      pendingExportProject = null
-      if (uri != null && target != null) {
+      val targetId = pendingExportProjectId
+      pendingExportProjectId = null
+      if (uri != null) {
         scope.launch {
-          context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use {
-            it.write(CircuitJsonSerializer.encode(target))
+          val target =
+            targetId?.let { id ->
+              projects.firstOrNull { it.id == id } ?: projectRepository.getProject(id)
+            }
+          if (target == null) {
+            statusMessage = strings["export_toast_failed"]
+            return@launch
           }
-          statusMessage = strings.format("projects_toast_exported", catalog.projectDisplayName(target))
+          CircuitExporter.writeTextToUri(context, uri) { CircuitJsonSerializer.encode(target) }
+            .onSuccess { statusMessage = strings.format("projects_toast_exported", catalog.projectDisplayName(target)) }
+            .onFailure { statusMessage = strings["export_toast_failed"] }
         }
       }
     }
 
   fun shareProject(project: CircuitProject) {
     val displayName = catalog.projectDisplayName(project)
-    val exportDir = File(context.cacheDir, "exports").apply { mkdirs() }
-    val safeName = project.name.replace(Regex("[^A-Za-z0-9_-]"), "_").ifBlank { "circuit" }
-    val file = File(exportDir, "$safeName.voltlab.json")
-    file.writeText(CircuitJsonSerializer.encode(project))
-    val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-    val intent =
-      Intent(Intent.ACTION_SEND).apply {
-        type = "application/json"
-        putExtra(Intent.EXTRA_STREAM, uri)
-        putExtra(Intent.EXTRA_SUBJECT, strings.format("projects_share_subject", displayName))
-        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    val safeName = sanitizeProjectFileName(project.name)
+    scope.launch {
+      CircuitExporter.shareTextFileAsync(
+        context = context,
+        fileName = "$safeName.voltlab.json",
+        mimeType = "application/json",
+        contentProvider = { CircuitJsonSerializer.encode(project) },
+        chooserTitle = strings["projects_share_chooser"],
+        subject = strings.format("projects_share_subject", displayName),
+      ).onFailure {
+        statusMessage = strings["export_toast_failed"]
       }
-    context.startActivity(Intent.createChooser(intent, strings["projects_share_chooser"]))
+    }
   }
 
-  val recents = remember(projects) { projects.sortedByDescending { it.lastOpenedAtMillis }.take(5) }
   val favoriteCount = remember(projects) { projects.count { it.isFavorite } }
 
   val filtered =
-    remember(projects, searchQuery, onlyFavorites, sortOption, catalog) {
-      val q = searchQuery.trim().lowercase()
+    remember(projects, searchQuery, onlyFavorites, sortOption, catalog, strings) {
+      val loc = strings.language.locale
+      val q = searchQuery.trim().lowercase(loc)
       val list =
         projects.filter { p ->
           val favOk = !onlyFavorites || p.isFavorite
-          val dispName = catalog.projectDisplayName(p).lowercase()
-          val dispDesc = catalog.projectDisplayDesc(p).lowercase()
+          val dispName = catalog.projectDisplayName(p).lowercase(loc)
+          val dispDesc = catalog.projectDisplayDesc(p).lowercase(loc)
           val qOk =
             q.isEmpty() ||
-              p.name.lowercase().contains(q) ||
-              p.description.lowercase().contains(q) ||
+              p.name.lowercase(loc).contains(q) ||
+              p.description.lowercase(loc).contains(q) ||
               dispName.contains(q) ||
               dispDesc.contains(q)
           favOk && qOk
@@ -246,7 +443,7 @@ fun ProjectsScreen(
       when (sortOption) {
         ProjectSortOption.MODIFIED -> list.sortedByDescending { it.updatedAtMillis }
         ProjectSortOption.RECENTLY_OPENED -> list.sortedByDescending { it.lastOpenedAtMillis }
-        ProjectSortOption.NAME -> list.sortedBy { catalog.projectDisplayName(it).lowercase(strings.language.locale) }
+        ProjectSortOption.NAME -> list.sortedBy { catalog.projectDisplayName(it).lowercase(loc) }
         ProjectSortOption.SIZE -> list.sortedByDescending { it.components.size }
       }
     }
@@ -256,101 +453,70 @@ fun ProjectsScreen(
       modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
       verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-      Spacer(Modifier.height(4.dp))
-
       // Clean Workbench Header
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-      ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-          Box(
+      VoltLabPageHeader(
+        icon = Icons.Rounded.Bolt,
+        title = strings["projects_title"],
+        subtitle = strings.format("projects_subtitle", projects.size, favoriteCount),
+        trailing = {
+          Row(
             modifier =
               Modifier
-                .size(38.dp)
                 .clip(RoundedCornerShape(10.dp))
-                .background(tokens.accentSoftFill)
-                .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f), RoundedCornerShape(10.dp)),
-            contentAlignment = Alignment.Center,
+                .background(tokens.surfaceCard)
+                .border(1.dp, tokens.borderSubtle, RoundedCornerShape(10.dp))
+                .padding(2.dp),
+            verticalAlignment = Alignment.CenterVertically,
           ) {
-            Icon(
-              imageVector = Icons.Rounded.Bolt,
-              contentDescription = null,
-              tint = MaterialTheme.colorScheme.primary,
-              modifier = Modifier.size(21.dp),
-            )
-          }
-          Column {
-            Text(
-              text = strings["projects_title"],
-              style = MaterialTheme.typography.headlineMedium,
-              color = tokens.textPrimary,
-            )
-            Text(
-              text = strings.format("projects_subtitle", projects.size, favoriteCount),
-              style = MaterialTheme.typography.labelSmall,
-              color = tokens.textSecondary,
-            )
-          }
-        }
-
-        Row(
-          modifier =
-            Modifier
-              .clip(RoundedCornerShape(10.dp))
-              .background(tokens.surfaceCard)
-              .border(1.dp, tokens.borderSubtle, RoundedCornerShape(10.dp))
-              .padding(2.dp),
-          verticalAlignment = Alignment.CenterVertically,
-        ) {
-          VoltLabToolbarIconButton(
-            icon = Icons.Rounded.Checklist,
-            contentDescription = if (selectionMode) strings["projects_cd_exit_select"] else strings["projects_cd_select_multi"],
-            active = selectionMode,
-            onClick = { if (selectionMode) exitSelectionMode() else selectionMode = true },
-            modifier = Modifier.testTag("projects_select_mode_btn"),
-          )
-          VoltLabToolbarIconButton(
-            icon = if (isGridMode) Icons.AutoMirrored.Rounded.ViewList else Icons.Rounded.GridView,
-            contentDescription = strings["projects_cd_toggle_view"],
-            onClick = { isGridMode = !isGridMode },
-            modifier = Modifier.testTag("toggle_grid_list_btn"),
-          )
-          Box {
             VoltLabToolbarIconButton(
-              icon = Icons.AutoMirrored.Rounded.Sort,
-              contentDescription = strings["projects_cd_sort"],
-              onClick = { showSortMenu = true },
+              icon = Icons.Rounded.Checklist,
+              contentDescription = if (selectionMode) strings["projects_cd_exit_select"] else strings["projects_cd_select_multi"],
+              active = selectionMode,
+              onClick = { if (selectionMode) exitSelectionMode() else selectionMode = true },
+              modifier = Modifier.testTag("projects_select_mode_btn"),
             )
-            DropdownMenu(
-              expanded = showSortMenu,
-              onDismissRequest = { showSortMenu = false },
-              containerColor = tokens.surfaceElevated,
-            ) {
-              ProjectSortOption.entries.forEach { opt ->
-                DropdownMenuItem(
-                  text = { Text(strings.projectSortLabel(opt.name), style = MaterialTheme.typography.bodyMedium) },
-                  trailingIcon = {
-                    if (sortOption == opt) {
-                      Icon(Icons.Rounded.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
-                    }
-                  },
-                  onClick = {
-                    sortOption = opt
-                    showSortMenu = false
-                  },
-                )
+            VoltLabToolbarIconButton(
+              icon = if (isGridMode) Icons.AutoMirrored.Rounded.ViewList else Icons.Rounded.GridView,
+              contentDescription = strings["projects_cd_toggle_view"],
+              onClick = { isGridMode = !isGridMode },
+              modifier = Modifier.testTag("toggle_grid_list_btn"),
+            )
+            Box {
+              VoltLabToolbarIconButton(
+                icon = Icons.AutoMirrored.Rounded.Sort,
+                contentDescription = strings["projects_cd_sort"],
+                onClick = { showSortMenu = true },
+              )
+              DropdownMenu(
+                expanded = showSortMenu,
+                onDismissRequest = { showSortMenu = false },
+                containerColor = tokens.surfaceElevated,
+              ) {
+                ProjectSortOption.entries.forEach { opt ->
+                  DropdownMenuItem(
+                    text = { Text(strings.projectSortLabel(opt.name), style = MaterialTheme.typography.bodyMedium) },
+                    trailingIcon = {
+                      if (sortOption == opt) {
+                        Icon(Icons.Rounded.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+                      }
+                    },
+                    onClick = {
+                      sortOption = opt
+                      showSortMenu = false
+                    },
+                  )
+                }
               }
             }
           }
-        }
-      }
+        },
+      )
 
       // Multi-Selection Action Bar vs Primary Create Workspace CTA
       if (selectionMode) {
         val selectedProjects = remember(projects, selectedIds) { projects.filter { it.id in selectedIds } }
-        val allVisibleSelected = filtered.isNotEmpty() && filtered.all { it.id in selectedIds }
+        val validSelectedIds = remember(selectedProjects) { selectedProjects.map { it.id }.toSet() }
+        val allVisibleSelected = filtered.isNotEmpty() && filtered.all { it.id in validSelectedIds }
         val shouldStarAll = selectedProjects.any { !it.isFavorite }
 
         VoltLabPanelCard(
@@ -366,7 +532,7 @@ fun ProjectsScreen(
               horizontalArrangement = Arrangement.SpaceBetween,
             ) {
               Text(
-                text = strings.format("projects_selected_count", selectedIds.size),
+                text = strings.format("projects_selected_count", selectedProjects.size),
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.primary,
               )
@@ -374,8 +540,8 @@ fun ProjectsScreen(
                 TextButton(
                   onClick = {
                     selectedIds =
-                      if (allVisibleSelected) selectedIds - filtered.map { it.id }.toSet()
-                      else selectedIds + filtered.map { it.id }
+                      if (allVisibleSelected) validSelectedIds - filtered.map { it.id }.toSet()
+                      else validSelectedIds + filtered.map { it.id }
                   },
                   modifier = Modifier.testTag("projects_select_all_btn"),
                 ) {
@@ -401,14 +567,14 @@ fun ProjectsScreen(
               OutlinedButton(
                 onClick = {
                   scope.launch {
-                    projectRepository.setFavorites(selectedIds, shouldStarAll)
+                    projectRepository.setFavorites(validSelectedIds, shouldStarAll)
                     statusMessage = strings.format(
                       if (shouldStarAll) "projects_toast_starred" else "projects_toast_unstarred",
-                      selectedIds.size,
+                      selectedProjects.size,
                     )
                   }
                 },
-                enabled = selectedIds.isNotEmpty(),
+                enabled = selectedProjects.isNotEmpty(),
                 shape = RoundedCornerShape(9.dp),
                 modifier = Modifier.weight(1f).heightIn(min = 40.dp).testTag("batch_star_btn"),
               ) {
@@ -419,13 +585,12 @@ fun ProjectsScreen(
               OutlinedButton(
                 onClick = {
                   scope.launch {
-                    val localizedCopies = selectedProjects.map { it.copy(name = catalog.projectDisplayName(it)) }
-                    projectRepository.duplicateProjects(localizedCopies, copyFormat = strings["repo_copy_suffix"])
+                    projectRepository.duplicateProjects(selectedProjects, copyFormat = strings["repo_copy_suffix"])
                     statusMessage = strings.format("projects_toast_duplicated", selectedProjects.size)
                     exitSelectionMode()
                   }
                 },
-                enabled = selectedIds.isNotEmpty(),
+                enabled = selectedProjects.isNotEmpty(),
                 shape = RoundedCornerShape(9.dp),
                 modifier = Modifier.weight(1f).heightIn(min = 40.dp).testTag("batch_duplicate_btn"),
               ) {
@@ -435,7 +600,7 @@ fun ProjectsScreen(
               }
               Button(
                 onClick = { showBatchDeleteDialog = true },
-                enabled = selectedIds.isNotEmpty(),
+                enabled = selectedProjects.isNotEmpty(),
                 colors = ButtonDefaults.buttonColors(containerColor = ErrorRedColor, contentColor = Color.White),
                 shape = RoundedCornerShape(9.dp),
                 modifier = Modifier.weight(1f).heightIn(min = 40.dp).testTag("batch_delete_btn"),
@@ -449,43 +614,96 @@ fun ProjectsScreen(
         }
       } else {
         // Primary Workbench CTA Strip (New Circuit + Import)
-        Row(
-          modifier = Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.spacedBy(10.dp),
-          verticalAlignment = Alignment.CenterVertically,
-        ) {
-          Button(
-            onClick = { showCreateDialog = true },
-            shape = RoundedCornerShape(10.dp),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-            modifier = Modifier.weight(1.45f).heightIn(min = 48.dp).testTag("home_quick_new"),
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
           ) {
-            Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(6.dp))
-            Text(strings["projects_new_circuit"], style = MaterialTheme.typography.labelLarge)
+            Button(
+              onClick = { showCreateDialog = true },
+              shape = RoundedCornerShape(10.dp),
+              contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+              modifier = Modifier.weight(1.45f).heightIn(min = 48.dp).testTag("home_quick_new"),
+            ) {
+              Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+              Spacer(Modifier.width(6.dp))
+              Text(strings["projects_new_circuit"], style = MaterialTheme.typography.labelLarge)
+            }
+            OutlinedButton(
+              onClick = { importLauncher.launch(arrayOf("application/json", "*/*")) },
+              shape = RoundedCornerShape(10.dp),
+              border = BorderStroke(1.dp, tokens.borderSubtle),
+              contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+              modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("home_import_cta_btn"),
+            ) {
+              Icon(Icons.Rounded.UploadFile, contentDescription = null, modifier = Modifier.size(17.dp))
+              Spacer(Modifier.width(6.dp))
+              Text(strings["common_import"], style = MaterialTheme.typography.labelLarge)
+            }
           }
-          OutlinedButton(
-            onClick = { importLauncher.launch(arrayOf("application/json", "*/*")) },
-            shape = RoundedCornerShape(10.dp),
-            border = BorderStroke(1.dp, tokens.borderSubtle),
-            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
-            modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("home_import_cta_btn"),
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
           ) {
-            Icon(Icons.Rounded.UploadFile, contentDescription = null, modifier = Modifier.size(17.dp))
-            Spacer(Modifier.width(6.dp))
-            Text(strings["common_import"], style = MaterialTheme.typography.labelLarge)
+            OutlinedButton(
+              onClick = { showPhotoSheet = true },
+              shape = RoundedCornerShape(9.dp),
+              contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+              modifier = Modifier.weight(1f).heightIn(min = 40.dp).testTag("home_photo_import_btn"),
+            ) {
+              Icon(Icons.Rounded.AddAPhoto, contentDescription = null, modifier = Modifier.size(15.dp))
+              Spacer(Modifier.width(4.dp))
+              Text(strings["projects_btn_photo"], style = MaterialTheme.typography.labelMedium, maxLines = 1)
+            }
+            OutlinedButton(
+              onClick = { spiceLauncher.launch(arrayOf("*/*")) },
+              shape = RoundedCornerShape(9.dp),
+              contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+              modifier = Modifier.weight(1f).heightIn(min = 40.dp).testTag("home_spice_import_btn"),
+            ) {
+              Icon(Icons.Rounded.Description, contentDescription = null, modifier = Modifier.size(15.dp))
+              Spacer(Modifier.width(4.dp))
+              Text(strings["projects_btn_spice"], style = MaterialTheme.typography.labelMedium, maxLines = 1)
+            }
+            OutlinedButton(
+              onClick = { showPasteLinkDialog = true },
+              shape = RoundedCornerShape(9.dp),
+              contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+              modifier = Modifier.weight(1f).heightIn(min = 40.dp).testTag("home_link_import_btn"),
+            ) {
+              Icon(Icons.Rounded.Link, contentDescription = null, modifier = Modifier.size(15.dp))
+              Spacer(Modifier.width(4.dp))
+              Text(strings["projects_btn_link"], style = MaterialTheme.typography.labelMedium, maxLines = 1)
+            }
           }
         }
       }
 
       // Recovery Banner
+      var recoveredProject by remember { mutableStateOf<CircuitProject?>(null) }
+      LaunchedEffect(recoveryJson) {
+        val rawRecovery = recoveryJson
+        if (rawRecovery.isNullOrBlank()) {
+          recoveredProject = null
+        } else {
+          val decoded = withContext(Dispatchers.Default) { CircuitJsonSerializer.decode(rawRecovery).getOrNull() }
+          if (decoded == null) {
+            recoveredProject = null
+            preferencesRepository.saveRecoverySnapshot(null)
+          } else {
+            recoveredProject = decoded
+          }
+        }
+      }
+
       val bannerDur = if (tokens.animationsEnabled) 180 else 0
       AnimatedVisibility(
-        visible = recoveryJson != null && !selectionMode,
+        visible = recoveredProject != null && !selectionMode,
         enter = fadeIn(tween(bannerDur)) + expandVertically(tween(bannerDur)),
         exit = fadeOut(tween(bannerDur)) + shrinkVertically(tween(bannerDur)),
       ) {
-        val recovered = remember(recoveryJson) { recoveryJson?.let { CircuitJsonSerializer.decode(it).getOrNull() } }
+        val recovered = recoveredProject
         if (recovered != null) {
           VoltLabPanelCard(
             selected = true,
@@ -586,64 +804,17 @@ fun ProjectsScreen(
         )
       }
 
-      // Recent Strip (prominent access to recent workspaces when browsing all circuits)
-      if (recents.isNotEmpty() && searchQuery.isEmpty() && !onlyFavorites && !selectionMode) {
-        VoltLabSectionHeader(title = strings["projects_recent_header"], trailing = strings.format("projects_recent_trailing", recents.size))
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-          items(recents, key = { "recent_${it.id}" }) { proj ->
-            VoltLabPanelCard(
-              onClick = { onOpenProject(proj.id) },
-              cornerRadius = 11.dp,
-              modifier = Modifier.width(204.dp),
-            ) {
-              Row(
-                modifier = Modifier.padding(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-              ) {
-                CircuitThumbnail(
-                  project = proj,
-                  showGrid = true,
-                  modifier =
-                    Modifier
-                      .size(46.dp)
-                      .clip(RoundedCornerShape(8.dp))
-                      .background(tokens.canvasBg)
-                      .border(1.dp, tokens.borderSubtle, RoundedCornerShape(8.dp))
-                      .padding(3.dp),
-                )
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                  Text(
-                    text = catalog.projectDisplayName(proj),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = tokens.textPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                  )
-                  Text(
-                    text = strings.format("projects_recent_parts_wires", proj.components.size, proj.wires.size),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = tokens.textSecondary,
-                  )
-                  Text(
-                    text = strings.format("projects_recent_opened", strings.formatShortDate(proj.lastOpenedAtMillis)),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                  )
-                }
-              }
-            }
-          }
-        }
-      }
-
       VoltLabSectionHeader(
         title = if (onlyFavorites) strings["projects_header_starred"] else strings["projects_header_all"],
         trailing = if (selectionMode) strings["projects_tap_to_select"] else strings.format("projects_shown_count", filtered.size),
       )
 
       // Projects Grid / List / Empty State
-      if (filtered.isEmpty()) {
+      if (loadedProjects == null) {
+        Box(modifier = Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+          CircularProgressIndicator()
+        }
+      } else if (filtered.isEmpty()) {
         Box(modifier = Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
           VoltLabEmptyState(
             icon = Icons.Rounded.FolderOpen,
@@ -683,22 +854,22 @@ fun ProjectsScreen(
               },
               onToggleFavorite = { scope.launch { projectRepository.toggleFavorite(project.id) } },
               onOpen = { onOpenProject(project.id) },
-              onRename = { renameTarget = project },
+              onRename = { renameTargetId = project.id },
               onDuplicate = {
                 scope.launch {
                   projectRepository.duplicateProject(
                     source = project,
                     copyFormat = strings["repo_copy_suffix"],
-                    displayName = catalog.projectDisplayName(project),
+                    displayName = project.name,
                   )
                 }
               },
               onExport = {
-                pendingExportProject = project
-                exportLauncher.launch("${project.name.replace(" ", "_")}.voltlab.json")
+                pendingExportProjectId = project.id
+                exportLauncher.launch("${sanitizeProjectFileName(project.name)}.voltlab.json")
               },
               onShare = { shareProject(project) },
-              onDelete = { deleteTarget = project },
+              onDelete = { deleteTargetId = project.id },
             )
           }
         }
@@ -722,22 +893,22 @@ fun ProjectsScreen(
               },
               onToggleFavorite = { scope.launch { projectRepository.toggleFavorite(project.id) } },
               onOpen = { onOpenProject(project.id) },
-              onRename = { renameTarget = project },
+              onRename = { renameTargetId = project.id },
               onDuplicate = {
                 scope.launch {
                   projectRepository.duplicateProject(
                     source = project,
                     copyFormat = strings["repo_copy_suffix"],
-                    displayName = catalog.projectDisplayName(project),
+                    displayName = project.name,
                   )
                 }
               },
               onExport = {
-                pendingExportProject = project
-                exportLauncher.launch("${project.name.replace(" ", "_")}.voltlab.json")
+                pendingExportProjectId = project.id
+                exportLauncher.launch("${sanitizeProjectFileName(project.name)}.voltlab.json")
               },
               onShare = { shareProject(project) },
-              onDelete = { deleteTarget = project },
+              onDelete = { deleteTargetId = project.id },
             )
           }
         }
@@ -759,8 +930,8 @@ fun ProjectsScreen(
   }
 
   if (showCreateDialog) {
-    var name by remember { mutableStateOf("") }
-    var desc by remember { mutableStateOf("") }
+    var name by rememberSaveable { mutableStateOf("") }
+    var desc by rememberSaveable { mutableStateOf("") }
     VoltLabDialog(
       onDismissRequest = { showCreateDialog = false },
       title = strings["projects_dialog_new_title"],
@@ -802,78 +973,85 @@ fun ProjectsScreen(
     }
   }
 
-  renameTarget?.let { target ->
-    var newName by remember(target.id) { mutableStateOf(catalog.projectDisplayName(target)) }
-    var newDesc by remember(target.id) { mutableStateOf(catalog.projectDisplayDesc(target)) }
-    VoltLabDialog(
-      onDismissRequest = { renameTarget = null },
-      title = strings["projects_dialog_rename_title"],
-      buttons = {
-        TextButton(onClick = { renameTarget = null }) { Text(strings["common_cancel"]) }
-        Spacer(Modifier.width(8.dp))
-        Button(
-          onClick = {
-            scope.launch {
-              projectRepository.renameProject(target.id, newName, newDesc)
-              renameTarget = null
-            }
-          },
-          shape = RoundedCornerShape(9.dp),
-        ) { Text(strings["common_save"]) }
-      },
-    ) {
-      OutlinedTextField(
-        value = newName,
-        onValueChange = { newName = it },
-        label = { Text(strings["projects_dialog_rename_name"]) },
-        singleLine = true,
-        shape = RoundedCornerShape(10.dp),
-        modifier = Modifier.fillMaxWidth(),
-      )
-      OutlinedTextField(
-        value = newDesc,
-        onValueChange = { newDesc = it },
-        label = { Text(strings["projects_dialog_rename_desc"]) },
-        shape = RoundedCornerShape(10.dp),
-        modifier = Modifier.fillMaxWidth(),
-      )
+  renameTargetId?.let { targetId ->
+    val target = projects.firstOrNull { it.id == targetId }
+    if (target != null) {
+      var newName by rememberSaveable(target.id) { mutableStateOf(target.name) }
+      var newDesc by rememberSaveable(target.id) { mutableStateOf(target.description) }
+      VoltLabDialog(
+        onDismissRequest = { renameTargetId = null },
+        title = strings["projects_dialog_rename_title"],
+        buttons = {
+          TextButton(onClick = { renameTargetId = null }) { Text(strings["common_cancel"]) }
+          Spacer(Modifier.width(8.dp))
+          Button(
+            onClick = {
+              scope.launch {
+                projectRepository.renameProject(target.id, newName, newDesc)
+                renameTargetId = null
+              }
+            },
+            shape = RoundedCornerShape(9.dp),
+          ) { Text(strings["common_save"]) }
+        },
+      ) {
+        OutlinedTextField(
+          value = newName,
+          onValueChange = { newName = it },
+          label = { Text(strings["projects_dialog_rename_name"]) },
+          singleLine = true,
+          shape = RoundedCornerShape(10.dp),
+          modifier = Modifier.fillMaxWidth(),
+        )
+        OutlinedTextField(
+          value = newDesc,
+          onValueChange = { newDesc = it },
+          label = { Text(strings["projects_dialog_rename_desc"]) },
+          shape = RoundedCornerShape(10.dp),
+          modifier = Modifier.fillMaxWidth(),
+        )
+      }
     }
   }
 
-  deleteTarget?.let { target ->
-    VoltLabDialog(
-      onDismissRequest = { deleteTarget = null },
-      title = strings["projects_dialog_delete_title"],
-      subtitle = strings.format("projects_dialog_delete_sub", catalog.projectDisplayName(target)),
-      buttons = {
-        TextButton(onClick = { deleteTarget = null }) { Text(strings["common_cancel"]) }
-        Spacer(Modifier.width(8.dp))
-        Button(
-          onClick = {
-            scope.launch {
-              projectRepository.deleteProject(target.id)
-              deleteTarget = null
-            }
-          },
-          colors = ButtonDefaults.buttonColors(containerColor = ErrorRedColor, contentColor = Color.White),
-          shape = RoundedCornerShape(9.dp),
-        ) { Text(strings["common_delete"]) }
-      },
-    ) {}
+  deleteTargetId?.let { targetId ->
+    val target = projects.firstOrNull { it.id == targetId }
+    if (target != null) {
+      VoltLabDialog(
+        onDismissRequest = { deleteTargetId = null },
+        title = strings["projects_dialog_delete_title"],
+        subtitle = strings.format("projects_dialog_delete_sub", catalog.projectDisplayName(target)),
+        buttons = {
+          TextButton(onClick = { deleteTargetId = null }) { Text(strings["common_cancel"]) }
+          Spacer(Modifier.width(8.dp))
+          Button(
+            onClick = {
+              scope.launch {
+                projectRepository.deleteProject(target.id)
+                deleteTargetId = null
+              }
+            },
+            colors = ButtonDefaults.buttonColors(containerColor = ErrorRedColor, contentColor = Color.White),
+            shape = RoundedCornerShape(9.dp),
+          ) { Text(strings["common_delete"]) }
+        },
+      ) {}
+    }
   }
 
-  if (showBatchDeleteDialog && selectedIds.isNotEmpty()) {
+  val batchDeleteTargets = remember(projects, selectedIds) { projects.filter { it.id in selectedIds } }
+  if (showBatchDeleteDialog && batchDeleteTargets.isNotEmpty()) {
     VoltLabDialog(
       onDismissRequest = { showBatchDeleteDialog = false },
-      title = strings.format("projects_dialog_batch_del_title", selectedIds.size),
+      title = strings.format("projects_dialog_batch_del_title", batchDeleteTargets.size),
       subtitle = strings["projects_dialog_batch_del_sub"],
       buttons = {
         TextButton(onClick = { showBatchDeleteDialog = false }) { Text(strings["common_cancel"]) }
         Spacer(Modifier.width(8.dp))
         Button(
           onClick = {
-            val count = selectedIds.size
-            val idsToDelete = selectedIds
+            val count = batchDeleteTargets.size
+            val idsToDelete = batchDeleteTargets.map { it.id }.toSet()
             showBatchDeleteDialog = false
             scope.launch {
               projectRepository.deleteProjects(idsToDelete)
@@ -887,6 +1065,62 @@ fun ProjectsScreen(
         ) { Text(strings["projects_dialog_batch_del_btn"]) }
       },
     ) {}
+  }
+
+  if (showPhotoSheet) {
+    PhotoToCircuitSheet(
+      aiSettings = aiSettings,
+      aiRouter = aiRouter,
+      apiKey = loadedPhotoApiKey,
+      onDismiss = { showPhotoSheet = false },
+      onCreateProject = { draftProj ->
+        scope.launch {
+          val saved = draftProj.copy(id = UUID.randomUUID().toString(), updatedAtMillis = System.currentTimeMillis(), lastOpenedAtMillis = System.currentTimeMillis())
+          projectRepository.saveProject(saved)
+          withContext(Dispatchers.Main) {
+            showPhotoSheet = false
+            onOpenProject(saved.id)
+          }
+        }
+      },
+      onOpenAiSettings = {
+        showPhotoSheet = false
+        onOpenAiSettings()
+      },
+    )
+  }
+
+  pendingSpiceImport?.let { spiceRes ->
+    SpiceImportPreviewDialog(
+      importResult = spiceRes,
+      onDismiss = { pendingSpiceImport = null },
+      onCreateProject = { parsedProj ->
+        scope.launch {
+          val saved = parsedProj.copy(id = UUID.randomUUID().toString(), updatedAtMillis = System.currentTimeMillis(), lastOpenedAtMillis = System.currentTimeMillis())
+          projectRepository.saveProject(saved)
+          withContext(Dispatchers.Main) {
+            pendingSpiceImport = null
+            onOpenProject(saved.id)
+          }
+        }
+      },
+    )
+  }
+
+  if (showPasteLinkDialog) {
+    PasteShareLinkDialog(
+      onDismiss = { showPasteLinkDialog = false },
+      onDecodedProject = { decoded ->
+        scope.launch {
+          val saved = decoded.copy(id = UUID.randomUUID().toString(), updatedAtMillis = System.currentTimeMillis(), lastOpenedAtMillis = System.currentTimeMillis())
+          projectRepository.saveProject(saved)
+          withContext(Dispatchers.Main) {
+            showPasteLinkDialog = false
+            onOpenProject(saved.id)
+          }
+        }
+      },
+    )
   }
 }
 
@@ -1167,7 +1401,31 @@ fun CircuitThumbnail(
   val accentColor = MaterialTheme.colorScheme.primary
   val gridColor = tokens.canvasGridMinor
   val wireColor = tokens.wireIdleColor
-  val compMap = remember(project.components) { project.components.associateBy { it.id } }
+  val cacheKey = remember(project.wires, project.components, project.subcircuitDefinitions) {
+    ThumbnailCacheKey(project.wires, project.components, project.subcircuitDefinitions)
+  }
+  val routedWires by
+    produceState(
+      initialValue = thumbnailRouteCache[cacheKey] ?: emptyMap<String, List<WirePoint>>(),
+      key1 = cacheKey,
+    ) {
+      val cached = thumbnailRouteCache[cacheKey]
+      if (cached != null) {
+        value = cached
+      } else {
+        val computed =
+          withContext(Dispatchers.Default) {
+            GeometryHelper.routeAllWires(
+              wires = project.wires,
+              components = project.components,
+              catalog = ComponentCatalog::find,
+              resolveComponent = { comp -> ComponentCatalog.resolve(comp, project.subcircuitDefinitions) },
+            )
+          }
+        thumbnailRouteCache[cacheKey] = computed
+        value = computed
+      }
+    }
 
   Canvas(modifier = modifier) {
     if (showGrid) {
@@ -1184,27 +1442,49 @@ fun CircuitThumbnail(
       }
     }
     if (project.components.isEmpty()) return@Canvas
-    val minX = project.components.minOf { it.x } - 2.5f
-    val maxX = project.components.maxOf { it.x } + 2.5f
-    val minY = project.components.minOf { it.y } - 2.5f
-    val maxY = project.components.maxOf { it.y } + 2.5f
+    var minX = Float.POSITIVE_INFINITY
+    var maxX = Float.NEGATIVE_INFINITY
+    var minY = Float.POSITIVE_INFINITY
+    var maxY = Float.NEGATIVE_INFINITY
+    for (comp in project.components) {
+      val def = ComponentCatalog.resolve(comp, project.subcircuitDefinitions)
+      val rotated = ((comp.rotationDeg % 180) + 180) % 180 != 0
+      val halfW = ((if (rotated) def?.heightUnits else def?.widthUnits) ?: 4f) * 0.5f + 0.8f
+      val halfH = ((if (rotated) def?.widthUnits else def?.heightUnits) ?: 4f) * 0.5f + 0.8f
+      minX = minOf(minX, comp.x - halfW)
+      maxX = maxOf(maxX, comp.x + halfW)
+      minY = minOf(minY, comp.y - halfH)
+      maxY = maxOf(maxY, comp.y + halfH)
+    }
+    for (pts in routedWires.values) {
+      for (pt in pts) {
+        minX = minOf(minX, pt.x - 0.5f)
+        maxX = maxOf(maxX, pt.x + 0.5f)
+        minY = minOf(minY, pt.y - 0.5f)
+        maxY = maxOf(maxY, pt.y + 0.5f)
+      }
+    }
+    if (!minX.isFinite() || !minY.isFinite()) return@Canvas
     val spanX = (maxX - minX).coerceAtLeast(4f)
     val spanY = (maxY - minY).coerceAtLeast(4f)
-    val cellPx = minOf(size.width / spanX, size.height / spanY).coerceIn(3f, 18f)
+    val cellPx = minOf(size.width / spanX, size.height / spanY).coerceIn(0.25f, 18f)
     val midX = (minX + maxX) * 0.5f
     val midY = (minY + maxY) * 0.5f
+    val wirePath = Path()
 
     translate(size.width * 0.5f - midX * cellPx, size.height * 0.5f - midY * cellPx) {
-      for (wire in project.wires) {
-        val pts = GeometryHelper.wirePointsFor(wire, compMap, ComponentCatalog::find) ?: continue
-        val path = Path().apply {
-          moveTo(pts.first().x * cellPx, pts.first().y * cellPx)
-          for (p in pts.drop(1)) lineTo(p.x * cellPx, p.y * cellPx)
+      for (pts in routedWires.values) {
+        if (pts.size < 2) continue
+        wirePath.reset()
+        wirePath.moveTo(pts.first().x * cellPx, pts.first().y * cellPx)
+        for (i in 1 until pts.size) {
+          val p = pts[i]
+          wirePath.lineTo(p.x * cellPx, p.y * cellPx)
         }
-        drawPath(path, wireColor.copy(alpha = 0.65f), style = Stroke(width = 1.4f, cap = StrokeCap.Round))
+        drawPath(wirePath, wireColor.copy(alpha = 0.65f), style = Stroke(width = 1.4f, cap = StrokeCap.Round))
       }
       for (comp in project.components) {
-        val def = ComponentCatalog.find(comp.typeId) ?: continue
+        val def = ComponentCatalog.resolve(comp, project.subcircuitDefinitions) ?: continue
         translate(comp.x * cellPx, comp.y * cellPx) {
           with(SchematicSymbolRenderer) {
             drawSchematicComponent(comp, def, cellPx, strokeColor, accentColor, null, 0f)

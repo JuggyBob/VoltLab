@@ -10,7 +10,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -20,10 +23,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,6 +45,7 @@ import com.example.model.UnitFormatter
 import com.example.model.WarningSeverity
 import com.example.simulation.EquivalentCircuitSolver
 import com.example.simulation.SignalProcessing
+import com.example.simulation.TheveninResult
 import com.example.ui.theme.Channel1Color
 import com.example.ui.theme.ErrorRedColor
 import com.example.ui.theme.GroundColor
@@ -51,6 +57,8 @@ import com.example.ui.theme.TabularMonoLarge
 import com.example.ui.theme.TabularMonoMedium
 import com.example.ui.theme.VoltLabThemeTokens
 import com.example.ui.theme.WarningAmberColor
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlin.math.abs
 
 private enum class BenchDmmMode(val uiKey: String) {
@@ -71,19 +79,68 @@ fun MultimeterDiagnosticsSheet(
   project: com.example.model.CircuitProject? = null,
   onRunDcSolve: (() -> Unit)? = null,
 ) {
+  VoltLabBottomSheet(onDismissRequest = onDismiss) {
+    MultimeterDiagnosticsContent(
+      components = components,
+      snapshot = snapshot,
+      project = project,
+      onRunDcSolve = onRunDcSolve,
+    )
+  }
+}
+
+@Composable
+fun MultimeterDiagnosticsContent(
+  components: List<PlacedComponent>,
+  snapshot: SimulationSnapshot,
+  project: com.example.model.CircuitProject? = null,
+  onRunDcSolve: (() -> Unit)? = null,
+  modifier: Modifier = Modifier,
+) {
   val tokens = VoltLabThemeTokens.current
   val strings = LocalStrings.current
   val catalog = LocalLocalizedCatalog.current
   val availableNets = remember(snapshot.nodeVoltages) { snapshot.nodeVoltages.keys.sorted() }
-  var dmmMode by remember { mutableStateOf(BenchDmmMode.DC_V) }
-  var posNet by remember(availableNets) { mutableIntStateOf(availableNets.firstOrNull { it > 0 } ?: 0) }
-  var negNet by remember(availableNets) { mutableIntStateOf(0) }
-  var selectedCompId by remember(components) { mutableStateOf(components.firstOrNull { it.typeId !in setOf("ground", "junction") }?.id) }
+  var dmmMode by rememberSaveable { mutableStateOf(BenchDmmMode.DC_V) }
+  var posNet by rememberSaveable { mutableIntStateOf(-1) }
+  var negNet by rememberSaveable { mutableIntStateOf(0) }
+  var selectedCompId by rememberSaveable { mutableStateOf<String?>(null) }
+  val diodeTestableTypes =
+    remember {
+      setOf("diode", "rectifier_diode", "schottky_diode", "zener_diode", "led", "photodiode", "npn_bjt", "pnp_bjt")
+    }
+  LaunchedEffect(availableNets) {
+    if (posNet < 0 && availableNets.isNotEmpty()) {
+      posNet = availableNets.firstOrNull { it > 0 } ?: 0
+    }
+  }
+  LaunchedEffect(components.map { it.id }) {
+    if (selectedCompId == null || components.none { it.id == selectedCompId }) {
+      selectedCompId = components.firstOrNull { it.typeId !in setOf("ground", "junction") }?.id
+    }
+  }
+
+  var asyncThevenin by remember { mutableStateOf<TheveninResult?>(null) }
+  LaunchedEffect(dmmMode, posNet, negNet, project, catalog) {
+    if ((dmmMode == BenchDmmMode.RES || dmmMode == BenchDmmMode.CONT) &&
+      project != null &&
+      posNet >= 0 &&
+      posNet != negNet
+    ) {
+      asyncThevenin =
+        withContext(Dispatchers.Default) {
+          EquivalentCircuitSolver.computeTheveninNorton(project, posNet, negNet, catalog)
+        }
+    } else {
+      asyncThevenin = null
+    }
+  }
 
   val netLabelMap = project?.netLabels ?: emptyMap()
   fun netName(netId: Int): String {
     val custom = netLabelMap[netId.toString()]
     return when {
+      netId < 0 -> strings["dmm_net_generic"].replace("%d", "?")
       netId == 0 -> strings["dmm_net_gnd"]
       !custom.isNullOrBlank() -> strings.format("dmm_net_named", custom, netId)
       else -> strings.format("dmm_net_generic", netId)
@@ -92,31 +149,74 @@ fun MultimeterDiagnosticsSheet(
 
   // Compute interactive bench DMM measurement from real MNA & transient history
   val (primaryReadout, subReadout, readoutColor) =
-    remember(dmmMode, posNet, negNet, selectedCompId, snapshot, project, strings, catalog) {
+    remember(dmmMode, posNet, negNet, selectedCompId, snapshot, asyncThevenin, strings, catalog) {
       when (dmmMode) {
         BenchDmmMode.DC_V -> {
           if (snapshot.nodeVoltages.isEmpty()) {
             Triple("— V", strings["dmm_tap_measure"], tokens.textSecondary)
           } else {
-            val v = (snapshot.nodeVoltages[posNet] ?: 0.0) - (snapshot.nodeVoltages[negNet] ?: 0.0)
-            Triple(UnitFormatter.formatSI(v, "V", 3), "${netName(posNet)} → ${netName(negNet)}", PositiveRailColor)
+            val vPos = snapshot.nodeVoltages[posNet]
+            val vNeg = snapshot.nodeVoltages[negNet]
+            if (vPos == null || vNeg == null || !vPos.isFinite() || !vNeg.isFinite()) {
+              Triple("— V", strings["dmm_probe_disconnected"], WarningAmberColor)
+            } else {
+              val v = vPos - vNeg
+              Triple(UnitFormatter.formatSI(v, "V", 3), "${netName(posNet)} → ${netName(negNet)}", PositiveRailColor)
+            }
           }
         }
         BenchDmmMode.AC_V -> {
           val hist = snapshot.oscilloscopeHistory
-          if (hist.size < 4) {
+          if (hist.size < 16) {
             Triple("— Vrms", strings["dmm_req_transient"], WarningAmberColor)
+          } else if (hist.none { posNet in it.netVoltages } || hist.none { negNet in it.netVoltages }) {
+            Triple("— Vrms", strings["dmm_probe_disconnected"], WarningAmberColor)
           } else {
-            val diffs = hist.map { s -> (s.netVoltages[posNet] ?: 0.0) - (s.netVoltages[negNet] ?: 0.0) }
-            val avg = diffs.average()
-            val acRms = kotlin.math.sqrt(diffs.sumOf { (it - avg) * (it - avg) } / diffs.size)
-            Triple(UnitFormatter.formatSI(acRms, "Vrms", 3), strings["dmm_true_rms"], Channel1Color)
+            val times = DoubleArray(hist.size) { hist[it].timeSec }
+            val diffs =
+              DoubleArray(hist.size) { i ->
+                val a = hist[i].netVoltages[posNet] ?: 0.0
+                val b = hist[i].netVoltages[negNet] ?: 0.0
+                if (a.isFinite() && b.isFinite()) a - b else Double.NaN
+              }
+            var totalDt = 0.0
+            var areaV = 0.0
+            for (i in 1 until hist.size) {
+              val dt = (times[i] - times[i - 1]).coerceAtLeast(0.0)
+              if (dt > 0.0 && diffs[i].isFinite() && diffs[i - 1].isFinite()) {
+                totalDt += dt
+                areaV += 0.5 * (diffs[i - 1] + diffs[i]) * dt
+              }
+            }
+            val finiteDiffs = diffs.filter { it.isFinite() }
+            if (finiteDiffs.isEmpty()) {
+              Triple("— Vrms", strings["dmm_probe_disconnected"], WarningAmberColor)
+            } else {
+              val avg = if (totalDt > 0.0) areaV / totalDt else finiteDiffs.average()
+              val acMeanSq =
+                if (totalDt > 0.0) {
+                  var sqArea = 0.0
+                  for (i in 1 until hist.size) {
+                    val dt = (times[i] - times[i - 1]).coerceAtLeast(0.0)
+                    if (dt > 0.0 && diffs[i].isFinite() && diffs[i - 1].isFinite()) {
+                      val d0 = diffs[i - 1] - avg
+                      val d1 = diffs[i] - avg
+                      sqArea += 0.5 * (d0 * d0 + d1 * d1) * dt
+                    }
+                  }
+                  sqArea / totalDt
+                } else {
+                  finiteDiffs.sumOf { (it - avg) * (it - avg) } / finiteDiffs.size
+                }
+              val acRms = kotlin.math.sqrt(acMeanSq.coerceAtLeast(0.0))
+              Triple(UnitFormatter.formatSI(acRms, "Vrms", 3), strings["dmm_true_rms"], Channel1Color)
+            }
           }
         }
         BenchDmmMode.DC_I -> {
           val comp = components.firstOrNull { it.id == selectedCompId }
           val st = comp?.let { snapshot.componentStates[it.id] }
-          if (comp == null || st == null) {
+          if (comp == null || st == null || !st.branchCurrentAmps.isFinite()) {
             Triple("— A", strings["dmm_select_part_solve"], tokens.textSecondary)
           } else {
             Triple(UnitFormatter.formatSI(st.branchCurrentAmps, "A", 3), strings.format("dmm_series_branch", comp.label), Channel1Color)
@@ -125,7 +225,7 @@ fun MultimeterDiagnosticsSheet(
         BenchDmmMode.AC_I -> {
           val comp = components.firstOrNull { it.id == selectedCompId }
           val hist = snapshot.oscilloscopeHistory
-          if (comp == null || hist.size < 4) {
+          if (comp == null || hist.size < 16) {
             Triple("— Arms", strings["dmm_req_trans_probe"], WarningAmberColor)
           } else {
             val (ts, iseries) = SignalProcessing.extractSeries(hist, comp.label, true)
@@ -134,51 +234,59 @@ fun MultimeterDiagnosticsSheet(
           }
         }
         BenchDmmMode.RES -> {
-          if (project == null || posNet == negNet) {
+          if (project == null || posNet < 0 || posNet == negNet) {
             Triple(if (posNet == negNet) UnitFormatter.formatSI(0.0, "Ω", 2) else "— Ω", strings["dmm_select_distinct"], tokens.textSecondary)
           } else {
-            val th = EquivalentCircuitSolver.computeTheveninNorton(project, posNet, negNet, catalog)
-            if (th.isOpenCircuit) Triple(strings["dmm_ol_open"], strings["dmm_ol_gt5m"], WarningAmberColor)
-            else Triple(UnitFormatter.formatSI(th.rThOhms, "Ω", 2), strings["dmm_eq_r_nets"], SuccessGreenColor)
+            val th = asyncThevenin
+            when {
+              th == null -> Triple("… Ω", strings["dmm_eq_r_nets"], tokens.textSecondary)
+              th.isOpenCircuit || !th.rThOhms.isFinite() -> Triple(strings["dmm_ol_open"], strings["dmm_ol_gt5m"], WarningAmberColor)
+              else -> Triple(UnitFormatter.formatSI(th.rThOhms, "Ω", 2), strings["dmm_eq_r_nets"], SuccessGreenColor)
+            }
           }
         }
         BenchDmmMode.CONT -> {
-          if (project == null) {
+          if (project == null || posNet < 0) {
             Triple("—", strings["dmm_cont_unavail"], tokens.textSecondary)
           } else if (posNet == negNet) {
             Triple(strings["dmm_cont_beep_zero"], strings["dmm_cont_same_node"], SuccessGreenColor)
           } else {
-            val th = EquivalentCircuitSolver.computeTheveninNorton(project, posNet, negNet, catalog)
-            if (!th.isOpenCircuit && th.rThOhms < 25.0) {
-              Triple(strings.format("dmm_cont_beep", UnitFormatter.formatSI(th.rThOhms, "Ω", 1)), strings["dmm_cont_lt25"], SuccessGreenColor)
-            } else {
-              Triple(strings["dmm_cont_open_ol"], strings.format("dmm_cont_gt25", UnitFormatter.formatSI(th.rThOhms, "Ω", 1)), ErrorRedColor)
+            val th = asyncThevenin
+            when {
+              th == null -> Triple("… Ω", strings["dmm_eq_r_nets"], tokens.textSecondary)
+              th.isOpenCircuit || !th.rThOhms.isFinite() ->
+                Triple(strings["dmm_cont_open_ol"], strings["dmm_ol_open"], ErrorRedColor)
+              th.rThOhms < 25.0 ->
+                Triple(strings.format("dmm_cont_beep", UnitFormatter.formatSI(th.rThOhms, "Ω", 1)), strings["dmm_cont_lt25"], SuccessGreenColor)
+              else ->
+                Triple(strings["dmm_cont_open_ol"], strings.format("dmm_cont_gt25", UnitFormatter.formatSI(th.rThOhms, "Ω", 1)), ErrorRedColor)
             }
           }
         }
         BenchDmmMode.DIODE -> {
-          val target = components.firstOrNull { it.id == selectedCompId }
+          val target = components.firstOrNull { it.id == selectedCompId && it.typeId in diodeTestableTypes }
           val st = target?.let { snapshot.componentStates[it.id] }
-          val vf = st?.voltageDropVolts
+          val vf = st?.voltageDropVolts?.takeIf { it.isFinite() }
           when {
-            target == null || st == null -> Triple("— V", strings["dmm_diode_select"], tokens.textSecondary)
-            abs(vf ?: 0.0) < 0.03 -> Triple(strings["dmm_diode_short"], strings.format("dmm_diode_zero", target.label), WarningAmberColor)
-            (vf ?: 0.0) in 0.05..3.8 -> Triple(strings.format("dmm_diode_fwd", String.format(strings.language.locale, "%.3f", vf)), strings.format("dmm_diode_fwd_sub", target.label), SuccessGreenColor)
-            else -> Triple(strings["dmm_diode_ol"], strings.format("dmm_diode_rev_sub", target.label, String.format(strings.language.locale, "%.2f", vf ?: 0.0)), ErrorRedColor)
+            target == null || st == null || vf == null -> Triple("— V", strings["dmm_diode_select"], tokens.textSecondary)
+            abs(vf) < 0.03 && abs(st.branchCurrentAmps) < 1e-5 ->
+              Triple("— V", strings["dmm_diode_unpowered"], tokens.textSecondary)
+            abs(vf) < 0.03 -> Triple(strings["dmm_diode_short"], strings.format("dmm_diode_zero", target.label), WarningAmberColor)
+            vf in 0.05..3.8 -> Triple(strings.format("dmm_diode_fwd", String.format(strings.language.locale, "%.3f", vf)), strings.format("dmm_diode_fwd_sub", target.label), SuccessGreenColor)
+            else -> Triple(strings["dmm_diode_ol"], strings.format("dmm_diode_rev_sub", target.label, String.format(strings.language.locale, "%.2f", vf)), ErrorRedColor)
           }
         }
       }
     }
 
-  VoltLabBottomSheet(onDismissRequest = onDismiss) {
-    Column(
-      modifier =
-        Modifier
-          .fillMaxWidth()
-          .verticalScroll(rememberScrollState())
-          .padding(horizontal = 16.dp, vertical = 6.dp),
-      verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+  Column(
+    modifier =
+      modifier
+        .fillMaxWidth()
+        .verticalScroll(rememberScrollState())
+        .padding(horizontal = 16.dp, vertical = 6.dp),
+    verticalArrangement = Arrangement.spacedBy(12.dp),
+  ) {
       Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         Text(strings["dmm_title"], style = MaterialTheme.typography.titleLarge, color = tokens.textPrimary)
         if (onRunDcSolve != null) {
@@ -251,7 +359,12 @@ fun MultimeterDiagnosticsSheet(
               }
             }
           } else {
-            val probeable = components.filter { it.typeId !in setOf("ground", "junction") }
+            val probeable =
+              if (dmmMode == BenchDmmMode.DIODE) {
+                components.filter { it.typeId in diodeTestableTypes }
+              } else {
+                components.filter { it.typeId !in setOf("ground", "junction") }
+              }
             if (probeable.isNotEmpty()) {
               Row(
                 modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -329,17 +442,21 @@ fun MultimeterDiagnosticsSheet(
         }
       }
 
-      // Node Voltages Table
+      // Node Voltages Table (LazyColumn inside bounded container for large circuits)
       if (snapshot.nodeVoltages.isNotEmpty()) {
+        val entries = remember(snapshot.nodeVoltages) { snapshot.nodeVoltages.entries.sortedBy { it.key }.map { it.key to it.value } }
         VoltLabSectionHeader(title = strings["dmm_nodes_header"], trailing = strings.format("dmm_nets_count", snapshot.nodeVoltages.size))
         VoltLabPanelCard(cornerRadius = 10.dp, containerColor = tokens.surfaceMuted) {
-          Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            val entries = snapshot.nodeVoltages.entries.sortedBy { it.key }
-            entries.forEachIndexed { idx, (netId, volts) ->
-              if (idx > 0) HorizontalDivider(color = tokens.borderSubtle)
+          LazyColumn(
+            modifier = Modifier.fillMaxWidth().heightIn(max = 260.dp).padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+          ) {
+            itemsIndexed(entries, key = { _, item -> item.first }) { idx, (netId, volts) ->
+              if (idx > 0) HorizontalDivider(color = tokens.borderSubtle, modifier = Modifier.padding(bottom = 6.dp))
               val vColor =
                 when {
                   netId == 0 -> GroundColor
+                  !volts.isFinite() -> WarningAmberColor
                   volts > 0.4 -> PositiveRailColor
                   volts < -0.4 -> NegativeRailColor
                   else -> tokens.textPrimary
@@ -392,6 +509,5 @@ fun MultimeterDiagnosticsSheet(
       }
 
       Spacer(Modifier.height(16.dp))
-    }
   }
 }

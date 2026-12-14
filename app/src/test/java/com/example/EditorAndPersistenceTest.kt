@@ -21,13 +21,92 @@ class EditorAndPersistenceTest {
   @Test
   fun `circuit json serializer performs lossless round trip and rejects corrupt json`() {
     val demo = DemoCircuitsCatalog.all.first().project
-    val encoded = CircuitJsonSerializer.encode(demo)
-    val decoded = CircuitJsonSerializer.decode(encoded).getOrThrow()
+    val subDef =
+      com.example.model.HierarchicalSubcircuitDef(
+        id = "sub_rt_1",
+        name = "AttenPad",
+        shortPrefix = "ATT",
+        pins =
+          listOf(
+            com.example.model.SubcircuitPinMapping("in", "IN", "sr1", "p1", com.example.model.SubcircuitPortSide.LEFT),
+            com.example.model.SubcircuitPinMapping("out", "OUT", "sr1", "p2", com.example.model.SubcircuitPortSide.RIGHT),
+          ),
+        internalComponents = listOf(PlacedComponent("sr1", "resistor", "Rs", 0f, 0f, params = mapOf("resistance" to "220"))),
+        internalWires = emptyList(),
+      )
+    val richBase =
+      demo.copy(
+        id = "full_rt_proj",
+        name = "Lossless Full Roundtrip",
+        description = "Verifies all persisted project fields",
+        isDemo = false,
+        isFavorite = true,
+        preferredVisualization = com.example.model.VisualizationMode.BREADBOARD,
+        components =
+          demo.components.mapIndexed { idx, c ->
+            c.copy(rotationDeg = (idx * 90) % 360, mirrored = idx % 2 == 1, annotation = "note_$idx")
+          },
+        wires =
+          demo.wires.mapIndexed { idx, w ->
+            w.copy(
+              waypoints = if (idx == 0) listOf(WirePoint(1f, -2f), WirePoint(3f, -2f)) else emptyList(),
+              colorTag = if (idx == 0) "blue" else "default",
+            )
+          },
+        annotations =
+          listOf(
+            com.example.model.CanvasAnnotation(id = "ann_1", text = "Check Bias", x = 2.5f, y = 3.5f, colorTag = "amber"),
+          ),
+        netLabels = mapOf("1" to "VIN", "2" to "VOUT"),
+        snapshots =
+          listOf(
+            com.example.model.SimulationSnapshotRecord(
+              id = "snap_1",
+              name = "Baseline",
+              createdAtMillis = 123456789L,
+              analysisMode = com.example.model.AnalysisMode.TRANSIENT,
+              totalPowerWatts = 0.0125,
+              nodeCount = 2,
+              nodeVoltages = mapOf(1 to 5.0, 2 to 2.5),
+            ),
+          ),
+        tolerances =
+          mapOf(
+            demo.components.first().id to
+              com.example.model.ComponentToleranceSpec(
+                componentId = demo.components.first().id,
+                paramKey = "resistance",
+                percentTolerance = 1.0,
+                distribution = com.example.model.ToleranceDistribution.NORMAL,
+              ),
+          ),
+        subcircuitDefinitions = listOf(subDef),
+        simulationSettings =
+          com.example.model.SimulationSettings(
+            analysisMode = com.example.model.AnalysisMode.AC_SWEEP,
+            timeStepSec = 2.5e-4,
+            durationSec = 0.05,
+            speedMultiplier = 1.5f,
+            acStartHz = 20.0,
+            acStopHz = 50000.0,
+            acPointsPerDecade = 25,
+          ),
+      )
+    val fullProject =
+      richBase.copy(
+        breadboardState = com.example.breadboard.BreadboardEngine.ensureSynchronizedLayout(richBase),
+      )
 
-    assertEquals(demo.id, decoded.id)
-    assertEquals(demo.name, decoded.name)
-    assertEquals(demo.components.size, decoded.components.size)
-    assertEquals(demo.wires.size, decoded.wires.size)
+    val encoded = CircuitJsonSerializer.encode(fullProject)
+    val decoded = CircuitJsonSerializer.decode(encoded).getOrThrow()
+    assertEquals(fullProject, decoded)
+
+    val secondProject = demo.copy(id = "demo_copy", isDemo = false)
+    val workspaceEncoded = CircuitJsonSerializer.encodeWorkspace(listOf(fullProject, secondProject))
+    val workspaceDecoded = CircuitJsonSerializer.decodeWorkspace(workspaceEncoded).getOrThrow()
+    assertEquals(2, workspaceDecoded.size)
+    assertEquals(fullProject, workspaceDecoded[0])
+    assertEquals(secondProject, workspaceDecoded[1])
 
     val invalid = CircuitJsonSerializer.decode("{not_valid_json")
     assertTrue(invalid.isFailure)

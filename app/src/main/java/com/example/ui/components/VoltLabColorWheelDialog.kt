@@ -22,8 +22,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Palette
@@ -95,13 +97,13 @@ fun VoltLabColorWheelDialog(
   val strings = LocalStrings.current
 
   val initialHsv = remember(initialColor) { initialColor.toHsv() }
-  var hue by remember { mutableFloatStateOf(initialHsv.first) }
-  var saturation by remember { mutableFloatStateOf(initialHsv.second.coerceIn(0f, 1f)) }
-  var value by remember { mutableFloatStateOf(initialHsv.third.coerceIn(0.18f, 1f)) }
+  var hue by remember(initialColor) { mutableFloatStateOf(initialHsv.first) }
+  var saturation by remember(initialColor) { mutableFloatStateOf(initialHsv.second.coerceIn(0f, 1f)) }
+  var value by remember(initialColor) { mutableFloatStateOf(initialHsv.third.coerceIn(0f, 1f)) }
 
-  var showHexEditor by remember { mutableStateOf(false) }
-  var hexDraft by remember { mutableStateOf(initialColor.toHexRgb()) }
-  var hexInvalid by remember { mutableStateOf(false) }
+  var showHexEditor by remember(initialColor) { mutableStateOf(false) }
+  var hexDraft by remember(initialColor) { mutableStateOf(initialColor.toHexRgb()) }
+  var hexInvalid by remember(initialColor) { mutableStateOf(false) }
 
   val selectedRawColor = remember(hue, saturation, value) { hsvToColor(hue, saturation, value) }
   val resolvedPreview = remember(selectedRawColor, tokens.isLight) { selectedRawColor.adaptiveAccentFor(tokens.isLight) }
@@ -124,7 +126,7 @@ fun VoltLabColorWheelDialog(
       modifier = Modifier.fillMaxWidth(0.92f).widthIn(max = 420.dp).testTag("color_wheel_dialog"),
     ) {
       Column(
-        modifier = Modifier.padding(20.dp),
+        modifier = Modifier.verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
       ) {
         Row(
@@ -285,7 +287,7 @@ fun VoltLabColorWheelDialog(
               value = it
               syncHexFromHsv()
             },
-            valueRange = 0.18f..1f,
+            valueRange = 0f..1f,
             colors =
               SliderDefaults.colors(
                 thumbColor = resolvedPreview,
@@ -299,14 +301,15 @@ fun VoltLabColorWheelDialog(
           OutlinedTextField(
             value = hexDraft,
             onValueChange = { raw ->
-              hexDraft = raw.take(7)
-              val parsed = parseHexRgb(raw)
+              val clean = raw.take(7)
+              hexDraft = clean
+              val parsed = parseHexRgb(clean)
               if (parsed != null) {
                 hexInvalid = false
                 val hsv = parsed.toHsv()
                 hue = hsv.first
-                saturation = hsv.second
-                value = hsv.third.coerceAtLeast(0.18f)
+                saturation = hsv.second.coerceIn(0f, 1f)
+                value = hsv.third.coerceIn(0f, 1f)
               } else {
                 hexInvalid = true
               }
@@ -368,6 +371,7 @@ fun VoltLabColorWheelDialog(
           }
           Spacer(Modifier.width(8.dp))
           Button(
+            enabled = !(showHexEditor && hexInvalid),
             onClick = { onConfirmColor(selectedArgb) },
             colors =
               ButtonDefaults.buttonColors(

@@ -25,22 +25,15 @@ import com.example.ai.network.AiProviderRouter
 import com.example.ai.security.AiKeyVault
 import com.example.ai.security.EphemeralAesGcmTestBackend
 import com.example.ai.tools.AiBatchApplyResult
-import com.example.ai.tools.CircuitMutationResult
-import com.example.ai.tools.CircuitWorkbenchGateway
-import com.example.ai.tools.WorkbenchStateSnapshot
 import com.example.ai.ui.VoltLabAiOverlay
 import com.example.ai.ui.VoltLabAiViewModel
 import com.example.i18n.LocalStrings
 import com.example.i18n.LocalizationManager
-import com.example.model.AnalysisMode
 import com.example.model.AppLanguage
 import com.example.model.CircuitProject
-import com.example.model.ParameterSweepPoint
 import com.example.model.PlacedComponent
 import com.example.model.SimulationSnapshot
 import com.example.model.ThemeMode
-import com.example.simulation.CircuitSimulator
-import com.example.simulation.EquivalentCircuitSolver
 import com.example.ui.VoltLabApp
 import com.example.ui.theme.VoltLabTheme
 import kotlinx.coroutines.flow.first
@@ -63,27 +56,13 @@ class VoltLabAiRobolectricTest {
   @get:Rule
   val composeTestRule = createComposeRule()
 
-  private fun skipOnboardingIfShown() {
-    composeTestRule.waitUntil(timeoutMillis = 5000) {
-      composeTestRule.onAllNodesWithTag("onboarding_skip_btn").fetchSemanticsNodes().isNotEmpty() ||
-        composeTestRule.onAllNodesWithText("VoltLab Workbench").fetchSemanticsNodes().isNotEmpty()
-    }
-    if (composeTestRule.onAllNodesWithTag("onboarding_skip_btn").fetchSemanticsNodes().isNotEmpty()) {
-      composeTestRule.onNodeWithTag("onboarding_skip_btn").performClick()
-      composeTestRule.waitUntil(timeoutMillis = 5000) {
-        composeTestRule.onAllNodesWithText("VoltLab Workbench").fetchSemanticsNodes().isNotEmpty()
-      }
-    }
-    composeTestRule.waitForIdle()
-  }
-
   @Test
   fun settingsAiTools_supportsAllProvidersEncryptedKeyEntryAndCustomFields() {
     val context = ApplicationProvider.getApplicationContext<Context>()
     AiKeyVault.getInstance(context).clearAllKeys()
 
     composeTestRule.setContent { VoltLabApp() }
-    skipOnboardingIfShown()
+    composeTestRule.skipOnboardingIfShown()
 
     composeTestRule.onNodeWithTag("tab_settings").performClick()
     composeTestRule.waitForIdle()
@@ -95,7 +74,9 @@ class VoltLabAiRobolectricTest {
     composeTestRule.onNodeWithTag("ai_set_key_btn").performScrollTo().performClick()
     composeTestRule.onNodeWithTag("ai_key_input_field").performScrollTo().performTextInput("AIzaSyRobolectricTestKey1234")
     composeTestRule.onNodeWithTag("ai_save_key_btn").performScrollTo().performClick()
-    composeTestRule.waitForIdle()
+    composeTestRule.waitUntil(timeoutMillis = 5000) {
+      composeTestRule.onAllNodesWithText("1234", substring = true).fetchSemanticsNodes().isNotEmpty()
+    }
 
     composeTestRule.onNodeWithTag("ai_key_status_text").assertIsDisplayed()
     assertTrue(composeTestRule.onAllNodesWithText("AIzaSyRobolectricTestKey1234", substring = true).fetchSemanticsNodes().isEmpty())
@@ -146,18 +127,7 @@ class VoltLabAiRobolectricTest {
       )
 
     var clickedComponent: AiComponentRef? = null
-    val gateway =
-      object : CircuitWorkbenchGateway {
-        override fun snapshot() = WorkbenchStateSnapshot(sampleProj, SimulationSnapshot(), 1L, setOf("r1"))
-        override suspend fun runSimulation(mode: AnalysisMode, durationSec: Double?, timeStepSec: Double?, acStartHz: Double?, acStopHz: Double?, acPointsPerDecade: Int?) =
-          1L to SimulationSnapshot()
-        override suspend fun runParameterSweep(componentId: String, paramKey: String, startVal: Double, stopVal: Double, steps: Int, logarithmic: Boolean, probeNetId: Int?) =
-          emptyList<ParameterSweepPoint>()
-        override suspend fun computeThevenin(netA: Int, netB: Int) = EquivalentCircuitSolver.computeTheveninNorton(sampleProj, netA, netB)
-        override suspend fun applyMutation(expectedRevision: Long, mutator: (CircuitProject) -> Result<CircuitMutationResult>) =
-          AiBatchApplyResult.StaleRevision(expectedRevision, 1L)
-        override fun focusComponent(componentId: String) {}
-      }
+    val gateway = InMemoryCircuitGateway(sampleProj, focusedComponentId = "r1")
 
     val transport =
       object : AiHttpTransport {

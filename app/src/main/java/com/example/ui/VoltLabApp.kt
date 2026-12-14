@@ -24,14 +24,17 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material.icons.Icons
@@ -41,10 +44,12 @@ import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.School
 import androidx.compose.material.icons.outlined.Science
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -59,15 +64,15 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -119,6 +124,9 @@ import com.example.ui.screens.SettingsSubRoute
 import com.example.ui.screens.TroubleshootingChallengeScreen
 import com.example.ui.screens.TroubleshootingScreen
 import com.example.BuildConfig
+import com.example.sharing.CircuitShareCodec
+import com.example.ui.components.IncomingShareImportDialog
+import com.example.ui.components.VoltLabEmptyState
 import com.example.ui.theme.VoltLabTheme
 import com.example.ui.theme.VoltLabThemeTokens
 import com.example.update.ApkUpdateInstaller
@@ -130,9 +138,14 @@ import com.example.update.UpdateDownloadState
 import com.example.update.VoltLabLinks
 import com.example.update.VoltLabUpdateDialog
 import com.example.update.openExternalUrlSafely
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
+import java.io.File
+import java.util.UUID
 
 @Serializable object ProjectsRoute
 @Serializable object LearnRoute
@@ -153,7 +166,10 @@ private data class TopTab(
 )
 
 @Composable
-fun VoltLabApp() {
+fun VoltLabApp(
+  incomingShareUri: String? = null,
+  onConsumeIncomingShareUri: () -> Unit = {},
+) {
   val context = LocalContext.current.applicationContext
   val database = remember { VoltLabDatabase.getInstance(context) }
   val projectRepository = remember { ProjectRepository(database.projectDao()) }
@@ -201,28 +217,55 @@ fun VoltLabApp() {
       val strings = LocalStrings.current
 
       var replayingOnboarding by remember { mutableStateOf(false) }
-      var pendingSettingsSubRoute by remember { mutableStateOf<SettingsSubRoute?>(null) }
+      var pendingSettingsSubRouteName by rememberSaveable { mutableStateOf<String?>(null) }
+      val pendingSettingsSubRoute =
+        pendingSettingsSubRouteName?.let { name -> SettingsSubRoute.entries.firstOrNull { it.name == name } }
+      var pendingShareDialog by remember { mutableStateOf<Pair<com.example.model.CircuitProject?, String?>?>(null) }
+      var lastConsumedShareUri by rememberSaveable { mutableStateOf<String?>(null) }
+
+      LaunchedEffect(incomingShareUri) {
+        if (!incomingShareUri.isNullOrBlank() && incomingShareUri != lastConsumedShareUri) {
+          lastConsumedShareUri = incomingShareUri
+          val decoded = withContext(Dispatchers.Default) { CircuitShareCodec.decodeShareLink(incomingShareUri) }
+          pendingShareDialog =
+            decoded.fold(
+              onSuccess = { proj -> proj to null },
+              onFailure = { null to strings["share_import_invalid"] },
+            )
+          onConsumeIncomingShareUri()
+        } else if (!incomingShareUri.isNullOrBlank()) {
+          onConsumeIncomingShareUri()
+        }
+      }
 
       val updateChecker = remember { GitHubUpdateChecker() }
-      var autoCheckAttempted by remember { mutableStateOf(false) }
+      var autoCheckAttempted by rememberSaveable { mutableStateOf(false) }
       var isCheckingForUpdate by remember { mutableStateOf(false) }
       var lastUpdateCheckResult by remember { mutableStateOf<UpdateCheckResult?>(null) }
       var activePromptUpdate by remember { mutableStateOf<AvailableAppUpdate?>(null) }
       var downloadState by remember { mutableStateOf<UpdateDownloadState>(UpdateDownloadState.Idle) }
+      var pendingApkPath by rememberSaveable { mutableStateOf<String?>(null) }
       var downloadJob by remember { mutableStateOf<Job?>(null) }
+
+      fun resolvePendingApkFile(): File? {
+        val fromState =
+          when (val current = downloadState) {
+            is UpdateDownloadState.NeedsInstallPermission -> current.apkFile
+            is UpdateDownloadState.ReadyToInstall -> current.apkFile
+            else -> null
+          }
+        return fromState?.takeIf { it.exists() }
+          ?: pendingApkPath?.let { File(it) }?.takeIf { it.exists() }
+      }
 
       val installPermissionLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-          val pendingFile =
-            when (val current = downloadState) {
-              is UpdateDownloadState.NeedsInstallPermission -> current.apkFile
-              is UpdateDownloadState.ReadyToInstall -> current.apkFile
-              else -> null
-            }
+          val pendingFile = resolvePendingApkFile()
           if (pendingFile != null && ApkUpdateInstaller.canInstallPackages(context)) {
             if (ApkUpdateInstaller.launchApkInstaller(context, pendingFile)) {
               downloadState = UpdateDownloadState.ReadyToInstall(pendingFile)
             } else {
+              pendingApkPath = null
               downloadState = UpdateDownloadState.Failed(UpdateDownloadError.INSTALL_LAUNCH_FAILED)
             }
           }
@@ -230,8 +273,8 @@ fun VoltLabApp() {
 
       fun triggerUpdateCheck(isManual: Boolean) {
         if (isCheckingForUpdate) return
+        isCheckingForUpdate = true
         scope.launch {
-          isCheckingForUpdate = true
           try {
             val result = updateChecker.checkForUpdates(BuildConfig.VERSION_NAME)
             if (isManual || result is UpdateCheckResult.UpdateAvailable) {
@@ -242,7 +285,14 @@ fun VoltLabApp() {
               if (isManual || !isSuppressed) {
                 activePromptUpdate = result.update
                 downloadState = UpdateDownloadState.Idle
+                pendingApkPath = null
               }
+            }
+          } catch (e: CancellationException) {
+            throw e
+          } catch (_: Exception) {
+            if (isManual) {
+              lastUpdateCheckResult = UpdateCheckResult.NetworkError("Request failed")
             }
           } finally {
             isCheckingForUpdate = false
@@ -258,22 +308,6 @@ fun VoltLabApp() {
         }
       }
 
-      if (loadedPrefs == null) {
-        Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
-        return@VoltLabTheme
-      }
-
-      if (!prefs.hasCompletedOnboarding) {
-        OnboardingScreen(
-          preferences = prefs,
-          onSelectTheme = { mode -> scope.launch { preferencesRepository.updateThemeMode(mode) } },
-          onSelectAccentPreset = { id -> scope.launch { preferencesRepository.selectAccentPreset(id) } },
-          onSelectFontFamily = { fontId -> scope.launch { preferencesRepository.updatePreferences { it.copy(fontFamilyId = fontId) } } },
-          onCompleteOnboarding = { scope.launch { preferencesRepository.setOnboardingCompleted(true) } },
-        )
-        return@VoltLabTheme
-      }
-
       val navController = rememberNavController()
       val backStack by navController.currentBackStackEntryAsState()
       val currentDest = backStack?.destination
@@ -281,6 +315,21 @@ fun VoltLabApp() {
         currentDest?.hasRoute<EditorRoute>() == true ||
           currentDest?.hasRoute<GuidedLessonRoute>() == true ||
           currentDest?.hasRoute<TroubleChallengeRoute>() == true
+
+      when {
+        loadedPrefs == null -> {
+          Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
+        }
+        !prefs.hasCompletedOnboarding -> {
+          OnboardingScreen(
+            preferences = prefs,
+            onSelectTheme = { mode -> scope.launch { preferencesRepository.updateThemeMode(mode) } },
+            onSelectAccentPreset = { id -> scope.launch { preferencesRepository.selectAccentPreset(id) } },
+            onSelectFontFamily = { fontId -> scope.launch { preferencesRepository.updatePreferences { it.copy(fontFamilyId = fontId) } } },
+            onCompleteOnboarding = { scope.launch { preferencesRepository.setOnboardingCompleted(true) } },
+          )
+        }
+        else -> {
 
       val tabs =
         listOf(
@@ -429,6 +478,12 @@ fun VoltLabApp() {
                   preferencesRepository = preferencesRepository,
                   preferences = prefs,
                   onOpenProject = { id -> navController.navigate(EditorRoute(projectId = id, isDemo = false)) },
+                  aiSettings = aiSettings,
+                  aiKeyVault = aiKeyVault,
+                  onOpenAiSettings = {
+                    pendingSettingsSubRouteName = SettingsSubRoute.AI_TOOLS.name
+                    navigateTopTab(SettingsRoute)
+                  },
                 )
               }
               composable<LearnRoute> {
@@ -466,7 +521,7 @@ fun VoltLabApp() {
                   aiKeyVault = aiKeyVault,
                   aiPreferencesRepository = aiPreferencesRepository,
                   initialSubRoute = pendingSettingsSubRoute,
-                  onConsumeInitialSubRoute = { pendingSettingsSubRoute = null },
+                  onConsumeInitialSubRoute = { pendingSettingsSubRouteName = null },
                 )
               }
               composable<EditorRoute>(
@@ -530,7 +585,7 @@ fun VoltLabApp() {
                   aiViewModel = aiVm,
                   aiSettings = aiSettings,
                   onOpenAiSettings = {
-                    pendingSettingsSubRoute = SettingsSubRoute.AI_TOOLS
+                    pendingSettingsSubRouteName = SettingsSubRoute.AI_TOOLS.name
                     navigateTopTab(SettingsRoute)
                   },
                 )
@@ -546,36 +601,48 @@ fun VoltLabApp() {
                 },
               ) { entry ->
                 val route = entry.toRoute<GuidedLessonRoute>()
-                val lesson =
-                  remember(route.lessonId) {
-                    GuidedLearningCatalog.findLesson(route.lessonId)
-                      ?: GuidedLearningCatalog.allLessons.first()
-                  }
-                val vm: EditorViewModel =
-                  viewModel(
-                    factory =
-                      object : ViewModelProvider.Factory {
-                        @Suppress("UNCHECKED_CAST")
-                        override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                          return EditorViewModel(projectRepository, preferencesRepository) as T
+                val lesson = remember(route.lessonId) { GuidedLearningCatalog.findLesson(route.lessonId) }
+                if (lesson == null) {
+                  BackHandler { navController.popBackStack() }
+                  Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    VoltLabEmptyState(
+                      icon = Icons.Rounded.ErrorOutline,
+                      title = strings["nav_item_not_found_title"],
+                      subtitle = strings["nav_item_not_found_sub"],
+                      action = {
+                        Button(onClick = { navController.popBackStack() }) {
+                          Text(strings["common_back"])
                         }
+                      },
+                    )
+                  }
+                } else {
+                  val vm: EditorViewModel =
+                    viewModel(
+                      factory =
+                        object : ViewModelProvider.Factory {
+                          @Suppress("UNCHECKED_CAST")
+                          override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                            return EditorViewModel(projectRepository, preferencesRepository) as T
+                          }
+                        }
+                    )
+                  LaunchedEffect(catalogBundle) {
+                    vm.updateLocalization(catalogBundle)
+                  }
+                  GuidedLessonScreen(
+                    lesson = lesson,
+                    viewModel = vm,
+                    preferences = prefs,
+                    preferencesRepository = preferencesRepository,
+                    onNavigateBack = { navController.popBackStack() },
+                    onOpenNextLesson = { nextId ->
+                      navController.navigate(GuidedLessonRoute(nextId)) {
+                        popUpTo<GuidedLessonRoute> { inclusive = true }
                       }
+                    },
                   )
-                LaunchedEffect(catalogBundle) {
-                  vm.updateLocalization(catalogBundle)
                 }
-                GuidedLessonScreen(
-                  lesson = lesson,
-                  viewModel = vm,
-                  preferences = prefs,
-                  preferencesRepository = preferencesRepository,
-                  onNavigateBack = { navController.popBackStack() },
-                  onOpenNextLesson = { nextId ->
-                    navController.navigate(GuidedLessonRoute(nextId)) {
-                      popUpTo<GuidedLessonRoute> { inclusive = true }
-                    }
-                  },
-                )
               }
               composable<TroubleshootRoute> {
                 TroubleshootingScreen(
@@ -586,35 +653,47 @@ fun VoltLabApp() {
               }
               composable<TroubleChallengeRoute> { entry ->
                 val route = entry.toRoute<TroubleChallengeRoute>()
-                val challenge =
-                  remember(route.challengeId) {
-                    TroubleshootingCatalog.find(route.challengeId)
-                      ?: TroubleshootingCatalog.all.first()
-                  }
-                val vm: EditorViewModel =
-                  viewModel(
-                    factory =
-                      object : ViewModelProvider.Factory {
-                        @Suppress("UNCHECKED_CAST")
-                        override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                          return EditorViewModel(projectRepository, preferencesRepository) as T
+                val challenge = remember(route.challengeId) { TroubleshootingCatalog.find(route.challengeId) }
+                if (challenge == null) {
+                  BackHandler { navController.popBackStack() }
+                  Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    VoltLabEmptyState(
+                      icon = Icons.Rounded.ErrorOutline,
+                      title = strings["nav_item_not_found_title"],
+                      subtitle = strings["nav_item_not_found_sub"],
+                      action = {
+                        Button(onClick = { navController.popBackStack() }) {
+                          Text(strings["common_back"])
                         }
+                      },
+                    )
+                  }
+                } else {
+                  val vm: EditorViewModel =
+                    viewModel(
+                      factory =
+                        object : ViewModelProvider.Factory {
+                          @Suppress("UNCHECKED_CAST")
+                          override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                            return EditorViewModel(projectRepository, preferencesRepository) as T
+                          }
+                        }
+                    )
+                  LaunchedEffect(catalogBundle) {
+                    vm.updateLocalization(catalogBundle)
+                  }
+                  TroubleshootingChallengeScreen(
+                    challenge = challenge,
+                    viewModel = vm,
+                    preferences = prefs,
+                    onNavigateBack = { navController.popBackStack() },
+                    onOpenNextChallenge = { nextId ->
+                      navController.navigate(TroubleChallengeRoute(nextId)) {
+                        popUpTo<TroubleChallengeRoute> { inclusive = true }
                       }
+                    },
                   )
-                LaunchedEffect(catalogBundle) {
-                  vm.updateLocalization(catalogBundle)
                 }
-                TroubleshootingChallengeScreen(
-                  challenge = challenge,
-                  viewModel = vm,
-                  preferences = prefs,
-                  onNavigateBack = { navController.popBackStack() },
-                  onOpenNextChallenge = { nextId ->
-                    navController.navigate(TroubleChallengeRoute(nextId)) {
-                      popUpTo<TroubleChallengeRoute> { inclusive = true }
-                    }
-                  },
-                )
               }
             }
           }
@@ -638,6 +717,7 @@ fun VoltLabApp() {
           downloadState = downloadState,
           onDownloadUpdate = {
             downloadJob?.cancel()
+            pendingApkPath = null
             downloadState = UpdateDownloadState.Downloading(0L, pendingUpdate.apkSizeBytes)
             downloadJob =
               scope.launch {
@@ -655,20 +735,31 @@ fun VoltLabApp() {
                     },
                   )
                 downloadState =
-                  if (result is UpdateDownloadState.ReadyToInstall) {
-                    if (ApkUpdateInstaller.launchApkInstaller(context, result.apkFile)) {
-                      result
-                    } else {
-                      UpdateDownloadState.Failed(UpdateDownloadError.INSTALL_LAUNCH_FAILED)
+                  when (result) {
+                    is UpdateDownloadState.ReadyToInstall -> {
+                      pendingApkPath = result.apkFile.absolutePath
+                      if (ApkUpdateInstaller.launchApkInstaller(context, result.apkFile)) {
+                        result
+                      } else {
+                        pendingApkPath = null
+                        UpdateDownloadState.Failed(UpdateDownloadError.INSTALL_LAUNCH_FAILED)
+                      }
                     }
-                  } else {
-                    result
+                    is UpdateDownloadState.NeedsInstallPermission -> {
+                      pendingApkPath = result.apkFile.absolutePath
+                      result
+                    }
+                    else -> {
+                      pendingApkPath = null
+                      result
+                    }
                   }
               }
           },
           onCancelDownload = {
             downloadJob?.cancel()
             downloadJob = null
+            pendingApkPath = null
             downloadState = UpdateDownloadState.Idle
           },
           onDismiss = { suppressVersion ->
@@ -678,6 +769,7 @@ fun VoltLabApp() {
               scope.launch { preferencesRepository.suppressUpdateVersion(pendingUpdate.normalizedVersion) }
             }
             activePromptUpdate = null
+            pendingApkPath = null
             downloadState = UpdateDownloadState.Idle
           },
           onOpenInstallPermissionSettings = {
@@ -690,18 +782,15 @@ fun VoltLabApp() {
             }
           },
           onRetryInstall = {
-            val file =
-              when (val state = downloadState) {
-                is UpdateDownloadState.NeedsInstallPermission -> state.apkFile
-                is UpdateDownloadState.ReadyToInstall -> state.apkFile
-                else -> null
-              }
+            val file = resolvePendingApkFile()
             if (file != null) {
+              pendingApkPath = file.absolutePath
               if (!ApkUpdateInstaller.canInstallPackages(context)) {
                 downloadState = UpdateDownloadState.NeedsInstallPermission(file)
               } else if (ApkUpdateInstaller.launchApkInstaller(context, file)) {
                 downloadState = UpdateDownloadState.ReadyToInstall(file)
               } else {
+                pendingApkPath = null
                 downloadState = UpdateDownloadState.Failed(UpdateDownloadError.INSTALL_LAUNCH_FAILED)
               }
             }
@@ -710,6 +799,30 @@ fun VoltLabApp() {
             openExternalUrlSafely(context, pendingUpdate.htmlUrl.ifBlank { VoltLabLinks.RELEASES_PAGE_URL })
           },
         )
+      }
+
+      pendingShareDialog?.let { (sharedProj, errMsg) ->
+        IncomingShareImportDialog(
+          project = sharedProj,
+          errorMessage = errMsg,
+          onDismiss = { pendingShareDialog = null },
+          onImport = { proj ->
+            scope.launch {
+              val saved = proj.copy(
+                id = UUID.randomUUID().toString(),
+                updatedAtMillis = System.currentTimeMillis(),
+                lastOpenedAtMillis = System.currentTimeMillis(),
+              )
+              projectRepository.saveProject(saved)
+              withContext(Dispatchers.Main) {
+                pendingShareDialog = null
+                navController.navigate(EditorRoute(projectId = saved.id, isDemo = false))
+              }
+            }
+          },
+        )
+      }
+        }
       }
     }
   }
@@ -727,40 +840,30 @@ private fun AnimatedNavTabIcon(
   val animRotation = remember { Animatable(0f) }
   val animTranslationY = remember { Animatable(0f) }
 
-  var pausedGearAngle by remember { mutableFloatStateOf(0f) }
-  var latestGearAngle by remember { mutableFloatStateOf(0f) }
-
-  val settingsActiveRotation: Float? =
-    if (tab.route is SettingsRoute && selected && animationsEnabled) {
+  val settingsGearSpinState: State<Float>? =
+    if (tab.route is SettingsRoute && animationsEnabled) {
       val infinite = rememberInfiniteTransition(label = "settings_gear_spin")
-      val spinDelta by infinite.animateFloat(
+      infinite.animateFloat(
         initialValue = 0f,
         targetValue = 360f,
         animationSpec = infiniteRepeatable(tween(durationMillis = 5200, easing = LinearEasing), RepeatMode.Restart),
         label = "gear_delta",
       )
-      val angle = (pausedGearAngle + spinDelta) % 360f
-      SideEffect { latestGearAngle = angle }
-      DisposableEffect(Unit) {
-        onDispose {
-          pausedGearAngle = latestGearAngle
-        }
-      }
-      angle
     } else {
       null
     }
 
-  val folderScale by animateFloatAsState(
-    targetValue = if (selected && animationsEnabled && tab.route is ProjectsRoute) 1.07f else 1f,
-    animationSpec =
-      if (animationsEnabled) {
-        spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium)
-      } else {
-        tween(0)
-      },
-    label = "projects_folder_scale",
-  )
+  val folderScaleState =
+    animateFloatAsState(
+      targetValue = if (selected && animationsEnabled && tab.route is ProjectsRoute) 1.07f else 1f,
+      animationSpec =
+        if (animationsEnabled) {
+          spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium)
+        } else {
+          tween(0)
+        },
+      label = "projects_folder_scale",
+    )
 
   LaunchedEffect(selected, animationsEnabled, tab.route) {
     val justSelected = !prevSelected && selected
@@ -820,13 +923,6 @@ private fun AnimatedNavTabIcon(
     }
   }
 
-  val combinedScale = if (tab.route is ProjectsRoute) folderScale else animScale.value
-  val effectiveRotation =
-    if (tab.route is SettingsRoute) {
-      if (animationsEnabled) settingsActiveRotation ?: pausedGearAngle else 0f
-    } else {
-      animRotation.value
-    }
   val crossfadeDuration = if (animationsEnabled) 180 else 0
 
   AnimatedContent(
@@ -837,9 +933,15 @@ private fun AnimatedNavTabIcon(
     label = "nav_tab_icon_${tab.tag}",
     modifier =
       Modifier.graphicsLayer {
-        scaleX = combinedScale
-        scaleY = combinedScale
-        rotationZ = effectiveRotation
+        val sc = if (tab.route is ProjectsRoute) folderScaleState.value else animScale.value
+        scaleX = sc
+        scaleY = sc
+        rotationZ =
+          if (tab.route is SettingsRoute) {
+            if (animationsEnabled && selected) settingsGearSpinState?.value ?: 0f else 0f
+          } else {
+            animRotation.value
+          }
         translationY = animTranslationY.value
       },
   ) { isSel ->

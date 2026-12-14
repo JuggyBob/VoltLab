@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -36,6 +37,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -48,11 +52,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,8 +67,15 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -227,17 +240,25 @@ fun VoltLabFilterChip(
     animationSpec = tween(dur),
     label = "chip_text",
   )
+  val chipInteraction = remember { MutableInteractionSource() }
+  val pressed by chipInteraction.collectIsPressedAsState()
+  val chipScale by animateFloatAsState(
+    targetValue = if (pressed && tokens.animationsEnabled) 0.96f else 1f,
+    animationSpec = tween(if (tokens.animationsEnabled) 90 else 0),
+    label = "chip_press_scale",
+  )
   Surface(
     onClick = onClick,
+    interactionSource = chipInteraction,
     shape = RoundedCornerShape(8.dp),
     color = bg,
     border = BorderStroke(1.dp, border),
-    modifier = modifier.heightIn(min = 36.dp),
+    modifier = modifier.scale(chipScale).heightIn(min = 36.dp).semantics { this.selected = selected },
   ) {
     Row(
       modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
       verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(6.dp),
+      horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
     ) {
       if (leadingColor != null) {
         Box(
@@ -253,6 +274,8 @@ fun VoltLabFilterChip(
         style = MaterialTheme.typography.labelLarge,
         color = textCol,
         maxLines = 1,
+        softWrap = false,
+        overflow = TextOverflow.Ellipsis,
       )
     }
   }
@@ -278,48 +301,66 @@ fun <T> VoltLabSegmentedControl(
     horizontalArrangement = Arrangement.spacedBy(3.dp),
   ) {
     items.forEach { item ->
-      val isSelected = item == selected
-      val dur = if (tokens.animationsEnabled) 160 else 0
-      val bg by animateColorAsState(
-        targetValue = if (isSelected) tokens.surfaceCard else Color.Transparent,
-        animationSpec = tween(dur),
-        label = "seg_bg",
-      )
-      val border by animateColorAsState(
-        targetValue = if (isSelected) tokens.borderStrong else Color.Transparent,
-        animationSpec = tween(dur),
-        label = "seg_border",
-      )
-      val fg by animateColorAsState(
-        targetValue = if (isSelected) MaterialTheme.colorScheme.primary else tokens.textSecondary,
-        animationSpec = tween(dur),
-        label = "seg_fg",
-      )
-      Box(
-        modifier =
-          Modifier
-            .weight(1f)
-            .heightIn(min = 38.dp)
-            .clip(RoundedCornerShape(7.dp))
-            .background(bg)
-            .border(1.dp, border, RoundedCornerShape(7.dp))
-            .clickable(role = Role.Tab) { onSelect(item) }
-            .then(if (tagProvider != null) Modifier.testTag(tagProvider(item)) else Modifier)
-            .padding(horizontal = 8.dp, vertical = 7.dp),
-        contentAlignment = Alignment.Center,
-      ) {
-        Text(
-          text = labelProvider(item),
-          style = MaterialTheme.typography.labelLarge,
-          fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-          color = fg,
-          textAlign = TextAlign.Center,
-          maxLines = 2,
-          softWrap = true,
-          overflow = TextOverflow.Ellipsis,
+      key(item) {
+        SegmentedControlItem(
+          label = labelProvider(item),
+          isSelected = item == selected,
+          onClick = { onSelect(item) },
+          tag = tagProvider?.invoke(item),
+          modifier = Modifier.weight(1f),
         )
       }
     }
+  }
+}
+
+@Composable
+private fun SegmentedControlItem(
+  label: String,
+  isSelected: Boolean,
+  onClick: () -> Unit,
+  tag: String?,
+  modifier: Modifier = Modifier,
+) {
+  val tokens = VoltLabThemeTokens.current
+  val dur = if (tokens.animationsEnabled) 160 else 0
+  val bg by animateColorAsState(
+    targetValue = if (isSelected) tokens.surfaceCard else Color.Transparent,
+    animationSpec = tween(dur),
+    label = "seg_bg",
+  )
+  val border by animateColorAsState(
+    targetValue = if (isSelected) tokens.borderStrong else Color.Transparent,
+    animationSpec = tween(dur),
+    label = "seg_border",
+  )
+  val fg by animateColorAsState(
+    targetValue = if (isSelected) MaterialTheme.colorScheme.primary else tokens.textSecondary,
+    animationSpec = tween(dur),
+    label = "seg_fg",
+  )
+  Box(
+    modifier =
+      modifier
+        .heightIn(min = 38.dp)
+        .clip(RoundedCornerShape(7.dp))
+        .background(bg)
+        .border(1.dp, border, RoundedCornerShape(7.dp))
+        .selectable(selected = isSelected, role = Role.Tab, onClick = onClick)
+        .then(if (tag != null) Modifier.testTag(tag) else Modifier)
+        .padding(horizontal = 8.dp, vertical = 7.dp),
+    contentAlignment = Alignment.Center,
+  ) {
+    Text(
+      text = label,
+      style = MaterialTheme.typography.labelLarge,
+      fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+      color = fg,
+      textAlign = TextAlign.Center,
+      maxLines = 2,
+      softWrap = true,
+      overflow = TextOverflow.Ellipsis,
+    )
   }
 }
 
@@ -332,19 +373,14 @@ fun VoltLabStatusPill(
   modifier: Modifier = Modifier,
 ) {
   val tokens = VoltLabThemeTokens.current
-  val dotAlpha =
-    if (pulsing && tokens.animationsEnabled) {
-      val inf = rememberInfiniteTransition(label = "status_pulse")
-      val a by inf.animateFloat(
-        initialValue = 1f,
-        targetValue = 0.28f,
-        animationSpec = infiniteRepeatable(tween(700, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "dot_alpha",
-      )
-      a
-    } else {
-      1f
-    }
+  val inf = rememberInfiniteTransition(label = "status_pulse")
+  val animatedAlpha by inf.animateFloat(
+    initialValue = 1f,
+    targetValue = 0.28f,
+    animationSpec = infiniteRepeatable(tween(700, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+    label = "dot_alpha",
+  )
+  val dotAlpha = if (pulsing && tokens.animationsEnabled) animatedAlpha else 1f
 
   val shape = RoundedCornerShape(8.dp)
   Surface(
@@ -391,30 +427,109 @@ fun VoltLabToolbarIconButton(
   iconSize: Dp = 20.dp,
 ) {
   val tokens = VoltLabThemeTokens.current
-  val iconTint =
+  val interactionSource = remember { MutableInteractionSource() }
+  val pressed by interactionSource.collectIsPressedAsState()
+  val scale by animateFloatAsState(
+    targetValue = if (enabled && pressed && tokens.animationsEnabled) 0.92f else 1f,
+    animationSpec = tween(if (tokens.animationsEnabled) 90 else 0),
+    label = "toolbar_icon_press_scale",
+  )
+  val targetTint =
     when {
       !enabled -> tokens.textSecondary.copy(alpha = 0.38f)
       tint != null -> tint
       active -> MaterialTheme.colorScheme.primary
       else -> tokens.textPrimary
     }
-  val bg = if (active) tokens.accentSoftFill else Color.Transparent
+  val iconTint by animateColorAsState(
+    targetValue = targetTint,
+    animationSpec = tween(if (tokens.animationsEnabled) 140 else 0),
+    label = "toolbar_icon_tint",
+  )
+  val bg by animateColorAsState(
+    targetValue = if (active) tokens.accentSoftFill else Color.Transparent,
+    animationSpec = tween(if (tokens.animationsEnabled) 140 else 0),
+    label = "toolbar_icon_bg",
+  )
   val border = if (active) BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)) else null
   Surface(
     onClick = onClick,
     enabled = enabled,
+    interactionSource = interactionSource,
     shape = RoundedCornerShape(10.dp),
     color = bg,
     border = border,
-    modifier = modifier.size(buttonSize),
+    modifier = modifier.size(buttonSize).scale(scale),
   ) {
-    Box(contentAlignment = Alignment.Center) {
+    Box(
+      modifier = Modifier.fillMaxSize(),
+      contentAlignment = Alignment.Center,
+    ) {
       Icon(
         imageVector = icon,
         contentDescription = contentDescription,
         tint = iconTint,
         modifier = Modifier.size(iconSize),
       )
+    }
+  }
+}
+
+@Composable
+fun VoltLabPageHeader(
+  icon: ImageVector,
+  title: String,
+  subtitle: String,
+  modifier: Modifier = Modifier,
+  iconTint: Color = MaterialTheme.colorScheme.primary,
+  iconContainerBg: Color = VoltLabThemeTokens.current.accentSoftFill,
+  iconBorderColor: Color = iconTint.copy(alpha = 0.4f),
+  leading: (@Composable () -> Unit)? = null,
+  trailing: (@Composable () -> Unit)? = null,
+) {
+  val tokens = VoltLabThemeTokens.current
+  Row(
+    modifier = modifier.fillMaxWidth().padding(top = 6.dp),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(10.dp),
+  ) {
+    if (leading != null) {
+      leading()
+    }
+    Box(
+      modifier =
+        Modifier
+          .size(40.dp)
+          .clip(RoundedCornerShape(10.dp))
+          .background(iconContainerBg)
+          .border(1.dp, iconBorderColor, RoundedCornerShape(10.dp)),
+      contentAlignment = Alignment.Center,
+    ) {
+      Icon(
+        imageVector = icon,
+        contentDescription = null,
+        tint = iconTint,
+        modifier = Modifier.size(21.dp),
+      )
+    }
+    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+      Text(
+        text = title,
+        style = MaterialTheme.typography.headlineMedium,
+        color = tokens.textPrimary,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+      )
+      Text(
+        text = subtitle,
+        style = MaterialTheme.typography.labelSmall,
+        color = tokens.textSecondary,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+      )
+    }
+    if (trailing != null) {
+      trailing()
     }
   }
 }
@@ -570,7 +685,11 @@ fun VoltLabDialog(
             )
           }
         }
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
+        Column(
+          modifier = Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState()),
+          verticalArrangement = Arrangement.spacedBy(10.dp),
+          content = content,
+        )
         Row(
           modifier = Modifier.fillMaxWidth(),
           horizontalArrangement = Arrangement.End,
@@ -586,24 +705,50 @@ fun VoltLabDialog(
 @Composable
 fun VoltLabBottomSheet(
   onDismissRequest: () -> Unit,
+  sheetGesturesEnabled: Boolean = true,
+  dragHandle: (@Composable () -> Unit)? = {
+    BottomSheetDefaults.DragHandle(
+      color = VoltLabThemeTokens.current.borderStrong,
+      width = 36.dp,
+      height = 4.dp,
+    )
+  },
   content: @Composable ColumnScope.() -> Unit,
 ) {
   val tokens = VoltLabThemeTokens.current
-  val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+  val sheetState = rememberModalBottomSheetState(
+    skipPartiallyExpanded = true,
+    confirmValueChange = { targetValue -> sheetGesturesEnabled || targetValue != SheetValue.Hidden },
+  )
+  val blockSheetGesturesConnection = remember {
+    object : NestedScrollConnection {
+      override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset =
+        Offset(0f, available.y)
+
+      override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity =
+        available
+    }
+  }
   ModalBottomSheet(
     onDismissRequest = onDismissRequest,
     sheetState = sheetState,
     containerColor = tokens.surfaceCard,
     contentColor = tokens.textPrimary,
     shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp),
-    dragHandle = {
-      BottomSheetDefaults.DragHandle(
-        color = tokens.borderStrong,
-        width = 36.dp,
-        height = 4.dp,
-      )
+    dragHandle = dragHandle,
+    content = {
+      if (sheetGesturesEnabled) {
+        content()
+      } else {
+        Column(
+          modifier =
+            Modifier
+              .fillMaxWidth()
+              .nestedScroll(blockSheetGesturesConnection),
+          content = content,
+        )
+      }
     },
-    content = content,
   )
 }
 

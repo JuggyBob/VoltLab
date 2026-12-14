@@ -91,7 +91,7 @@
             "hints": [
                 "Misura la tensione ai capi di LP1 con il Multimetro da banco.",
                 "La potenza cresce con V²/R — a 2 V la lampada riceve meno del 3% della potenza nominale!",
-                "Modifica V1 tra 10 V e 12 V."
+                "Modifica V1 tra 11 V e 12 V."
             ],
             "diagnosisOptions": {
                 "o1": "V1 è impostato a 2,0 V anziché ai 12 V nominali della lampada",

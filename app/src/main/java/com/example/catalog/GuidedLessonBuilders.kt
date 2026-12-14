@@ -137,3 +137,55 @@ internal fun buildLesson(
     conclusion = conclusion,
     relatedTypeIds = relatedTypes,
   )
+
+internal fun validateLessonCatalog(lessons: List<GuidedLesson>): List<String> {
+  val errors = mutableListOf<String>()
+  val seenIds = mutableSetOf<String>()
+  for (lesson in lessons) {
+    if (!seenIds.add(lesson.id)) {
+      errors += "Duplicate lesson id '${lesson.id}'"
+    }
+    val projects = listOfNotNull(lesson.circuitProject, lesson.starterProject)
+    for (proj in projects) {
+      val compById = proj.components.associateBy { it.id }
+      for (comp in proj.components) {
+        val def = ComponentCatalog.find(comp.typeId)
+        if (def == null) {
+          errors += "${lesson.id}/${proj.id}: unknown typeId '${comp.typeId}' on '${comp.id}'"
+          continue
+        }
+        val validParamKeys = def.params.map { it.key }.toSet()
+        for ((k, v) in comp.params) {
+          val pDef = def.params.firstOrNull { it.key == k }
+          if (pDef == null) {
+            errors += "${lesson.id}/${proj.id}: unknown param '$k' on '${comp.id}' (${comp.typeId})"
+          } else if (pDef.choices.isNotEmpty() && v !in pDef.choices) {
+            errors += "${lesson.id}/${proj.id}: choice '$v' invalid for '${comp.id}.$k'"
+          }
+        }
+      }
+      for (wire in proj.wires) {
+        val fromComp = compById[wire.fromComponentId]
+        val toComp = compById[wire.toComponentId]
+        if (fromComp == null || toComp == null) {
+          errors += "${lesson.id}/${proj.id}: wire '${wire.id}' references missing component"
+          continue
+        }
+        val fromPins = ComponentCatalog.find(fromComp.typeId)?.pins?.map { it.id }.orEmpty().toSet()
+        val toPins = ComponentCatalog.find(toComp.typeId)?.pins?.map { it.id }.orEmpty().toSet()
+        if (wire.fromPinId !in fromPins) {
+          errors += "${lesson.id}/${proj.id}: wire '${wire.id}' invalid pin '${wire.fromComponentId}.${wire.fromPinId}'"
+        }
+        if (wire.toPinId !in toPins) {
+          errors += "${lesson.id}/${proj.id}: wire '${wire.id}' invalid pin '${wire.toComponentId}.${wire.toPinId}'"
+        }
+      }
+    }
+    for (quiz in lesson.quizQuestions) {
+      if (quiz.correctIndex !in quiz.options.indices) {
+        errors += "${lesson.id}: quiz '${quiz.id}' correctIndex=${quiz.correctIndex} out of bounds"
+      }
+    }
+  }
+  return errors
+}

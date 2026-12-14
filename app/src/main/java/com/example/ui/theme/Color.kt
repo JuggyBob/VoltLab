@@ -1,7 +1,10 @@
 package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import java.util.Locale
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 // Semantic electrical & instrument colors
 val PositiveRailColor = Color(0xFFF85149)
@@ -61,7 +64,8 @@ fun Color.luminanceScore(): Float {
 }
 
 fun Color.contrastingContentColor(): Color {
-  return if (luminanceScore() > 0.54f) Color(0xFF121215) else Color(0xFFFFFFFF)
+  // WCAG 2.1 equal-contrast threshold for linear relative luminance between white and #121215
+  return if (luminance() > 0.1791f) Color(0xFF121215) else Color(0xFFFFFFFF)
 }
 
 fun Color.saturationScore(): Float {
@@ -155,16 +159,31 @@ fun Color.toHsv(): Triple<Float, Float, Float> {
 }
 
 fun Color.toHexRgb(): String {
-  val r = (red * 255f).toInt().coerceIn(0, 255)
-  val g = (green * 255f).toInt().coerceIn(0, 255)
-  val b = (blue * 255f).toInt().coerceIn(0, 255)
-  return String.format("#%02X%02X%02X", r, g, b)
+  val r = (red * 255f).roundToInt().coerceIn(0, 255)
+  val g = (green * 255f).roundToInt().coerceIn(0, 255)
+  val b = (blue * 255f).roundToInt().coerceIn(0, 255)
+  return String.format(Locale.ROOT, "#%02X%02X%02X", r, g, b)
 }
 
 fun parseHexRgb(input: String): Color? {
   val cleaned = input.trim().removePrefix("#")
-  if (cleaned.length != 6) return null
-  val rgb = cleaned.toLongOrNull(16) ?: return null
-  return Color(0xFF000000L or rgb)
+  return when (cleaned.length) {
+    3 -> {
+      val r = cleaned[0].digitToIntOrNull(16) ?: return null
+      val g = cleaned[1].digitToIntOrNull(16) ?: return null
+      val b = cleaned[2].digitToIntOrNull(16) ?: return null
+      val expanded = (r * 0x11L shl 16) or (g * 0x11L shl 8) or (b * 0x11L)
+      Color(0xFF000000L or expanded)
+    }
+    6 -> {
+      val rgb = cleaned.toLongOrNull(16) ?: return null
+      Color(0xFF000000L or rgb)
+    }
+    8 -> {
+      val argb = cleaned.toLongOrNull(16) ?: return null
+      Color(argb)
+    }
+    else -> null
+  }
 }
 

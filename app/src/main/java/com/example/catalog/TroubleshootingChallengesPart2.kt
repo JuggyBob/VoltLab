@@ -9,6 +9,7 @@ import com.example.model.TroubleDifficulty
 import com.example.model.TroubleshootingChallenge
 import com.example.model.Wire
 import kotlin.math.abs
+import java.util.Locale
 
 internal object TroubleshootingChallengesPart2 {
   private fun c(
@@ -88,16 +89,16 @@ internal object TroubleshootingChallengesPart2 {
         verifyFix = { snap, _ ->
           val icMa = abs(snap.componentStates["rc"]?.branchCurrentAmps ?: 0.0) * 1000.0
           if (snap.converged && icMa >= 15.0) {
-            true to "NPN conducting strongly: Ic = %.1f mA!".format(icMa)
+            true to "NPN conducting strongly: Ic = %.1f mA!".format(Locale.ROOT, icMa)
           } else {
-            false to "Collector load current is %.2f mA (target: ≥ 15 mA).".format(icMa)
+            false to "Collector load current is %.2f mA (target: ≥ 15 mA).".format(Locale.ROOT, icMa)
           }
         },
         verifyFixLocalized = { snap, _, bundle ->
           val icMa = abs(snap.componentStates["rc"]?.branchCurrentAmps ?: 0.0) * 1000.0
           val ok = snap.converged && icMa >= 15.0
           val fb = if (ok) "NPN conducting strongly: Ic = %.1f mA!" else "Collector load current is %.2f mA (target: ≥ 15 mA)."
-          ok to (bundle?.challengeVerifyMessage("tb_i1_npn_cutoff", if (ok) "pass" else "fail", fb, icMa) ?: fb.format(icMa))
+          ok to (bundle?.challengeVerifyMessage("tb_i1_npn_cutoff", if (ok) "pass" else "fail", fb, icMa) ?: fb.format(Locale.ROOT, icMa))
         },
       ),
 
@@ -161,17 +162,17 @@ internal object TroubleshootingChallengesPart2 {
         explanation = "An enhancement NMOS requires Vgs > Vth to form an inversion channel. Raising Vg to 6 V drives M1 cleanly into conduction.",
         verifyFix = { snap, _ ->
           val idMa = abs(snap.componentStates["rd"]?.branchCurrentAmps ?: 0.0) * 1000.0
-          if (snap.converged && idMa >= 40.0) {
-            true to "NMOS channel conducting: Id = %.1f mA!".format(idMa)
+          if (snap.converged && idMa in 40.0..250.0) {
+            true to "NMOS channel conducting: Id = %.1f mA!".format(Locale.ROOT, idMa)
           } else {
-            false to "Drain current is %.2f mA (target: ≥ 40 mA).".format(idMa)
+            false to "Drain current is %.2f mA (target: 40–250 mA).".format(Locale.ROOT, idMa)
           }
         },
         verifyFixLocalized = { snap, _, bundle ->
           val idMa = abs(snap.componentStates["rd"]?.branchCurrentAmps ?: 0.0) * 1000.0
-          val ok = snap.converged && idMa >= 40.0
+          val ok = snap.converged && idMa in 40.0..250.0
           val fb = if (ok) "NMOS channel conducting: Id = %.1f mA!" else "Drain current is %.2f mA (target: ≥ 40 mA)."
-          ok to (bundle?.challengeVerifyMessage("tb_i2_nmos_gate", if (ok) "pass" else "fail", fb, idMa) ?: fb.format(idMa))
+          ok to (bundle?.challengeVerifyMessage("tb_i2_nmos_gate", if (ok) "pass" else "fail", fb, idMa) ?: fb.format(Locale.ROOT, idMa))
         },
       ),
 
@@ -237,16 +238,16 @@ internal object TroubleshootingChallengesPart2 {
         verifyFix = { snap, _ ->
           val vOut = snap.pinStates["u1" to "out"]?.voltage ?: 0.0
           if (snap.converged && vOut in 5.5..6.5) {
-            true to "Linear gain restored: V(out) = %.2f V (3.0× Vin).".format(vOut)
+            true to "Linear gain restored: V(out) = %.2f V (3.0× Vin).".format(Locale.ROOT, vOut)
           } else {
-            false to "U1 output is %.2f V (target: 5.5 V – 6.5 V).".format(vOut)
+            false to "U1 output is %.2f V (target: 5.5 V – 6.5 V).".format(Locale.ROOT, vOut)
           }
         },
         verifyFixLocalized = { snap, _, bundle ->
           val vOut = snap.pinStates["u1" to "out"]?.voltage ?: 0.0
           val ok = snap.converged && vOut in 5.5..6.5
           val fb = if (ok) "Linear gain restored: V(out) = %.2f V (3.0× Vin)." else "U1 output is %.2f V (target: 5.5 V – 6.5 V)."
-          ok to (bundle?.challengeVerifyMessage("tb_i3_opamp_rail", if (ok) "pass" else "fail", fb, vOut) ?: fb.format(vOut))
+          ok to (bundle?.challengeVerifyMessage("tb_i3_opamp_rail", if (ok) "pass" else "fail", fb, vOut) ?: fb.format(Locale.ROOT, vOut))
         },
       ),
 
@@ -318,19 +319,21 @@ internal object TroubleshootingChallengesPart2 {
         explanation = "Lowering R1 from 100 kΩ to 100 Ω raises fc from 1.59 Hz to 1.59 kHz, passing 1 kHz at ~ -1.4 dB.",
         verifyFix = { snap, _ ->
           val pts = snap.acSweepPoints.filter { it.frequencyHz in 800.0..1250.0 }
-          val db1k = pts.maxOfOrNull { it.magnitudeDb } ?: -99.0
-          if (snap.converged && pts.isNotEmpty() && db1k >= -3.5) {
-            true to "1 kHz response is %.2f dB — crisp passband!".format(db1k)
+          val target = pts.minByOrNull { abs(it.frequencyHz - 1000.0) }
+          val db1k = target?.magnitudeDb ?: -99.0
+          if (snap.converged && target != null && db1k >= -3.5) {
+            true to "1 kHz response is %.2f dB — crisp passband!".format(Locale.ROOT, db1k)
           } else {
-            false to "1 kHz AC gain is %.1f dB (target: ≥ -3.5 dB). Run AC Sweep to inspect Bode curve.".format(db1k)
+            false to "1 kHz AC gain is %.1f dB (target: ≥ -3.5 dB). Run AC Sweep to inspect Bode curve.".format(Locale.ROOT, db1k)
           }
         },
         verifyFixLocalized = { snap, _, bundle ->
           val pts = snap.acSweepPoints.filter { it.frequencyHz in 800.0..1250.0 }
-          val db1k = pts.maxOfOrNull { it.magnitudeDb } ?: -99.0
-          val ok = snap.converged && pts.isNotEmpty() && db1k >= -3.5
+          val target = pts.minByOrNull { abs(it.frequencyHz - 1000.0) }
+          val db1k = target?.magnitudeDb ?: -99.0
+          val ok = snap.converged && target != null && db1k >= -3.5
           val fb = if (ok) "1 kHz response is %.2f dB — crisp passband!" else "1 kHz AC gain is %.1f dB (target: ≥ -3.5 dB). Run AC Sweep to inspect Bode curve."
-          ok to (bundle?.challengeVerifyMessage("tb_i4_rc_cutoff", if (ok) "pass" else "fail", fb, db1k) ?: fb.format(db1k))
+          ok to (bundle?.challengeVerifyMessage("tb_i4_rc_cutoff", if (ok) "pass" else "fail", fb, db1k) ?: fb.format(Locale.ROOT, db1k))
         },
       ),
 
@@ -388,9 +391,9 @@ internal object TroubleshootingChallengesPart2 {
           val pW = abs(st?.powerWatts ?: 0.0)
           val iA = abs(st?.branchCurrentAmps ?: 0.0)
           if (snap.converged && pW <= 2.5 && iA >= 0.015) {
-            true to "Safe thermal margin: %.2f W at %.1f mA.".format(pW, iA * 1000.0)
+            true to "Safe thermal margin: %.2f W at %.1f mA.".format(Locale.ROOT, pW, iA * 1000.0)
           } else {
-            false to "Power=%.2f W (target ≤ 2.5 W), Current=%.1f mA (target ≥ 15 mA).".format(pW, iA * 1000.0)
+            false to "Power=%.2f W (target ≤ 2.5 W), Current=%.1f mA (target ≥ 15 mA).".format(Locale.ROOT, pW, iA * 1000.0)
           }
         },
         verifyFixLocalized = { snap, _, bundle ->
@@ -399,7 +402,7 @@ internal object TroubleshootingChallengesPart2 {
           val iA = abs(st?.branchCurrentAmps ?: 0.0)
           val ok = snap.converged && pW <= 2.5 && iA >= 0.015
           val fb = if (ok) "Safe thermal margin: %.2f W at %.1f mA." else "Power=%.2f W (target ≤ 2.5 W), Current=%.1f mA (target ≥ 15 mA)."
-          ok to (bundle?.challengeVerifyMessage("tb_a1_thermal_overload", if (ok) "pass" else "fail", fb, pW, iA * 1000.0) ?: fb.format(pW, iA * 1000.0))
+          ok to (bundle?.challengeVerifyMessage("tb_a1_thermal_overload", if (ok) "pass" else "fail", fb, pW, iA * 1000.0) ?: fb.format(Locale.ROOT, pW, iA * 1000.0))
         },
       ),
 
@@ -460,16 +463,16 @@ internal object TroubleshootingChallengesPart2 {
         verifyFix = { snap, _ ->
           val vLoad = abs(snap.componentStates["r1"]?.voltageDropVolts ?: 0.0)
           if (snap.converged && vLoad in 4.8..5.2) {
-            true to "Regulator locked at %.2f V across RL!".format(vLoad)
+            true to "Regulator locked at %.2f V across RL!".format(Locale.ROOT, vLoad)
           } else {
-            false to "Load voltage is %.2f V (target: 4.80 V – 5.20 V).".format(vLoad)
+            false to "Load voltage is %.2f V (target: 4.80 V – 5.20 V).".format(Locale.ROOT, vLoad)
           }
         },
         verifyFixLocalized = { snap, _, bundle ->
           val vLoad = abs(snap.componentStates["r1"]?.voltageDropVolts ?: 0.0)
           val ok = snap.converged && vLoad in 4.8..5.2
           val fb = if (ok) "Regulator locked at %.2f V across RL!" else "Load voltage is %.2f V (target: 4.80 V – 5.20 V)."
-          ok to (bundle?.challengeVerifyMessage("tb_a2_vreg_dropout", if (ok) "pass" else "fail", fb, vLoad) ?: fb.format(vLoad))
+          ok to (bundle?.challengeVerifyMessage("tb_a2_vreg_dropout", if (ok) "pass" else "fail", fb, vLoad) ?: fb.format(Locale.ROOT, vLoad))
         },
       ),
 
@@ -489,7 +492,8 @@ internal object TroubleshootingChallengesPart2 {
             c("vsens", "dc_voltage_source", "Vsens", -7f, 0f, params = mapOf("voltage" to "4.0")),
             c("vref", "dc_voltage_source", "Vref", -7f, 4f, params = mapOf("voltage" to "3.0")),
             c("cmp", "comparator", "CMP1", 1f, 0f, params = mapOf("vHigh" to "5.0")),
-            c("rl", "resistor", "R_out", 6f, 2f, rot = 90, params = mapOf("resistance" to "1000")),
+            c("rpu", "resistor", "R_pull", 4f, -4f, rot = 90, params = mapOf("resistance" to "1000")),
+            c("rl", "resistor", "R_out", 6f, 2f, rot = 90, params = mapOf("resistance" to "10000")),
             c("gnd", "ground", "GND", 0f, 6f),
           ),
           wires = listOf(
@@ -503,6 +507,8 @@ internal object TroubleshootingChallengesPart2 {
             w("w7", "vcc", "neg", "gnd", "gnd"),
             w("w8", "vsens", "neg", "gnd", "gnd"),
             w("w9", "vref", "neg", "gnd", "gnd"),
+            w("w10", "vcc", "pos", "rpu", "p1"),
+            w("w11", "rpu", "p2", "cmp", "out"),
           ),
         ),
         repairedProject = CircuitProject(
@@ -514,7 +520,8 @@ internal object TroubleshootingChallengesPart2 {
             c("vsens", "dc_voltage_source", "Vsens", -7f, 0f, params = mapOf("voltage" to "4.0")),
             c("vref", "dc_voltage_source", "Vref", -7f, 4f, params = mapOf("voltage" to "3.0")),
             c("cmp", "comparator", "CMP1", 1f, 0f, params = mapOf("vHigh" to "5.0")),
-            c("rl", "resistor", "R_out", 6f, 2f, rot = 90, params = mapOf("resistance" to "1000")),
+            c("rpu", "resistor", "R_pull", 4f, -4f, rot = 90, params = mapOf("resistance" to "1000")),
+            c("rl", "resistor", "R_out", 6f, 2f, rot = 90, params = mapOf("resistance" to "10000")),
             c("gnd", "ground", "GND", 0f, 6f),
           ),
           wires = listOf(
@@ -527,6 +534,8 @@ internal object TroubleshootingChallengesPart2 {
             w("w7", "vcc", "neg", "gnd", "gnd"),
             w("w8", "vsens", "neg", "gnd", "gnd"),
             w("w9", "vref", "neg", "gnd", "gnd"),
+            w("w10", "vcc", "pos", "rpu", "p1"),
+            w("w11", "rpu", "p2", "cmp", "out"),
           ),
         ),
         hints = listOf(
@@ -542,17 +551,17 @@ internal object TroubleshootingChallengesPart2 {
         explanation = "Wiring Vsens (4 V) to in_p and Vref (3 V) to in_n makes V+ > V- whenever Vsens exceeds 3 V, driving CMP1 output high (~5 V).",
         verifyFix = { snap, _ ->
           val vOut = snap.pinStates["cmp" to "out"]?.voltage ?: 0.0
-          if (snap.converged && vOut >= 4.0) {
-            true to "Comparator triggered HIGH at %.2f V!".format(vOut)
+          if (snap.converged && vOut in 4.0..5.5) {
+            true to "Comparator triggered HIGH at %.2f V!".format(Locale.ROOT, vOut)
           } else {
-            false to "Comparator output is %.2f V (target: ≥ 4.0 V).".format(vOut)
+            false to "Comparator output is %.2f V (target: 4.0 V – 5.5 V).".format(Locale.ROOT, vOut)
           }
         },
         verifyFixLocalized = { snap, _, bundle ->
           val vOut = snap.pinStates["cmp" to "out"]?.voltage ?: 0.0
-          val ok = snap.converged && vOut >= 4.0
+          val ok = snap.converged && vOut in 4.0..5.5
           val fb = if (ok) "Comparator triggered HIGH at %.2f V!" else "Comparator output is %.2f V (target: ≥ 4.0 V)."
-          ok to (bundle?.challengeVerifyMessage("tb_a3_comparator_threshold", if (ok) "pass" else "fail", fb, vOut) ?: fb.format(vOut))
+          ok to (bundle?.challengeVerifyMessage("tb_a3_comparator_threshold", if (ok) "pass" else "fail", fb, vOut) ?: fb.format(Locale.ROOT, vOut))
         },
       ),
 
@@ -611,16 +620,16 @@ internal object TroubleshootingChallengesPart2 {
         verifyFix = { snap, _ ->
           val vz = snap.pinStates["zd" to "cathode"]?.voltage ?: 0.0
           if (snap.converged && vz in 4.8..5.4 && snap.totalPowerWatts < 1.0) {
-            true to "Zener holding %.2f V safely at %.3f W total power.".format(vz, snap.totalPowerWatts)
+            true to "Zener holding %.2f V safely at %.3f W total power.".format(Locale.ROOT, vz, snap.totalPowerWatts)
           } else {
-            false to "Vz=%.2f V, Total Power=%.2f W (target: 4.8–5.4 V and < 1.0 W).".format(vz, snap.totalPowerWatts)
+            false to "Vz=%.2f V, Total Power=%.2f W (target: 4.8–5.4 V and < 1.0 W).".format(Locale.ROOT, vz, snap.totalPowerWatts)
           }
         },
         verifyFixLocalized = { snap, _, bundle ->
           val vz = snap.pinStates["zd" to "cathode"]?.voltage ?: 0.0
           val ok = snap.converged && vz in 4.8..5.4 && snap.totalPowerWatts < 1.0
           val fb = if (ok) "Zener holding %.2f V safely at %.3f W total power." else "Vz=%.2f V, Total Power=%.2f W (target: 4.8–5.4 V and < 1.0 W)."
-          ok to (bundle?.challengeVerifyMessage("tb_a4_zener_overload", if (ok) "pass" else "fail", fb, vz, snap.totalPowerWatts) ?: fb.format(vz, snap.totalPowerWatts))
+          ok to (bundle?.challengeVerifyMessage("tb_a4_zener_overload", if (ok) "pass" else "fail", fb, vz, snap.totalPowerWatts) ?: fb.format(Locale.ROOT, vz, snap.totalPowerWatts))
         },
       ),
     )

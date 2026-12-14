@@ -4,25 +4,29 @@ import com.example.catalog.DemoCircuitsCatalog
 import com.example.model.CircuitProject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import java.util.UUID
 
 class ProjectRepository(private val dao: ProjectDao) {
   val allProjects: Flow<List<CircuitProject>> =
-    dao.observeAll().map { entities ->
-      entities.mapNotNull { entity ->
-        CircuitJsonSerializer.decode(entity.projectJson).getOrNull()?.copy(
-          id = entity.id,
-          name = entity.name,
-          description = entity.description,
-          isFavorite = entity.isFavorite,
-          createdAtMillis = entity.createdAtMillis,
-          updatedAtMillis = entity.updatedAtMillis,
-          lastOpenedAtMillis = entity.lastOpenedAtMillis,
-        )
+    dao.observeAll()
+      .map { entities ->
+        entities.mapNotNull { entity ->
+          val decoded = CircuitJsonSerializer.decode(entity.projectJson)
+          decoded.getOrNull()?.copy(
+            id = entity.id,
+            name = entity.name,
+            description = entity.description,
+            isFavorite = entity.isFavorite,
+            createdAtMillis = entity.createdAtMillis,
+            updatedAtMillis = entity.updatedAtMillis,
+            lastOpenedAtMillis = entity.lastOpenedAtMillis,
+          )
+        }
       }
-    }
+      .flowOn(Dispatchers.Default)
 
   suspend fun seedInitialProjectsIfEmpty() =
     withContext(Dispatchers.IO) {
@@ -79,7 +83,7 @@ class ProjectRepository(private val dao: ProjectDao) {
   private suspend fun saveProjectInternal(project: CircuitProject) {
     val now = System.currentTimeMillis()
     val updated = project.copy(updatedAtMillis = now)
-    val jsonStr = CircuitJsonSerializer.encode(updated)
+    val jsonStr = CircuitJsonSerializer.encodeCompact(updated)
     dao.upsert(
       ProjectEntity(
         id = updated.id,
@@ -105,7 +109,7 @@ class ProjectRepository(private val dao: ProjectDao) {
           id = proj.id,
           name = proj.name,
           description = proj.description,
-          projectJson = CircuitJsonSerializer.encode(proj.copy(lastOpenedAtMillis = now)),
+          projectJson = CircuitJsonSerializer.encodeCompact(proj.copy(lastOpenedAtMillis = now)),
           isFavorite = proj.isFavorite,
           componentCount = proj.components.size,
           wireCount = proj.wires.size,
@@ -237,6 +241,29 @@ class ProjectRepository(private val dao: ProjectDao) {
           )
         saveProjectInternal(imported)
         imported
+      }
+    }
+
+  suspend fun importWorkspaceFromJson(
+    rawJson: String,
+    importedFallback: String = "Imported Circuit",
+  ): Result<List<CircuitProject>> =
+    withContext(Dispatchers.IO) {
+      CircuitJsonSerializer.decodeWorkspace(rawJson).mapCatching { decodedList ->
+        val now = System.currentTimeMillis()
+        decodedList.mapIndexed { idx, decoded ->
+          val imported =
+            decoded.copy(
+              id = UUID.randomUUID().toString(),
+              name = decoded.name.ifBlank { importedFallback },
+              isDemo = false,
+              createdAtMillis = now + idx,
+              updatedAtMillis = now + idx,
+              lastOpenedAtMillis = now + idx,
+            )
+          saveProjectInternal(imported)
+          imported
+        }
       }
     }
 }

@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -34,6 +35,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,6 +48,7 @@ import com.example.i18n.LocalLocalizedCatalog
 import com.example.i18n.LocalStrings
 import com.example.model.DemoCircuit
 import com.example.ui.components.VoltLabFilterChip
+import com.example.ui.components.VoltLabPageHeader
 import com.example.ui.components.VoltLabPanelCard
 import com.example.ui.components.VoltLabSectionHeader
 import com.example.ui.theme.SuccessGreenColor
@@ -61,7 +64,15 @@ fun DemosScreen(
   val strings = LocalStrings.current
   val catalog = LocalLocalizedCatalog.current
   val categories = remember { DemoCircuitsCatalog.all.map { it.category }.distinct() }
-  var selectedCategory by remember { mutableStateOf<String?>(null) }
+  val localizedCategories =
+    remember(categories, catalog) {
+      categories.map { cat ->
+        val sample = DemoCircuitsCatalog.all.firstOrNull { it.category == cat }
+        cat to (sample?.let { catalog.demo(it).category } ?: cat)
+      }
+    }
+  var selectedCategory by rememberSaveable { mutableStateOf<String?>(null) }
+  val listState = rememberLazyListState()
 
   val filtered =
     remember(selectedCategory) {
@@ -73,28 +84,11 @@ fun DemosScreen(
     modifier = modifier.fillMaxSize().padding(horizontal = 16.dp),
     verticalArrangement = Arrangement.spacedBy(10.dp),
   ) {
-    Spacer(Modifier.height(6.dp))
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-      Box(
-        modifier =
-          Modifier
-            .size(36.dp)
-            .clip(RoundedCornerShape(9.dp))
-            .background(tokens.accentSoftFill)
-            .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f), RoundedCornerShape(9.dp)),
-        contentAlignment = Alignment.Center,
-      ) {
-        Icon(Icons.Rounded.School, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(19.dp))
-      }
-      Column {
-        Text(strings["demos_title"], style = MaterialTheme.typography.headlineMedium, color = tokens.textPrimary)
-        Text(
-          strings.format("demos_subtitle", DemoCircuitsCatalog.all.size),
-          style = MaterialTheme.typography.labelSmall,
-          color = tokens.textSecondary,
-        )
-      }
-    }
+    VoltLabPageHeader(
+      icon = Icons.Rounded.School,
+      title = strings["demos_title"],
+      subtitle = strings.format("demos_subtitle", DemoCircuitsCatalog.all.size),
+    )
 
     Row(
       modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -105,11 +99,7 @@ fun DemosScreen(
         label = strings.format("demos_cat_all", DemoCircuitsCatalog.all.size),
         onClick = { selectedCategory = null },
       )
-      categories.forEach { cat ->
-        val locCat = remember(cat, catalog) {
-          val sample = DemoCircuitsCatalog.all.first { it.category == cat }
-          catalog.demo(sample).category
-        }
+      localizedCategories.forEach { (cat, locCat) ->
         VoltLabFilterChip(
           selected = selectedCategory == cat,
           label = locCat,
@@ -119,10 +109,9 @@ fun DemosScreen(
     }
 
     val selectedCatLabel =
-      remember(selectedCategory, catalog) {
+      remember(selectedCategory, localizedCategories) {
         val cat = selectedCategory ?: return@remember null
-        val sample = DemoCircuitsCatalog.all.firstOrNull { it.category == cat }
-        if (sample != null) catalog.demo(sample).category else cat
+        localizedCategories.firstOrNull { it.first == cat }?.second ?: cat
       }
     VoltLabSectionHeader(
       title = selectedCatLabel?.uppercase(strings.language.locale) ?: strings["demos_header_all"],
@@ -130,6 +119,7 @@ fun DemosScreen(
     )
 
     LazyColumn(
+      state = listState,
       modifier = Modifier.weight(1f),
       contentPadding = PaddingValues(bottom = 24.dp),
       verticalArrangement = Arrangement.spacedBy(10.dp),

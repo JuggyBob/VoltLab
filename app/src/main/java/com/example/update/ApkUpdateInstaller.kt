@@ -12,16 +12,64 @@ import androidx.core.content.FileProvider
 import androidx.core.content.pm.PackageInfoCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
+import java.util.Locale
 import kotlin.coroutines.coroutineContext
 
 object ApkUpdateInstaller {
   private const val UPDATES_DIR_NAME = "updates"
+  private val downloadMutex = Mutex()
+  private const val MAX_REDIRECT_HOPS = 5
+  internal const val MAX_APK_BYTES = 250L * 1024L * 1024L
+
+  internal fun isValidHttpsUrl(urlStr: String?): Boolean {
+    if (urlStr.isNullOrBlank()) return false
+    val parsed = runCatching { URL(urlStr) }.getOrNull() ?: return false
+    return parsed.protocol.equals("https", ignoreCase = true) && !parsed.host.isNullOrBlank()
+  }
+
+  internal fun resolveValidatedHttpsRedirect(currentUrl: String, locationHeader: String?): String? {
+    if (locationHeader.isNullOrBlank()) return null
+    val resolved = runCatching { URL(URL(currentUrl), locationHeader.trim()).toString() }.getOrNull() ?: return null
+    return resolved.takeIf { isValidHttpsUrl(it) }
+  }
+
+  internal fun validateDownloadLengthBounds(
+    advertisedSizeBytes: Long,
+    responseContentLength: Long,
+    maxBytes: Long = MAX_APK_BYTES,
+  ): Result<Long> {
+    if (responseContentLength > maxBytes || advertisedSizeBytes > maxBytes) {
+      return Result.failure(IllegalArgumentException("APK size exceeds maximum allowed limit ($maxBytes bytes)"))
+    }
+    if (advertisedSizeBytes > 0L && responseContentLength > 0L && advertisedSizeBytes != responseContentLength) {
+      return Result.failure(IllegalArgumentException("Content-Length ($responseContentLength) does not match advertised APK size ($advertisedSizeBytes)"))
+    }
+    val expectedSize = if (advertisedSizeBytes > 0L) advertisedSizeBytes else responseContentLength
+    return Result.success(expectedSize)
+  }
+
+  internal fun sanitizeApkFileName(rawAssetName: String?, normalizedVersion: String): String {
+    val fallbackVersion = normalizedVersion.replace(Regex("[^A-Za-z0-9._-]"), "_").ifBlank { "update" }
+    val fallback = "VoltLab-$fallbackVersion.apk"
+    val raw = rawAssetName?.substringAfterLast('/')?.substringAfterLast('\\')?.trim().orEmpty()
+    if (raw.isEmpty() || raw == "." || raw == ".." || raw.startsWith(".")) return fallback
+    val cleaned = raw.replace(Regex("[^A-Za-z0-9._-]"), "_").trimStart('.')
+    if (cleaned.isEmpty() || cleaned == "." || cleaned == "..") return fallback
+    val withExt = if (cleaned.endsWith(".apk", ignoreCase = true)) cleaned else "$cleaned.apk"
+    return if (withExt.length > 100) {
+      withExt.take(96).trimEnd('.') + ".apk"
+    } else {
+      withExt
+    }
+  }
 
   suspend fun downloadAndVerifyApk(
     context: Context,
@@ -32,36 +80,62 @@ object ApkUpdateInstaller {
     onVerifying: () -> Unit,
   ): UpdateDownloadState {
     val downloadUrl = update.apkDownloadUrl
-    if (downloadUrl.isNullOrBlank() || !downloadUrl.startsWith("https://", ignoreCase = true)) {
+    if (!isValidHttpsUrl(downloadUrl)) {
       return UpdateDownloadState.Failed(UpdateDownloadError.NO_APK_ASSET)
     }
 
-    val updatesDir = File(context.cacheDir, UPDATES_DIR_NAME).apply { mkdirs() }
-    // Remove previous cached update artifacts before downloading a fresh package.
-    updatesDir.listFiles()?.forEach { oldFile ->
-      runCatching { oldFile.delete() }
-    }
+    return downloadMutex.withLock {
+      val updatesDir = File(context.cacheDir, UPDATES_DIR_NAME).apply { mkdirs() }
+      // Remove previous cached update artifacts before downloading a fresh package.
+      updatesDir.listFiles()?.forEach { oldFile ->
+        runCatching { oldFile.delete() }
+      }
 
-    val safeName =
-      (update.apkAssetName ?: "VoltLab-${update.normalizedVersion}.apk")
-        .replace(Regex("[^A-Za-z0-9._-]"), "_")
-    val partFile = File(updatesDir, "$safeName.part")
-    val finalFile = File(updatesDir, safeName)
+      val safeName = sanitizeApkFileName(update.apkAssetName, update.normalizedVersion)
+      val partFile = File(updatesDir, "$safeName.part")
+      val finalFile = File(updatesDir, safeName)
 
-    val downloadFailure =
+      val downloadFailure =
       withContext(Dispatchers.IO) {
         var conn: HttpURLConnection? = null
         try {
-          conn = (URL(downloadUrl).openConnection() as HttpURLConnection).apply {
-            requestMethod = "GET"
-            connectTimeout = 15_000
-            readTimeout = 20_000
-            instanceFollowRedirects = true
-            setRequestProperty("Accept", "application/vnd.android.package-archive, application/octet-stream")
-            setRequestProperty("User-Agent", "VoltLab-Android/$currentVersionName")
+          var currentUrl = downloadUrl!!
+          var status = -1
+          for (hop in 0..MAX_REDIRECT_HOPS) {
+            coroutineContext.ensureActive()
+            val candidate = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
+              requestMethod = "GET"
+              connectTimeout = 15_000
+              readTimeout = 20_000
+              instanceFollowRedirects = false
+              setRequestProperty("Accept", "application/vnd.android.package-archive, application/octet-stream")
+              setRequestProperty("User-Agent", "VoltLab-Android/$currentVersionName")
+            }
+            conn = candidate
+            status = candidate.responseCode
+            if (status in listOf(301, 302, 303, 307, 308)) {
+              val nextUrl = resolveValidatedHttpsRedirect(currentUrl, candidate.getHeaderField("Location"))
+              candidate.disconnect()
+              conn = null
+              if (nextUrl == null) {
+                return@withContext UpdateDownloadState.Failed(
+                  UpdateDownloadError.DOWNLOAD_FAILED,
+                  "Blocked non-HTTPS or invalid redirect",
+                )
+              }
+              if (hop == MAX_REDIRECT_HOPS) {
+                return@withContext UpdateDownloadState.Failed(
+                  UpdateDownloadError.DOWNLOAD_FAILED,
+                  "Too many redirects",
+                )
+              }
+              currentUrl = nextUrl
+              continue
+            }
+            break
           }
 
-          val status = conn.responseCode
+          val activeConn = conn ?: return@withContext UpdateDownloadState.Failed(UpdateDownloadError.DOWNLOAD_FAILED, "Connection unavailable")
           if (status !in 200..299) {
             return@withContext UpdateDownloadState.Failed(
               UpdateDownloadError.DOWNLOAD_FAILED,
@@ -69,30 +143,48 @@ object ApkUpdateInstaller {
             )
           }
 
-          val contentLength =
+          val rawContentLength =
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-              conn.contentLengthLong.takeIf { it > 0L } ?: update.apkSizeBytes
+              activeConn.contentLengthLong
             } else {
-              conn.contentLength.toLong().takeIf { it > 0L } ?: update.apkSizeBytes
+              activeConn.contentLength.toLong()
+            }
+          val expectedSize =
+            validateDownloadLengthBounds(
+              advertisedSizeBytes = update.apkSizeBytes,
+              responseContentLength = rawContentLength,
+            ).getOrElse { err ->
+              return@withContext UpdateDownloadState.Failed(
+                UpdateDownloadError.DOWNLOAD_FAILED,
+                err.message ?: "Invalid APK size",
+              )
             }
 
-          onProgress(0L, contentLength)
+          withContext(Dispatchers.Main) {
+            onProgress(0L, expectedSize.coerceAtLeast(0L))
+          }
           val buffer = ByteArray(16 * 1024)
           var totalRead = 0L
           var lastReportedBytes = 0L
 
-          conn.inputStream.use { input ->
+          activeConn.inputStream.use { input ->
             FileOutputStream(partFile).use { output ->
               while (true) {
                 coroutineContext.ensureActive()
                 val count = input.read(buffer)
                 if (count < 0) break
                 if (count > 0) {
+                  val nextTotal = totalRead + count
+                  if (nextTotal > MAX_APK_BYTES || (expectedSize > 0L && nextTotal > expectedSize)) {
+                    throw IllegalStateException("APK payload exceeded expected size limit")
+                  }
                   output.write(buffer, 0, count)
-                  totalRead += count
-                  if (totalRead - lastReportedBytes >= 32 * 1024 || (contentLength > 0 && totalRead >= contentLength)) {
+                  totalRead = nextTotal
+                  if (totalRead - lastReportedBytes >= 32 * 1024 || (expectedSize > 0L && totalRead >= expectedSize)) {
                     lastReportedBytes = totalRead
-                    onProgress(totalRead, contentLength)
+                    withContext(Dispatchers.Main) {
+                      onProgress(totalRead, expectedSize.coerceAtLeast(0L))
+                    }
                   }
                 }
               }
@@ -102,6 +194,13 @@ object ApkUpdateInstaller {
           if (totalRead <= 0L || !partFile.exists()) {
             partFile.delete()
             return@withContext UpdateDownloadState.Failed(UpdateDownloadError.DOWNLOAD_FAILED, "Empty APK payload")
+          }
+          if (expectedSize > 0L && totalRead != expectedSize) {
+            partFile.delete()
+            return@withContext UpdateDownloadState.Failed(
+              UpdateDownloadError.DOWNLOAD_FAILED,
+              "Incomplete APK download ($totalRead / $expectedSize bytes)",
+            )
           }
           if (finalFile.exists()) finalFile.delete()
           if (!partFile.renameTo(finalFile)) {
@@ -120,30 +219,31 @@ object ApkUpdateInstaller {
         }
       }
 
-    if (downloadFailure != null) {
-      return downloadFailure
-    }
-
-    onVerifying()
-
-    val verificationResult =
-      withContext(Dispatchers.IO) {
-        verifyDownloadedApk(
-          context = context,
-          apkFile = finalFile,
-          currentVersionCode = currentVersionCode,
-          currentVersionName = currentVersionName,
-        )
+      if (downloadFailure != null) {
+        return@withLock downloadFailure
       }
-    if (verificationResult != null) {
-      runCatching { finalFile.delete() }
-      return verificationResult
-    }
 
-    return if (canInstallPackages(context)) {
-      UpdateDownloadState.ReadyToInstall(finalFile)
-    } else {
-      UpdateDownloadState.NeedsInstallPermission(finalFile)
+      onVerifying()
+
+      val verificationResult =
+        withContext(Dispatchers.IO) {
+          verifyDownloadedApk(
+            context = context,
+            apkFile = finalFile,
+            currentVersionCode = currentVersionCode,
+            currentVersionName = currentVersionName,
+          )
+        }
+      if (verificationResult != null) {
+        runCatching { finalFile.delete() }
+        return@withLock verificationResult
+      }
+
+      if (canInstallPackages(context)) {
+        UpdateDownloadState.ReadyToInstall(finalFile)
+      } else {
+        UpdateDownloadState.NeedsInstallPermission(finalFile)
+      }
     }
   }
 
@@ -196,7 +296,7 @@ object ApkUpdateInstaller {
     if (archiveInfo.packageName != context.packageName) {
       return UpdateDownloadState.Failed(
         UpdateDownloadError.PACKAGE_MISMATCH,
-        archiveInfo.packageName ?: "",
+        archiveInfo.packageName.orEmpty(),
       )
     }
 
@@ -219,10 +319,8 @@ object ApkUpdateInstaller {
 
     val installedDigests = getInstalledCertDigests(pm, context.packageName)
     val archiveDigests = extractCertDigests(archiveInfo)
-    if (installedDigests.isNotEmpty()) {
-      if (archiveDigests.isEmpty() || installedDigests.intersect(archiveDigests).isEmpty()) {
-        return UpdateDownloadState.Failed(UpdateDownloadError.SIGNATURE_MISMATCH)
-      }
+    if (installedDigests.isEmpty() || archiveDigests.isEmpty() || installedDigests.intersect(archiveDigests).isEmpty()) {
+      return UpdateDownloadState.Failed(UpdateDownloadError.SIGNATURE_MISMATCH)
     }
 
     return null
@@ -267,11 +365,7 @@ object ApkUpdateInstaller {
     val sigs: Array<Signature> =
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
         val signingInfo = info.signingInfo
-        when {
-          signingInfo == null -> emptyArray()
-          signingInfo.hasMultipleSigners() -> signingInfo.apkContentsSigners
-          else -> signingInfo.signingCertificateHistory
-        }
+        signingInfo?.apkContentsSigners ?: emptyArray()
       } else {
         info.signatures ?: emptyArray()
       }
@@ -280,6 +374,6 @@ object ApkUpdateInstaller {
 
   private fun sha256Hex(bytes: ByteArray): String {
     val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
-    return digest.joinToString("") { "%02x".format(it) }
+    return digest.joinToString("") { String.format(Locale.ROOT, "%02x", it) }
   }
 }

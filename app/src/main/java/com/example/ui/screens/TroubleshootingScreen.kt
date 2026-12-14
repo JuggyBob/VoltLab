@@ -36,6 +36,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,6 +53,7 @@ import com.example.model.TroubleDifficulty
 import com.example.model.TroubleshootingChallenge
 import com.example.ui.components.VoltLabEmptyState
 import com.example.ui.components.VoltLabFilterChip
+import com.example.ui.components.VoltLabPageHeader
 import com.example.ui.components.VoltLabPanelCard
 import com.example.ui.components.VoltLabSearchField
 import com.example.ui.components.VoltLabSectionHeader
@@ -74,11 +76,11 @@ fun TroubleshootingScreen(
   val allChallenges = remember { TroubleshootingCatalog.all }
   val categories = remember { TroubleshootingCatalog.categories }
 
-  var searchQuery by remember { mutableStateOf("") }
-  var selectedDiff by remember { mutableStateOf<TroubleDifficulty?>(null) }
-  var selectedCategory by remember { mutableStateOf<String?>(null) }
-  var showUnsolvedOnly by remember { mutableStateOf(false) }
-  var showMultiFaultOnly by remember { mutableStateOf(false) }
+  var searchQuery by rememberSaveable { mutableStateOf("") }
+  var selectedDiff by rememberSaveable { mutableStateOf<TroubleDifficulty?>(null) }
+  var selectedCategory by rememberSaveable { mutableStateOf<String?>(null) }
+  var showUnsolvedOnly by rememberSaveable { mutableStateOf(false) }
+  var showMultiFaultOnly by rememberSaveable { mutableStateOf(false) }
 
   val solvedCount = remember(preferences.troubleSolvedIds, allChallenges) {
     allChallenges.count { it.id in preferences.troubleSolvedIds }
@@ -94,7 +96,7 @@ fun TroubleshootingScreen(
     preferences.troubleSolvedIds,
     catalog,
   ) {
-    val q = searchQuery.trim().lowercase()
+    val q = searchQuery.trim().lowercase(java.util.Locale.ROOT)
     allChallenges.filter { c ->
       val loc = catalog.challenge(c)
       val diffOk = selectedDiff == null || c.difficulty == selectedDiff
@@ -103,12 +105,12 @@ fun TroubleshootingScreen(
       val multiOk = !showMultiFaultOnly || c.faultCount > 1
       val searchOk =
         q.isEmpty() ||
-          c.title.lowercase().contains(q) ||
-          c.category.lowercase().contains(q) ||
-          c.symptomSummary.lowercase().contains(q) ||
-          loc.title.lowercase().contains(q) ||
-          loc.category.lowercase().contains(q) ||
-          loc.symptomSummary.lowercase().contains(q)
+          c.title.lowercase(java.util.Locale.ROOT).contains(q) ||
+          c.category.lowercase(java.util.Locale.ROOT).contains(q) ||
+          c.symptomSummary.lowercase(java.util.Locale.ROOT).contains(q) ||
+          loc.title.lowercase(java.util.Locale.ROOT).contains(q) ||
+          loc.category.lowercase(java.util.Locale.ROOT).contains(q) ||
+          loc.symptomSummary.lowercase(java.util.Locale.ROOT).contains(q)
       diffOk && catOk && unsolvedOk && multiOk && searchOk
     }
   }
@@ -117,40 +119,22 @@ fun TroubleshootingScreen(
     modifier = modifier.fillMaxSize().padding(horizontal = 16.dp),
     verticalArrangement = Arrangement.spacedBy(10.dp),
   ) {
-    Spacer(Modifier.height(6.dp))
-
     // Top Header
-    Row(
-      modifier = Modifier.fillMaxWidth(),
-      verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-      VoltLabToolbarIconButton(
-        icon = Icons.AutoMirrored.Rounded.ArrowBack,
-        contentDescription = strings["common_back"],
-        onClick = onNavigateBack,
-        modifier = Modifier.testTag("trouble_back_btn"),
-      )
-      Box(
-        modifier =
-          Modifier
-            .size(36.dp)
-            .clip(RoundedCornerShape(9.dp))
-            .background(WarningAmberColor.copy(alpha = 0.14f))
-            .border(1.dp, WarningAmberColor.copy(alpha = 0.4f), RoundedCornerShape(9.dp)),
-        contentAlignment = Alignment.Center,
-      ) {
-        Icon(Icons.Rounded.Build, contentDescription = null, tint = WarningAmberColor, modifier = Modifier.size(19.dp))
-      }
-      Column(modifier = Modifier.weight(1f)) {
-        Text(strings["trouble_title"], style = MaterialTheme.typography.headlineMedium, color = tokens.textPrimary)
-        Text(
-          strings.format("trouble_repaired_sub", solvedCount, allChallenges.size),
-          style = MaterialTheme.typography.labelSmall,
-          color = tokens.textSecondary,
+    VoltLabPageHeader(
+      icon = Icons.Rounded.Build,
+      title = strings["trouble_title"],
+      subtitle = strings.format("trouble_repaired_sub", solvedCount, allChallenges.size),
+      iconTint = WarningAmberColor,
+      iconContainerBg = WarningAmberColor.copy(alpha = 0.14f),
+      leading = {
+        VoltLabToolbarIconButton(
+          icon = Icons.AutoMirrored.Rounded.ArrowBack,
+          contentDescription = strings["common_back"],
+          onClick = onNavigateBack,
+          modifier = Modifier.testTag("trouble_back_btn"),
         )
-      }
-    }
+      },
+    )
 
     // Lab Progress Banner
     VoltLabPanelCard(cornerRadius = 12.dp, modifier = Modifier.fillMaxWidth()) {
@@ -218,13 +202,16 @@ fun TroubleshootingScreen(
         onClick = { showMultiFaultOnly = !showMultiFaultOnly },
         modifier = Modifier.testTag("trouble_filter_multifault"),
       )
+      val diffCounts = remember(allChallenges) {
+        TroubleDifficulty.entries.associateWith { d -> allChallenges.count { it.difficulty == d } }
+      }
       TroubleDifficulty.entries.forEach { diff ->
         VoltLabFilterChip(
           selected = selectedDiff == diff,
-          label = "${strings.troubleDifficultyLabel(diff)} (${TroubleshootingCatalog.byDifficulty(diff).size})",
+          label = "${strings.troubleDifficultyLabel(diff)} (${diffCounts[diff] ?: 0})",
           leadingColor = difficultyColor(diff),
           onClick = { selectedDiff = if (selectedDiff == diff) null else diff },
-          modifier = Modifier.testTag("trouble_filter_${diff.name.lowercase()}"),
+          modifier = Modifier.testTag("trouble_filter_${diff.name.lowercase(java.util.Locale.ROOT)}"),
         )
       }
     }

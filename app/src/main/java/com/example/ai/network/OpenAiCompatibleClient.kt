@@ -22,6 +22,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import java.util.Locale
 import java.util.UUID
 
 class OpenAiCompatibleClient(
@@ -130,10 +131,18 @@ class OpenAiCompatibleClient(
       toolAccumulators.values
         .filter { it.name.isNotBlank() }
         .mapIndexed { i, b ->
+          val rawArgs = b.args.toString().ifBlank { "{}" }
+          val isValidObj = runCatching { json.parseToJsonElement(rawArgs) is JsonObject }.getOrDefault(false)
+          if (!isValidObj) {
+            throw AiProviderException(
+              AiProviderErrorKind.INVALID_RESPONSE,
+              message = "Streaming tool call '${b.name}' arguments were incomplete or truncated (finishReason=${finishReason.ifBlank { "unknown" }}).",
+            )
+          }
           AiToolCall(
             id = b.id.ifBlank { "call_${UUID.randomUUID().toString().take(8)}_$i" },
             name = b.name.toString().trim(),
-            rawArgumentsJson = b.args.toString().ifBlank { "{}" },
+            rawArgumentsJson = rawArgs,
           )
         }
 
@@ -169,7 +178,7 @@ class OpenAiCompatibleClient(
       val obj = elem as? JsonObject ?: return@mapNotNull null
       val id = obj["id"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty()
       if (id.isBlank()) return@mapNotNull null
-      val lower = id.lowercase()
+      val lower = id.lowercase(Locale.ROOT)
       if (providerId != AiProviderId.CUSTOM && isNonChatModelId(lower)) {
         return@mapNotNull null
       }
@@ -265,9 +274,9 @@ class OpenAiCompatibleClient(
       buildJsonObject {
         put("model", request.modelId)
         put("stream", request.stream)
-        put(tokenKey, request.maxOutputTokens)
+        put(tokenKey, request.maxOutputTokens.coerceIn(1, 16384))
         if (!isReasoning && request.temperature != null) {
-          put("temperature", request.temperature.toDouble())
+          put("temperature", request.temperature.toDouble().coerceIn(0.0, 2.0))
         }
         put(
           "messages",
@@ -286,7 +295,36 @@ class OpenAiCompatibleClient(
                   add(
                     buildJsonObject {
                       put("role", "user")
-                      put("content", msg.text)
+                      if (msg.images.isEmpty()) {
+                        put("content", msg.text)
+                      } else {
+                        put(
+                          "content",
+                          buildJsonArray {
+                            if (msg.text.isNotEmpty()) {
+                              add(
+                                buildJsonObject {
+                                  put("type", "text")
+                                  put("text", msg.text)
+                                }
+                              )
+                            }
+                            for (img in msg.images) {
+                              add(
+                                buildJsonObject {
+                                  put("type", "image_url")
+                                  put(
+                                    "image_url",
+                                    buildJsonObject {
+                                      put("url", "data:${img.mimeType};base64,${img.base64Data}")
+                                    }
+                                  )
+                                }
+                              )
+                            }
+                          }
+                        )
+                      }
                     }
                   )
                 }
@@ -464,7 +502,7 @@ class OpenAiCompatibleClient(
   }
 
   private fun classifyErrorMessage(status: Int, msg: String): AiProviderErrorKind {
-    val lower = msg.lowercase()
+    val lower = msg.lowercase(Locale.ROOT)
     return when {
       status == 401 || status == 403 || "invalid api key" in lower || "incorrect api key" in lower || "unauthorized" in lower ->
         AiProviderErrorKind.AUTH_FAILED

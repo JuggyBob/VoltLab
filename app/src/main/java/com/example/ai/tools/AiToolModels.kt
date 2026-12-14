@@ -8,7 +8,14 @@ import com.example.model.CircuitProject
 import com.example.model.LocalizedCatalogBundle
 import com.example.model.ParameterSweepPoint
 import com.example.model.SimulationSnapshot
+import com.example.simulation.CircuitOverstressSummary
+import com.example.simulation.MonteCarloConfig
+import com.example.simulation.MonteCarloEngine
+import com.example.simulation.MonteCarloResult
+import com.example.simulation.OverstressAnalyzer
 import com.example.simulation.TheveninResult
+import com.example.simulation.TroubleshootingCoachEngine
+import com.example.simulation.TroubleshootingCoachReport
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -77,6 +84,21 @@ interface CircuitWorkbenchGateway {
     netB: Int,
   ): TheveninResult
 
+  suspend fun runMonteCarlo(config: MonteCarloConfig): MonteCarloResult {
+    val st = snapshot()
+    return MonteCarloEngine.run(st.project, config, st.localization)
+  }
+
+  fun analyzeOverstress(): CircuitOverstressSummary {
+    val st = snapshot()
+    return OverstressAnalyzer.analyze(st.project, st.simulation)
+  }
+
+  fun diagnoseTroubleshootingCoach(): TroubleshootingCoachReport {
+    val st = snapshot()
+    return TroubleshootingCoachEngine.analyze(st.project, st.simulation, st.localization)
+  }
+
   suspend fun applyMutation(
     expectedRevision: Long,
     mutator: (CircuitProject) -> Result<CircuitMutationResult>,
@@ -132,6 +154,16 @@ sealed interface AiValidatedBatchOp {
   data class SetNetLabel(
     val netId: Int,
     val label: String,
+  ) : AiValidatedBatchOp
+
+  data object AutoArrangeCircuit : AiValidatedBatchOp
+
+  data class CreateHierarchicalSubcircuit(
+    val subcircuitId: String,
+    val instanceId: String,
+    val name: String,
+    val shortPrefix: String,
+    val componentIds: Set<String>,
   ) : AiValidatedBatchOp
 }
 

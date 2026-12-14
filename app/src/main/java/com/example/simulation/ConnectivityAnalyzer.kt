@@ -1,7 +1,9 @@
 package com.example.simulation
 
 import com.example.catalog.ComponentCatalog
+import com.example.model.CircuitProject
 import com.example.model.ConnectivityReport
+import com.example.model.HierarchicalSubcircuitDef
 import com.example.model.LocalizedCatalogBundle
 import com.example.model.PlacedComponent
 import com.example.model.SimulationWarning
@@ -10,17 +12,48 @@ import com.example.model.WarningSeverity
 import com.example.model.Wire
 
 object ConnectivityAnalyzer {
+  fun analyzeProject(
+    project: CircuitProject,
+    strings: UiStrings? = null,
+    catalog: LocalizedCatalogBundle? = null,
+    librarySubcircuits: List<HierarchicalSubcircuitDef> = emptyList(),
+  ): ConnectivityReport {
+    if (project.components.none { it.typeId == HierarchicalSubcircuitDef.TYPE_ID }) {
+      return analyze(project.components, project.wires, strings, catalog, project.subcircuitDefinitions + librarySubcircuits)
+    }
+    val expanded = SubcircuitExpander.expand(project, librarySubcircuits)
+    val flatReport = analyze(expanded.flatProject.components, expanded.flatProject.wires, strings, catalog)
+    val mappedNets = flatReport.netByTerminal.toMutableMap()
+    val mappedConnected = flatReport.connectedTerminals.toMutableSet()
+    for ((portKey, virtualKey) in expanded.subcircuitPortBindings) {
+      flatReport.netByTerminal[virtualKey]?.let { mappedNets[portKey] = it }
+      if (virtualKey in flatReport.connectedTerminals) mappedConnected.add(portKey)
+    }
+    val allWarnings =
+      (expanded.expansionErrors + flatReport.warnings).map { w ->
+        val topId = w.componentId?.let { expanded.virtualToTopParentId[it] ?: it }
+        w.copy(componentId = topId)
+      }
+    return flatReport.copy(
+      netByTerminal = mappedNets,
+      connectedTerminals = mappedConnected,
+      warnings = allWarnings,
+      floatingComponents = flatReport.floatingComponents.map { expanded.virtualToTopParentId[it] ?: it }.distinct(),
+    )
+  }
+
   fun analyze(
     components: List<PlacedComponent>,
     wires: List<Wire>,
     strings: UiStrings? = null,
     catalog: LocalizedCatalogBundle? = null,
+    subcircuits: List<HierarchicalSubcircuitDef> = emptyList(),
   ): ConnectivityReport {
     val terminals = mutableListOf<Pair<String, String>>()
     val terminalIndex = mutableMapOf<Pair<String, String>, Int>()
 
     for (comp in components) {
-      val def = ComponentCatalog.find(comp.typeId) ?: continue
+      val def = ComponentCatalog.resolve(comp, subcircuits) ?: continue
       for (pin in def.pins) {
         val key = comp.id to pin.id
         terminalIndex[key] = terminals.size
@@ -104,33 +137,37 @@ object ConnectivityAnalyzer {
     }
 
     val warnings = mutableListOf<SimulationWarning>()
+    var implicitPowerRailGround = false
     val groundRoot: Int? =
       if (explicitGroundIndices.isNotEmpty()) {
         find(explicitGroundIndices.first())
       } else {
         // Fallback: choose negative terminal of first voltage source or battery or MCU gnd
-        val fallbackIdx =
+        val fallbackPair =
           components.firstNotNullOfOrNull { comp ->
-            when (comp.typeId) {
-              "dc_voltage_source",
-              "ac_voltage_source",
-              "battery",
-              "battery_pack",
-              "function_generator",
-              "pulse_generator" -> terminalIndex[comp.id to "neg"]
-              "clock_generator",
-              "arduino_uno",
-              "arduino_nano",
-              "arduino_mega",
-              "esp32",
-              "rpi_pico",
-              "generic_mcu",
-              "timer_555" -> terminalIndex[comp.id to "gnd"]
-              else -> null
-            }
+            val idx =
+              when (comp.typeId) {
+                "dc_voltage_source",
+                "ac_voltage_source",
+                "battery",
+                "battery_pack",
+                "function_generator",
+                "pulse_generator" -> terminalIndex[comp.id to "neg"]
+                "clock_generator",
+                "arduino_uno",
+                "arduino_nano",
+                "arduino_mega",
+                "esp32",
+                "rpi_pico",
+                "generic_mcu",
+                "timer_555" -> terminalIndex[comp.id to "gnd"]
+                else -> null
+              }
+            idx?.let { comp to it }
           }
-        if (fallbackIdx != null) {
-          val sourceLabel = components.firstOrNull()?.label ?: (strings?.get("conn_source_noun") ?: "source")
+        if (fallbackPair != null) {
+          val (fallbackComp, fallbackIdx) = fallbackPair
+          val sourceLabel = fallbackComp.label.ifBlank { strings?.get("conn_source_noun") ?: "source" }
           warnings.add(
             SimulationWarning(
               WarningSeverity.WARNING,
@@ -141,15 +178,69 @@ object ConnectivityAnalyzer {
           )
           find(fallbackIdx)
         } else {
-          warnings.add(
-            SimulationWarning(
-              WarningSeverity.ERROR,
-              strings?.get("conn_no_gnd_title") ?: "Missing Ground Reference",
-              strings?.get("conn_no_gnd_msg")
-                ?: "Place a Ground (GND) symbol and connect it to your circuit's return node.",
+          val powerRails = components.filter { it.typeId == "power_rail" }
+          val zeroRailPair =
+            powerRails.firstNotNullOfOrNull { rail ->
+              val def = ComponentCatalog.find(rail.typeId) ?: return@firstNotNullOfOrNull null
+              val v = com.example.model.UnitFormatter.getDouble(def, rail.params, "voltage")
+              if (kotlin.math.abs(v) < 1e-6) terminalIndex[rail.id to "vcc"]?.let { rail to it } else null
+            }
+          if (zeroRailPair != null) {
+            val (zeroRail, zeroRailIdx) = zeroRailPair
+            val railLabel = zeroRail.label.ifBlank { strings?.get("conn_source_noun") ?: "power rail" }
+            warnings.add(
+              SimulationWarning(
+                WarningSeverity.WARNING,
+                strings?.get("conn_auto_gnd_title") ?: "No Explicit Ground",
+                strings?.format("conn_auto_gnd_msg", railLabel)
+                  ?: "Add a Ground (GND) component for standard nodal reference. Temporarily referencing $railLabel as 0 V.",
+              )
             )
-          )
-          null
+            find(zeroRailIdx)
+          } else if (powerRails.isNotEmpty()) {
+            val railLabel = powerRails.first().label
+            implicitPowerRailGround = true
+            warnings.add(
+              SimulationWarning(
+                WarningSeverity.WARNING,
+                strings?.get("conn_auto_gnd_title") ?: "No Explicit Ground",
+                strings?.format("conn_auto_gnd_msg", railLabel)
+                  ?: "Add a Ground (GND) component for standard nodal reference. Temporarily referencing $railLabel return as 0 V.",
+              )
+            )
+            null
+          } else {
+            val internalGndComp =
+              components.firstOrNull {
+                it.typeId in setOf(
+                  "logic_switch",
+                  "digital_io_pin",
+                  "gate_and",
+                  "gate_or",
+                  "gate_not",
+                  "gate_nand",
+                  "gate_nor",
+                  "gate_xor",
+                  "gate_xnor",
+                  "gate_buffer",
+                  "gate_tristate",
+                )
+              }
+            if (internalGndComp != null) {
+              implicitPowerRailGround = true
+              null
+            } else {
+              warnings.add(
+                SimulationWarning(
+                  WarningSeverity.ERROR,
+                  strings?.get("conn_no_gnd_title") ?: "Missing Ground Reference",
+                  strings?.get("conn_no_gnd_msg")
+                    ?: "Place a Ground (GND) symbol and connect it to your circuit's return node.",
+                )
+              )
+              null
+            }
+          }
         }
       }
 
@@ -176,7 +267,7 @@ object ConnectivityAnalyzer {
     val floatingComponents = mutableListOf<String>()
 
     for (comp in components) {
-      val def = ComponentCatalog.find(comp.typeId) ?: continue
+      val def = ComponentCatalog.resolve(comp, subcircuits) ?: continue
       if (comp.typeId == "ground" || comp.typeId == "junction") continue
 
       var connectedCount = 0
@@ -205,7 +296,7 @@ object ConnectivityAnalyzer {
 
     // Detect shorted 2-terminal components (both pins on same net)
     for (comp in components) {
-      val def = ComponentCatalog.find(comp.typeId) ?: continue
+      val def = ComponentCatalog.resolve(comp, subcircuits) ?: continue
       if (def.pins.size == 2) {
         val n1 = netByTerminal[comp.id to def.pins[0].id]
         val n2 = netByTerminal[comp.id to def.pins[1].id]
@@ -225,7 +316,7 @@ object ConnectivityAnalyzer {
 
     return ConnectivityReport(
       netByTerminal = netByTerminal,
-      groundNetId = if (groundRoot != null) 0 else null,
+      groundNetId = if (groundRoot != null || implicitPowerRailGround) 0 else null,
       floatingComponents = floatingComponents,
       unconnectedPins = unconnectedPins,
       warnings = warnings,

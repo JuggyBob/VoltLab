@@ -244,7 +244,7 @@ object SemiconductorCatalog {
             operatingPrinciple = "Positive Gate–Source voltage Vgs > Vth forms an inverted N-channel between Drain and Source.",
             characteristics = listOf("Insulated gate (~10¹² Ω DC impedance)", "Cutoff, Triode/Ohmic, and Saturation regions"),
             applications = listOf("PWM motor & LED dimming", "SMPS power stages", "CMOS logic inverters"),
-            advantagesAndLimitations = "Very low conduction loss and zero DC gate drive current; sensitive to ESD on the gate.",
+            advantagesAndLimitations = "Very low conduction loss and zero DC gate drive current; sensitive to ESD on the gate. Note: this simplified Shichman–Hodges model omits the intrinsic body diode—always add an external flyback diode across inductive loads.",
             equations =
               listOf(
                 FormulaEntry("Saturation Region", "I_D = ½ · K_p · (V_GS - V_th)²", "When V_DS ≥ V_GS - V_th."),
@@ -275,7 +275,7 @@ object SemiconductorCatalog {
             operatingPrinciple = "Negative Vgs induces a P-type conductive channel from Source to Drain.",
             characteristics = listOf("Turns ON when V_S - V_G > |Vth|", "Complements N-MOSFET in CMOS"),
             applications = listOf("Reverse-polarity protection", "High-side battery switching", "CMOS gates"),
-            advantagesAndLimitations = "Slightly higher Rds(on) than equivalent N-MOSFETs due to lower hole mobility.",
+            advantagesAndLimitations = "Slightly higher Rds(on) than equivalent N-MOSFETs due to lower hole mobility. Note: this simplified Shichman–Hodges model omits the intrinsic body diode—add an external flyback diode across inductive loads.",
             equations = listOf(FormulaEntry("Conduction Condition", "V_SG > |V_th|", "Source at positive rail, Drain to load.")),
             practicalExample = "Tie Source to +12 V; pulling Gate to 0 V switches the load fully on.",
           ),

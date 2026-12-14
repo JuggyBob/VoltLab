@@ -16,11 +16,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -64,6 +63,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -135,7 +135,7 @@ private fun buildOnboardingPages(strings: com.example.model.UiStrings): List<Onb
         strings["onboarding_page2_b3"],
       ),
       icon = Icons.Rounded.Memory,
-      artworkKind = 0,
+      artworkKind = 2,
     ),
     OnboardingHeroPage(
       tag = "PAGE_MNA",
@@ -179,8 +179,6 @@ private fun buildOnboardingPages(strings: com.example.model.UiStrings): List<Onb
   )
 }
 
-private const val TOTAL_ONBOARDING_PAGES = 6
-
 @Composable
 fun OnboardingScreen(
   preferences: EditorPreferences,
@@ -193,11 +191,12 @@ fun OnboardingScreen(
   val tokens = VoltLabThemeTokens.current
   val strings = LocalStrings.current
   val pages = remember(strings) { buildOnboardingPages(strings) }
-  var currentPage by remember { mutableIntStateOf(0) }
+  val totalPages = pages.size + 1
+  var currentPage by rememberSaveable { mutableIntStateOf(0) }
   var dragAccumulator by remember { mutableFloatStateOf(0f) }
 
-  BackHandler(enabled = currentPage > 0) {
-    if (currentPage > 0) currentPage -= 1
+  BackHandler {
+    if (currentPage > 0) currentPage -= 1 else onCompleteOnboarding()
   }
 
   Column(
@@ -233,7 +232,7 @@ fun OnboardingScreen(
           Column {
             Text("VoltLab", style = MaterialTheme.typography.titleMedium, color = tokens.textPrimary)
             Text(
-              text = strings.format("onboarding_step_of", currentPage + 1, TOTAL_ONBOARDING_PAGES),
+              text = strings.format("onboarding_step_of", currentPage + 1, totalPages),
               style = MaterialTheme.typography.labelSmall,
               color = tokens.textSecondary,
             )
@@ -259,7 +258,7 @@ fun OnboardingScreen(
                 onDragStart = { dragAccumulator = 0f },
                 onHorizontalDrag = { _, dragAmount -> dragAccumulator += dragAmount },
                 onDragEnd = {
-                  if (dragAccumulator < -72f && currentPage < TOTAL_ONBOARDING_PAGES - 1) {
+                  if (dragAccumulator < -72f && currentPage < totalPages - 1) {
                     currentPage += 1
                   } else if (dragAccumulator > 72f && currentPage > 0) {
                     currentPage -= 1
@@ -306,7 +305,7 @@ fun OnboardingScreen(
           verticalAlignment = Alignment.CenterVertically,
         ) {
           val dotMs = if (tokens.animationsEnabled) 180 else 0
-          repeat(TOTAL_ONBOARDING_PAGES) { idx ->
+          repeat(totalPages) { idx ->
             val selected = currentPage == idx
             val width by animateDpAsState(
               targetValue = if (selected) 24.dp else 7.dp,
@@ -349,7 +348,7 @@ fun OnboardingScreen(
             }
           }
 
-          val isLastPage = currentPage == TOTAL_ONBOARDING_PAGES - 1
+          val isLastPage = currentPage == totalPages - 1
           Button(
             onClick = {
               if (isLastPage) {
@@ -478,7 +477,6 @@ private fun OnboardingFeaturePage(page: OnboardingHeroPage) {
   }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun OnboardingPreferencesPage(
   preferences: EditorPreferences,
@@ -590,7 +588,11 @@ private fun OnboardingPreferencesPage(
           Icon(Icons.Rounded.TextFields, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
           Text(strings["settings_font_family"], style = MaterialTheme.typography.titleSmall, color = tokens.textPrimary)
         }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+          modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("onboarding_font_row"),
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
           curatedFonts.forEach { fontDef ->
             VoltLabFilterChip(
               selected = preferences.fontFamilyId == fontDef.id,

@@ -1,13 +1,17 @@
 package com.example.update
 
+import android.os.Build
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.Locale
 
 data class HttpTextResponse(
   val statusCode: Int,
@@ -21,6 +25,10 @@ interface UpdateHttpTransport {
 class UrlConnectionUpdateHttpTransport(
   private val userAgent: String = "VoltLab-Android",
 ) : UpdateHttpTransport {
+  companion object {
+    private const val MAX_RESPONSE_BYTES = 2 * 1024 * 1024
+  }
+
   override fun getText(url: String): HttpTextResponse {
     val conn = (URL(url).openConnection() as HttpURLConnection)
     try {
@@ -34,7 +42,24 @@ class UrlConnectionUpdateHttpTransport(
 
       val code = conn.responseCode
       val stream = if (code in 200..299) conn.inputStream else conn.errorStream
-      val text = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+      val text =
+        stream?.use { input ->
+          val out = ByteArrayOutputStream()
+          val buf = ByteArray(8 * 1024)
+          var total = 0
+          while (true) {
+            val read = input.read(buf)
+            if (read < 0) break
+            if (read > 0) {
+              if (total + read > MAX_RESPONSE_BYTES) {
+                throw IOException("Release metadata payload exceeded $MAX_RESPONSE_BYTES bytes")
+              }
+              out.write(buf, 0, read)
+              total += read
+            }
+          }
+          out.toString(Charsets.UTF_8.name())
+        }.orEmpty()
       return HttpTextResponse(statusCode = code, body = text)
     } finally {
       conn.disconnect()
@@ -64,6 +89,8 @@ class GitHubUpdateChecker(
         val response =
           try {
             transport.getText(endpointUrl)
+          } catch (e: CancellationException) {
+            throw e
           } catch (e: IOException) {
             return@withContext UpdateCheckResult.NetworkError(e.message ?: "Network unavailable")
           } catch (e: Exception) {
@@ -83,7 +110,7 @@ class GitHubUpdateChecker(
             return@withContext UpdateCheckResult.InvalidResponse(e.message ?: "Invalid release JSON")
           }
 
-        if (dto.draft) {
+        if (dto.draft || dto.prerelease) {
           return@withContext UpdateCheckResult.NoPublishedReleases
         }
 
@@ -92,7 +119,7 @@ class GitHubUpdateChecker(
             ?: return@withContext UpdateCheckResult.InvalidResponse("Unparseable version tag: ${dto.tag_name}")
         val currentSemVer =
           SemVer.parseOrNull(currentVersionName)
-            ?: SemVer(1, 0, 0)
+            ?: return@withContext UpdateCheckResult.UpToDate(currentVersionName)
 
         if (remoteSemVer > currentSemVer) {
           val apkAsset = selectBestApkAsset(dto.assets)
@@ -123,12 +150,21 @@ class GitHubUpdateChecker(
           it.browser_download_url.startsWith("https://", ignoreCase = true)
       }
     if (apks.isEmpty()) return null
-    return apks.maxByOrNull { asset ->
-      val lower = asset.name.lowercase()
+    val sizedOrAll = apks.filter { it.size > 0L }.ifEmpty { apks }
+    val supportedAbis = (Build.SUPPORTED_ABIS ?: emptyArray()).map { it.lowercase(Locale.ROOT) }
+    val knownAbiTokens = listOf("arm64-v8a", "armeabi-v7a", "x86_64", "x86")
+    return sizedOrAll.maxByOrNull { asset ->
+      val lower = asset.name.lowercase(Locale.ROOT)
       var score = 0
       if ("voltlab" in lower) score += 20
       if ("release" in lower) score += 15
-      if ("universal" in lower || "arm64" in lower) score += 5
+      if ("universal" in lower) score += 12
+      val matchingAbiIdx = supportedAbis.indexOfFirst { abi -> abi in lower }
+      if (matchingAbiIdx >= 0) {
+        score += (30 - matchingAbiIdx * 5).coerceAtLeast(10)
+      } else if (knownAbiTokens.any { it in lower } && "universal" !in lower) {
+        score -= 25
+      }
       if ("unsigned" in lower) score -= 50
       if ("debug" in lower) score -= 40
       score
