@@ -21,7 +21,7 @@ const side = [
 ---
 <BaseLayout
   title="Docs — VoltLab"
-  description="VoltLab essentials: getting started, the schematic/realistic/breadboard editor, MNA simulation modes, virtual instruments, guided lessons, SPICE & QR sharing, the optional BYOK AI assistant, themes, privacy and building from source."
+  description="VoltLab essentials (built in Kotlin): getting started, the schematic/realistic/breadboard editor, MNA simulation modes, virtual instruments, guided lessons, SPICE & QR sharing, the optional BYOK AI assistant, themes, privacy and building from source."
   current="docs"
 >
   <div class="docs-shell">
@@ -144,7 +144,7 @@ const side = [
 
         <section id="building">
           <h2>Building from source</h2>
-          <p>Requires Android Studio (or SDK CLI tools), JDK 17+ (CI uses 21) and Android SDK Platform 36.</p>
+          <p>VoltLab is written in <b>Kotlin</b> (Jetpack Compose / Material 3). Building from source requires Android Studio (or SDK CLI tools), JDK 17+ (CI uses 21) and Android SDK Platform 36.</p>
           <ul>
             <li><code>git clone https://github.com/JuggyBob/VoltLab.git</code></li>
             <li><code>base64 -d debug.keystore.base64 &gt; debug.keystore</code> (throwaway CI debug key)</li>
