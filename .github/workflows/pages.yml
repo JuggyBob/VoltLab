@@ -1,6 +1,8 @@
 name: Deploy website
 
 on:
+  schedule:
+    - cron: '43 5 * * *'
   push:
     branches: [main]
     paths:
@@ -32,6 +34,8 @@ jobs:
           cache-dependency-path: website/package-lock.json
       - run: npm ci
       - run: npm run build
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

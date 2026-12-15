@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import { releaseTag, releaseUrl } from "../data/release";
 
 const base = import.meta.env.BASE_URL.endsWith("/") ? import.meta.env.BASE_URL : import.meta.env.BASE_URL + "/";
 const repo = "https://github.com/JuggyBob/VoltLab";
@@ -32,7 +33,7 @@ const side = [
 
       <article class="docs-body">
         <h1>Documentation</h1>
-        <p class="lead">The short version — everything essential to get productive in VoltLab. For the full feature tour, the repository <a href={`${blob}README.md`} target="_blank" rel="noopener">README</a> goes deeper, and the <a href={`${repo}/releases/tag/v2.0.0`} target="_blank" rel="noopener">2.0.0 release notes</a> document every change since 1.0.0.</p>
+        <p class="lead">The short version — everything essential to get productive in VoltLab. For the full feature tour, the repository <a href={`${blob}README.md`} target="_blank" rel="noopener">README</a> goes deeper, and the <a href={releaseUrl} target="_blank" rel="noopener">{releaseTag ? `${releaseTag} release notes` : "Latest release notes"}</a> document every change since 1.0.0.</p>
 
         <section id="getting-started">
           <h2>Getting started</h2>
@@ -152,7 +153,7 @@ const side = [
             <li><code>./gradlew :app:assembleDebug</code> — debug APK</li>
           </ul>
           <p>Release signing uses environment-provided keystore credentials (<code>KEYSTORE_PATH</code>, <code>STORE_PASSWORD</code>, <code>KEY_PASSWORD</code>, alias <code>upload</code>) — private keys never live in the repository. Contributions welcome: read <a href={`${blob}CONTRIBUTING.md`} target="_blank" rel="noopener">CONTRIBUTING.md</a> first.</p>
-          <div class="callout"><b>Updating:</b> VoltLab checks <a href={`${repo}/releases`} target="_blank" rel="noopener">GitHub releases</a> for new versions, verifies the APK's package, version and signing certificate, then hands off to the Android installer. Current release: <b>v2.0.0</b>.</div>
+          <div class="callout"><b>Updating:</b> VoltLab checks <a href={`${repo}/releases`} target="_blank" rel="noopener">GitHub releases</a> for new versions, verifies the APK's package, version and signing certificate, then hands off to the Android installer. Current release: <b>{releaseTag || "the latest on GitHub"}</b>.</div>
         </section>
       </article>
     </div>
