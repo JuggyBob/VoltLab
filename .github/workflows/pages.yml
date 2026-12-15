@@ -1,6 +1,8 @@
 name: Deploy website
 
 on:
+  release:
+    types: [published]
   schedule:
     - cron: '43 5 * * *'
   push:
