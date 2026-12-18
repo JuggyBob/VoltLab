@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
+import com.example.ai.data.AiPreferencesRepository
 import com.example.ai.model.AiProviderCatalog
 import com.example.ai.model.AiProviderConfig
 import com.example.ai.model.AiProviderId
@@ -37,6 +38,7 @@ import com.example.model.Wire
 import com.example.model.WirePoint
 import com.example.simulation.CircuitSimulator
 import com.example.ui.VoltLabApp
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -137,29 +139,46 @@ class FinalPolishVerificationTest {
 
   @Test
   fun aiToolsSettings_modelResetAndRecommendedSectionWorkCleanly() {
-    composeTestRule.setContent { VoltLabApp() }
-    composeTestRule.skipOnboardingIfShown()
-
-    composeTestRule.onNodeWithTag("tab_settings").performClick()
-    composeTestRule.waitForIdle()
-    composeTestRule.onNodeWithTag("settings_cat_ai_tools").performScrollTo().performClick()
-    composeTestRule.waitForIdle()
-
-    composeTestRule.onNodeWithTag("ai_model_id_input").performScrollTo().assertIsDisplayed()
-    composeTestRule.onNodeWithTag("ai_reset_model_btn").performScrollTo().assertIsDisplayed()
-    composeTestRule.onNodeWithTag("ai_refresh_models_btn").performScrollTo().assertIsDisplayed()
-    composeTestRule.onNodeWithTag("ai_recommended_models_row").performScrollTo().assertIsDisplayed()
-
-    // Edit model ID -> reset button restores provider default model ID
-    composeTestRule.onNodeWithTag("ai_model_id_input").performTextReplacement("custom-temp-model-99")
-    composeTestRule.waitUntil(timeoutMillis = 5000) {
-      composeTestRule.onAllNodesWithText("custom-temp-model-99", substring = true).fetchSemanticsNodes().isNotEmpty()
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    val aiPrefs = AiPreferencesRepository(context)
+    val previousSettings = runBlocking { aiPrefs.aiSettings.first() }
+    val geminiDefault = AiProviderCatalog.find(AiProviderId.GEMINI).defaultModelId
+    runBlocking {
+      aiPrefs.updateSettings {
+        it.copy(
+          activeProvider = AiProviderId.GEMINI,
+          providerConfigs = it.providerConfigs + (AiProviderId.GEMINI to it.configFor(AiProviderId.GEMINI).copy(selectedModelId = geminiDefault)),
+        )
+      }
     }
 
-    composeTestRule.onNodeWithTag("ai_reset_model_btn").performClick()
-    composeTestRule.waitUntil(timeoutMillis = 5000) {
-      composeTestRule.onAllNodesWithText(AiProviderCatalog.find(AiProviderId.GEMINI).defaultModelId, substring = true)
-        .fetchSemanticsNodes().isNotEmpty()
+    try {
+      composeTestRule.setContent { VoltLabApp() }
+      composeTestRule.skipOnboardingIfShown()
+
+      composeTestRule.onNodeWithTag("tab_settings").performClick()
+      composeTestRule.waitForIdle()
+      composeTestRule.onNodeWithTag("settings_cat_ai_tools").performScrollTo().performClick()
+      composeTestRule.waitForIdle()
+
+      composeTestRule.onNodeWithTag("ai_model_id_input").performScrollTo().assertIsDisplayed()
+      composeTestRule.onNodeWithTag("ai_reset_model_btn").performScrollTo().assertIsDisplayed()
+      composeTestRule.onNodeWithTag("ai_refresh_models_btn").performScrollTo().assertIsDisplayed()
+      composeTestRule.onNodeWithTag("ai_recommended_models_row").performScrollTo().assertIsDisplayed()
+
+      // Edit model ID -> reset button restores provider default model ID
+      composeTestRule.onNodeWithTag("ai_model_id_input").performTextReplacement("custom-temp-model-99")
+      composeTestRule.waitUntil(timeoutMillis = 5000) {
+        composeTestRule.onAllNodesWithText("custom-temp-model-99", substring = true).fetchSemanticsNodes().isNotEmpty()
+      }
+
+      composeTestRule.onNodeWithTag("ai_reset_model_btn").performClick()
+      composeTestRule.waitUntil(timeoutMillis = 5000) {
+        composeTestRule.onAllNodesWithText(geminiDefault, substring = true)
+          .fetchSemanticsNodes().isNotEmpty()
+      }
+    } finally {
+      runBlocking { aiPrefs.updateSettings { previousSettings } }
     }
   }
 

@@ -112,9 +112,13 @@ import com.example.ui.theme.TabularMonoMedium
 import com.example.ui.theme.VoltLabThemeTokens
 import com.example.ui.theme.WarningAmberColor
 import com.example.ui.theme.contrastingContentColor
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlin.math.cos
 import kotlin.math.roundToInt
@@ -665,11 +669,40 @@ internal fun AiToolsSettingsSubscreen(
 
         HorizontalDivider(color = tokens.borderSubtle)
 
+        val modelSaveGen = remember(activeProvider) { AtomicInteger(0) }
+        val modelSaveMutex = remember(activeProvider) { Mutex() }
+        var modelSaveJob by remember(activeProvider) { mutableStateOf<Job?>(null) }
+        var completedModelSaveGen by remember(activeProvider) { mutableIntStateOf(0) }
         var modelDraft by remember(activeProvider) { mutableStateOf(config.selectedModelId) }
         var pendingModelSync by remember(activeProvider) { mutableStateOf<String?>(null) }
-        LaunchedEffect(activeProvider, config.selectedModelId) {
-          if (pendingModelSync == config.selectedModelId) pendingModelSync = null
-          else if (pendingModelSync == null && config.selectedModelId != modelDraft) modelDraft = config.selectedModelId
+        val persistModelId: (String) -> Unit = { target ->
+          val provider = activeProvider
+          val clean = target.trim()
+          val gen = modelSaveGen.incrementAndGet()
+          modelSaveJob?.cancel()
+          pendingModelSync = clean
+          modelSaveJob =
+            scope.launch {
+              modelSaveMutex.withLock {
+                if (gen != modelSaveGen.get()) return@withLock
+                aiPreferencesRepository.updateProviderConfig(provider) { cfg ->
+                  if (gen != modelSaveGen.get()) cfg else cfg.copy(selectedModelId = clean)
+                }
+                if (gen == modelSaveGen.get()) {
+                  completedModelSaveGen = gen
+                }
+              }
+            }
+        }
+        LaunchedEffect(activeProvider, config.selectedModelId, completedModelSaveGen) {
+          val pending = pendingModelSync
+          if (pending != null) {
+            if (config.selectedModelId == pending && completedModelSaveGen == modelSaveGen.get()) {
+              pendingModelSync = null
+            }
+          } else if (config.selectedModelId != modelDraft) {
+            modelDraft = config.selectedModelId
+          }
         }
 
         // Model Input, Reset-to-Default, Discovery & Curated + Discovered Chip Strips
@@ -682,11 +715,7 @@ internal fun AiToolsSettingsSubscreen(
             value = modelDraft,
             onValueChange = { mid ->
               modelDraft = mid
-              val clean = mid.trim()
-              pendingModelSync = clean
-              scope.launch {
-                aiPreferencesRepository.updateProviderConfig(activeProvider) { it.copy(selectedModelId = clean) }
-              }
+              persistModelId(mid)
             },
             label = { Text(strings["ai_settings_model_id"]) },
             placeholder = { Text(descriptor.defaultModelId.ifBlank { "model-id" }) },
@@ -699,12 +728,7 @@ internal fun AiToolsSettingsSubscreen(
             Surface(
               onClick = {
                 modelDraft = descriptor.defaultModelId
-                pendingModelSync = descriptor.defaultModelId
-                scope.launch {
-                  aiPreferencesRepository.updateProviderConfig(activeProvider) {
-                    it.copy(selectedModelId = descriptor.defaultModelId)
-                  }
-                }
+                persistModelId(descriptor.defaultModelId)
               },
               enabled = canReset,
               shape = RoundedCornerShape(10.dp),
@@ -805,9 +829,8 @@ internal fun AiToolsSettingsSubscreen(
                 selected = selected,
                 label = m.displayName,
                 onClick = {
-                  scope.launch {
-                    aiPreferencesRepository.updateProviderConfig(activeProvider) { it.copy(selectedModelId = m.id) }
-                  }
+                  modelDraft = m.id
+                  persistModelId(m.id)
                 },
                 modifier = Modifier.testTag("ai_model_chip_${m.id}"),
               )
@@ -836,9 +859,8 @@ internal fun AiToolsSettingsSubscreen(
                 selected = selected,
                 label = m.displayName,
                 onClick = {
-                  scope.launch {
-                    aiPreferencesRepository.updateProviderConfig(activeProvider) { it.copy(selectedModelId = m.id) }
-                  }
+                  modelDraft = m.id
+                  persistModelId(m.id)
                 },
                 modifier = Modifier.testTag("ai_model_chip_${m.id}"),
               )

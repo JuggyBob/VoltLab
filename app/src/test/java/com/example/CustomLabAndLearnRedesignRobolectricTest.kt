@@ -49,6 +49,7 @@ import com.example.ui.VoltLabApp
 import com.example.ui.screens.CustomLabBenchScreen
 import com.example.ui.screens.CustomLabStudyScreen
 import com.example.ui.theme.VoltLabTheme
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -290,8 +291,9 @@ class CustomLabAndLearnRedesignRobolectricTest {
     val editorVm = EditorViewModel(projRepo, prefsRepo)
 
     val vault = AiKeyVault.getInstance(context)
-    vault.saveApiKey(AiProviderId.OPENAI, "sk-test-tutor-key-123456")
     val aiPrefs = AiPreferencesRepository(context)
+    val previousAiSettings = runBlocking { aiPrefs.aiSettings.first() }
+    vault.saveApiKey(AiProviderId.OPENAI, "sk-test-tutor-key-123456")
     runBlocking {
       aiPrefs.updateSettings { it.copy(activeProvider = AiProviderId.OPENAI, streamingEnabled = false) }
     }
@@ -311,49 +313,54 @@ class CustomLabAndLearnRedesignRobolectricTest {
     val bundle = LocalizationManager.loadEnglishBundle(context)
     var restudyClicked = false
 
-    composeTestRule.setContent {
-      CompositionLocalProvider(
-        LocalStrings provides bundle.ui,
-        com.example.i18n.LocalLocalizedCatalog provides bundle,
-      ) {
-        VoltLabTheme(themeMode = ThemeMode.DARK) {
-          CustomLabBenchScreen(
-            record = record,
-            viewModel = editorVm,
-            aiViewModel = aiVm,
-            aiSettings = AiSettings(activeProvider = AiProviderId.OPENAI, streamingEnabled = false),
-            customLabRepository = labRepo,
-            preferences = EditorPreferences(),
-            onOpenStudy = { restudyClicked = true },
-            onOpenAiSettings = {},
-            onNavigateBack = {},
-          )
+    try {
+      composeTestRule.setContent {
+        CompositionLocalProvider(
+          LocalStrings provides bundle.ui,
+          com.example.i18n.LocalLocalizedCatalog provides bundle,
+        ) {
+          VoltLabTheme(themeMode = ThemeMode.DARK) {
+            CustomLabBenchScreen(
+              record = record,
+              viewModel = editorVm,
+              aiViewModel = aiVm,
+              aiSettings = AiSettings(activeProvider = AiProviderId.OPENAI, streamingEnabled = false),
+              customLabRepository = labRepo,
+              preferences = EditorPreferences(),
+              onOpenStudy = { restudyClicked = true },
+              onOpenAiSettings = {},
+              onNavigateBack = {},
+            )
+          }
         }
       }
+      composeTestRule.waitForIdle()
+
+      // Restudy button works
+      composeTestRule.onNodeWithTag("custom_lab_restudy_btn").performClick()
+      assertTrue(restudyClicked)
+
+      // Open Socratic AI Tutor, send prompt, verify read-only banner & reply
+      composeTestRule.onNodeWithTag("custom_lab_tutor_btn").performScrollTo().performClick()
+      composeTestRule.waitForIdle()
+      composeTestRule.onNodeWithTag("tutor_mode_banner").assertIsDisplayed()
+      composeTestRule.onNodeWithTag("ai_input_field").performTextInput("What should I measure?")
+      composeTestRule.onNodeWithTag("ai_send_btn").performClick()
+      composeTestRule.waitUntil(timeoutMillis = 5000) {
+        composeTestRule.onAllNodesWithTag("ai_messages_list").fetchSemanticsNodes().isNotEmpty()
+      }
+      composeTestRule.waitForIdle()
+      composeTestRule.onNodeWithText("What should I measure?").assertIsDisplayed()
+
+      // Close and reopen tutor overlay -> thread persists
+      composeTestRule.onNodeWithTag("ai_close_btn").performClick()
+      composeTestRule.waitForIdle()
+      composeTestRule.onNodeWithTag("custom_lab_tutor_btn").performScrollTo().performClick()
+      composeTestRule.waitForIdle()
+      composeTestRule.onNodeWithText("What should I measure?").assertIsDisplayed()
+    } finally {
+      vault.clearAllKeys()
+      runBlocking { aiPrefs.updateSettings { previousAiSettings } }
     }
-    composeTestRule.waitForIdle()
-
-    // Restudy button works
-    composeTestRule.onNodeWithTag("custom_lab_restudy_btn").performClick()
-    assertTrue(restudyClicked)
-
-    // Open Socratic AI Tutor, send prompt, verify read-only banner & reply
-    composeTestRule.onNodeWithTag("custom_lab_tutor_btn").performScrollTo().performClick()
-    composeTestRule.waitForIdle()
-    composeTestRule.onNodeWithTag("tutor_mode_banner").assertIsDisplayed()
-    composeTestRule.onNodeWithTag("ai_input_field").performTextInput("What should I measure?")
-    composeTestRule.onNodeWithTag("ai_send_btn").performClick()
-    composeTestRule.waitUntil(timeoutMillis = 5000) {
-      composeTestRule.onAllNodesWithTag("ai_messages_list").fetchSemanticsNodes().isNotEmpty()
-    }
-    composeTestRule.waitForIdle()
-    composeTestRule.onNodeWithText("What should I measure?").assertIsDisplayed()
-
-    // Close and reopen tutor overlay -> thread persists
-    composeTestRule.onNodeWithTag("ai_close_btn").performClick()
-    composeTestRule.waitForIdle()
-    composeTestRule.onNodeWithTag("custom_lab_tutor_btn").performScrollTo().performClick()
-    composeTestRule.waitForIdle()
-    composeTestRule.onNodeWithText("What should I measure?").assertIsDisplayed()
   }
 }

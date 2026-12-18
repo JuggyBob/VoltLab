@@ -59,49 +59,57 @@ class VoltLabAiRobolectricTest {
   @Test
   fun settingsAiTools_supportsAllProvidersEncryptedKeyEntryAndCustomFields() {
     val context = ApplicationProvider.getApplicationContext<Context>()
-    AiKeyVault.getInstance(context).clearAllKeys()
+    val prefsRepo = AiPreferencesRepository(context)
+    val previousSettings = runBlocking { prefsRepo.aiSettings.first() }
+    val vault = AiKeyVault.getInstance(context)
+    vault.clearAllKeys()
 
-    composeTestRule.setContent { VoltLabApp() }
-    composeTestRule.skipOnboardingIfShown()
+    try {
+      composeTestRule.setContent { VoltLabApp() }
+      composeTestRule.skipOnboardingIfShown()
 
-    composeTestRule.onNodeWithTag("tab_settings").performClick()
-    composeTestRule.waitForIdle()
+      composeTestRule.onNodeWithTag("tab_settings").performClick()
+      composeTestRule.waitForIdle()
 
-    composeTestRule.onNodeWithTag("settings_cat_ai_tools").performScrollTo().assertIsDisplayed().performClick()
-    composeTestRule.waitForIdle()
+      composeTestRule.onNodeWithTag("settings_cat_ai_tools").performScrollTo().assertIsDisplayed().performClick()
+      composeTestRule.waitForIdle()
 
-    // Enter API key for Gemini and verify masked preview appears (not plaintext)
-    composeTestRule.onNodeWithTag("ai_set_key_btn").performScrollTo().performClick()
-    composeTestRule.onNodeWithTag("ai_key_input_field").performScrollTo().performTextInput("AIzaSyRobolectricTestKey1234")
-    composeTestRule.onNodeWithTag("ai_save_key_btn").performScrollTo().performClick()
-    composeTestRule.waitUntil(timeoutMillis = 5000) {
-      composeTestRule.onAllNodesWithText("1234", substring = true).fetchSemanticsNodes().isNotEmpty()
+      // Enter API key for Gemini and verify masked preview appears (not plaintext)
+      composeTestRule.onNodeWithTag("ai_set_key_btn").performScrollTo().performClick()
+      composeTestRule.onNodeWithTag("ai_key_input_field").performScrollTo().performTextInput("AIzaSyRobolectricTestKey1234")
+      composeTestRule.onNodeWithTag("ai_save_key_btn").performScrollTo().performClick()
+      composeTestRule.waitUntil(timeoutMillis = 5000) {
+        composeTestRule.onAllNodesWithText("1234", substring = true).fetchSemanticsNodes().isNotEmpty()
+      }
+
+      composeTestRule.onNodeWithTag("ai_key_status_text").assertIsDisplayed()
+      assertTrue(composeTestRule.onAllNodesWithText("AIzaSyRobolectricTestKey1234", substring = true).fetchSemanticsNodes().isEmpty())
+      assertTrue(composeTestRule.onAllNodesWithText("1234", substring = true).fetchSemanticsNodes().isNotEmpty())
+
+      // Switch to xAI -> region presets visible (DataStore update emits asynchronously)
+      composeTestRule.onNodeWithTag("ai_provider_carousel")
+        .performScrollTo()
+        .performScrollToNode(hasTestTag("ai_provider_chip_XAI"))
+      composeTestRule.onNodeWithTag("ai_provider_chip_XAI").performClick()
+      composeTestRule.waitUntil(timeoutMillis = 5000) {
+        composeTestRule.onAllNodesWithTag("ai_region_chip_global").fetchSemanticsNodes().isNotEmpty()
+      }
+      composeTestRule.onNodeWithTag("ai_region_chip_global").performScrollTo().assertIsDisplayed()
+      composeTestRule.onNodeWithTag("ai_region_chip_us").performScrollTo().assertIsDisplayed()
+
+      // Switch to Custom -> custom Base URL field visible (CUSTOM is at end of horizontal LazyRow)
+      composeTestRule.onNodeWithTag("ai_provider_carousel")
+        .performScrollTo()
+        .performScrollToNode(hasTestTag("ai_provider_chip_CUSTOM"))
+      composeTestRule.onNodeWithTag("ai_provider_chip_CUSTOM").performClick()
+      composeTestRule.waitUntil(timeoutMillis = 5000) {
+        composeTestRule.onAllNodesWithTag("ai_custom_base_url").fetchSemanticsNodes().isNotEmpty()
+      }
+      composeTestRule.onNodeWithTag("ai_custom_base_url").performScrollTo().assertIsDisplayed()
+    } finally {
+      vault.clearAllKeys()
+      runBlocking { prefsRepo.updateSettings { previousSettings } }
     }
-
-    composeTestRule.onNodeWithTag("ai_key_status_text").assertIsDisplayed()
-    assertTrue(composeTestRule.onAllNodesWithText("AIzaSyRobolectricTestKey1234", substring = true).fetchSemanticsNodes().isEmpty())
-    assertTrue(composeTestRule.onAllNodesWithText("1234", substring = true).fetchSemanticsNodes().isNotEmpty())
-
-    // Switch to xAI -> region presets visible (DataStore update emits asynchronously)
-    composeTestRule.onNodeWithTag("ai_provider_carousel")
-      .performScrollTo()
-      .performScrollToNode(hasTestTag("ai_provider_chip_XAI"))
-    composeTestRule.onNodeWithTag("ai_provider_chip_XAI").performClick()
-    composeTestRule.waitUntil(timeoutMillis = 5000) {
-      composeTestRule.onAllNodesWithTag("ai_region_chip_global").fetchSemanticsNodes().isNotEmpty()
-    }
-    composeTestRule.onNodeWithTag("ai_region_chip_global").performScrollTo().assertIsDisplayed()
-    composeTestRule.onNodeWithTag("ai_region_chip_us").performScrollTo().assertIsDisplayed()
-
-    // Switch to Custom -> custom Base URL field visible (CUSTOM is at end of horizontal LazyRow)
-    composeTestRule.onNodeWithTag("ai_provider_carousel")
-      .performScrollTo()
-      .performScrollToNode(hasTestTag("ai_provider_chip_CUSTOM"))
-    composeTestRule.onNodeWithTag("ai_provider_chip_CUSTOM").performClick()
-    composeTestRule.waitUntil(timeoutMillis = 5000) {
-      composeTestRule.onAllNodesWithTag("ai_custom_base_url").fetchSemanticsNodes().isNotEmpty()
-    }
-    composeTestRule.onNodeWithTag("ai_custom_base_url").performScrollTo().assertIsDisplayed()
   }
 
   @Test
@@ -112,6 +120,7 @@ class VoltLabAiRobolectricTest {
       saveApiKey(AiProviderId.OPENAI, "sk-robolectric-test-12345")
     }
     val prefsRepo = AiPreferencesRepository(context)
+    val previousSettings = runBlocking { prefsRepo.aiSettings.first() }
     runBlocking { prefsRepo.selectActiveProvider(AiProviderId.OPENAI) }
     val convRepo = AiConversationRepository(File(tmpDir, "chats"))
 
@@ -153,31 +162,35 @@ class VoltLabAiRobolectricTest {
 
     val enStrings = LocalizationManager.loadEnglishBundle(context).ui
 
-    composeTestRule.setContent {
-      CompositionLocalProvider(LocalStrings provides enStrings) {
-        VoltLabTheme(themeMode = ThemeMode.AMOLED) {
-          VoltLabAiOverlay(
-            aiViewModel = vm,
-            aiSettings = settings,
-            project = sampleProj,
-            simulation = SimulationSnapshot(),
-            selectedComponentIds = setOf("r1"),
-            onClose = {},
-            onOpenAiSettings = {},
-            onSelectComponentFromAi = { clickedComponent = it },
-          )
+    try {
+      composeTestRule.setContent {
+        CompositionLocalProvider(LocalStrings provides enStrings) {
+          VoltLabTheme(themeMode = ThemeMode.AMOLED) {
+            VoltLabAiOverlay(
+              aiViewModel = vm,
+              aiSettings = settings,
+              project = sampleProj,
+              simulation = SimulationSnapshot(),
+              selectedComponentIds = setOf("r1"),
+              onClose = {},
+              onOpenAiSettings = {},
+              onSelectComponentFromAi = { clickedComponent = it },
+            )
+          }
         }
       }
-    }
 
-    composeTestRule.waitForIdle()
-    composeTestRule.onNodeWithTag("ai_suggested_prompt_0").assertIsDisplayed().performClick()
+      composeTestRule.waitForIdle()
+      composeTestRule.onNodeWithTag("ai_suggested_prompt_0").assertIsDisplayed().performClick()
 
-    composeTestRule.waitUntil(timeoutMillis = 5000) {
-      composeTestRule.onAllNodesWithTag("ai_comp_ref_r1").fetchSemanticsNodes().isNotEmpty()
+      composeTestRule.waitUntil(timeoutMillis = 5000) {
+        composeTestRule.onAllNodesWithTag("ai_comp_ref_r1").fetchSemanticsNodes().isNotEmpty()
+      }
+      composeTestRule.onNodeWithTag("ai_comp_ref_r1").performScrollTo().assertIsDisplayed().performClick()
+      assertEquals("r1", clickedComponent?.componentId)
+    } finally {
+      runBlocking { prefsRepo.updateSettings { previousSettings } }
     }
-    composeTestRule.onNodeWithTag("ai_comp_ref_r1").performScrollTo().assertIsDisplayed().performClick()
-    assertEquals("r1", clickedComponent?.componentId)
   }
 
   @Test
