@@ -1,7 +1,23 @@
 package com.example.ai.model
 
+import com.example.model.CustomLabDifficulty
+import com.example.model.KnowledgeLevel
 import kotlinx.serialization.Serializable
 import java.util.Locale
+
+data class AiTutorContext(
+  val labId: String,
+  val labTitle: String,
+  val topicPrompt: String,
+  val difficulty: CustomLabDifficulty,
+  val knowledgeLevel: KnowledgeLevel,
+  val symptomSummary: String,
+  val expectedBehavior: String,
+  val studySummary: String = "",
+  val ruleSummaries: List<String> = emptyList(),
+  val hints: List<String> = emptyList(),
+  val isSolved: Boolean = false,
+)
 
 @Serializable
 enum class AiProviderId {

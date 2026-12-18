@@ -882,11 +882,15 @@ object MnaEngine {
 
             val prevQ = state.latchStates[c.id] ?: true
             val q =
-              when {
-                vRst < 0.7 -> false
-                vThresh >= vCtrl -> false
-                vTrig <= vTrigThreshold -> true
-                else -> prevQ
+              if (isTransient && prevSolution != null) {
+                prevQ
+              } else {
+                when {
+                  vRst < 0.7 -> false
+                  vThresh >= vCtrl -> false
+                  vTrig <= vTrigThreshold -> true
+                  else -> prevQ
+                }
               }
             // Drive OUT and DISCH
             val vOutDrive = if (q) max(0.0, vCc - 0.8) else 0.1
@@ -3009,14 +3013,78 @@ object MnaEngine {
       checkActive()
       val frac = k.toDouble() / totalPts
       val freq = fMin * 10.0.pow(frac * decades)
-      val omega = 2.0 * PI * freq
+      val sol =
+        solveAcFrequencyPoint(
+          components = components,
+          connectivity = connectivity,
+          dcSolution = dcSolution,
+          frequencyHz = freq,
+          acSourceId = acSource.id,
+          excitation = Complex.ONE,
+        ) ?: continue
+      val vOut = sol[probeNode - 1]
+      val mag = vOut.mag().coerceAtLeast(1e-9)
+      val db = 20.0 * log10(mag)
+      results.add(
+        AcFrequencyPoint(
+          frequencyHz = freq,
+          magnitudeDb = db,
+          phaseDeg = vOut.phaseDeg(),
+          vOutMag = mag,
+        )
+      )
+    }
 
-      val y = Array(total) { Array(total) { Complex.ZERO } }
-      val rhs = Array(total) { Complex.ZERO }
+    return results
+  }
 
-      for (i in 0 until nNets) {
-        y[i][i] = Complex(G_MIN, 0.0)
+  /**
+   * Assembles and solves the complex small-signal AC MNA system Y(jω)·x = rhs at [frequencyHz].
+   * Returns the full complex solution vector `[v_1..v_nNets, i_vsource_0..]` or null if singular.
+   */
+  fun solveAcFrequencyPoint(
+    components: List<PlacedComponent>,
+    connectivity: ConnectivityReport,
+    dcSolution: DoubleArray?,
+    frequencyHz: Double,
+    acSourceId: String? = null,
+    excitation: Complex = Complex.ONE,
+  ): Array<Complex>? {
+    val nNets = connectivity.netCount
+    if (nNets == 0 || connectivity.groundNetId == null) return null
+    val netOf = connectivity.netByTerminal
+    fun net(compId: String, pinId: String): Int = netOf[compId to pinId] ?: -1
+
+    val acSource =
+      acSourceId?.let { id -> components.firstOrNull { it.id == id } }
+        ?: components.firstOrNull {
+          it.typeId in setOf("ac_voltage_source", "function_generator", "ac_current_source")
+        }
+        ?: components.firstOrNull {
+          it.typeId in setOf("dc_voltage_source", "battery", "battery_pack", "pulse_generator", "clock_generator", "power_rail")
+        }
+        ?: return null
+
+    val vSources =
+      components.filter {
+        it.typeId in setOf("dc_voltage_source", "battery", "battery_pack", "ac_voltage_source", "function_generator", "pulse_generator", "clock_generator", "power_rail")
       }
+    val txComponents =
+      components.filter {
+        it.typeId in setOf("transformer", "coupled_inductor")
+      }
+    val txBranchBase = nNets + vSources.size
+    val total = nNets + vSources.size + txComponents.size * 2
+
+    fun dcV(n: Int): Double = if (dcSolution != null && n > 0 && n <= dcSolution.size) dcSolution[n - 1] else 0.0
+
+    val omega = 2.0 * PI * frequencyHz.coerceAtLeast(1e-3)
+    val y = Array(total) { Array(total) { Complex.ZERO } }
+    val rhs = Array(total) { Complex.ZERO }
+
+    for (i in 0 until nNets) {
+      y[i][i] = Complex(G_MIN, 0.0)
+    }
 
       fun stampY(n1: Int, n2: Int, admittance: Complex) {
         if (n1 > 0) y[n1 - 1][n1 - 1] = y[n1 - 1][n1 - 1] + admittance
@@ -3042,7 +3110,7 @@ object MnaEngine {
         }
         y[bIdx][bIdx] = Complex(-0.001, 0.0)
         if (vs.id == acSource.id) {
-          rhs[bIdx] = Complex.ONE // 1V ∠ 0° small-signal AC excitation
+          rhs[bIdx] = excitation
         }
       }
 
@@ -3086,8 +3154,8 @@ object MnaEngine {
       if (acSource.typeId == "ac_current_source") {
         val nOut = net(acSource.id, "out")
         val nIn = net(acSource.id, "in")
-        if (nOut > 0) rhs[nOut - 1] = rhs[nOut - 1] + Complex.ONE
-        if (nIn > 0) rhs[nIn - 1] = rhs[nIn - 1] - Complex.ONE
+        if (nOut > 0) rhs[nOut - 1] = rhs[nOut - 1] + excitation
+        if (nIn > 0) rhs[nIn - 1] = rhs[nIn - 1] - excitation
       }
 
       for (c in components) {
@@ -3293,21 +3361,7 @@ object MnaEngine {
         }
       }
 
-      val sol = LinearSystemSolver.solveComplex(y, rhs) ?: continue
-      val vOut = sol[probeNode - 1]
-      val mag = vOut.mag().coerceAtLeast(1e-9)
-      val db = 20.0 * log10(mag)
-      results.add(
-        AcFrequencyPoint(
-          frequencyHz = freq,
-          magnitudeDb = db,
-          phaseDeg = vOut.phaseDeg(),
-          vOutMag = mag,
-        )
-      )
-    }
-
-    return results
+      return LinearSystemSolver.solveComplex(y, rhs)
   }
 
   private val capTypes =

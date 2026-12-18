@@ -164,6 +164,50 @@ object VoltLabToolSchemas {
         required = emptyList(),
         parallelSafe = true,
       ),
+      readTool(
+        name = "solve_circuit_math",
+        description = "Generate a step-by-step analytical mathematical derivation (Ohm's law, series/parallel, voltage divider, KCL nodal, KVL loops, Thevenin/Norton, RC/RL filters) grounded in the actual circuit, with Theory-vs-Simulated comparisons.",
+        properties = {
+          strProp("topic", "Optional analysis topic: 'AUTO_OVERVIEW', 'OHMS_LAW', 'SERIES_PARALLEL', 'VOLTAGE_DIVIDER', 'KCL_NODAL', 'KVL_LOOPS', 'THEVENIN_NORTON', or 'RC_RL_FILTERS' (default 'AUTO_OVERVIEW').")
+        },
+        required = emptyList(),
+        parallelSafe = true,
+      ),
+      readTool(
+        name = "analyze_ac_phasors",
+        description = "Compute AC steady-state complex nodal phasors (magnitude and phase angle), component complex impedances Z = R + jX, real/reactive/apparent power (W, VAR, VA, power factor), and RLC resonance frequency at a specified frequency.",
+        properties = {
+          numProp("frequencyHz", "AC analysis frequency in Hz (default from active AC source or 1000 Hz).")
+          strProp("convention", "Phasor magnitude convention: 'RMS' or 'PEAK' (default 'RMS').")
+        },
+        required = emptyList(),
+        parallelSafe = true,
+      ),
+      readTool(
+        name = "get_breadboard_wiring_guide",
+        description = "Generate ordered step-by-step physical breadboard wiring instructions with exact hole placements, polarity warnings, jumper wires, and strip-short safety checks.",
+        properties = {},
+        required = emptyList(),
+        parallelSafe = true,
+      ),
+      readTool(
+        name = "electronics_calculator_helper",
+        description = "Evaluate electronics design formulas (Ohm's law, voltage divider, LED current-limiting resistor, RC/RL filter cutoff, op-amp gain, 555 timer, AC impedance, or nearest E12/E24 standard resistor matching).",
+        properties = {
+          strProp("mode", "Calculation mode: 'OHMS_LAW', 'VOLTAGE_DIVIDER', 'LED_RESISTOR', 'RC_RL_FILTER', 'OPAMP_GAIN', 'TIMER_555', 'AC_IMPEDANCE', or 'E_SERIES_MATCH'.")
+          numProp("voltageV", "Supply or input voltage in Volts (or resistance in Ohms for E_SERIES_MATCH).")
+          numProp("currentA", "Current in Amperes (for OHMS_LAW / LED_RESISTOR).")
+          numProp("r1Ohms", "Primary resistance R1 in Ohms.")
+          numProp("r2Ohms", "Secondary/feedback resistance R2/Rf in Ohms.")
+          numProp("capacitanceF", "Capacitance in Farads.")
+          numProp("inductanceH", "Inductance in Henries.")
+          numProp("frequencyHz", "Frequency in Hz.")
+          numProp("forwardVoltageV", "LED forward voltage Vf in Volts (default 2.0V).")
+          boolProp("flag", "Mode flag (e.g., inverting op-amp / astable 555 / RC vs RL).")
+        },
+        required = listOf("mode"),
+        parallelSafe = true,
+      ),
       mutTool(
         name = "auto_arrange_circuit",
         description = "Automatically arrange schematic component positions into clean topological layers to minimize wire crossings and eliminate overlaps while preserving 100% of connections.",

@@ -61,6 +61,8 @@ import com.example.model.UnitFormatter
 import com.example.simulation.ComponentStressReport
 import com.example.simulation.ComponentToleranceEngine
 import com.example.simulation.StressLevel
+import com.example.toolkit.ESeries
+import com.example.toolkit.ElectronicsToolkitEngine
 import com.example.ui.theme.ErrorRedColor
 import com.example.ui.theme.SuccessGreenColor
 import com.example.ui.theme.TabularMonoMedium
@@ -364,6 +366,28 @@ fun PropertyInspectorContent(
               shape = RoundedCornerShape(10.dp),
               modifier = Modifier.fillMaxWidth().testTag("param_${param.key}"),
             )
+            if (param.key == "resistance") {
+              val parsedOhms = UnitFormatter.parseSI(currentVal)?.takeIf { it.isFinite() && it > 0.0 }
+              if (parsedOhms != null) {
+                val e12 = ElectronicsToolkitEngine.nearestStandardValue(parsedOhms, ESeries.E12)
+                val e24 = ElectronicsToolkitEngine.nearestStandardValue(parsedOhms, ESeries.E24)
+                Row(
+                  modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                  horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                  VoltLabFilterChip(
+                    selected = kotlin.math.abs(parsedOhms - e12.nearestValue) / e12.nearestValue < 0.005,
+                    label = "E12 ${UnitFormatter.formatSI(e12.nearestValue, "Ω", 1)}",
+                    onClick = { editedParams[param.key] = UnitFormatter.formatNumber(e12.nearestValue, 4) },
+                  )
+                  VoltLabFilterChip(
+                    selected = kotlin.math.abs(parsedOhms - e24.nearestValue) / e24.nearestValue < 0.005,
+                    label = "E24 ${UnitFormatter.formatSI(e24.nearestValue, "Ω", 1)}",
+                    onClick = { editedParams[param.key] = UnitFormatter.formatNumber(e24.nearestValue, 4) },
+                  )
+                }
+              }
+            }
           }
         }
       }
@@ -423,6 +447,7 @@ fun PropertyInspectorContent(
       value = annotation,
       onValueChange = { annotation = it },
       label = { Text(strings["inspector_note_label"]) },
+      keyboardOptions = VoltLabSentenceKeyboardOptions,
       shape = RoundedCornerShape(10.dp),
       modifier = Modifier.fillMaxWidth(),
     )

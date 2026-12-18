@@ -395,6 +395,11 @@ data class UiStrings(
   fun troubleDifficultyLabel(diff: TroubleDifficulty): String = get("enum_trouble_diff_${diff.name.lowercase(Locale.US)}")
   fun troubleDifficultyShort(diff: TroubleDifficulty): String = get("enum_trouble_diff_short_${diff.name.lowercase(Locale.US)}")
   fun troubleDifficultyBadge(diff: TroubleDifficulty): String = format("trouble_lvl_badge", diff.order)
+  fun customLabDifficultyLabel(diff: CustomLabDifficulty): String = get("enum_clab_diff_${diff.name.lowercase(Locale.US)}")
+  fun customLabDifficultyDesc(diff: CustomLabDifficulty): String = get("enum_clab_diff_desc_${diff.name.lowercase(Locale.US)}")
+  fun knowledgeLevelLabel(level: KnowledgeLevel): String = get("enum_clab_know_${level.name.lowercase(Locale.US)}")
+  fun knowledgeLevelDesc(level: KnowledgeLevel): String = get("enum_clab_know_desc_${level.name.lowercase(Locale.US)}")
+  fun customLabStatusLabel(status: CustomLabStatus): String = get("enum_clab_status_${status.name.lowercase(Locale.US)}")
   fun projectSortLabel(sortName: String): String = get("enum_sort_${sortName.lowercase(Locale.US)}")
 
   fun choiceLabel(canonical: String): String {

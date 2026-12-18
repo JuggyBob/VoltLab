@@ -1,19 +1,29 @@
 package com.example.ui.screens
 
+import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,13 +38,16 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.automirrored.rounded.ViewList
@@ -43,6 +56,7 @@ import androidx.compose.material.icons.rounded.AddAPhoto
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Checklist
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Delete
@@ -53,6 +67,7 @@ import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.SelectAll
 import androidx.compose.material.icons.rounded.Share
@@ -92,14 +107,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -120,10 +139,18 @@ import com.example.model.HierarchicalSubcircuitDef
 import com.example.model.PlacedComponent
 import com.example.model.Wire
 import com.example.model.WirePoint
+import com.example.sharing.CircuitShareCodec
+import com.example.sharing.ShareEncodeResult
 import com.example.spice.SpiceCodec
 import com.example.spice.SpiceImportResult
+import com.example.multisim.MultisimArchiveReader
+import com.example.multisim.MultisimContainerFormat
+import com.example.multisim.MultisimImportResult
+import com.example.multisim.MultisimImporter
+import com.example.ui.components.MultisimImportPreviewDialog
 import com.example.ui.components.PasteShareLinkDialog
 import com.example.ui.components.PhotoToCircuitSheet
+import com.example.ui.components.QrCodeAndShareDialog
 import com.example.ui.components.SpiceImportPreviewDialog
 import com.example.ui.components.VoltLabDialog
 import com.example.ui.components.VoltLabEmptyState
@@ -155,6 +182,7 @@ enum class ProjectSortOption(val label: String) {
 internal enum class ImportedCircuitFormat {
   JSON,
   SPICE,
+  MULTISIM,
   INVALID,
 }
 
@@ -246,6 +274,14 @@ private val spiceImportResultSaver: Saver<SpiceImportResult?, String> =
     },
   )
 
+private val multisimImportResultSaver: Saver<MultisimImportResult?, String> =
+  Saver(
+    save = { res -> res?.let { Json.encodeToString(it) } ?: "" },
+    restore = { raw ->
+      if (raw.isBlank()) null else runCatching { Json.decodeFromString<MultisimImportResult>(raw) }.getOrNull()
+    },
+  )
+
 @Composable
 fun ProjectsScreen(
   projectRepository: ProjectRepository,
@@ -265,6 +301,7 @@ fun ProjectsScreen(
   val recoveryJson by preferencesRepository.recoveryJson.collectAsStateWithLifecycle(initialValue = null)
   val scope = rememberCoroutineScope()
   val context = LocalContext.current
+  val clipboard = LocalClipboardManager.current
   val aiRouter = remember { AiProviderRouter() }
 
   fun sanitizeProjectFileName(raw: String): String =
@@ -278,12 +315,17 @@ fun ProjectsScreen(
   }
   var showSortMenu by rememberSaveable { mutableStateOf(false) }
   var showCreateDialog by rememberSaveable { mutableStateOf(false) }
+  var showImportDialog by rememberSaveable { mutableStateOf(false) }
   var showPhotoSheet by rememberSaveable { mutableStateOf(false) }
   var showPasteLinkDialog by rememberSaveable { mutableStateOf(false) }
   var pendingSpiceImport by rememberSaveable(stateSaver = spiceImportResultSaver) { mutableStateOf<SpiceImportResult?>(null) }
+  var pendingMultisimImport by rememberSaveable(stateSaver = multisimImportResultSaver) { mutableStateOf<MultisimImportResult?>(null) }
   var renameTargetId by rememberSaveable { mutableStateOf<String?>(null) }
   var deleteTargetId by rememberSaveable { mutableStateOf<String?>(null) }
+  var shareMenuProjectId by rememberSaveable { mutableStateOf<String?>(null) }
+  var qrShareProjectId by rememberSaveable { mutableStateOf<String?>(null) }
   var pendingExportProjectId by rememberSaveable { mutableStateOf<String?>(null) }
+  var pendingSpiceExportProjectId by rememberSaveable { mutableStateOf<String?>(null) }
   var statusMessage by rememberSaveable { mutableStateOf<String?>(null) }
   var loadedPhotoApiKey by remember { mutableStateOf<String?>(null) }
 
@@ -332,17 +374,40 @@ fun ProjectsScreen(
     rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
       if (uri != null) {
         scope.launch {
-          val raw =
-            CircuitExporter.readTextFromUri(context, uri).getOrElse {
+          val rawBytes =
+            CircuitExporter.readBytesFromUri(context, uri).getOrElse {
               statusMessage = strings["import_toast_failed"]
               return@launch
             }
           val fileName = withContext(Dispatchers.IO) { resolveUriDisplayName(context, uri) }
+          val lowerName = fileName?.lowercase().orEmpty()
+          val isMultisimExt =
+            lowerName.endsWith(".ms14") ||
+              lowerName.endsWith(".ms13") ||
+              lowerName.endsWith(".ms12") ||
+              lowerName.endsWith(".ms11") ||
+              lowerName.endsWith(".ms10") ||
+              lowerName.endsWith(".ewprj")
+          val detectedContainer = withContext(Dispatchers.Default) { MultisimArchiveReader.detectContainerFormat(rawBytes) }
+          if (isMultisimExt ||
+            detectedContainer == MultisimContainerFormat.MSM_COMPRESSED_DCL ||
+            detectedContainer == MultisimContainerFormat.ZIP_ARCHIVE ||
+            detectedContainer == MultisimContainerFormat.OLE2_COMPOUND ||
+            (detectedContainer == MultisimContainerFormat.RAW_XML && rawBytes.decodeToString().contains("<Component", ignoreCase = true))
+          ) {
+            pendingMultisimImport = withContext(Dispatchers.Default) { MultisimImporter.importFromBytes(rawBytes, fileName) }
+            return@launch
+          }
+
+          val raw = rawBytes.toString(Charsets.UTF_8)
           when (sniffImportedCircuitFormat(raw, fileName)) {
             ImportedCircuitFormat.SPICE -> {
               val baseName = fileName?.substringBeforeLast('.')?.ifBlank { null } ?: "SPICE Import"
               val res = withContext(Dispatchers.Default) { SpiceCodec.importNetlist(raw.removePrefix("\uFEFF"), baseName) }
               pendingSpiceImport = res
+            }
+            ImportedCircuitFormat.MULTISIM -> {
+              pendingMultisimImport = withContext(Dispatchers.Default) { MultisimImporter.importFromBytes(rawBytes, fileName) }
             }
             ImportedCircuitFormat.JSON -> {
               projectRepository.importWorkspaceFromJson(raw.removePrefix("\uFEFF"), importedFallback = strings["repo_imported"])
@@ -383,6 +448,21 @@ fun ProjectsScreen(
       }
     }
 
+  val multisimLauncher =
+    rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+      if (uri != null) {
+        scope.launch {
+          val bytes =
+            CircuitExporter.readBytesFromUri(context, uri).getOrElse {
+              statusMessage = strings["import_toast_failed"]
+              return@launch
+            }
+          val fileName = withContext(Dispatchers.IO) { resolveUriDisplayName(context, uri) }
+          pendingMultisimImport = withContext(Dispatchers.Default) { MultisimImporter.importFromBytes(bytes, fileName) }
+        }
+      }
+    }
+
   val exportLauncher =
     rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
       val targetId = pendingExportProjectId
@@ -404,6 +484,27 @@ fun ProjectsScreen(
       }
     }
 
+  val spiceExportLauncher =
+    rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("*/*")) { uri ->
+      val targetId = pendingSpiceExportProjectId
+      pendingSpiceExportProjectId = null
+      if (uri != null) {
+        scope.launch {
+          val target =
+            targetId?.let { id ->
+              projects.firstOrNull { it.id == id } ?: projectRepository.getProject(id)
+            }
+          if (target == null) {
+            statusMessage = strings["export_toast_failed"]
+            return@launch
+          }
+          CircuitExporter.writeTextToUri(context, uri) { SpiceCodec.exportNetlist(target) }
+            .onSuccess { statusMessage = strings["export_toast_spice"] }
+            .onFailure { statusMessage = strings["export_toast_failed"] }
+        }
+      }
+    }
+
   fun shareProject(project: CircuitProject) {
     val displayName = catalog.projectDisplayName(project)
     val safeName = sanitizeProjectFileName(project.name)
@@ -417,6 +518,31 @@ fun ProjectsScreen(
         subject = strings.format("projects_share_subject", displayName),
       ).onFailure {
         statusMessage = strings["export_toast_failed"]
+      }
+    }
+  }
+
+  fun shareProjectLink(project: CircuitProject) {
+    when (val encoded = CircuitShareCodec.encodeShareLink(project)) {
+      is ShareEncodeResult.Ready -> {
+        clipboard.setText(AnnotatedString(encoded.uriString))
+        statusMessage = strings["workbench_share_link_copied"]
+        val intent =
+          Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, strings.format("projects_share_subject", catalog.projectDisplayName(project)))
+            putExtra(Intent.EXTRA_TEXT, encoded.uriString)
+          }
+        val chooser =
+          Intent.createChooser(intent, strings["projects_share_chooser"]).apply {
+            if (context !is android.app.Activity) {
+              addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+          }
+        runCatching { context.startActivity(chooser) }
+      }
+      is ShareEncodeResult.ExceedsLinkCapacity -> {
+        qrShareProjectId = project.id
       }
     }
   }
@@ -512,169 +638,148 @@ fun ProjectsScreen(
         },
       )
 
-      // Multi-Selection Action Bar vs Primary Create Workspace CTA
-      if (selectionMode) {
-        val selectedProjects = remember(projects, selectedIds) { projects.filter { it.id in selectedIds } }
-        val validSelectedIds = remember(selectedProjects) { selectedProjects.map { it.id }.toSet() }
-        val allVisibleSelected = filtered.isNotEmpty() && filtered.all { it.id in validSelectedIds }
-        val shouldStarAll = selectedProjects.any { !it.isFavorite }
+      // Multi-Selection Action Bar vs Compact Primary Create + Consolidated Import CTA
+      val modeSwitchDur = if (tokens.animationsEnabled) 220 else 0
+      AnimatedContent(
+        targetState = selectionMode,
+        transitionSpec = {
+          val enter = fadeIn(tween(modeSwitchDur)) + slideInVertically(tween(modeSwitchDur)) { if (targetState) -it / 5 else it / 5 }
+          val exit = fadeOut(tween((modeSwitchDur * 0.75f).toInt())) + slideOutVertically(tween((modeSwitchDur * 0.75f).toInt())) { if (targetState) it / 5 else -it / 5 }
+          enter togetherWith exit
+        },
+        label = "workbench_cta_selection_bar",
+      ) { inSelection ->
+        if (inSelection) {
+          val selectedProjects = remember(projects, selectedIds) { projects.filter { it.id in selectedIds } }
+          val validSelectedIds = remember(selectedProjects) { selectedProjects.map { it.id }.toSet() }
+          val allVisibleSelected = filtered.isNotEmpty() && filtered.all { it.id in validSelectedIds }
+          val shouldStarAll = selectedProjects.any { !it.isFavorite }
 
-        VoltLabPanelCard(
-          selected = true,
-          cornerRadius = 12.dp,
-          containerColor = tokens.accentSoftFill,
-          modifier = Modifier.fillMaxWidth().testTag("projects_selection_bar"),
-        ) {
-          Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(
-              modifier = Modifier.fillMaxWidth(),
-              verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-              Text(
-                text = strings.format("projects_selected_count", selectedProjects.size),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary,
-              )
-              Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                TextButton(
+          VoltLabPanelCard(
+            selected = true,
+            cornerRadius = 12.dp,
+            containerColor = tokens.accentSoftFill,
+            modifier = Modifier.fillMaxWidth().testTag("projects_selection_bar"),
+          ) {
+            Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+              Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+              ) {
+                AnimatedContent(
+                  targetState = selectedProjects.size,
+                  transitionSpec = { fadeIn(tween(modeSwitchDur)) togetherWith fadeOut(tween(modeSwitchDur)) },
+                  label = "selection_count_text",
+                ) { count ->
+                  Text(
+                    text = strings.format("projects_selected_count", count),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                  )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                  TextButton(
+                    onClick = {
+                      selectedIds =
+                        if (allVisibleSelected) validSelectedIds - filtered.map { it.id }.toSet()
+                        else validSelectedIds + filtered.map { it.id }
+                    },
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("projects_select_all_btn"),
+                  ) {
+                    Icon(Icons.Rounded.SelectAll, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text(if (allVisibleSelected) strings["common_clear"] else strings["common_select_all"])
+                  }
+                  TextButton(
+                    onClick = { exitSelectionMode() },
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("projects_exit_select_btn"),
+                  ) {
+                    Icon(Icons.Rounded.Close, contentDescription = strings["projects_cd_exit_select"], modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text(strings["common_done"])
+                  }
+                }
+              }
+
+              Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+              ) {
+                OutlinedButton(
                   onClick = {
-                    selectedIds =
-                      if (allVisibleSelected) validSelectedIds - filtered.map { it.id }.toSet()
-                      else validSelectedIds + filtered.map { it.id }
+                    scope.launch {
+                      projectRepository.setFavorites(validSelectedIds, shouldStarAll)
+                      statusMessage = strings.format(
+                        if (shouldStarAll) "projects_toast_starred" else "projects_toast_unstarred",
+                        selectedProjects.size,
+                      )
+                    }
                   },
-                  modifier = Modifier.testTag("projects_select_all_btn"),
+                  enabled = selectedProjects.isNotEmpty(),
+                  shape = RoundedCornerShape(9.dp),
+                  modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("batch_star_btn"),
                 ) {
-                  Icon(Icons.Rounded.SelectAll, contentDescription = null, modifier = Modifier.size(16.dp))
+                  Icon(if (shouldStarAll) Icons.Rounded.Star else Icons.Rounded.StarOutline, contentDescription = null, modifier = Modifier.size(16.dp))
                   Spacer(Modifier.width(4.dp))
-                  Text(if (allVisibleSelected) strings["common_clear"] else strings["common_select_all"])
+                  Text(if (shouldStarAll) strings["projects_star"] else strings["projects_unstar"], maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                TextButton(
-                  onClick = { exitSelectionMode() },
-                  modifier = Modifier.testTag("projects_exit_select_btn"),
+                OutlinedButton(
+                  onClick = {
+                    scope.launch {
+                      projectRepository.duplicateProjects(selectedProjects, copyFormat = strings["repo_copy_suffix"])
+                      statusMessage = strings.format("projects_toast_duplicated", selectedProjects.size)
+                      exitSelectionMode()
+                    }
+                  },
+                  enabled = selectedProjects.isNotEmpty(),
+                  shape = RoundedCornerShape(9.dp),
+                  modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("batch_duplicate_btn"),
                 ) {
-                  Icon(Icons.Rounded.Close, contentDescription = strings["projects_cd_exit_select"], modifier = Modifier.size(16.dp))
+                  Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(15.dp))
                   Spacer(Modifier.width(4.dp))
-                  Text(strings["common_done"])
+                  Text(strings["common_copy"], maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-              }
-            }
-
-            Row(
-              modifier = Modifier.fillMaxWidth(),
-              horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-              OutlinedButton(
-                onClick = {
-                  scope.launch {
-                    projectRepository.setFavorites(validSelectedIds, shouldStarAll)
-                    statusMessage = strings.format(
-                      if (shouldStarAll) "projects_toast_starred" else "projects_toast_unstarred",
-                      selectedProjects.size,
-                    )
-                  }
-                },
-                enabled = selectedProjects.isNotEmpty(),
-                shape = RoundedCornerShape(9.dp),
-                modifier = Modifier.weight(1f).heightIn(min = 40.dp).testTag("batch_star_btn"),
-              ) {
-                Icon(if (shouldStarAll) Icons.Rounded.Star else Icons.Rounded.StarOutline, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(4.dp))
-                Text(if (shouldStarAll) strings["projects_star"] else strings["projects_unstar"], maxLines = 1)
-              }
-              OutlinedButton(
-                onClick = {
-                  scope.launch {
-                    projectRepository.duplicateProjects(selectedProjects, copyFormat = strings["repo_copy_suffix"])
-                    statusMessage = strings.format("projects_toast_duplicated", selectedProjects.size)
-                    exitSelectionMode()
-                  }
-                },
-                enabled = selectedProjects.isNotEmpty(),
-                shape = RoundedCornerShape(9.dp),
-                modifier = Modifier.weight(1f).heightIn(min = 40.dp).testTag("batch_duplicate_btn"),
-              ) {
-                Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(15.dp))
-                Spacer(Modifier.width(4.dp))
-                Text(strings["common_copy"], maxLines = 1)
-              }
-              Button(
-                onClick = { showBatchDeleteDialog = true },
-                enabled = selectedProjects.isNotEmpty(),
-                colors = ButtonDefaults.buttonColors(containerColor = ErrorRedColor, contentColor = Color.White),
-                shape = RoundedCornerShape(9.dp),
-                modifier = Modifier.weight(1f).heightIn(min = 40.dp).testTag("batch_delete_btn"),
-              ) {
-                Icon(Icons.Rounded.Delete, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(4.dp))
-                Text(strings["common_delete"], maxLines = 1)
+                Button(
+                  onClick = { showBatchDeleteDialog = true },
+                  enabled = selectedProjects.isNotEmpty(),
+                  colors = ButtonDefaults.buttonColors(containerColor = ErrorRedColor, contentColor = Color.White),
+                  shape = RoundedCornerShape(9.dp),
+                  modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("batch_delete_btn"),
+                ) {
+                  Icon(Icons.Rounded.Delete, contentDescription = null, modifier = Modifier.size(16.dp))
+                  Spacer(Modifier.width(4.dp))
+                  Text(strings["common_delete"], maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
               }
             }
           }
-        }
-      } else {
-        // Primary Workbench CTA Strip (New Circuit + Import)
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        } else {
           Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
           ) {
             Button(
               onClick = { showCreateDialog = true },
               shape = RoundedCornerShape(10.dp),
               contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-              modifier = Modifier.weight(1.45f).heightIn(min = 48.dp).testTag("home_quick_new"),
+              modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("home_quick_new"),
             ) {
               Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
               Spacer(Modifier.width(6.dp))
-              Text(strings["projects_new_circuit"], style = MaterialTheme.typography.labelLarge)
+              Text(strings["projects_new_circuit"], style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             OutlinedButton(
-              onClick = { importLauncher.launch(arrayOf("application/json", "*/*")) },
+              onClick = { showImportDialog = true },
               shape = RoundedCornerShape(10.dp),
               border = BorderStroke(1.dp, tokens.borderSubtle),
               contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
-              modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("home_import_cta_btn"),
+              modifier = Modifier.widthIn(min = 104.dp).heightIn(min = 48.dp).testTag("home_import_cta_btn"),
             ) {
-              Icon(Icons.Rounded.UploadFile, contentDescription = null, modifier = Modifier.size(17.dp))
+              Icon(Icons.Rounded.UploadFile, contentDescription = strings["projects_cd_import"], modifier = Modifier.size(18.dp))
               Spacer(Modifier.width(6.dp))
-              Text(strings["common_import"], style = MaterialTheme.typography.labelLarge)
-            }
-          }
-          Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-          ) {
-            OutlinedButton(
-              onClick = { showPhotoSheet = true },
-              shape = RoundedCornerShape(9.dp),
-              contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-              modifier = Modifier.weight(1f).heightIn(min = 40.dp).testTag("home_photo_import_btn"),
-            ) {
-              Icon(Icons.Rounded.AddAPhoto, contentDescription = null, modifier = Modifier.size(15.dp))
-              Spacer(Modifier.width(4.dp))
-              Text(strings["projects_btn_photo"], style = MaterialTheme.typography.labelMedium, maxLines = 1)
-            }
-            OutlinedButton(
-              onClick = { spiceLauncher.launch(arrayOf("*/*")) },
-              shape = RoundedCornerShape(9.dp),
-              contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-              modifier = Modifier.weight(1f).heightIn(min = 40.dp).testTag("home_spice_import_btn"),
-            ) {
-              Icon(Icons.Rounded.Description, contentDescription = null, modifier = Modifier.size(15.dp))
-              Spacer(Modifier.width(4.dp))
-              Text(strings["projects_btn_spice"], style = MaterialTheme.typography.labelMedium, maxLines = 1)
-            }
-            OutlinedButton(
-              onClick = { showPasteLinkDialog = true },
-              shape = RoundedCornerShape(9.dp),
-              contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-              modifier = Modifier.weight(1f).heightIn(min = 40.dp).testTag("home_link_import_btn"),
-            ) {
-              Icon(Icons.Rounded.Link, contentDescription = null, modifier = Modifier.size(15.dp))
-              Spacer(Modifier.width(4.dp))
-              Text(strings["projects_btn_link"], style = MaterialTheme.typography.labelMedium, maxLines = 1)
+              Text(strings["common_import"], style = MaterialTheme.typography.labelLarge, maxLines = 1)
             }
           }
         }
@@ -764,8 +869,8 @@ fun ProjectsScreen(
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.weight(1f),
               )
-              IconButton(onClick = { statusMessage = null }, modifier = Modifier.size(28.dp)) {
-                Icon(Icons.Rounded.Close, contentDescription = strings["common_dismiss"], tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(15.dp))
+              IconButton(onClick = { statusMessage = null }) {
+                Icon(Icons.Rounded.Close, contentDescription = strings["common_dismiss"], tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
               }
             }
           }
@@ -868,7 +973,7 @@ fun ProjectsScreen(
                 pendingExportProjectId = project.id
                 exportLauncher.launch("${sanitizeProjectFileName(project.name)}.voltlab.json")
               },
-              onShare = { shareProject(project) },
+              onShare = { shareMenuProjectId = project.id },
               onDelete = { deleteTargetId = project.id },
             )
           }
@@ -907,7 +1012,7 @@ fun ProjectsScreen(
                 pendingExportProjectId = project.id
                 exportLauncher.launch("${sanitizeProjectFileName(project.name)}.voltlab.json")
               },
-              onShare = { shareProject(project) },
+              onShare = { shareMenuProjectId = project.id },
               onDelete = { deleteTargetId = project.id },
             )
           }
@@ -915,14 +1020,20 @@ fun ProjectsScreen(
       }
     }
 
-    if (!selectionMode) {
+    val fabDur = if (tokens.animationsEnabled) 180 else 0
+    AnimatedVisibility(
+      visible = !selectionMode,
+      enter = fadeIn(tween(fabDur)) + scaleIn(tween(fabDur), initialScale = 0.85f),
+      exit = fadeOut(tween(fabDur)) + scaleOut(tween(fabDur), targetScale = 0.85f),
+      modifier = Modifier.align(Alignment.BottomEnd),
+    ) {
       FloatingActionButton(
         onClick = { showCreateDialog = true },
         shape = RoundedCornerShape(14.dp),
         containerColor = MaterialTheme.colorScheme.primary,
         contentColor = MaterialTheme.colorScheme.onPrimary,
         elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 2.dp, pressedElevation = 4.dp),
-        modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp).testTag("new_circuit_fab"),
+        modifier = Modifier.padding(20.dp).testTag("new_circuit_fab"),
       ) {
         Icon(Icons.Rounded.Add, contentDescription = strings["projects_new_circuit"])
       }
@@ -967,6 +1078,7 @@ fun ProjectsScreen(
         value = desc,
         onValueChange = { desc = it },
         label = { Text(strings["projects_dialog_desc_opt"]) },
+        keyboardOptions = com.example.ui.components.VoltLabSentenceKeyboardOptions,
         shape = RoundedCornerShape(10.dp),
         modifier = Modifier.fillMaxWidth(),
       )
@@ -1007,6 +1119,7 @@ fun ProjectsScreen(
           value = newDesc,
           onValueChange = { newDesc = it },
           label = { Text(strings["projects_dialog_rename_desc"]) },
+          keyboardOptions = com.example.ui.components.VoltLabSentenceKeyboardOptions,
           shape = RoundedCornerShape(10.dp),
           modifier = Modifier.fillMaxWidth(),
         )
@@ -1107,6 +1220,159 @@ fun ProjectsScreen(
     )
   }
 
+  pendingMultisimImport?.let { msRes ->
+    MultisimImportPreviewDialog(
+      importResult = msRes,
+      onDismiss = { pendingMultisimImport = null },
+      onCreateProject = { parsedProj ->
+        scope.launch {
+          val saved = parsedProj.copy(id = UUID.randomUUID().toString(), updatedAtMillis = System.currentTimeMillis(), lastOpenedAtMillis = System.currentTimeMillis())
+          projectRepository.saveProject(saved)
+          withContext(Dispatchers.Main) {
+            pendingMultisimImport = null
+            onOpenProject(saved.id)
+          }
+        }
+      },
+    )
+  }
+
+  if (showImportDialog) {
+    VoltLabDialog(
+      onDismissRequest = { showImportDialog = false },
+      title = strings["import_popup_title"],
+      subtitle = strings["import_popup_sub"],
+      onCloseClick = { showImportDialog = false },
+      closeButtonTestTag = "import_dialog_close_btn",
+    ) {
+      Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+      ) {
+        WorkbenchActionOptionCard(
+          icon = Icons.Rounded.FolderOpen,
+          title = strings["import_opt_json_title"],
+          description = strings["import_opt_json_sub"],
+          onClick = {
+            showImportDialog = false
+            importLauncher.launch(arrayOf("application/json", "*/*"))
+          },
+          testTag = "import_option_file",
+        )
+        WorkbenchActionOptionCard(
+          icon = Icons.Rounded.UploadFile,
+          title = strings["import_opt_ms_title"],
+          description = strings["import_opt_ms_sub"],
+          onClick = {
+            showImportDialog = false
+            multisimLauncher.launch(arrayOf("*/*"))
+          },
+          testTag = "import_option_multisim",
+        )
+        WorkbenchActionOptionCard(
+          icon = Icons.Rounded.Description,
+          title = strings["import_opt_spice_title"],
+          description = strings["import_opt_spice_sub"],
+          onClick = {
+            showImportDialog = false
+            spiceLauncher.launch(arrayOf("*/*"))
+          },
+          testTag = "import_option_spice",
+        )
+        WorkbenchActionOptionCard(
+          icon = Icons.Rounded.AddAPhoto,
+          title = strings["import_opt_photo_title"],
+          description = strings["import_opt_photo_sub"],
+          onClick = {
+            showImportDialog = false
+            showPhotoSheet = true
+          },
+          testTag = "import_option_photo",
+        )
+        WorkbenchActionOptionCard(
+          icon = Icons.Rounded.Link,
+          title = strings["import_opt_link_title"],
+          description = strings["import_opt_link_sub"],
+          onClick = {
+            showImportDialog = false
+            showPasteLinkDialog = true
+          },
+          testTag = "import_option_link",
+        )
+      }
+    }
+  }
+
+  shareMenuProjectId?.let { targetId ->
+    val target = projects.firstOrNull { it.id == targetId }
+    if (target != null) {
+      VoltLabDialog(
+        onDismissRequest = { shareMenuProjectId = null },
+        title = strings["workbench_share_title"],
+        subtitle = catalog.projectDisplayName(target),
+        onCloseClick = { shareMenuProjectId = null },
+        closeButtonTestTag = "workbench_share_close_btn",
+      ) {
+        Column(
+          modifier = Modifier.fillMaxWidth(),
+          verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+          WorkbenchActionOptionCard(
+            icon = Icons.Rounded.Download,
+            title = strings["workbench_share_json_title"],
+            description = strings["workbench_share_json_sub"],
+            onClick = {
+              shareMenuProjectId = null
+              shareProject(target)
+            },
+            testTag = "workbench_share_json_btn",
+          )
+          WorkbenchActionOptionCard(
+            icon = Icons.Rounded.Link,
+            title = strings["workbench_share_link_title"],
+            description = strings["workbench_share_link_sub"],
+            onClick = {
+              shareMenuProjectId = null
+              shareProjectLink(target)
+            },
+            testTag = "workbench_share_link_btn",
+          )
+          WorkbenchActionOptionCard(
+            icon = Icons.Rounded.QrCode2,
+            title = strings["workbench_share_qr_title"],
+            description = strings["workbench_share_qr_sub"],
+            onClick = {
+              shareMenuProjectId = null
+              qrShareProjectId = target.id
+            },
+            testTag = "workbench_share_qr_btn",
+          )
+        }
+      }
+    }
+  }
+
+  qrShareProjectId?.let { targetId ->
+    val target = projects.firstOrNull { it.id == targetId }
+    if (target != null) {
+      val safeName = sanitizeProjectFileName(target.name)
+      QrCodeAndShareDialog(
+        project = target,
+        onDismiss = { qrShareProjectId = null },
+        onExportJson = {
+          qrShareProjectId = null
+          pendingExportProjectId = target.id
+          exportLauncher.launch("$safeName.voltlab.json")
+        },
+        onExportSpice = {
+          qrShareProjectId = null
+          pendingSpiceExportProjectId = target.id
+          spiceExportLauncher.launch("$safeName.cir")
+        },
+      )
+    }
+  }
+
   if (showPasteLinkDialog) {
     PasteShareLinkDialog(
       onDismiss = { showPasteLinkDialog = false },
@@ -1121,6 +1387,66 @@ fun ProjectsScreen(
         }
       },
     )
+  }
+}
+
+@Composable
+private fun WorkbenchActionOptionCard(
+  icon: ImageVector,
+  title: String,
+  description: String,
+  onClick: () -> Unit,
+  testTag: String,
+) {
+  val tokens = VoltLabThemeTokens.current
+  VoltLabPanelCard(
+    onClick = onClick,
+    cornerRadius = 11.dp,
+    containerColor = tokens.surfaceMuted,
+    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag(testTag),
+  ) {
+    Row(
+      modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+      Box(
+        modifier =
+          Modifier
+            .size(38.dp)
+            .clip(RoundedCornerShape(9.dp))
+            .background(tokens.accentSoftFill)
+            .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f), RoundedCornerShape(9.dp)),
+        contentAlignment = Alignment.Center,
+      ) {
+        Icon(
+          imageVector = icon,
+          contentDescription = null,
+          tint = MaterialTheme.colorScheme.primary,
+          modifier = Modifier.size(19.dp),
+        )
+      }
+      Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(
+          text = title,
+          style = MaterialTheme.typography.titleSmall,
+          color = tokens.textPrimary,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+          text = description,
+          style = MaterialTheme.typography.bodySmall,
+          color = tokens.textSecondary,
+        )
+      }
+      Icon(
+        imageVector = Icons.Rounded.ChevronRight,
+        contentDescription = null,
+        tint = tokens.textSecondary,
+        modifier = Modifier.size(18.dp),
+      )
+    }
   }
 }
 
@@ -1146,14 +1472,31 @@ private fun ProjectCard(
   val displayName = catalog.projectDisplayName(project)
   val displayDesc = catalog.projectDisplayDesc(project)
   var menuOpen by remember { mutableStateOf(false) }
+  val animDur = if (tokens.animationsEnabled) 180 else 0
+  val cardColor by animateColorAsState(
+    targetValue = if (isSelected) tokens.accentSoftFill else tokens.surfaceCard,
+    animationSpec = tween(animDur),
+    label = "project_card_bg",
+  )
+  val borderColor by animateColorAsState(
+    targetValue = if (isSelected) MaterialTheme.colorScheme.primary else tokens.borderSubtle,
+    animationSpec = tween(animDur),
+    label = "project_card_border",
+  )
+  val cardScale by animateFloatAsState(
+    targetValue = if (selectionMode && isSelected && tokens.animationsEnabled) 0.985f else 1f,
+    animationSpec = tween(animDur),
+    label = "project_card_scale",
+  )
 
   Surface(
     shape = RoundedCornerShape(12.dp),
-    color = if (isSelected) tokens.accentSoftFill else tokens.surfaceCard,
-    border = BorderStroke(if (isSelected) 1.5.dp else 1.dp, if (isSelected) MaterialTheme.colorScheme.primary else tokens.borderSubtle),
+    color = cardColor,
+    border = BorderStroke(if (isSelected) 1.5.dp else 1.dp, borderColor),
     modifier =
       Modifier
         .fillMaxWidth()
+        .scale(cardScale)
         .clip(RoundedCornerShape(12.dp))
         .combinedClickable(onClick = onClick, onLongClick = onLongClick)
         .testTag("project_card_${project.id}"),
@@ -1169,16 +1512,21 @@ private fun ProjectCard(
             .border(1.dp, tokens.borderSubtle, RoundedCornerShape(8.dp)),
       ) {
         CircuitThumbnail(project = project, showGrid = true, modifier = Modifier.fillMaxSize().padding(6.dp))
-        if (selectionMode) {
-          SelectionCheckBadge(
-            checked = isSelected,
-            modifier = Modifier.align(Alignment.TopEnd).padding(6.dp),
-          )
-        } else {
-          IconButton(
-            onClick = onToggleFavorite,
-            modifier = Modifier.align(Alignment.TopEnd).size(40.dp),
-          ) {
+        androidx.compose.animation.AnimatedVisibility(
+          visible = selectionMode,
+          enter = fadeIn(tween(animDur)) + scaleIn(tween(animDur), initialScale = 0.75f),
+          exit = fadeOut(tween(animDur)) + scaleOut(tween(animDur), targetScale = 0.75f),
+          modifier = Modifier.align(Alignment.TopEnd).padding(6.dp),
+        ) {
+          SelectionCheckBadge(checked = isSelected)
+        }
+        androidx.compose.animation.AnimatedVisibility(
+          visible = !selectionMode,
+          enter = fadeIn(tween(animDur)),
+          exit = fadeOut(tween(animDur)),
+          modifier = Modifier.align(Alignment.TopEnd),
+        ) {
+          IconButton(onClick = onToggleFavorite) {
             Icon(
               imageVector = if (project.isFavorite) Icons.Rounded.Star else Icons.Rounded.StarOutline,
               contentDescription = strings["cd_favorite"],
@@ -1214,9 +1562,13 @@ private fun ProjectCard(
             maxLines = 1,
           )
         }
-        if (!selectionMode) {
+        androidx.compose.animation.AnimatedVisibility(
+          visible = !selectionMode,
+          enter = fadeIn(tween(animDur)),
+          exit = fadeOut(tween(animDur)),
+        ) {
           Box {
-            IconButton(onClick = { menuOpen = true }, modifier = Modifier.size(36.dp)) {
+            IconButton(onClick = { menuOpen = true }) {
               Icon(Icons.Rounded.MoreVert, contentDescription = strings["cd_project_options"], tint = tokens.textSecondary, modifier = Modifier.size(18.dp))
             }
             ProjectActionsMenu(
@@ -1258,14 +1610,31 @@ private fun ProjectListRow(
   val displayName = catalog.projectDisplayName(project)
   val displayDesc = catalog.projectDisplayDesc(project)
   var menuOpen by remember { mutableStateOf(false) }
+  val animDur = if (tokens.animationsEnabled) 180 else 0
+  val rowColor by animateColorAsState(
+    targetValue = if (isSelected) tokens.accentSoftFill else tokens.surfaceCard,
+    animationSpec = tween(animDur),
+    label = "project_row_bg",
+  )
+  val borderColor by animateColorAsState(
+    targetValue = if (isSelected) MaterialTheme.colorScheme.primary else tokens.borderSubtle,
+    animationSpec = tween(animDur),
+    label = "project_row_border",
+  )
+  val rowScale by animateFloatAsState(
+    targetValue = if (selectionMode && isSelected && tokens.animationsEnabled) 0.99f else 1f,
+    animationSpec = tween(animDur),
+    label = "project_row_scale",
+  )
 
   Surface(
     shape = RoundedCornerShape(11.dp),
-    color = if (isSelected) tokens.accentSoftFill else tokens.surfaceCard,
-    border = BorderStroke(if (isSelected) 1.5.dp else 1.dp, if (isSelected) MaterialTheme.colorScheme.primary else tokens.borderSubtle),
+    color = rowColor,
+    border = BorderStroke(if (isSelected) 1.5.dp else 1.dp, borderColor),
     modifier =
       Modifier
         .fillMaxWidth()
+        .scale(rowScale)
         .clip(RoundedCornerShape(11.dp))
         .combinedClickable(onClick = onClick, onLongClick = onLongClick)
         .testTag("project_card_${project.id}"),
@@ -1309,31 +1678,45 @@ private fun ProjectListRow(
           color = tokens.textSecondary,
         )
       }
-      if (selectionMode) {
-        SelectionCheckBadge(checked = isSelected)
-      } else {
-        IconButton(onClick = onToggleFavorite, modifier = Modifier.size(40.dp)) {
-          Icon(
-            imageVector = if (project.isFavorite) Icons.Rounded.Star else Icons.Rounded.StarOutline,
-            contentDescription = strings["cd_favorite"],
-            tint = if (project.isFavorite) WarningAmberColor else tokens.textSecondary,
-            modifier = Modifier.size(18.dp),
-          )
-        }
-        Box {
-          IconButton(onClick = { menuOpen = true }, modifier = Modifier.size(40.dp)) {
-            Icon(Icons.Rounded.MoreVert, contentDescription = strings["cd_more_options"], tint = tokens.textSecondary, modifier = Modifier.size(18.dp))
+      AnimatedContent(
+        targetState = selectionMode,
+        transitionSpec = {
+          val enter = fadeIn(tween(animDur)) + scaleIn(tween(animDur), initialScale = 0.8f)
+          val exit = fadeOut(tween(animDur)) + scaleOut(tween(animDur), targetScale = 0.8f)
+          enter togetherWith exit
+        },
+        label = "project_row_trailing",
+      ) { inSel ->
+        if (inSel) {
+          Box(modifier = Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+            SelectionCheckBadge(checked = isSelected)
           }
-          ProjectActionsMenu(
-            expanded = menuOpen,
-            onDismiss = { menuOpen = false },
-            onOpen = onOpen,
-            onRename = onRename,
-            onDuplicate = onDuplicate,
-            onExport = onExport,
-            onShare = onShare,
-            onDelete = onDelete,
-          )
+        } else {
+          Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onToggleFavorite) {
+              Icon(
+                imageVector = if (project.isFavorite) Icons.Rounded.Star else Icons.Rounded.StarOutline,
+                contentDescription = strings["cd_favorite"],
+                tint = if (project.isFavorite) WarningAmberColor else tokens.textSecondary,
+                modifier = Modifier.size(18.dp),
+              )
+            }
+            Box {
+              IconButton(onClick = { menuOpen = true }) {
+                Icon(Icons.Rounded.MoreVert, contentDescription = strings["cd_more_options"], tint = tokens.textSecondary, modifier = Modifier.size(18.dp))
+              }
+              ProjectActionsMenu(
+                expanded = menuOpen,
+                onDismiss = { menuOpen = false },
+                onOpen = onOpen,
+                onRename = onRename,
+                onDuplicate = onDuplicate,
+                onExport = onExport,
+                onShare = onShare,
+                onDelete = onDelete,
+              )
+            }
+          }
         }
       }
     }
@@ -1347,17 +1730,38 @@ private fun SelectionCheckBadge(
 ) {
   val tokens = VoltLabThemeTokens.current
   val strings = LocalStrings.current
+  val animDur = if (tokens.animationsEnabled) 160 else 0
+  val bgColor by animateColorAsState(
+    targetValue = if (checked) MaterialTheme.colorScheme.primary else tokens.surfaceCard.copy(alpha = 0.92f),
+    animationSpec = tween(animDur),
+    label = "badge_bg",
+  )
+  val borderColor by animateColorAsState(
+    targetValue = if (checked) MaterialTheme.colorScheme.primary else tokens.borderStrong,
+    animationSpec = tween(animDur),
+    label = "badge_border",
+  )
+  val checkScale by animateFloatAsState(
+    targetValue = if (checked) 1f else 0f,
+    animationSpec = tween(animDur),
+    label = "badge_check_scale",
+  )
   Box(
     modifier =
       modifier
         .size(24.dp)
         .clip(CircleShape)
-        .background(if (checked) MaterialTheme.colorScheme.primary else tokens.surfaceCard.copy(alpha = 0.9f))
-        .border(1.5.dp, if (checked) MaterialTheme.colorScheme.primary else tokens.borderStrong, CircleShape),
+        .background(bgColor)
+        .border(1.5.dp, borderColor, CircleShape),
     contentAlignment = Alignment.Center,
   ) {
-    if (checked) {
-      Icon(Icons.Rounded.Check, contentDescription = strings["common_selected"], tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(15.dp))
+    if (checkScale > 0.05f) {
+      Icon(
+        imageVector = Icons.Rounded.Check,
+        contentDescription = strings["common_selected"],
+        tint = MaterialTheme.colorScheme.onPrimary,
+        modifier = Modifier.size(15.dp).scale(checkScale),
+      )
     }
   }
 }

@@ -7,8 +7,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -276,7 +274,6 @@ private fun InlineMarkdownText(
   Text(text = annotated, style = style, modifier = modifier)
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun VoltLabComponentRefChips(
   refs: List<AiComponentRef>,
@@ -285,10 +282,14 @@ fun VoltLabComponentRefChips(
 ) {
   val tokens = VoltLabThemeTokens.current
   if (refs.isEmpty()) return
-  FlowRow(
-    modifier = modifier.fillMaxWidth(),
+  Row(
+    modifier =
+      modifier
+        .fillMaxWidth()
+        .horizontalScroll(rememberScrollState())
+        .testTag("ai_comp_refs_row"),
     horizontalArrangement = Arrangement.spacedBy(6.dp),
-    verticalArrangement = Arrangement.spacedBy(6.dp),
+    verticalAlignment = Alignment.CenterVertically,
   ) {
     refs.forEach { ref ->
       Surface(
@@ -313,6 +314,8 @@ fun VoltLabComponentRefChips(
             text = ref.label,
             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
             color = MaterialTheme.colorScheme.primary,
+            maxLines = 1,
+            softWrap = false,
           )
         }
       }
@@ -333,10 +336,51 @@ private fun findUnescapedChar(input: String, target: Char, fromIndex: Int): Int 
   return -1
 }
 
+private val PROSE_LATEX_ARROW_MAP =
+  mapOf(
+    "longrightarrow" to "⟶",
+    "longleftarrow" to "⟵",
+    "longleftrightarrow" to "⟷",
+    "Longrightarrow" to "⟹",
+    "Longleftarrow" to "⟸",
+    "Longleftrightarrow" to "⟺",
+    "rightarrow" to "→",
+    "leftarrow" to "←",
+    "leftrightarrow" to "↔",
+    "Rightarrow" to "⇒",
+    "Leftarrow" to "⇐",
+    "Leftrightarrow" to "⇔",
+    "to" to "→",
+    "gets" to "←",
+    "implies" to "⟹",
+    "impliedby" to "⟸",
+    "iff" to "⟺",
+    "mapsto" to "↦",
+    "longmapsto" to "⟼",
+    "hookrightarrow" to "↪",
+    "hookleftarrow" to "↩",
+    "rightharpoonup" to "⇀",
+    "rightharpoondown" to "⇁",
+    "leftharpoonup" to "↼",
+    "leftharpoondown" to "↽",
+    "uparrow" to "↑",
+    "downarrow" to "↓",
+    "updownarrow" to "↕",
+    "Uparrow" to "⇑",
+    "Downarrow" to "⇓",
+    "Updownarrow" to "⇕",
+    "nearrow" to "↗",
+    "searrow" to "↘",
+    "swarrow" to "↙",
+    "nwarrow" to "↖",
+    "leadsto" to "⇝",
+    "rightleftharpoons" to "⇌",
+  )
+
 private fun isLikelyCurrencySpan(input: String, startDollar: Int, endDollar: Int): Boolean {
   val inner = input.substring(startDollar + 1, endDollar)
   if (inner.isEmpty()) return true
-  if (inner.first().isWhitespace() || inner.last().isWhitespace()) return true
+  if ((inner.first().isWhitespace() || inner.last().isWhitespace()) && !inner.contains('\\')) return true
   // Currency phrases like "$5 resistor and the $10 capacitor" start with a digit and contain plain spaces without TeX markers
   if (inner.first().isDigit() && inner.any { it.isWhitespace() } &&
     !inner.contains('\\') && !inner.contains('^') && !inner.contains('_') && !inner.contains('=')
@@ -346,7 +390,7 @@ private fun isLikelyCurrencySpan(input: String, startDollar: Int, endDollar: Int
   return false
 }
 
-private fun buildInlineMarkdownAnnotated(
+internal fun buildInlineMarkdownAnnotated(
   input: String,
   baseColor: Color,
   accentColor: Color,
@@ -380,7 +424,7 @@ private fun buildInlineMarkdownAnnotated(
           continue
         }
       }
-      // Inline code `...`
+      // Inline code `...` (kept verbatim, never parsed for math/arrows)
       if (input[i] == '`') {
         val end = input.indexOf('`', i + 1)
         if (end > i + 1) {
@@ -395,6 +439,79 @@ private fun buildInlineMarkdownAnnotated(
             append(" ${input.substring(i + 1, end)} ")
           }
           i = end + 1
+          continue
+        }
+      }
+      // Unwrapped LaTeX arrow commands in prose (e.g., V1 \longrightarrow R1 or \rightarrow)
+      if (input[i] == '\\' && i + 1 < input.length && input[i + 1].isLetter()) {
+        var cmdEnd = i + 1
+        while (cmdEnd < input.length && input[cmdEnd].isLetter()) cmdEnd++
+        val cmd = input.substring(i + 1, cmdEnd)
+        val arrowGlyph = PROSE_LATEX_ARROW_MAP[cmd]
+        if (arrowGlyph != null) {
+          withStyle(SpanStyle(color = accentColor, fontWeight = FontWeight.Medium)) {
+            append(arrowGlyph)
+          }
+          i = cmdEnd
+          continue
+        }
+      }
+      // Plain-text multi-character arrows in prose (<-->, -->, <--, ==>, <=>, <->, ->, =>, <-)
+      val prevChar = if (i > 0) input[i - 1] else '\u0000'
+      when {
+        input.startsWith("<-->", i) && prevChar != '-' -> {
+          withStyle(SpanStyle(color = baseColor)) { append("⟷") }
+          i += 4
+          continue
+        }
+        input.startsWith("<==>", i) && prevChar != '=' -> {
+          withStyle(SpanStyle(color = baseColor)) { append("⟺") }
+          i += 4
+          continue
+        }
+        input.startsWith("-->", i) && prevChar != '-' -> {
+          withStyle(SpanStyle(color = baseColor)) { append("⟶") }
+          i += 3
+          continue
+        }
+        input.startsWith("<--", i) && (i + 3 >= input.length || input[i + 3] != '-') && prevChar != '!' -> {
+          withStyle(SpanStyle(color = baseColor)) { append("⟵") }
+          i += 3
+          continue
+        }
+        input.startsWith("==>", i) && prevChar != '=' -> {
+          withStyle(SpanStyle(color = baseColor)) { append("⟹") }
+          i += 3
+          continue
+        }
+        input.startsWith("<==", i) && prevChar != '=' && (i + 3 >= input.length || input[i + 3] != '=') -> {
+          withStyle(SpanStyle(color = baseColor)) { append("⟸") }
+          i += 3
+          continue
+        }
+        input.startsWith("<->", i) && prevChar != '<' -> {
+          withStyle(SpanStyle(color = baseColor)) { append("↔") }
+          i += 3
+          continue
+        }
+        input.startsWith("<=>", i) && prevChar != '<' -> {
+          withStyle(SpanStyle(color = baseColor)) { append("⇔") }
+          i += 3
+          continue
+        }
+        input.startsWith("->", i) && prevChar != '-' && prevChar != '<' -> {
+          withStyle(SpanStyle(color = baseColor)) { append("→") }
+          i += 2
+          continue
+        }
+        input.startsWith("=>", i) && prevChar != '=' && prevChar != '<' -> {
+          withStyle(SpanStyle(color = baseColor)) { append("⇒") }
+          i += 2
+          continue
+        }
+        input.startsWith("<-", i) && prevChar != '<' && (i + 2 < input.length && !input[i + 2].isDigit() && input[i + 2] != '-') -> {
+          withStyle(SpanStyle(color = baseColor)) { append("←") }
+          i += 2
           continue
         }
       }
@@ -417,7 +534,7 @@ private fun buildInlineMarkdownAnnotated(
           val nextIsWord = end + 1 < input.length && input[end + 1].isLetterOrDigit()
           if (!nextIsWord) {
             withStyle(SpanStyle(fontStyle = FontStyle.Italic, color = baseColor)) {
-              append(input.substring(i + 1, end))
+              append(buildInlineMarkdownAnnotated(input.substring(i + 1, end), baseColor, accentColor, codeBg))
             }
             i = end + 1
             continue

@@ -2,6 +2,7 @@ package com.example.data
 
 import com.example.catalog.DemoCircuitsCatalog
 import com.example.model.CircuitProject
+import com.example.toolkit.GeneratedSubcircuitBlueprint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOn
@@ -132,6 +133,24 @@ class ProjectRepository(private val dao: ProjectDao) {
           id = UUID.randomUUID().toString(),
           name = name.ifBlank { untitledFallback },
           description = description,
+          createdAtMillis = now,
+          updatedAtMillis = now,
+          lastOpenedAtMillis = now,
+        )
+      saveProjectInternal(project)
+      project
+    }
+
+  suspend fun createProjectFromBlueprint(blueprint: GeneratedSubcircuitBlueprint): CircuitProject =
+    withContext(Dispatchers.IO) {
+      val now = System.currentTimeMillis()
+      val project =
+        CircuitProject(
+          id = UUID.randomUUID().toString(),
+          name = blueprint.title.ifBlank { "Toolkit Circuit" },
+          description = "Generated from VoltLab Electronics Toolkit",
+          components = blueprint.components,
+          wires = blueprint.wires,
           createdAtMillis = now,
           updatedAtMillis = now,
           lastOpenedAtMillis = now,

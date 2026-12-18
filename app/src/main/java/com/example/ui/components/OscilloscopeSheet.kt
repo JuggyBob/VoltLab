@@ -1111,6 +1111,7 @@ private fun extractSingleSample(sample: OscilloscopeSample, ch: String, useCurre
 fun AcBodePlotSheet(
   points: List<AcFrequencyPoint>,
   onDismiss: () -> Unit,
+  onOpenPhasor: ((Double) -> Unit)? = null,
 ) {
   val tokens = VoltLabThemeTokens.current
   val strings = LocalStrings.current
@@ -1227,6 +1228,18 @@ fun AcBodePlotSheet(
           style = MaterialTheme.typography.labelSmall,
           color = tokens.textSecondary,
         )
+        if (onOpenPhasor != null) {
+          OutlinedButton(
+            onClick = {
+              onDismiss()
+              onOpenPhasor(peak?.frequencyHz ?: 1000.0)
+            },
+            shape = RoundedCornerShape(9.dp),
+            modifier = Modifier.fillMaxWidth().testTag("bode_open_phasor_btn"),
+          ) {
+            Text(strings["bode_open_phasor"])
+          }
+        }
       }
       Spacer(Modifier.height(16.dp))
     }

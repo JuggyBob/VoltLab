@@ -165,12 +165,39 @@ object VoltLabLatexParser {
       "rightarrow" to "→",
       "leftarrow" to "←",
       "leftrightarrow" to "↔",
+      "longrightarrow" to "⟶",
+      "longleftarrow" to "⟵",
+      "longleftrightarrow" to "⟷",
       "Rightarrow" to "⇒",
       "Leftarrow" to "⇐",
       "Leftrightarrow" to "⇔",
+      "Longrightarrow" to "⟹",
+      "Longleftarrow" to "⟸",
+      "Longleftrightarrow" to "⟺",
+      "implies" to "⟹",
+      "impliedby" to "⟸",
       "iff" to "⟺",
+      "gets" to "←",
+      "mapsto" to "↦",
+      "longmapsto" to "⟼",
+      "hookrightarrow" to "↪",
+      "hookleftarrow" to "↩",
+      "rightharpoonup" to "⇀",
+      "rightharpoondown" to "⇁",
+      "leftharpoonup" to "↼",
+      "leftharpoondown" to "↽",
+      "nearrow" to "↗",
+      "searrow" to "↘",
+      "swarrow" to "↙",
+      "nwarrow" to "↖",
+      "leadsto" to "⇝",
+      "rightleftharpoons" to "⇌",
       "uparrow" to "↑",
       "downarrow" to "↓",
+      "updownarrow" to "↕",
+      "Uparrow" to "⇑",
+      "Downarrow" to "⇓",
+      "Updownarrow" to "⇕",
       "land" to "∧",
       "wedge" to "∧",
       "lor" to "∨",
@@ -346,6 +373,49 @@ object VoltLabLatexParser {
     val parser = Parser(clean)
     return parser.parseExpression()
   }
+
+  fun formatReadableFormula(raw: String): String =
+    toPlainText(parse(raw)).replace(Regex("\\s+"), " ").trim()
+
+  fun toPlainText(node: MathNode): String =
+    when (node) {
+      is MathNode.Row -> node.items.joinToString("") { toPlainText(it) }
+      is MathNode.Identifier -> node.text
+      is MathNode.NumberLit -> node.text
+      is MathNode.Operator -> if (node.spaced) " ${node.symbol} " else node.symbol
+      is MathNode.TextRun -> node.text
+      is MathNode.Fraction -> {
+        val num = toPlainText(node.numerator).trim()
+        val den = toPlainText(node.denominator).trim()
+        val nStr = if (num.contains(' ') || num.contains('+') || num.contains('−')) "($num)" else num
+        val dStr = if (den.contains(' ') || den.contains('+') || den.contains('−')) "($den)" else den
+        "$nStr/$dStr"
+      }
+      is MathNode.Script -> {
+        val base = toPlainText(node.base)
+        val sub = node.sub?.let { toPlainText(it).trim() }.orEmpty()
+        val sup = node.sup?.let { toPlainText(it).trim() }.orEmpty()
+        buildString {
+          append(base)
+          if (sub.isNotEmpty()) append("_$sub")
+          if (sup.isNotEmpty()) append("^$sup")
+        }
+      }
+      is MathNode.Sqrt -> {
+        val rad = toPlainText(node.radicand).trim()
+        val idx = node.index?.let { toPlainText(it).trim() }
+        if (idx != null) "${idx}√($rad)" else "√($rad)"
+      }
+      is MathNode.Delimited -> "${node.left}${toPlainText(node.content)}${node.right}"
+      is MathNode.Overline -> toPlainText(node.content)
+      is MathNode.BigOperator -> {
+        val low = node.lower?.let { "_(${toPlainText(it).trim()})" }.orEmpty()
+        val up = node.upper?.let { "^(${toPlainText(it).trim()})" }.orEmpty()
+        "${node.symbol}$low$up"
+      }
+      is MathNode.Space -> " "
+      is MathNode.ErrorToken -> node.text
+    }
 
   private class Parser(private val src: String) {
     private var pos = 0
@@ -616,9 +686,59 @@ object VoltLabLatexParser {
           return MathNode.Script(base = MathNode.TextRun(""), sup = arg)
         }
 
+        // Multi-character ASCII arrows inside math expressions
+        when {
+          src.startsWith("<-->", pos) -> {
+            pos += 4
+            return MathNode.Operator("⟷", spaced = true)
+          }
+          src.startsWith("<==>", pos) -> {
+            pos += 4
+            return MathNode.Operator("⟺", spaced = true)
+          }
+          src.startsWith("-->", pos) -> {
+            pos += 3
+            return MathNode.Operator("⟶", spaced = true)
+          }
+          src.startsWith("<--", pos) -> {
+            pos += 3
+            return MathNode.Operator("⟵", spaced = true)
+          }
+          src.startsWith("==>", pos) -> {
+            pos += 3
+            return MathNode.Operator("⟹", spaced = true)
+          }
+          src.startsWith("<==", pos) && (pos + 3 >= src.length || src[pos + 3] != '=') -> {
+            pos += 3
+            return MathNode.Operator("⟸", spaced = true)
+          }
+          src.startsWith("<->", pos) -> {
+            pos += 3
+            return MathNode.Operator("↔", spaced = true)
+          }
+          src.startsWith("<=>", pos) -> {
+            pos += 3
+            return MathNode.Operator("⇔", spaced = true)
+          }
+          src.startsWith("->", pos) -> {
+            pos += 2
+            return MathNode.Operator("→", spaced = true)
+          }
+          src.startsWith("<-", pos) && (pos + 2 >= src.length || !src[pos + 2].isDigit()) -> {
+            pos += 2
+            return MathNode.Operator("←", spaced = true)
+          }
+          src.startsWith("=>", pos) -> {
+            pos += 2
+            return MathNode.Operator("⇒", spaced = true)
+          }
+        }
+
         // Relational / binary operators
         when (ch) {
-          '=', '+', '<', '>', '≈', '≡', '≠', '≤', '≥', '∝', '→', '←', '↔', '⇒', '∧', '∨', '⊕', '·', '×', '÷', '±', '∓', '∈' -> {
+          '=', '+', '<', '>', '≈', '≡', '≠', '≤', '≥', '∝', '→', '←', '↔', '⇒', '⇐', '⇔',
+          '⟶', '⟵', '⟷', '⟹', '⟸', '⟺', '↦', '⟼', '↪', '↩', '↑', '↓', '↕', '⇑', '⇓', '⇕',
+          '↗', '↘', '↙', '↖', '⇌', '∧', '∨', '⊕', '·', '×', '÷', '±', '∓', '∈', -> {
             pos++
             return MathNode.Operator(ch.toString(), spaced = true)
           }
@@ -756,6 +876,24 @@ object VoltLabLatexParser {
             )
           } else {
             parseSiUnitBracedGroup()
+          }
+        }
+        "xrightarrow", "xleftarrow" -> {
+          parseOptionalBracketArg()
+          val above = parseBracedGroup()
+          val arrowChar = if (cmd == "xrightarrow") "⟶" else "⟵"
+          val arrowNode = MathNode.Operator(arrowChar, spaced = true)
+          val hasLabel =
+            when (above) {
+              is MathNode.Row -> above.items.isNotEmpty()
+              is MathNode.TextRun -> above.text.isNotEmpty()
+              is MathNode.ErrorToken -> false
+              else -> true
+            }
+          if (hasLabel) {
+            MathNode.Row(listOf(arrowNode, MathNode.Script(base = MathNode.TextRun(""), sup = above)))
+          } else {
+            arrowNode
           }
         }
         "quad" -> MathNode.Space(0.75f)
@@ -1486,7 +1624,7 @@ private fun findUnescaped(text: String, needle: String, startIndex: Int): Int {
 
 private fun looksLikeInlineMath(content: String, afterChar: Char?): Boolean {
   if (content.isEmpty()) return false
-  if (content.first() == ' ' || content.last() == ' ') return false
+  if ((content.first() == ' ' || content.last() == ' ') && !content.contains('\\')) return false
   // Currency guard: "$5 ... $10" where content begins with digit followed by space/prose before "$digit"
   if (content.first().isDigit() && afterChar?.isDigit() == true &&
     !content.contains('\\') && !content.contains('^') && !content.contains('_') && !content.contains('=')

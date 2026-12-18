@@ -96,6 +96,12 @@ enum class EditorTool {
 private sealed interface ActiveDragGesture {
   data class Panning(val startedOnEmpty: Boolean) : ActiveDragGesture
   data class MovingComponents(val startWorld: Offset, val initialPositions: Map<String, Pair<Float, Float>>) : ActiveDragGesture
+  data class MovingAnnotation(
+    val annotationId: String,
+    val startWorld: Offset,
+    val initialPos: Pair<Float, Float>,
+    val startedDrag: Boolean = false,
+  ) : ActiveDragGesture
   data class DrawingWire(val fromPin: WorldPinPosition, val currentWorld: Offset) : ActiveDragGesture
   data class BoxSelecting(val startWorld: Offset, val currentWorld: Offset) : ActiveDragGesture
   data class DraggingWireCorner(
@@ -141,6 +147,10 @@ fun CircuitCanvas(
   annotations: List<CanvasAnnotation> = emptyList(),
   netLabels: Map<String, String> = emptyMap(),
   onTapAnnotation: ((CanvasAnnotation) -> Unit)? = null,
+  selectedAnnotationId: String? = null,
+  onSelectAnnotation: ((String?) -> Unit)? = null,
+  onMoveAnnotationLive: ((String, Float, Float) -> Unit)? = null,
+  onCommitAnnotationMove: (() -> Unit)? = null,
   autoFitKey: String? = null,
   onAutoFitViewport: ((Float, Float, Float) -> Unit)? = null,
   onStartWireBendEdit: () -> Unit = {},
@@ -197,6 +207,10 @@ fun CircuitCanvas(
   val latestPrefs by rememberUpdatedState(preferences)
   val latestConnectSource by rememberUpdatedState(wireConnectSource)
   val latestAnnotations by rememberUpdatedState(annotations)
+  val latestOnTapAnnotation by rememberUpdatedState(onTapAnnotation)
+  val latestOnSelectAnnotation by rememberUpdatedState(onSelectAnnotation)
+  val latestOnMoveAnnotationLive by rememberUpdatedState(onMoveAnnotationLive)
+  val latestOnCommitAnnotationMove by rememberUpdatedState(onCommitAnnotationMove)
   val latestSubcircuits by rememberUpdatedState(subcircuits)
   val latestTextMeasurer by rememberUpdatedState(textMeasurer)
   val resolveDef: (PlacedComponent) -> com.example.model.ComponentDefinition? =
@@ -311,8 +325,14 @@ fun CircuitCanvas(
                 if (hitCornerIdx == null && hitMidSegIdx == null) {
                   findNearestPin(worldStart, comps, maxRadius = pinHitRadius, subcircuits = latestSubcircuits)
                 } else null
+              val hitAnn =
+                if (hitCornerIdx == null && hitMidSegIdx == null && hitPin == null && latestConnectSource == null && latestTool == EditorTool.INTERACT) {
+                  latestAnnotations.lastOrNull { ann ->
+                    isPointInAnnotationBounds(worldStart, ann, currCellPx, latestTextMeasurer)
+                  }
+                } else null
               val hitComp =
-                if (hitCornerIdx == null && hitMidSegIdx == null && hitPin == null) {
+                if (hitCornerIdx == null && hitMidSegIdx == null && hitPin == null && hitAnn == null) {
                   findHitComponent(worldStart, comps, latestSubcircuits)
                 } else null
 
@@ -336,6 +356,8 @@ fun CircuitCanvas(
                     ActiveDragGesture.DraggingWireMidpoint(selWireId, selPoly, hitMidSegIdx)
                   hitPin != null && latestConnectSource != null -> null
                   hitPin != null -> ActiveDragGesture.DrawingWire(hitPin, worldStart)
+                  hitAnn != null && latestOnMoveAnnotationLive != null ->
+                    ActiveDragGesture.MovingAnnotation(hitAnn.id, worldStart, hitAnn.x to hitAnn.y)
                   hitComp != null -> {
                     val sel =
                       if (hitComp.id in latestSelectedIds) latestSelectedIds
@@ -363,6 +385,9 @@ fun CircuitCanvas(
                         movingStarted = false
                         onCommitComponentMove()
                       }
+                    }
+                    is ActiveDragGesture.MovingAnnotation -> {
+                      if (g.startedDrag) latestOnCommitAnnotationMove?.invoke()
                     }
                     is ActiveDragGesture.DraggingWireCorner -> {
                       if (g.startedDrag) onCommitWireBendEdit()
@@ -448,6 +473,22 @@ fun CircuitCanvas(
                               GeometryHelper.snap(orig.second + dy, snapped, 1f)
                           }
                         onMoveComponentsLive(newMap, false)
+                      }
+                    }
+                    is ActiveDragGesture.MovingAnnotation -> {
+                      if (totalDragDist > 6f) {
+                        if (!g.startedDrag) {
+                          val updated = g.copy(startedDrag = true)
+                          localDrag = updated
+                          activeGesture = updated
+                          latestOnSelectAnnotation?.invoke(g.annotationId)
+                        }
+                        val dx = currWorld.x - g.startWorld.x
+                        val dy = currWorld.y - g.startWorld.y
+                        val snapped = latestPrefs.snapToGrid
+                        val nx = GeometryHelper.snap(g.initialPos.first + dx, snapped, 0.5f)
+                        val ny = GeometryHelper.snap(g.initialPos.second + dy, snapped, 0.5f)
+                        latestOnMoveAnnotationLive?.invoke(g.annotationId, nx, ny)
                       }
                     }
                     is ActiveDragGesture.BoxSelecting -> {
@@ -559,6 +600,17 @@ fun CircuitCanvas(
                         }
                       }
                     }
+                    is ActiveDragGesture.MovingAnnotation -> {
+                      if (g.startedDrag) {
+                        latestOnCommitAnnotationMove?.invoke()
+                      } else if (isTap) {
+                        val tapped = latestAnnotations.firstOrNull { it.id == g.annotationId }
+                        latestOnSelectAnnotation?.invoke(g.annotationId)
+                        if (tapped != null) {
+                          latestOnTapAnnotation?.invoke(tapped)
+                        }
+                      }
+                    }
                     is ActiveDragGesture.BoxSelecting -> {
                       val minX = minOf(g.startWorld.x, g.currentWorld.x)
                       val maxX = maxOf(g.startWorld.x, g.currentWorld.x)
@@ -585,13 +637,15 @@ fun CircuitCanvas(
                     }
                     is ActiveDragGesture.Panning -> {
                       if (isTap) {
-                        val hitAnn =
+                        val tappedAnn =
                           latestAnnotations.lastOrNull { ann ->
                             isPointInAnnotationBounds(worldStart, ann, currCellPx, latestTextMeasurer)
                           }
-                        if (hitAnn != null && onTapAnnotation != null) {
-                          onTapAnnotation(hitAnn)
+                        if (tappedAnn != null && latestOnTapAnnotation != null) {
+                          latestOnSelectAnnotation?.invoke(tappedAnn.id)
+                          latestOnTapAnnotation?.invoke(tappedAnn)
                         } else {
+                          latestOnSelectAnnotation?.invoke(null)
                           val hitWire =
                             findNearestWire(
                               worldPos = worldStart,
@@ -988,8 +1042,10 @@ fun CircuitCanvas(
       }
 
       // 4b. Canvas Annotations
+      val draggingAnnId = (activeGesture as? ActiveDragGesture.MovingAnnotation)?.takeIf { it.startedDrag }?.annotationId
       for (ann in annotations) {
-        drawCanvasAnnotation(ann, cellPx, tokens.surfaceElevated, symbolStroke, textMeasurer)
+        val isAnnSelected = ann.id == selectedAnnotationId || ann.id == draggingAnnId
+        drawCanvasAnnotation(ann, cellPx, tokens.surfaceElevated, symbolStroke, accentColor, isAnnSelected, textMeasurer)
       }
 
       // 5. Active Wire Preview during drag
@@ -1108,10 +1164,11 @@ private fun isPointInAnnotationBounds(
     )
   val padH = 10f
   val padV = 6f
-  val wPx = measured.size.width + padH * 2f + 6f
-  val hPx = measured.size.height + padV * 2f
-  val halfW = maxOf(wPx * 0.5f / safeCell, 0.5f)
-  val halfH = maxOf(hPx * 0.5f / safeCell, 0.4f)
+  val touchSlopPx = 8f
+  val wPx = measured.size.width + padH * 2f + 6f + touchSlopPx * 2f
+  val hPx = measured.size.height + padV * 2f + touchSlopPx * 2f
+  val halfW = maxOf(wPx * 0.5f / safeCell, 0.55f)
+  val halfH = maxOf(hPx * 0.5f / safeCell, 0.45f)
   return abs(worldPos.x - ann.x) <= halfW && abs(worldPos.y - ann.y) <= halfH
 }
 
@@ -1205,9 +1262,11 @@ private fun DrawScope.drawCanvasAnnotation(
   cellPx: Float,
   cardBg: Color,
   textColor: Color,
+  selectionAccent: Color,
+  isSelected: Boolean,
   textMeasurer: TextMeasurer,
 ) {
-  val accent = parseWireTagColor(ann.colorTag, WarningAmberColor)
+  val accent = noteTagColor(ann.colorTag)
   val measured =
     textMeasurer.measure(
       text = ann.text,
@@ -1218,8 +1277,23 @@ private fun DrawScope.drawCanvasAnnotation(
   val w = measured.size.width + padH * 2f + 6f
   val h = measured.size.height + padV * 2f
   val tl = Offset(ann.x * cellPx - w * 0.5f, ann.y * cellPx - h * 0.5f)
+  if (isSelected) {
+    drawRoundRect(
+      color = selectionAccent.copy(alpha = 0.24f),
+      topLeft = Offset(tl.x - 4f, tl.y - 4f),
+      size = Size(w + 8f, h + 8f),
+      cornerRadius = CornerRadius(9f),
+      style = Stroke(width = 2.4f),
+    )
+  }
   drawRoundRect(color = cardBg.copy(alpha = 0.94f), topLeft = tl, size = Size(w, h), cornerRadius = CornerRadius(7f))
-  drawRoundRect(color = accent.copy(alpha = 0.6f), topLeft = tl, size = Size(w, h), cornerRadius = CornerRadius(7f), style = Stroke(1.3f))
+  drawRoundRect(
+    color = if (isSelected) selectionAccent else accent.copy(alpha = 0.65f),
+    topLeft = tl,
+    size = Size(w, h),
+    cornerRadius = CornerRadius(7f),
+    style = Stroke(if (isSelected) 1.8f else 1.3f),
+  )
   drawRoundRect(color = accent, topLeft = tl, size = Size(4f, h), cornerRadius = CornerRadius(2f))
   drawText(measured, topLeft = Offset(tl.x + padH + 4f, tl.y + padV))
 }
@@ -1427,6 +1501,16 @@ private fun findNearestWire(
   }
   return hits.first().first
 }
+
+private fun noteTagColor(tag: String): Color =
+  when (tag.lowercase()) {
+    "amber", "yellow" -> WarningAmberColor
+    "blue" -> Color(0xFF58A6FF)
+    "green" -> Color(0xFF3FB950)
+    "red" -> Color(0xFFF85149)
+    "slate", "black" -> Color(0xFF6E7681)
+    else -> WarningAmberColor
+  }
 
 private fun parseWireTagColor(tag: String, fallback: Color): Color =
   when (tag.lowercase()) {

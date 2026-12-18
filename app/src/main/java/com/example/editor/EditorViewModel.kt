@@ -22,7 +22,10 @@ import com.example.model.CanvasAnnotation
 import com.example.model.CircuitProject
 import com.example.model.ComponentDefinition
 import com.example.model.ComponentToleranceSpec
+import com.example.lab.CustomLabEvaluationResult
+import com.example.lab.CustomLabEvaluator
 import com.example.model.CustomComponentDefinition
+import com.example.model.CustomLabSpec
 import com.example.model.EditorPreferences
 import com.example.model.ElectricalOverlayMode
 import com.example.model.HierarchicalSubcircuitDef
@@ -52,6 +55,7 @@ import com.example.simulation.TheveninResult
 import com.example.simulation.TroubleshootingCoachEngine
 import com.example.simulation.TroubleshootingCoachReport
 import com.example.spice.SpiceCodec
+import com.example.toolkit.GeneratedSubcircuitBlueprint
 import com.example.ui.render.EditorTool
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -100,6 +104,7 @@ data class EditorUiState(
   val overlayMode: ElectricalOverlayMode = ElectricalOverlayMode.NONE,
   val selectedComponentIds: Set<String> = emptySet(),
   val selectedWireId: String? = null,
+  val selectedAnnotationId: String? = null,
   val highlightedAnalysisIds: Set<String> = emptySet(),
   val activeTool: EditorTool = EditorTool.INTERACT,
   val panOffsetPx: Offset = Offset.Zero,
@@ -142,6 +147,11 @@ data class EditorUiState(
   val showCoachSheet: Boolean = false,
   val showSubcircuitDialog: Boolean = false,
   val showQrShareDialog: Boolean = false,
+  val showToolkitSheet: Boolean = false,
+  val showLabReportSheet: Boolean = false,
+  val showPhasorSheet: Boolean = false,
+  val phasorInitialFreqHz: Double? = null,
+  val showMathSolverSheet: Boolean = false,
   val tabletDockPanel: TabletDockPanel = TabletDockPanel.NONE,
   val tabletDockWidthDp: Float = 380f,
   val loadedSandboxKey: String? = null,
@@ -173,6 +183,7 @@ class EditorViewModel(
   private var clipboardWires: List<Wire> = emptyList()
   private var componentDragBeforeState: CircuitEditState? = null
   private var wireBendBeforeState: CircuitEditState? = null
+  private var annotationDragBeforeState: CircuitEditState? = null
   private var lastViewportMetrics: Triple<Float, Float, Float>? = null
   @Volatile private var localizationBundle: LocalizedCatalogBundle? = null
 
@@ -211,6 +222,7 @@ class EditorViewModel(
     autoSaveJob = null
     componentDragBeforeState = null
     wireBendBeforeState = null
+    annotationDragBeforeState = null
     solvedRevision = -1L
     undoRedo.clear()
   }
@@ -441,6 +453,61 @@ class EditorViewModel(
       }
   }
 
+  fun verifyCustomLab(
+    spec: CustomLabSpec,
+    onResult: (CustomLabEvaluationResult, SimulationSnapshot) -> Unit,
+  ) {
+    simJob?.cancel()
+    val runId = ++simRunId
+    simJob =
+      viewModelScope.launch {
+        val stSnapshot = _uiState.value
+        val rev = stSnapshot.circuitRevision
+        val targetSettings = spec.repairedProject.simulationSettings
+        val proj =
+          stSnapshot.project.copy(
+            simulationSettings =
+              stSnapshot.project.simulationSettings.copy(
+                analysisMode = targetSettings.analysisMode,
+                timeStepSec = targetSettings.timeStepSec,
+                durationSec = targetSettings.durationSec,
+                acStartHz = targetSettings.acStartHz,
+                acStopHz = targetSettings.acStopHz,
+                acPointsPerDecade = targetSettings.acPointsPerDecade,
+              )
+          )
+        val bundle = localizationBundle
+        val verifySim = CircuitSimulator()
+        val snap =
+          withContext(Dispatchers.Default) {
+            val ctx = coroutineContext
+            val guard = {
+              ctx.ensureActive()
+              if (simRunId != runId) throw kotlinx.coroutines.CancellationException("Superseded")
+            }
+            when (targetSettings.analysisMode) {
+              AnalysisMode.AC_SWEEP -> verifySim.runAcAnalysis(proj, bundle, checkActive = guard)
+              AnalysisMode.TRANSIENT ->
+                verifySim.runTransientBatch(proj, proj.simulationSettings.durationSec, proj.simulationSettings.timeStepSec, bundle, checkActive = guard)
+              AnalysisMode.DC_OP -> verifySim.solveDcOperatingPoint(proj, bundle)
+            }
+          }
+        if (!isActive || simRunId != runId) return@launch
+        val stress = withContext(Dispatchers.Default) { OverstressAnalyzer.analyze(proj, snap) }
+        val eval = withContext(Dispatchers.Default) { CustomLabEvaluator.evaluate(spec.verificationRules, proj, snap, stress) }
+        if (!isActive || simRunId != runId) return@launch
+        _uiState.update { cur ->
+          if (cur.circuitRevision == rev) {
+            solvedRevision = rev
+            cur.copy(simulation = snap, overstressSummary = stress)
+          } else {
+            cur
+          }
+        }
+        onResult(eval, snap)
+      }
+  }
+
   private fun refreshConnectivityWarnings() {
     val st = _uiState.value
     val rev = st.circuitRevision
@@ -583,6 +650,7 @@ class EditorViewModel(
   fun undo() {
     componentDragBeforeState = null
     wireBendBeforeState = null
+    annotationDragBeforeState = null
     val current = _uiState.value.project
     val prev = undoRedo.undo(captureEditState(current)) ?: return
     val nextVis = prev.preferredVisualization ?: _uiState.value.visualizationMode
@@ -605,6 +673,7 @@ class EditorViewModel(
         visualizationMode = nextVis,
         selectedComponentIds = emptySet(),
         selectedWireId = null,
+        selectedAnnotationId = null,
         canUndo = undoRedo.canUndo,
         canRedo = undoRedo.canRedo,
         autoLayoutPreviewPlan = null,
@@ -618,6 +687,7 @@ class EditorViewModel(
   fun redo() {
     componentDragBeforeState = null
     wireBendBeforeState = null
+    annotationDragBeforeState = null
     val current = _uiState.value.project
     val nextState = undoRedo.redo(captureEditState(current)) ?: return
     val nextVis = nextState.preferredVisualization ?: _uiState.value.visualizationMode
@@ -640,6 +710,7 @@ class EditorViewModel(
         visualizationMode = nextVis,
         selectedComponentIds = emptySet(),
         selectedWireId = null,
+        selectedAnnotationId = null,
         canUndo = undoRedo.canUndo,
         canRedo = undoRedo.canRedo,
         autoLayoutPreviewPlan = null,
@@ -675,7 +746,7 @@ class EditorViewModel(
 
   fun selectAll() {
     val ids = _uiState.value.project.components.map { it.id }.toSet()
-    _uiState.update { it.copy(selectedComponentIds = ids, selectedWireId = null) }
+    _uiState.update { it.copy(selectedComponentIds = ids, selectedWireId = null, selectedAnnotationId = null) }
   }
 
   fun clearSelectionAndConnect() {
@@ -683,6 +754,7 @@ class EditorViewModel(
       it.copy(
         selectedComponentIds = emptySet(),
         selectedWireId = null,
+        selectedAnnotationId = null,
         highlightedAnalysisIds = emptySet(),
         wireConnectSource = null,
         activeTool = EditorTool.INTERACT,
@@ -771,6 +843,7 @@ class EditorViewModel(
       it.copy(
         selectedComponentIds = ids,
         selectedWireId = wireId,
+        selectedAnnotationId = if (ids.isNotEmpty() || wireId != null) null else it.selectedAnnotationId,
       )
     }
   }
@@ -1633,6 +1706,58 @@ class EditorViewModel(
     showToast(uiStrings()?.get("vm_added_note") ?: "Added canvas note")
   }
 
+  fun selectAnnotation(annotationId: String?) {
+    _uiState.update {
+      it.copy(
+        selectedAnnotationId = annotationId,
+        selectedComponentIds = if (annotationId != null) emptySet() else it.selectedComponentIds,
+        selectedWireId = if (annotationId != null) null else it.selectedWireId,
+      )
+    }
+  }
+
+  fun moveAnnotationLive(annotationId: String, x: Float, y: Float) {
+    if (!x.isFinite() || !y.isFinite()) return
+    if (annotationDragBeforeState == null) {
+      annotationDragBeforeState = captureEditState(_uiState.value.project)
+    }
+    _uiState.update { st ->
+      val updated =
+        st.project.annotations.map { ann ->
+          if (ann.id == annotationId) ann.copy(x = x, y = y) else ann
+        }
+      st.copy(
+        project = st.project.copy(annotations = updated),
+        selectedAnnotationId = annotationId,
+        selectedComponentIds = emptySet(),
+        selectedWireId = null,
+      )
+    }
+  }
+
+  fun commitAnnotationMove() {
+    val before = annotationDragBeforeState
+    annotationDragBeforeState = null
+    if (before != null) {
+      val after = _uiState.value.project
+      if (before.annotations != after.annotations) {
+        undoRedo.push(before)
+        val updatedProj = after.copy(updatedAtMillis = System.currentTimeMillis())
+        _uiState.update {
+          it.copy(
+            project = updatedProj,
+            canUndo = undoRedo.canUndo,
+            canRedo = undoRedo.canRedo,
+            circuitRevision = it.circuitRevision + 1L,
+          )
+        }
+        if (!_uiState.value.isSandboxLesson && _uiState.value.activeSubcircuitStack.isEmpty()) {
+          scheduleAutoSave(updatedProj)
+        }
+      }
+    }
+  }
+
   fun updateAnnotation(id: String, text: String, colorTag: String) {
     val clean = text.trim()
     if (clean.isEmpty()) {
@@ -1645,6 +1770,9 @@ class EditorViewModel(
   }
 
   fun deleteAnnotation(id: String) {
+    _uiState.update {
+      if (it.selectedAnnotationId == id) it.copy(selectedAnnotationId = null) else it
+    }
     commitProjectEdit { p -> p.copy(annotations = p.annotations.filterNot { it.id == id }) }
   }
 
@@ -1714,6 +1842,7 @@ class EditorViewModel(
     stopSimulation()
     componentDragBeforeState = null
     wireBendBeforeState = null
+    annotationDragBeforeState = null
     commitProjectEdit { p ->
       p.copy(
         components = template.components,
@@ -1747,7 +1876,82 @@ class EditorViewModel(
   fun setSimSettingsVisible(show: Boolean) = _uiState.update { it.copy(showSimSettingsSheet = show) }
   fun setSubcircuitDialogVisible(show: Boolean) = _uiState.update { it.copy(showSubcircuitDialog = show) }
   fun setQrShareVisible(show: Boolean) = _uiState.update { it.copy(showQrShareDialog = show) }
+  fun setToolkitVisible(show: Boolean) = _uiState.update { it.copy(showToolkitSheet = show) }
+  fun setLabReportVisible(show: Boolean) = _uiState.update { it.copy(showLabReportSheet = show) }
+  fun setPhasorVisible(show: Boolean, initialFreqHz: Double? = null) =
+    _uiState.update { it.copy(showPhasorSheet = show, phasorInitialFreqHz = if (show) initialFreqHz else null) }
+  fun setMathSolverVisible(show: Boolean) = _uiState.update { it.copy(showMathSolverSheet = show) }
   fun showInfoFor(def: ComponentDefinition?) = _uiState.update { it.copy(infoComponentDef = def) }
+
+  fun insertGeneratedSubcircuit(blueprint: GeneratedSubcircuitBlueprint) {
+    if (blueprint.components.isEmpty()) return
+    val proj = _uiState.value.project
+    val minBpX = blueprint.components.minOf { it.x }
+    val minBpY = blueprint.components.minOf { it.y }
+    val (offsetX, offsetY) =
+      if (proj.components.isEmpty()) {
+        0f to 0f
+      } else {
+        val existingMaxX = proj.components.maxOf { it.x }
+        val existingMinY = proj.components.minOf { it.y }
+        GeometryHelper.snap((existingMaxX + 8f) - minBpX, true, 1f) to
+          GeometryHelper.snap(existingMinY - minBpY, true, 1f)
+      }
+
+    val existingLabels = proj.components.map { it.label }.toMutableSet()
+    val idMap = mutableMapOf<String, String>()
+    val newComponents =
+      blueprint.components.map { c ->
+        val newId = "tk_${UUID.randomUUID().toString().take(8)}"
+        idMap[c.id] = newId
+        val prefix = c.label.takeWhile { it.isLetter() }.ifBlank { "U" }
+        val resolvedLabel =
+          if (c.typeId == "ground" || c.typeId == "power_rail") {
+            if (c.label !in existingLabels) c.label else "${prefix}${(1..999).first { "$prefix$it" !in existingLabels }}"
+          } else if (c.label !in existingLabels) {
+            c.label
+          } else {
+            var idx = 1
+            while ("$prefix$idx" in existingLabels) idx++
+            "$prefix$idx"
+          }
+        existingLabels.add(resolvedLabel)
+        c.copy(
+          id = newId,
+          label = resolvedLabel,
+          x = GeometryHelper.snap(c.x + offsetX, true, 1f),
+          y = GeometryHelper.snap(c.y + offsetY, true, 1f),
+        )
+      }
+    val newWires =
+      blueprint.wires.mapNotNull { w ->
+        val fromId = idMap[w.fromComponentId] ?: return@mapNotNull null
+        val toId = idMap[w.toComponentId] ?: return@mapNotNull null
+        w.copy(
+          id = UUID.randomUUID().toString(),
+          fromComponentId = fromId,
+          toComponentId = toId,
+          waypoints = w.waypoints.map { pt -> pt.copy(x = pt.x + offsetX, y = pt.y + offsetY) },
+        )
+      }
+    val insertedIds = newComponents.map { it.id }.toSet()
+    commitProjectEdit(pushUndo = true) { p ->
+      p.copy(
+        components = p.components + newComponents,
+        wires = p.wires + newWires,
+      )
+    }
+    _uiState.update {
+      it.copy(
+        selectedComponentIds = insertedIds,
+        selectedWireId = null,
+        showToolkitSheet = false,
+      )
+    }
+    fitToScreen()
+    val toastMsg = uiStrings()?.format("tk_inserted_toast", blueprint.title) ?: "Inserted ${blueprint.title}"
+    showToast(toastMsg)
+  }
   fun showToast(msg: String?) =
     _uiState.update {
       it.copy(
@@ -2015,6 +2219,7 @@ class EditorViewModel(
     stopSimulation()
     componentDragBeforeState = null
     wireBendBeforeState = null
+    annotationDragBeforeState = null
     undoRedo.clear()
     val childProj =
       CircuitProject(
@@ -2145,6 +2350,7 @@ class EditorViewModel(
     stopSimulation()
     componentDragBeforeState = null
     wireBendBeforeState = null
+    annotationDragBeforeState = null
     undoRedo.clear()
     _uiState.update {
       it.copy(

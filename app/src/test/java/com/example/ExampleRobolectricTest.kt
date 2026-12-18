@@ -274,6 +274,8 @@ class ExampleRobolectricTest {
     composeTestRule.onNodeWithTag("tab_learn").performClick()
     composeTestRule.waitForIdle()
     composeTestRule.onNodeWithText("Guided Learning").assertIsDisplayed()
+    composeTestRule.onNodeWithTag("learn_open_curriculum_btn").performScrollTo().performClick()
+    composeTestRule.waitForIdle()
 
     composeTestRule.onNodeWithTag("lesson_card_l1_01").performScrollTo().performClick()
     composeTestRule.waitUntil(timeoutMillis = 5000) {

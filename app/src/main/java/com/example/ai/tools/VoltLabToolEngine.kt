@@ -4,7 +4,10 @@ import com.example.ai.model.AiComponentRef
 import com.example.ai.model.AiPermissionMode
 import com.example.ai.network.AiToolCall
 import com.example.breadboard.BreadboardEngine
+import com.example.breadboard.BreadboardWiringGuide
 import com.example.catalog.ComponentCatalog
+import com.example.math.CircuitMathSolver
+import com.example.math.MathAnalysisTopic
 import com.example.model.AnalysisMode
 import com.example.model.ComponentCategory
 import com.example.model.HierarchicalSubcircuitDef
@@ -13,10 +16,14 @@ import com.example.model.PlacedComponent
 import com.example.model.SimulationSnapshot
 import com.example.model.SimulationStatus
 import com.example.model.UnitFormatter
+import com.example.simulation.AcPhasorSolver
 import com.example.simulation.ConnectivityAnalyzer
 import com.example.simulation.MonteCarloConfig
 import com.example.simulation.MonteCarloTarget
+import com.example.simulation.PhasorConvention
 import com.example.spice.SpiceCodec
+import com.example.toolkit.ESeries
+import com.example.toolkit.ElectronicsToolkitEngine
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
@@ -115,6 +122,10 @@ class VoltLabToolEngine(
             "export_spice_netlist" -> runExportSpiceNetlist()
             "inspect_subcircuit" -> runInspectSubcircuit(precheck.normalizedArgs)
             "inspect_breadboard" -> runInspectBreadboard()
+            "solve_circuit_math" -> runSolveCircuitMath(precheck.normalizedArgs)
+            "analyze_ac_phasors" -> runAnalyzeAcPhasors(precheck.normalizedArgs)
+            "get_breadboard_wiring_guide" -> runGetBreadboardWiringGuide()
+            "electronics_calculator_helper" -> runElectronicsCalculatorHelper(precheck.normalizedArgs)
             else ->
               AiToolExecutionOutcome(
                 isError = true,
@@ -1396,6 +1407,330 @@ class VoltLabToolEngine(
       isError = false,
       resultJson = jsonStr,
       activitySummary = uiFmt(st, "ai_tool_sum_breadboard", "Inspected breadboard (%d parts, %d jumpers, %d shorts)", bb.placements.size, bb.jumpers.size, shorts.size),
+    )
+  }
+
+  private fun runSolveCircuitMath(args: JsonObject): AiToolExecutionOutcome {
+    val st = gateway.snapshot()
+    val rev = st.circuitRevision
+    val topicStr = args.optString("topic")?.trim()?.uppercase(Locale.ROOT)
+    val topic =
+      if (topicStr.isNullOrBlank()) {
+        MathAnalysisTopic.AUTO_OVERVIEW
+      } else {
+        MathAnalysisTopic.entries.firstOrNull { it.name == topicStr }
+          ?: return errorOutcome(
+            AiToolErrorCategory.INVALID_PARAMETER_VALUE,
+            "Unknown math topic '$topicStr'.",
+            field = "topic",
+            expected = MathAnalysisTopic.entries.joinToString(" | ") { it.name },
+            received = topicStr,
+            rev = rev,
+          )
+      }
+    val res = CircuitMathSolver.solve(st.project, st.simulation, topic)
+    val jsonStr =
+      buildJsonObject {
+        put("success", true)
+        put("circuitRevision", rev)
+        put("topic", res.topic.name)
+        put("summary", res.summary)
+        put("availableTopics", JsonArray(res.availableTopics.map { JsonPrimitive(it.name) }))
+        put(
+          "steps",
+          JsonArray(
+            res.steps.map { step ->
+              buildJsonObject {
+                put("stepNumber", step.stepNumber)
+                put("title", step.title)
+                put("equationLatex", step.equationLatex)
+                put("substitutionText", step.substitutionText)
+                put("resultSummary", step.resultSummary)
+                put("relatedComponentIds", JsonArray(step.relatedComponentIds.map { JsonPrimitive(it) }))
+              }
+            },
+          ),
+        )
+        put(
+          "comparisons",
+          JsonArray(
+            res.comparisons.map { cmp ->
+              buildJsonObject {
+                put("label", cmp.quantityLabel)
+                putFinite("theoreticalValue", cmp.theoreticalValue)
+                putFinite("simulatedValue", cmp.simulatedValue)
+                put("unit", cmp.unit)
+                cmp.percentError?.let { putFinite("percentError", it) }
+              }
+            },
+          ),
+        )
+        put("limitations", JsonArray(res.limitations.map { JsonPrimitive(it) }))
+      }.toString()
+    val refs =
+      res.steps.flatMap { it.relatedComponentIds }.distinct().mapNotNull { cid ->
+        st.project.components.firstOrNull { it.id == cid }?.let { AiComponentRef(it.id, it.label, it.typeId) }
+      }
+    return AiToolExecutionOutcome(
+      isError = false,
+      resultJson = jsonStr,
+      activitySummary = "Solved step-by-step math (${res.steps.size} steps)",
+      referencedComponents = refs,
+    )
+  }
+
+  private fun runAnalyzeAcPhasors(args: JsonObject): AiToolExecutionOutcome {
+    val st = gateway.snapshot()
+    val rev = st.circuitRevision
+    val freqHz =
+      args.optDoubleChecked("frequencyHz", rev, min = 1e-3, max = 1e9) { return it }
+        ?: AcPhasorSolver.defaultFrequencyFor(st.project)
+    val convStr = args.optString("convention")?.trim()?.uppercase(Locale.ROOT)
+    val convention =
+      when {
+        convStr.isNullOrBlank() || convStr == "RMS" -> PhasorConvention.RMS
+        convStr == "PEAK" -> PhasorConvention.PEAK
+        else ->
+          return errorOutcome(
+            AiToolErrorCategory.INVALID_PARAMETER_VALUE,
+            "Invalid convention '$convStr'.",
+            field = "convention",
+            expected = "RMS | PEAK",
+            received = convStr,
+            rev = rev,
+          )
+      }
+    val res = AcPhasorSolver.analyze(st.project, frequencyHz = freqHz, convention = convention)
+    val apparentVa = kotlin.math.hypot(res.totalRealPowerWatts, res.totalReactivePowerVar)
+    val jsonStr =
+      buildJsonObject {
+        put("success", res.converged)
+        put("circuitRevision", rev)
+        putFinite("frequencyHz", res.frequencyHz)
+        putFinite("omegaRadPerSec", res.omegaRadPerSec)
+        put("convention", res.convention.name)
+        res.sourceLabel?.let { put("sourceLabel", it) }
+        put("dominantPhaseCharacter", res.dominantPhaseCharacter.name)
+        putFinite("realPowerWatts", res.totalRealPowerWatts)
+        putFinite("reactivePowerVar", res.totalReactivePowerVar)
+        putFinite("apparentPowerVa", apparentVa)
+        res.powerFactor?.let { putFinite("powerFactor", it) }
+        put(
+          "nodePhasors",
+          JsonArray(
+            res.nodePhasors.take(25).map { np ->
+              buildJsonObject {
+                put("netId", np.netId)
+                put("netName", np.netName)
+                put("polar", np.voltagePhasor.formatPolar("V", 3))
+                put("rect", np.voltagePhasor.formatRect("V", 3))
+                putFinite("magnitudeVolts", np.voltagePhasor.mag)
+                putFinite("angleDeg", np.voltagePhasor.angleDeg)
+              }
+            },
+          ),
+        )
+        put(
+          "componentImpedances",
+          JsonArray(
+            res.componentImpedances.take(25).map { ci ->
+              buildJsonObject {
+                put("componentId", ci.componentId)
+                put("label", ci.label)
+                put("behavior", ci.behavior.name)
+                put("impedanceRect", ci.impedance.formatRect("Ω", 3))
+                put("impedancePolar", ci.impedance.formatPolar("Ω", 3))
+                put("currentPolar", ci.currentPhasor.formatPolar("A", 3))
+                put("voltagePolar", ci.voltagePhasor.formatPolar("V", 3))
+              }
+            },
+          ),
+        )
+        res.resonance?.let { ri ->
+          put(
+            "resonance",
+            buildJsonObject {
+              putFinite("resonantFreqHz", ri.resonantFreqHz)
+              putFinite("effectiveInductanceH", ri.effectiveInductanceH)
+              putFinite("effectiveCapacitanceF", ri.effectiveCapacitanceF)
+              ri.qualityFactor?.let { putFinite("qualityFactor", it) }
+              put("relationToSelectedFreq", ri.relationToSelectedFreq)
+            },
+          )
+        }
+        put("limitations", JsonArray(res.limitations.map { JsonPrimitive(it) }))
+        res.errorMessage?.let { put("errorMessage", it) }
+      }.toString()
+    val pfStr = res.powerFactor?.let { String.format(Locale.US, "%.2f", it) } ?: "N/A"
+    return AiToolExecutionOutcome(
+      isError = false,
+      resultJson = jsonStr,
+      activitySummary = "Analyzed AC phasors @ ${UnitFormatter.formatSI(res.frequencyHz, "Hz", 2)} (PF=$pfStr)",
+    )
+  }
+
+  private fun runGetBreadboardWiringGuide(): AiToolExecutionOutcome {
+    val st = gateway.snapshot()
+    val rev = st.circuitRevision
+    val plan = BreadboardWiringGuide.generate(project = st.project, snapshot = st.simulation)
+    val jsonStr =
+      buildJsonObject {
+        put("success", true)
+        put("circuitRevision", rev)
+        put("stepCount", plan.steps.size)
+        put("stripShortCount", plan.stripShortWarnings.size)
+        put("unplacedComponents", JsonArray(plan.unplacedComponentLabels.map { JsonPrimitive(it) }))
+        put("hardwareNotes", JsonArray(plan.hardwareNotes.map { JsonPrimitive(it) }))
+        put(
+          "steps",
+          JsonArray(
+            plan.steps.map { step ->
+              buildJsonObject {
+                put("stepNumber", step.stepNumber)
+                put("type", step.type.name)
+                put("title", step.title)
+                put("instruction", step.instruction)
+                put("holes", JsonArray(step.highlightHoles.map { JsonPrimitive(it) }))
+                put("pinToHoleSummary", JsonArray(step.pinToHoleSummary.map { JsonPrimitive(it) }))
+                step.polarityWarning?.let { put("polarityWarning", it) }
+                step.safetyNote?.let { put("safetyNote", it) }
+              }
+            },
+          ),
+        )
+      }.toString()
+    return AiToolExecutionOutcome(
+      isError = false,
+      resultJson = jsonStr,
+      activitySummary = "Generated breadboard guide (${plan.steps.size} steps)",
+    )
+  }
+
+  private fun runElectronicsCalculatorHelper(args: JsonObject): AiToolExecutionOutcome {
+    val st = gateway.snapshot()
+    val rev = st.circuitRevision
+    val mode = args.reqString("mode", "mode", rev)?.trim()?.uppercase(Locale.ROOT)
+      ?: return missingOrTypeErr(args, "mode", "mode", "string", rev).outcome
+    val v = args.optDoubleChecked("voltageV", rev, -1e9, 1e9) { return it }
+    val i = args.optDoubleChecked("currentA", rev, -1e9, 1e9) { return it }
+    val r1 = args.optDoubleChecked("r1Ohms", rev, 0.0, 1e12) { return it }
+    val r2 = args.optDoubleChecked("r2Ohms", rev, 0.0, 1e12) { return it }
+    val c = args.optDoubleChecked("capacitanceF", rev, 0.0, 10.0) { return it }
+    val l = args.optDoubleChecked("inductanceH", rev, 0.0, 1000.0) { return it }
+    val f = args.optDoubleChecked("frequencyHz", rev, 0.0, 1e9) { return it }
+    val vf = args.optDoubleChecked("forwardVoltageV", rev, 0.0, 50.0) { return it } ?: 2.0
+    val flag = (args["flag"] as? JsonPrimitive)?.content?.toBooleanStrictOrNull() ?: true
+
+    val jsonStr =
+      when (mode) {
+        "OHMS_LAW" -> {
+          val res = ElectronicsToolkitEngine.solveOhmsLaw(v, i, r1, null)
+          buildJsonObject {
+            put("success", res.valid)
+            putFinite("voltageV", res.voltageV)
+            putFinite("currentA", res.currentA)
+            putFinite("resistanceOhms", res.resistanceOhms)
+            putFinite("powerW", res.powerW)
+            res.errorNote?.let { put("errorNote", it) }
+          }.toString()
+        }
+        "VOLTAGE_DIVIDER" -> {
+          val res = ElectronicsToolkitEngine.solveVoltageDivider(v ?: 5.0, r1 ?: 1000.0, r2 ?: 1000.0, null)
+          buildJsonObject {
+            put("success", true)
+            putFinite("vOutUnloaded", res.vOutUnloaded)
+            putFinite("totalCurrentA", res.totalCurrentA)
+            putFinite("powerR1W", res.powerR1W)
+            putFinite("powerR2W", res.powerR2W)
+            putFinite("nearestR1E24", res.nearestR1E24)
+            putFinite("nearestR2E24", res.nearestR2E24)
+          }.toString()
+        }
+        "LED_RESISTOR" -> {
+          val res = ElectronicsToolkitEngine.solveLedResistor(v ?: 5.0, vf, (i ?: 0.015) * 1000.0)
+          buildJsonObject {
+            put("success", res.valid)
+            putFinite("exactOhms", res.exactOhms)
+            putFinite("nearestE24Ohms", res.nearestE24Ohms)
+            putFinite("nearestE12Ohms", res.nearestE12Ohms)
+            putFinite("actualCurrentA", res.actualCurrentA)
+            putFinite("resistorPowerW", res.resistorPowerW)
+            putFinite("recommendedWattageW", res.recommendedWattageW)
+            res.errorNote?.let { put("errorNote", it) }
+          }.toString()
+        }
+        "RC_RL_FILTER" -> {
+          val res = ElectronicsToolkitEngine.solveRcRlFilter(isRc = flag, rOhms = r1 ?: 1000.0, reactiveValue = if (flag) (c ?: 100e-9) else (l ?: 10e-3), testFreqHz = f)
+          buildJsonObject {
+            put("success", true)
+            putFinite("tauSec", res.tauSec)
+            putFinite("cutoffFreqHz", res.cutoffFreqHz)
+            putFinite("settleTime5TauSec", res.settleTime5TauSec)
+            res.gainDbAtTestFreq?.let { putFinite("gainDbAtTestFreq", it) }
+            res.phaseDegAtTestFreq?.let { putFinite("phaseDegAtTestFreq", it) }
+          }.toString()
+        }
+        "OPAMP_GAIN" -> {
+          val res = ElectronicsToolkitEngine.solveOpAmpGain(isInverting = flag, r1Ohms = r1 ?: 1000.0, rfOhms = r2 ?: 10000.0, vIn = v ?: 1.0)
+          buildJsonObject {
+            put("success", true)
+            putFinite("gain", res.gain)
+            putFinite("vOutIdeal", res.vOutIdeal)
+            putFinite("gainDb", res.gainDb)
+          }.toString()
+        }
+        "TIMER_555" -> {
+          val res = ElectronicsToolkitEngine.solveTimer555(astable = flag, r1Ohms = r1 ?: 1000.0, r2Ohms = r2 ?: 10000.0, capF = c ?: 10e-6)
+          buildJsonObject {
+            put("success", true)
+            res.frequencyHz?.let { putFinite("frequencyHz", it) }
+            putFinite("periodSec", res.periodSec)
+            putFinite("highTimeSec", res.highTimeSec)
+            res.lowTimeSec?.let { putFinite("lowTimeSec", it) }
+            res.dutyCyclePct?.let { putFinite("dutyCyclePct", it) }
+          }.toString()
+        }
+        "AC_IMPEDANCE" -> {
+          val res = ElectronicsToolkitEngine.solveAcImpedance(f ?: 1000.0, r1 ?: 100.0, l ?: 10e-3, c ?: 1e-6)
+          buildJsonObject {
+            put("success", true)
+            putFinite("xlOhms", res.xlOhms)
+            putFinite("xcOhms", res.xcOhms)
+            putFinite("netReactanceOhms", res.netReactanceOhms)
+            putFinite("impedanceMagOhms", res.impedanceMagOhms)
+            putFinite("impedancePhaseDeg", res.impedancePhaseDeg)
+            res.resonantFreqHz?.let { putFinite("resonantFreqHz", it) }
+          }.toString()
+        }
+        "E_SERIES_MATCH" -> {
+          val target = (r1 ?: v ?: 1000.0).coerceAtLeast(0.01)
+          val e12 = ElectronicsToolkitEngine.nearestStandardValue(target, ESeries.E12)
+          val e24 = ElectronicsToolkitEngine.nearestStandardValue(target, ESeries.E24)
+          val bands4 = ElectronicsToolkitEngine.encodeResistorValue(e24.nearestValue, 4)
+          buildJsonObject {
+            put("success", true)
+            putFinite("targetValue", target)
+            putFinite("nearestE12", e12.nearestValue)
+            putFinite("e12ErrorPct", e12.percentError)
+            putFinite("nearestE24", e24.nearestValue)
+            putFinite("e24ErrorPct", e24.percentError)
+            put("bands4Color", bands4.bands.joinToString("-") { it.label })
+          }.toString()
+        }
+        else ->
+          return errorOutcome(
+            AiToolErrorCategory.INVALID_PARAMETER_VALUE,
+            "Unsupported calculator mode '$mode'.",
+            field = "mode",
+            expected = "OHMS_LAW | VOLTAGE_DIVIDER | LED_RESISTOR | RC_RL_FILTER | OPAMP_GAIN | TIMER_555 | AC_IMPEDANCE | E_SERIES_MATCH",
+            received = mode,
+            rev = rev,
+          )
+      }
+    return AiToolExecutionOutcome(
+      isError = false,
+      resultJson = jsonStr,
+      activitySummary = "Evaluated $mode formula",
     )
   }
 

@@ -63,17 +63,21 @@ import androidx.compose.material.icons.rounded.AlignVerticalCenter
 import androidx.compose.material.icons.rounded.Analytics
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.AutoFixHigh
+import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Cable
+import androidx.compose.material.icons.rounded.Calculate
 import androidx.compose.material.icons.rounded.CenterFocusStrong
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.DashboardCustomize
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.ElectricMeter
 import androidx.compose.material.icons.rounded.Flip
 import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.Functions
 import androidx.compose.material.icons.rounded.HighlightAlt
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.IosShare
@@ -81,6 +85,7 @@ import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.Refresh
@@ -168,6 +173,7 @@ import com.example.model.UnitFormatter
 import com.example.model.VisualizationMode
 import com.example.model.WarningSeverity
 import com.example.ui.components.AcBodePlotSheet
+import com.example.ui.components.AcPhasorSheet
 import com.example.ui.components.AnalysisStudioContent
 import com.example.ui.components.AnalysisStudioSheet
 import com.example.ui.components.AnnotationEditDialog
@@ -178,6 +184,8 @@ import com.example.ui.components.ComponentPaletteSheet
 import com.example.ui.components.CustomComponentBuilderDialog
 import com.example.ui.components.ExportAndSnapshotsSheet
 import com.example.ui.components.FunctionGeneratorSheet
+import com.example.ui.components.LabReportSheet
+import com.example.ui.components.MathSolverSheet
 import com.example.ui.components.MultimeterDiagnosticsContent
 import com.example.ui.components.MultimeterDiagnosticsSheet
 import com.example.ui.components.OscilloscopeContent
@@ -189,6 +197,7 @@ import com.example.ui.components.QuickValueEditDialog
 import com.example.ui.components.SubcircuitCreationDialog
 import com.example.ui.components.SubcircuitSaveChoiceDialog
 import com.example.ui.components.TemplatesPickerSheet
+import com.example.ui.components.ToolkitSheet
 import com.example.ui.components.TroubleshootingCoachContent
 import com.example.ui.components.TroubleshootingCoachSheet
 import com.example.ui.components.VoltLabBottomSheet
@@ -319,6 +328,10 @@ fun EditorScreen(
       uiState.showQuickValueDialog ||
       uiState.longPressMenuComponentId != null ||
       uiState.showCoachSheet ||
+      uiState.showToolkitSheet ||
+      uiState.showLabReportSheet ||
+      uiState.showPhasorSheet ||
+      uiState.showMathSolverSheet ||
       showAiSheet ||
       showTemplatesSheet ||
       showCustomBlockDialog
@@ -467,6 +480,10 @@ fun EditorScreen(
             annotations = uiState.project.annotations,
             netLabels = uiState.project.netLabels,
             onTapAnnotation = { ann -> viewModel.setAnnotationDialogVisible(true, ann) },
+            selectedAnnotationId = uiState.selectedAnnotationId,
+            onSelectAnnotation = { annId -> viewModel.selectAnnotation(annId) },
+            onMoveAnnotationLive = { annId, x, y -> viewModel.moveAnnotationLive(annId, x, y) },
+            onCommitAnnotationMove = { viewModel.commitAnnotationMove() },
             autoFitKey = if (uiState.isLoaded) "${uiState.project.id}_${uiState.loadSequence}" else null,
             onAutoFitViewport = { w, h, cell -> viewModel.fitToScreen(w, h, cell) },
             onStartWireBendEdit = { viewModel.startWireBendEdit() },
@@ -863,6 +880,31 @@ fun EditorScreen(
                 onClick = { showWorkbenchMenu = false; showTemplatesSheet = true },
                 modifier = Modifier.testTag("templates_picker_btn"),
               )
+              DropdownMenuItem(
+                leadingIcon = { Icon(Icons.Rounded.Calculate, contentDescription = null) },
+                text = { Text(strings["tk_title"]) },
+                onClick = { showWorkbenchMenu = false; viewModel.setToolkitVisible(true) },
+                modifier = Modifier.testTag("open_toolkit_menu_btn"),
+              )
+              DropdownMenuItem(
+                leadingIcon = { Icon(Icons.Rounded.Functions, contentDescription = null) },
+                text = { Text(strings["math_solver_title"]) },
+                onClick = { showWorkbenchMenu = false; viewModel.setMathSolverVisible(true) },
+                modifier = Modifier.testTag("open_math_solver_menu_btn"),
+              )
+              DropdownMenuItem(
+                leadingIcon = { Icon(Icons.Rounded.Bolt, contentDescription = null) },
+                text = { Text(strings["phasor_title"]) },
+                onClick = { showWorkbenchMenu = false; viewModel.setPhasorVisible(true) },
+                modifier = Modifier.testTag("open_phasor_menu_btn"),
+              )
+              DropdownMenuItem(
+                leadingIcon = { Icon(Icons.Rounded.Description, contentDescription = null) },
+                text = { Text(strings["lab_pdf_title"]) },
+                onClick = { showWorkbenchMenu = false; viewModel.setLabReportVisible(true) },
+                modifier = Modifier.testTag("open_lab_report_menu_btn"),
+              )
+              HorizontalDivider(color = tokens.borderSubtle)
               DropdownMenuItem(
                 leadingIcon = { Icon(Icons.Rounded.QrCode2, contentDescription = null) },
                 text = { Text(strings["share_qr_title"]) },
@@ -1620,6 +1662,7 @@ fun EditorScreen(
                     onUpdateMonteCarloConfig = { fn -> viewModel.updateMonteCarloConfig(fn) },
                     onRunMonteCarlo = { viewModel.runMonteCarlo() },
                     onCancelMonteCarlo = { viewModel.cancelMonteCarlo() },
+                    onHighlightComponents = { ids -> viewModel.highlightCoachTargets(ids) },
                   )
                 }
                 TabletDockPanel.MULTIMETER -> {
@@ -1747,6 +1790,7 @@ fun EditorScreen(
     AcBodePlotSheet(
       points = uiState.simulation.acSweepPoints,
       onDismiss = { viewModel.setAcPlotVisible(false) },
+      onOpenPhasor = { freq -> viewModel.setPhasorVisible(true, freq) },
     )
   }
 
@@ -1782,6 +1826,7 @@ fun EditorScreen(
       onUpdateMonteCarloConfig = { fn -> viewModel.updateMonteCarloConfig(fn) },
       onRunMonteCarlo = { viewModel.runMonteCarlo() },
       onCancelMonteCarlo = { viewModel.cancelMonteCarlo() },
+      onHighlightComponents = { ids -> viewModel.highlightCoachTargets(ids) },
     )
   }
 
@@ -1822,6 +1867,48 @@ fun EditorScreen(
       onDismiss = { viewModel.setExportSnapshotsVisible(false) },
       onExportSpiceNetlist = { viewModel.exportSpiceNetlist() },
       onOpenQrShare = { viewModel.setQrShareVisible(true) },
+      onOpenLabReport = {
+        viewModel.setExportSnapshotsVisible(false)
+        viewModel.setLabReportVisible(true)
+      },
+    )
+  }
+
+  if (uiState.showLabReportSheet) {
+    LabReportSheet(
+      project = uiState.project,
+      snapshot = uiState.simulation,
+      onStatusToast = { msg -> viewModel.showToast(msg) },
+      onDismiss = { viewModel.setLabReportVisible(false) },
+    )
+  }
+
+  if (uiState.showToolkitSheet) {
+    ToolkitSheet(
+      onInsertSubcircuit = { bp ->
+        haptic()
+        viewModel.insertGeneratedSubcircuit(bp)
+      },
+      onDismiss = { viewModel.setToolkitVisible(false) },
+    )
+  }
+
+  if (uiState.showPhasorSheet) {
+    AcPhasorSheet(
+      project = uiState.project,
+      acSweepPoints = uiState.simulation.acSweepPoints,
+      initialFrequencyHz = uiState.phasorInitialFreqHz,
+      onHighlightComponent = { cid -> viewModel.highlightComponentFromAnalysis(cid) },
+      onDismiss = { viewModel.setPhasorVisible(false) },
+    )
+  }
+
+  if (uiState.showMathSolverSheet) {
+    MathSolverSheet(
+      project = uiState.project,
+      snapshot = uiState.simulation,
+      onHighlightComponents = { ids -> viewModel.highlightCoachTargets(ids) },
+      onDismiss = { viewModel.setMathSolverVisible(false) },
     )
   }
 

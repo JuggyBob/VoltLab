@@ -295,6 +295,32 @@ object CircuitExporter {
       }
     }
 
+  suspend fun readBytesFromUri(
+    context: Context,
+    uri: Uri,
+    maxBytes: Int = 25 * 1024 * 1024,
+  ): Result<ByteArray> =
+    withContext(Dispatchers.IO) {
+      runCatching {
+        val stream =
+          context.contentResolver.openInputStream(uri)
+            ?: throw IOException("Unable to open source stream")
+        stream.use { input ->
+          val buf = ByteArray(8192)
+          val out = java.io.ByteArrayOutputStream()
+          while (true) {
+            val read = input.read(buf)
+            if (read <= 0) break
+            if (out.size() + read > maxBytes) {
+              throw IOException("Selected file exceeds ${maxBytes / (1024 * 1024)} MB limit")
+            }
+            out.write(buf, 0, read)
+          }
+          out.toByteArray()
+        }
+      }
+    }
+
   suspend fun shareTextFileAsync(
     context: Context,
     fileName: String,

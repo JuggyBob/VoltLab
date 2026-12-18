@@ -11,6 +11,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,22 +21,34 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.NavigateBefore
+import androidx.compose.material.icons.automirrored.rounded.NavigateNext
 import androidx.compose.material.icons.rounded.CenterFocusStrong
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.FormatListNumbered
+import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Warning
+import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -71,6 +84,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.breadboard.BreadboardEngine
+import com.example.breadboard.BreadboardWiringGuide
 import com.example.catalog.ComponentCatalog
 import com.example.i18n.LocalStrings
 import com.example.model.BreadboardJumperWire
@@ -83,6 +97,7 @@ import com.example.simulation.CircuitOverstressSummary
 import com.example.simulation.StressLevel
 import com.example.ui.theme.ErrorRedColor
 import com.example.ui.theme.GroundColor
+import com.example.ui.theme.InfoCyanColor
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.NegativeRailColor
 import com.example.ui.theme.PositiveRailColor
@@ -167,6 +182,28 @@ fun BreadboardCanvas(
   var movingPin by rememberSaveable(project.id, stateSaver = NullableStringPairSaver) { mutableStateOf<Pair<String, String>?>(null) }
   var activeJumperColor by rememberSaveable(project.id) { mutableStateOf("blue") }
   var canvasSize by remember { mutableStateOf(IntSize.Zero) }
+  var guideEnabled by rememberSaveable(project.id) { mutableStateOf(false) }
+  var guideStepIndex by rememberSaveable(project.id) { mutableIntStateOf(0) }
+  var guideShowAll by rememberSaveable(project.id) { mutableStateOf(false) }
+  var completedStepCsv by rememberSaveable(project.id) { mutableStateOf("") }
+
+  val wiringPlan =
+    remember(project, layout, simulation, overstressSummary) {
+      BreadboardWiringGuide.generate(project, layout, simulation, overstressSummary)
+    }
+  val activeGuideStep =
+    if (guideEnabled && wiringPlan.steps.isNotEmpty()) {
+      wiringPlan.steps[guideStepIndex.coerceIn(0, wiringPlan.steps.lastIndex)]
+    } else null
+  val completedStepSet =
+    remember(completedStepCsv) {
+      completedStepCsv.split(",").mapNotNull { it.toIntOrNull() }.toSet()
+    }
+  val effectiveHighlightedIds =
+    remember(highlightedIds, activeGuideStep) {
+      if (activeGuideStep == null) highlightedIds
+      else highlightedIds + activeGuideStep.highlightComponentIds
+    }
 
   // Build world-coordinate map of all breadboard holes (world unit ~ 1 hole spacing = 26f base)
   val cols = layout.columns.coerceIn(30, 63)
@@ -567,7 +604,7 @@ fun BreadboardCanvas(
         }
         if (pts.isEmpty()) continue
 
-        val isSelected = comp.id in selectedComponentIds || comp.id in highlightedIds
+        val isSelected = comp.id in selectedComponentIds || comp.id in effectiveHighlightedIds
         val stress = overstressSummary?.reportsByComponentId?.get(comp.id)
 
         // Lead wires to holes
@@ -686,6 +723,42 @@ fun BreadboardCanvas(
       for (j in layout.jumpers) {
         drawJumperWire(j, holeById, toScreen, spacing, zoom)
       }
+
+      // Highlight active Wiring Guide holes and jumper wire
+      if (activeGuideStep != null) {
+        activeGuideStep.highlightHoles.forEach { holeId ->
+          val worldPt = holeById[holeId]?.centerWorld ?: return@forEach
+          val sc = toScreen(worldPt)
+          drawCircle(
+            color = InfoCyanColor.copy(alpha = 0.24f),
+            radius = 14f * zoom,
+            center = sc,
+          )
+          drawCircle(
+            color = InfoCyanColor,
+            radius = 11f * zoom,
+            center = sc,
+            style = Stroke(width = 3.0f * zoom),
+          )
+        }
+        activeGuideStep.highlightJumperId?.let { jId ->
+          layout.jumpers.firstOrNull { it.id == jId }?.let { j ->
+            val p1World = holeById[j.fromHole]?.centerWorld
+            val p2World = holeById[j.toHole]?.centerWorld
+            if (p1World != null && p2World != null) {
+              val p1 = toScreen(p1World)
+              val p2 = toScreen(p2World)
+              val ctrl = toScreen(jumperControlWorld(p1World, p2World, spacing, zoom))
+              val haloPath = Path().apply {
+                moveTo(p1.x, p1.y)
+                quadraticTo(ctrl.x, ctrl.y, p2.x, p2.y)
+              }
+              drawPath(haloPath, InfoCyanColor.copy(alpha = 0.65f), style = Stroke(width = 8.5f * zoom, cap = StrokeCap.Round))
+              drawJumperWire(j, holeById, toScreen, spacing, zoom)
+            }
+          }
+        }
+      }
     }
 
     // Bottom status & controls bar
@@ -701,7 +774,7 @@ fun BreadboardCanvas(
         Row(
           modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp),
           verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(8.dp),
+          horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
           val promptText =
             when {
@@ -739,12 +812,37 @@ fun BreadboardCanvas(
               )
             }
           }
+          Surface(
+            onClick = { guideEnabled = !guideEnabled },
+            shape = RoundedCornerShape(8.dp),
+            color = if (guideEnabled) tokens.accentSoftFill else tokens.surfaceMuted,
+            border = BorderStroke(1.dp, if (guideEnabled) MaterialTheme.colorScheme.primary else tokens.borderSubtle),
+            modifier = Modifier.minimumInteractiveComponentSize().testTag("bb_guide_toggle_btn"),
+          ) {
+            Row(
+              modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+              Icon(
+                Icons.Rounded.FormatListNumbered,
+                contentDescription = s["bb_guide_btn"],
+                tint = if (guideEnabled) MaterialTheme.colorScheme.primary else tokens.textPrimary,
+                modifier = Modifier.size(16.dp),
+              )
+              Text(
+                text = s["bb_guide_btn"],
+                style = MaterialTheme.typography.labelSmall,
+                color = if (guideEnabled) MaterialTheme.colorScheme.primary else tokens.textPrimary,
+              )
+            }
+          }
           IconButton(
             onClick = {
               panPx = Offset.Zero
               zoom = 1.0f
             },
-            modifier = Modifier.size(34.dp).testTag("bb_reset_view_btn"),
+            modifier = Modifier.testTag("bb_reset_view_btn"),
           ) {
             Icon(
               Icons.Rounded.CenterFocusStrong,
@@ -755,7 +853,7 @@ fun BreadboardCanvas(
           }
           IconButton(
             onClick = onResetBreadboardLayout,
-            modifier = Modifier.size(34.dp).testTag("bb_reset_layout_btn"),
+            modifier = Modifier.testTag("bb_reset_layout_btn"),
           ) {
             Icon(
               Icons.Rounded.Refresh,
@@ -824,6 +922,179 @@ fun BreadboardCanvas(
                   style = MaterialTheme.typography.labelSmall,
                   color = ErrorRedColor,
                 )
+              }
+            }
+          }
+        }
+      }
+    }
+
+    // Floating Step-by-Step Breadboard Wiring Guide Card
+    if (guideEnabled && activeGuideStep != null) {
+      val totalSteps = wiringPlan.steps.size
+      val isStepDone = activeGuideStep.stepNumber in completedStepSet
+      Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = tokens.surfaceCard.copy(alpha = 0.97f),
+        border = BorderStroke(1.2.dp, InfoCyanColor.copy(alpha = 0.7f)),
+        shadowElevation = 6.dp,
+        modifier =
+          Modifier
+            .align(Alignment.BottomCenter)
+            .fillMaxWidth()
+            .widthIn(max = 560.dp)
+            .padding(10.dp)
+            .testTag("bb_wiring_guide_card"),
+      ) {
+        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+          ) {
+            Text(
+              text = s.format("bb_guide_step_fmt", activeGuideStep.stepNumber, totalSteps),
+              style = MaterialTheme.typography.labelLarge,
+              color = InfoCyanColor,
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+              IconButton(
+                onClick = {
+                  val nextSet =
+                    if (isStepDone) completedStepSet - activeGuideStep.stepNumber
+                    else completedStepSet + activeGuideStep.stepNumber
+                  completedStepCsv = nextSet.sorted().joinToString(",")
+                },
+                modifier = Modifier.testTag("bb_guide_check_btn"),
+              ) {
+                Icon(
+                  imageVector = if (isStepDone) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
+                  contentDescription = s["bb_guide_mark_done"],
+                  tint = if (isStepDone) SuccessGreenColor else tokens.textSecondary,
+                )
+              }
+              OutlinedButton(
+                onClick = { guideShowAll = !guideShowAll },
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                shape = RoundedCornerShape(8.dp),
+              ) {
+                Text(
+                  text = if (guideShowAll) s["bb_guide_current_view"] else s["bb_guide_all_steps"],
+                  style = MaterialTheme.typography.labelSmall,
+                )
+              }
+              IconButton(onClick = { guideEnabled = false }) {
+                Icon(Icons.Rounded.Close, contentDescription = s["common_close"], tint = tokens.textSecondary)
+              }
+            }
+          }
+
+          if (guideShowAll) {
+            Column(
+              modifier = Modifier.fillMaxWidth().heightIn(max = 190.dp).verticalScroll(rememberScrollState()),
+              verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+              wiringPlan.steps.forEachIndexed { idx, step ->
+                val done = step.stepNumber in completedStepSet
+                val current = idx == guideStepIndex
+                Surface(
+                  onClick = {
+                    guideStepIndex = idx
+                    guideShowAll = false
+                  },
+                  shape = RoundedCornerShape(8.dp),
+                  color = if (current) tokens.accentSoftFill else tokens.surfaceMuted,
+                  border = BorderStroke(1.dp, if (current) InfoCyanColor else tokens.borderSubtle),
+                  modifier = Modifier.fillMaxWidth().minimumInteractiveComponentSize(),
+                ) {
+                  Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                  ) {
+                    Icon(
+                      imageVector = if (done) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
+                      contentDescription = null,
+                      tint = if (done) SuccessGreenColor else tokens.textSecondary,
+                      modifier = Modifier.size(16.dp),
+                    )
+                    Text(
+                      text = "${step.stepNumber}. ${step.title}",
+                      style = MaterialTheme.typography.bodySmall,
+                      color = tokens.textPrimary,
+                      maxLines = 1,
+                      overflow = TextOverflow.Ellipsis,
+                      modifier = Modifier.weight(1f),
+                    )
+                  }
+                }
+              }
+              if (wiringPlan.hardwareNotes.isNotEmpty()) {
+                HorizontalDivider(color = tokens.borderSubtle)
+                wiringPlan.hardwareNotes.forEach { note ->
+                  Text("• $note", style = MaterialTheme.typography.labelSmall, color = tokens.textSecondary)
+                }
+              }
+            }
+          } else {
+            Text(activeGuideStep.title, style = MaterialTheme.typography.titleSmall, color = tokens.textPrimary)
+            Text(activeGuideStep.instruction, style = MaterialTheme.typography.bodySmall, color = tokens.textSecondary)
+
+            if (activeGuideStep.pinToHoleSummary.isNotEmpty()) {
+              Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+              ) {
+                activeGuideStep.pinToHoleSummary.forEach { entry ->
+                  Surface(
+                    shape = RoundedCornerShape(6.dp),
+                    color = tokens.surfaceMuted,
+                    border = BorderStroke(1.dp, InfoCyanColor.copy(alpha = 0.5f)),
+                  ) {
+                    Text(
+                      text = entry,
+                      style = MaterialTheme.typography.labelSmall,
+                      color = tokens.textPrimary,
+                      modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                    )
+                  }
+                }
+              }
+            }
+
+            activeGuideStep.polarityWarning?.let { warn ->
+              Text(warn, style = MaterialTheme.typography.labelSmall, color = WarningAmberColor)
+            }
+            activeGuideStep.safetyNote?.let { note ->
+              Text(note, style = MaterialTheme.typography.labelSmall, color = tokens.textSecondary)
+            }
+
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+              OutlinedButton(
+                onClick = { if (guideStepIndex > 0) guideStepIndex-- },
+                enabled = guideStepIndex > 0,
+                shape = RoundedCornerShape(9.dp),
+                modifier = Modifier.weight(1f).testTag("bb_guide_prev_btn"),
+              ) {
+                Icon(Icons.AutoMirrored.Rounded.NavigateBefore, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(4.dp))
+                Text(s["bb_guide_prev"])
+              }
+              Button(
+                onClick = {
+                  completedStepCsv = (completedStepSet + activeGuideStep.stepNumber).sorted().joinToString(",")
+                  if (guideStepIndex < wiringPlan.steps.lastIndex) {
+                    guideStepIndex++
+                  }
+                },
+                shape = RoundedCornerShape(9.dp),
+                modifier = Modifier.weight(1f).testTag("bb_guide_next_btn"),
+              ) {
+                Text(if (guideStepIndex < wiringPlan.steps.lastIndex) s["bb_guide_next"] else s["bb_guide_finish"])
+                if (guideStepIndex < wiringPlan.steps.lastIndex) {
+                  Spacer(Modifier.width(4.dp))
+                  Icon(Icons.AutoMirrored.Rounded.NavigateNext, contentDescription = null, modifier = Modifier.size(18.dp))
+                }
               }
             }
           }

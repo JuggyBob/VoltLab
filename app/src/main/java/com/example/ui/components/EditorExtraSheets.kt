@@ -3,8 +3,12 @@ package com.example.ui.components
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,11 +18,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BookmarkAdd
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.QrCode2
@@ -44,8 +51,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.example.catalog.CircuitTemplate
 import com.example.catalog.CircuitTemplatesCatalog
@@ -67,6 +80,11 @@ import com.example.ui.theme.WarningAmberColor
 import kotlinx.coroutines.launch
 import java.util.UUID
 
+import com.example.multisim.PartsNetTableExporter
+import com.example.multisim.PartsNetTableFormat
+import com.example.spice.SpiceCodec
+import com.example.spice.SpiceDialect
+
 @Composable
 fun ExportAndSnapshotsSheet(
   project: CircuitProject,
@@ -78,6 +96,7 @@ fun ExportAndSnapshotsSheet(
   onDismiss: () -> Unit,
   onExportSpiceNetlist: (() -> String)? = null,
   onOpenQrShare: (() -> Unit)? = null,
+  onOpenLabReport: (() -> Unit)? = null,
 ) {
   val tokens = VoltLabThemeTokens.current
   val strings = LocalStrings.current
@@ -143,6 +162,28 @@ fun ExportAndSnapshotsSheet(
       }
     }
 
+  val multisimSpiceLauncher =
+    rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("*/*")) { uri ->
+      if (uri != null) {
+        scope.launch {
+          CircuitExporter.writeTextToUri(context, uri) { SpiceCodec.exportNetlist(project, SpiceDialect.MULTISIM) }
+            .onSuccess { onStatusToast(strings["export_toast_spice"]) }
+            .onFailure { onStatusToast(strings["export_toast_failed"]) }
+        }
+      }
+    }
+
+  val partsTableLauncher =
+    rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/markdown")) { uri ->
+      if (uri != null) {
+        scope.launch {
+          CircuitExporter.writeTextToUri(context, uri) { PartsNetTableExporter.export(project, PartsNetTableFormat.MARKDOWN) }
+            .onSuccess { onStatusToast(strings["ms_parts_table_saved"]) }
+            .onFailure { onStatusToast(strings["export_toast_failed"]) }
+        }
+      }
+    }
+
   VoltLabBottomSheet(onDismissRequest = onDismiss) {
     Column(
       modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp),
@@ -202,6 +243,20 @@ fun ExportAndSnapshotsSheet(
               Spacer(Modifier.width(4.dp))
               Text(strings["export_share_svg"])
             }
+            if (onOpenLabReport != null) {
+              OutlinedButton(
+                onClick = {
+                  onDismiss()
+                  onOpenLabReport()
+                },
+                shape = RoundedCornerShape(9.dp),
+                modifier = Modifier.testTag("export_lab_report_btn"),
+              ) {
+                Icon(Icons.Rounded.Description, null, Modifier.size(16.dp))
+                Spacer(Modifier.width(4.dp))
+                Text(strings["lab_report_btn"])
+              }
+            }
             if (onExportSpiceNetlist != null) {
               OutlinedButton(
                 onClick = { spiceLauncher.launch("$safeName.cir") },
@@ -211,6 +266,24 @@ fun ExportAndSnapshotsSheet(
                 Icon(Icons.Rounded.Download, null, Modifier.size(16.dp))
                 Spacer(Modifier.width(4.dp))
                 Text(strings["export_save_spice"])
+              }
+              OutlinedButton(
+                onClick = { multisimSpiceLauncher.launch("${safeName}_multisim.cir") },
+                shape = RoundedCornerShape(9.dp),
+                modifier = Modifier.testTag("export_multisim_spice_btn"),
+              ) {
+                Icon(Icons.Rounded.Download, null, Modifier.size(16.dp))
+                Spacer(Modifier.width(4.dp))
+                Text(strings["export_save_ms_spice"])
+              }
+              OutlinedButton(
+                onClick = { partsTableLauncher.launch("${safeName}_multisim_parts.md") },
+                shape = RoundedCornerShape(9.dp),
+                modifier = Modifier.testTag("export_ms_parts_table_btn"),
+              ) {
+                Icon(Icons.Rounded.Download, null, Modifier.size(16.dp))
+                Spacer(Modifier.width(4.dp))
+                Text(strings["export_ms_parts_table"])
               }
               OutlinedButton(
                 onClick = {
@@ -388,17 +461,72 @@ fun AnnotationEditDialog(
       label = { Text(strings["ann_label"]) },
       placeholder = { Text(strings["ann_placeholder"]) },
       isError = text.isBlank(),
+      keyboardOptions = VoltLabSentenceKeyboardOptions,
       modifier = Modifier.fillMaxWidth().testTag("annotation_text_input"),
     )
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+    val swatches =
       listOf(
-        "amber" to strings["ann_color_amber"],
-        "blue" to strings["ann_color_blue"],
-        "green" to strings["ann_color_green"],
-        "red" to strings["ann_color_red"],
-        "slate" to strings["ann_color_slate"],
-      ).forEach { (id, lbl) ->
-        VoltLabFilterChip(selected = colorTag == id, label = lbl, onClick = { colorTag = id })
+        Triple("amber", strings["ann_color_amber"], WarningAmberColor),
+        Triple("blue", strings["ann_color_blue"], Color(0xFF58A6FF)),
+        Triple("green", strings["ann_color_green"], Color(0xFF3FB950)),
+        Triple("red", strings["ann_color_red"], Color(0xFFF85149)),
+        Triple("slate", strings["ann_color_slate"], Color(0xFF6E7681)),
+      )
+    Row(
+      horizontalArrangement = Arrangement.spacedBy(8.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+    ) {
+      swatches.forEach { (id, lbl, swatchColor) ->
+        val isSelected = colorTag == id
+        val ringColor = MaterialTheme.colorScheme.primary
+        Box(
+          modifier =
+            Modifier
+              .size(48.dp)
+              .clip(CircleShape)
+              .semantics {
+                selected = isSelected
+                contentDescription = lbl
+              }
+              .clickable(role = Role.RadioButton) { colorTag = id }
+              .testTag("ann_swatch_$id"),
+          contentAlignment = Alignment.Center,
+        ) {
+          Box(
+            modifier =
+              Modifier
+                .size(if (isSelected) 36.dp else 32.dp)
+                .clip(CircleShape)
+                .then(
+                  if (isSelected) {
+                    Modifier.border(2.dp, ringColor, CircleShape).padding(3.dp)
+                  } else {
+                    Modifier
+                  }
+                ),
+            contentAlignment = Alignment.Center,
+          ) {
+            Box(
+              modifier =
+                Modifier
+                  .size(30.dp)
+                  .clip(CircleShape)
+                  .background(swatchColor)
+                  .border(1.dp, Color.White.copy(alpha = 0.25f), CircleShape),
+              contentAlignment = Alignment.Center,
+            ) {
+              if (isSelected) {
+                Icon(
+                  imageVector = Icons.Rounded.Check,
+                  contentDescription = null,
+                  tint = Color.White,
+                  modifier = Modifier.size(16.dp),
+                )
+              }
+            }
+          }
+        }
       }
     }
   }

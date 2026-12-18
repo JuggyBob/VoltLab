@@ -20,6 +20,7 @@ import com.example.ai.model.AiProviderConfig
 import com.example.ai.model.AiProviderId
 import com.example.ai.model.AiSettings
 import com.example.ai.model.AiToolActivityItem
+import com.example.ai.model.AiTutorContext
 import com.example.ai.network.AiConnectionTestResult
 import com.example.ai.network.AiEndpointValidator
 import com.example.ai.network.AiProviderErrorKind
@@ -89,6 +90,7 @@ class VoltLabAiViewModel(
   private var lastSyncedSelectedIds: Set<String> = emptySet()
   private var lastUiStrings: UiStrings? = null
   private var currentTurnToken: Long = 0L
+  private var activeTutorContext: AiTutorContext? = null
   private val deletedThreadIds = mutableSetOf<String>()
   private val threadPersistenceMutex = Mutex()
 
@@ -134,10 +136,15 @@ class VoltLabAiViewModel(
     selectedComponentIds: Set<String>,
     settings: AiSettings,
     strings: UiStrings? = null,
+    tutorContext: AiTutorContext? = null,
   ) {
     if (strings != null) {
       lastUiStrings = strings
     }
+    activeTutorContext = tutorContext
+    val scopedProjectId = tutorContext?.let { "custom_lab_${it.labId}" } ?: project.id
+    val displayTitle = tutorContext?.labTitle?.ifBlank { project.name } ?: project.name
+
     val normSettings = settings.normalized()
     val provider = AiProviderCatalog.find(normSettings.activeProvider)
     val modelId = normSettings.resolvedModelId()
@@ -148,7 +155,7 @@ class VoltLabAiViewModel(
         }
       } else null
 
-    val projectChanged = project.id != lastBoundProjectId && project.id.isNotBlank() && project.id != "temp"
+    val projectChanged = scopedProjectId != lastBoundProjectId && scopedProjectId.isNotBlank() && scopedProjectId != "temp"
     if (projectChanged && lastBoundProjectId.isNotBlank()) {
       cancelGeneration()
     }
@@ -164,8 +171,8 @@ class VoltLabAiViewModel(
           else -> st.focusedComponent?.takeIf { ref -> project.components.any { it.id == ref.componentId } }
         }
       st.copy(
-        projectId = project.id,
-        projectName = project.name,
+        projectId = scopedProjectId,
+        projectName = displayTitle,
         focusedComponent = nextFocused,
         activeProviderName = provider.displayName,
         activeModelId = modelId,
@@ -196,7 +203,7 @@ class VoltLabAiViewModel(
             keyPresent to urlOk
           }
         _uiState.update { st ->
-          if (st.projectId != project.id) st
+          if (st.projectId != scopedProjectId) st
           else {
             st.copy(
               hasActiveKey = if (normSettings.activeProvider == AiProviderId.CUSTOM) customUrlValid && modelId.isNotBlank() else hasKey,
@@ -207,10 +214,10 @@ class VoltLabAiViewModel(
       }
 
     if (projectChanged) {
-      lastBoundProjectId = project.id
+      lastBoundProjectId = scopedProjectId
       deletedThreadIds.clear()
       loadConversationsJob?.cancel()
-      val targetProjectId = project.id
+      val targetProjectId = scopedProjectId
       loadConversationsJob =
         launchSafely {
           val loaded = withContext(Dispatchers.IO) { conversationRepository.loadProjectConversations(targetProjectId) }
@@ -337,7 +344,16 @@ class VoltLabAiViewModel(
     simulation: SimulationSnapshot,
     focused: AiComponentRef?,
     strings: UiStrings,
+    tutorContext: AiTutorContext? = activeTutorContext,
   ): List<String> {
+    if (tutorContext != null) {
+      return listOf(
+        uiStr("custom_lab_tutor_prompt_measure", "What should I measure first?", strings),
+        uiStr("custom_lab_tutor_prompt_why", "Why doesn't the circuit match the target yet?", strings),
+        uiStr("custom_lab_tutor_prompt_formula", "Walk me through the formula with my values", strings),
+        uiStr("custom_lab_tutor_prompt_check", "Check my current circuit progress", strings),
+      ).distinct()
+    }
     val list = mutableListOf<String>()
     if (focused != null) {
       list += strings.format("ai_prompt_inspect_part", focused.label)
@@ -374,7 +390,8 @@ class VoltLabAiViewModel(
 
     val normSettings = settings.normalized()
     val snap = gateway.snapshot()
-    val turnProjectId = snap.project.id.ifBlank { "default" }
+    val turnTutorContext = activeTutorContext
+    val turnProjectId = _uiState.value.projectId.ifBlank { snap.project.id.ifBlank { "default" } }
     val providerDesc = AiProviderCatalog.find(normSettings.activeProvider)
     val modelId = normSettings.resolvedModelId()
     val focusedSnapshot = _uiState.value.focusedComponent
@@ -530,6 +547,7 @@ class VoltLabAiViewModel(
               focusedComponent = focusedSnapshot,
               responseLanguageName = responseLanguageName,
               extraKnownSecrets = knownSecrets,
+              tutorContext = turnTutorContext,
               callbacks =
                 object : VoltLabAgentCallbacks {
                   override fun onTextDelta(fullText: String) {

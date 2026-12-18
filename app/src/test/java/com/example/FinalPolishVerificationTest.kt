@@ -170,6 +170,8 @@ class FinalPolishVerificationTest {
 
     composeTestRule.onNodeWithTag("tab_learn").performClick()
     composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag("learn_open_curriculum_btn").performScrollTo().performClick()
+    composeTestRule.waitForIdle()
     composeTestRule.onNodeWithTag("lesson_card_l1_01").performScrollTo().performClick()
     composeTestRule.waitUntil(timeoutMillis = 5000) {
       composeTestRule.onAllNodesWithTag("lesson_canvas").fetchSemanticsNodes().isNotEmpty()
@@ -482,6 +484,8 @@ class FinalPolishVerificationTest {
     composeTestRule.onNodeWithTag("tab_learn").performClick()
     composeTestRule.waitForIdle()
 
+    composeTestRule.onNodeWithTag("learn_open_curriculum_btn").performScrollTo().performClick()
+    composeTestRule.waitForIdle()
     composeTestRule.onNodeWithTag("lesson_card_l1_01").performScrollTo().performClick()
     composeTestRule.waitUntil(timeoutMillis = 5000) {
       composeTestRule.onAllNodesWithTag("lesson_step_pill_1").fetchSemanticsNodes().isNotEmpty()

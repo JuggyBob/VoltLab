@@ -124,6 +124,7 @@ import com.example.ai.model.AiProviderId
 import com.example.ai.model.AiSettings
 import com.example.ai.model.AiToolActivityItem
 import com.example.ai.model.AiToolActivityState
+import com.example.ai.model.AiTutorContext
 import com.example.ai.network.AiConnectionTestResult
 import com.example.ai.network.AiEndpointValidator
 import com.example.ai.network.AiProviderException
@@ -156,6 +157,7 @@ fun VoltLabAiOverlay(
   onClose: () -> Unit,
   onOpenAiSettings: () -> Unit = {},
   onSelectComponentFromAi: (AiComponentRef) -> Unit,
+  tutorContext: AiTutorContext? = null,
 ) {
   VoltLabAiContent(
     aiViewModel = aiViewModel,
@@ -167,6 +169,7 @@ fun VoltLabAiOverlay(
     onOpenAiSettings = onOpenAiSettings,
     onSelectComponentFromAi = onSelectComponentFromAi,
     isDocked = false,
+    tutorContext = tutorContext,
   )
 }
 
@@ -183,6 +186,7 @@ fun VoltLabAiContent(
   onSelectComponentFromAi: (AiComponentRef) -> Unit,
   isDocked: Boolean = false,
   modifier: Modifier = Modifier,
+  tutorContext: AiTutorContext? = null,
 ) {
   var showQuickSettingsPopup by remember { mutableStateOf(false) }
 
@@ -200,8 +204,14 @@ fun VoltLabAiContent(
   val repoSettings by aiViewModel.settingsFlow.collectAsStateWithLifecycle(initialValue = null)
   val effectiveSettings = repoSettings ?: aiSettings
 
-  LaunchedEffect(project, selectedComponentIds, effectiveSettings, strings) {
-    aiViewModel.syncWorkspaceState(project, selectedComponentIds, effectiveSettings, strings = strings)
+  LaunchedEffect(project, selectedComponentIds, effectiveSettings, strings, tutorContext) {
+    aiViewModel.syncWorkspaceState(
+      project = project,
+      selectedComponentIds = selectedComponentIds,
+      settings = effectiveSettings,
+      strings = strings,
+      tutorContext = tutorContext,
+    )
   }
 
   var inputText by rememberSaveable { mutableStateOf("") }
@@ -235,8 +245,8 @@ fun VoltLabAiContent(
   }
 
   val suggestedPrompts =
-    remember(project.id, project.components.size, simulation.status, simulation.warnings.size, uiState.focusedComponent, strings) {
-      aiViewModel.buildSuggestedPrompts(project, simulation, uiState.focusedComponent, strings)
+    remember(project.id, project.components.size, simulation.status, simulation.warnings.size, uiState.focusedComponent, strings, tutorContext) {
+      aiViewModel.buildSuggestedPrompts(project, simulation, uiState.focusedComponent, strings, tutorContext)
     }
 
   val insetsMod =
@@ -282,7 +292,7 @@ fun VoltLabAiContent(
 
               Column(modifier = Modifier.weight(1f)) {
                 Text(
-                  text = strings["ai_title"],
+                  text = if (tutorContext != null) strings["custom_lab_tutor_title"] else strings["ai_title"],
                   style = MaterialTheme.typography.titleMedium,
                   color = tokens.textPrimary,
                   maxLines = 1,
@@ -373,23 +383,48 @@ fun VoltLabAiContent(
               )
             }
 
-            // Permission Mode Selector Strip (Explain / Assist / Build)
-            VoltLabSegmentedControl(
-              items = AiPermissionMode.entries,
-              selected = effectiveSettings.permissionMode,
-              labelProvider = { mode ->
-                when (mode) {
-                  AiPermissionMode.EXPLAIN -> strings["ai_mode_explain"]
-                  AiPermissionMode.ASSIST -> strings["ai_mode_assist"]
-                  AiPermissionMode.BUILD -> strings["ai_mode_build"]
+            if (tutorContext != null) {
+              Surface(
+                color = tokens.accentSoftFill,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
+                shape = RoundedCornerShape(9.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp).testTag("tutor_mode_banner"),
+              ) {
+                Row(
+                  modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                  verticalAlignment = Alignment.CenterVertically,
+                  horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                  Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+                  Text(
+                    text = strings["custom_lab_tutor_banner"],
+                    style = MaterialTheme.typography.labelSmall,
+                    color = tokens.textPrimary,
+                    modifier = Modifier.weight(1f),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                  )
                 }
-              },
-              tagProvider = { "ai_perm_mode_${it.name}" },
-              onSelect = { mode ->
-                aiViewModel.setPermissionMode(mode)
-              },
-              modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-            )
+              }
+            } else {
+              // Permission Mode Selector Strip (Explain / Assist / Build)
+              VoltLabSegmentedControl(
+                items = AiPermissionMode.entries,
+                selected = effectiveSettings.permissionMode,
+                labelProvider = { mode ->
+                  when (mode) {
+                    AiPermissionMode.EXPLAIN -> strings["ai_mode_explain"]
+                    AiPermissionMode.ASSIST -> strings["ai_mode_assist"]
+                    AiPermissionMode.BUILD -> strings["ai_mode_build"]
+                  }
+                },
+                tagProvider = { "ai_perm_mode_${it.name}" },
+                onSelect = { mode ->
+                  aiViewModel.setPermissionMode(mode)
+                },
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+              )
+            }
             HorizontalDivider(color = tokens.borderSubtle)
           }
         }
@@ -488,13 +523,13 @@ fun VoltLabAiContent(
               }
               Spacer(Modifier.height(14.dp))
               Text(
-                text = strings["ai_empty_title"],
+                text = if (tutorContext != null) strings["custom_lab_tutor_empty_title"] else strings["ai_empty_title"],
                 style = MaterialTheme.typography.titleMedium,
                 color = tokens.textPrimary,
               )
               Spacer(Modifier.height(6.dp))
               Text(
-                text = strings["ai_empty_subtitle"],
+                text = if (tutorContext != null) strings["custom_lab_tutor_empty_sub"] else strings["ai_empty_subtitle"],
                 style = MaterialTheme.typography.bodySmall,
                 color = tokens.textSecondary,
               )
@@ -609,13 +644,7 @@ fun VoltLabAiContent(
                 singleLine = false,
                 minLines = 1,
                 maxLines = 5,
-                keyboardOptions =
-                  KeyboardOptions(
-                    capitalization = KeyboardCapitalization.Sentences,
-                    autoCorrectEnabled = true,
-                    keyboardType = KeyboardType.Text,
-                    imeAction = ImeAction.Default,
-                  ),
+                keyboardOptions = com.example.ui.components.VoltLabSentenceKeyboardOptions,
                 colors =
                   OutlinedTextFieldDefaults.colors(
                     focusedContainerColor = tokens.canvasBg,
@@ -716,7 +745,13 @@ fun VoltLabAiContent(
           aiViewModel = aiViewModel,
           settings = effectiveSettings,
           onVaultChanged = {
-            aiViewModel.syncWorkspaceState(project, selectedComponentIds, effectiveSettings, strings = strings)
+            aiViewModel.syncWorkspaceState(
+              project = project,
+              selectedComponentIds = selectedComponentIds,
+              settings = effectiveSettings,
+              strings = strings,
+              tutorContext = tutorContext,
+            )
           },
           onDismiss = { showQuickSettingsPopup = false },
         )

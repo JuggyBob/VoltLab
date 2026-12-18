@@ -261,4 +261,6 @@ data class EditorPreferences(
   val languageCode: String? = null,
   val autoCheckUpdatesEnabled: Boolean = true,
   val suppressedUpdateVersions: Set<String> = emptySet(),
+  val customLabDifficulty: String = "INTERMEDIATE",
+  val customLabKnowledgeLevel: String = "BASIC",
 )

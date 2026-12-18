@@ -1,6 +1,12 @@
 package com.example.ui.components
 
 import android.content.Intent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -41,6 +47,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -392,23 +399,57 @@ fun TroubleshootingCoachContent(
   val tokens = VoltLabThemeTokens.current
   val s = LocalStrings.current
   var revealedLevels by remember(report) { mutableIntStateOf(1) }
+  val hintAnimDur = if (tokens.animationsEnabled) 220 else 0
 
   Column(
     modifier =
       modifier
         .fillMaxWidth()
         .verticalScroll(rememberScrollState())
-        .padding(horizontal = 20.dp, vertical = 12.dp),
-    verticalArrangement = Arrangement.spacedBy(12.dp),
+        .padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 12.dp),
+    verticalArrangement = Arrangement.spacedBy(10.dp),
   ) {
-    VoltLabPageHeader(
-      icon = Icons.Rounded.Lightbulb,
-      title = s["coach_title"],
-      subtitle = s["coach_subtitle"],
-      trailing = {
-        OutlinedButton(onClick = onRefresh) { Text(s["coach_recheck_btn"]) }
-      },
-    )
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+      Box(
+        modifier =
+          Modifier
+            .size(38.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(tokens.accentSoftFill)
+            .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f), RoundedCornerShape(10.dp)),
+        contentAlignment = Alignment.Center,
+      ) {
+        Icon(
+          imageVector = Icons.Rounded.Lightbulb,
+          contentDescription = null,
+          tint = MaterialTheme.colorScheme.primary,
+          modifier = Modifier.size(20.dp),
+        )
+      }
+      Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+        Text(
+          text = s["coach_title"],
+          style = MaterialTheme.typography.titleLarge,
+          color = tokens.textPrimary,
+        )
+        Text(
+          text = s["coach_subtitle"],
+          style = MaterialTheme.typography.bodySmall,
+          color = tokens.textSecondary,
+        )
+      }
+      OutlinedButton(
+        onClick = onRefresh,
+        shape = RoundedCornerShape(9.dp),
+        modifier = Modifier.heightIn(min = 48.dp),
+      ) {
+        Text(s["coach_recheck_btn"])
+      }
+    }
 
     if (report == null) {
       VoltLabEmptyState(
@@ -460,49 +501,70 @@ fun TroubleshootingCoachContent(
 
     if (report.confirmedFaults.isNotEmpty()) {
       VoltLabSectionHeader(s.format("coach_confirmed_hdr", report.confirmedFaults.size))
-      report.confirmedFaults.forEach { finding ->
-        CoachFindingCard(finding = finding, isConfirmed = true, onHighlight = {
-          onHighlightTargets(finding.componentIds)
-        })
+      Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        report.confirmedFaults.forEach { finding ->
+          CoachFindingCard(finding = finding, isConfirmed = true, onHighlight = {
+            onHighlightTargets(finding.componentIds)
+          })
+        }
       }
     }
 
     if (report.possibleCauses.isNotEmpty()) {
       VoltLabSectionHeader(s.format("coach_possible_hdr", report.possibleCauses.size))
-      report.possibleCauses.forEach { finding ->
-        CoachFindingCard(finding = finding, isConfirmed = false, onHighlight = {
-          onHighlightTargets(finding.componentIds)
-        })
+      Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        report.possibleCauses.forEach { finding ->
+          CoachFindingCard(finding = finding, isConfirmed = false, onHighlight = {
+            onHighlightTargets(finding.componentIds)
+          })
+        }
       }
     }
 
     if (report.hints.isNotEmpty()) {
       VoltLabSectionHeader(s.format("coach_hints_hdr", revealedLevels.coerceAtMost(report.hints.size), report.hints.size))
-      report.hints.take(revealedLevels.coerceAtMost(report.hints.size)).forEach { hint ->
-        VoltLabPanelCard {
-          Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(
-              modifier = Modifier.fillMaxWidth(),
-              horizontalArrangement = Arrangement.SpaceBetween,
-              verticalAlignment = Alignment.CenterVertically,
+      Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        report.hints.forEachIndexed { idx, hint ->
+          val isVisible = idx < revealedLevels.coerceAtMost(report.hints.size)
+          key(hint.level) {
+            AnimatedVisibility(
+              visible = isVisible,
+              enter = fadeIn(tween(hintAnimDur)) + expandVertically(tween(hintAnimDur), expandFrom = Alignment.Top),
+              exit = fadeOut(tween(hintAnimDur)) + shrinkVertically(tween(hintAnimDur)),
             ) {
-              Text(hint.heading, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-              if (hint.highlightComponentIds.isNotEmpty()) {
-                TextButton(onClick = { onHighlightTargets(hint.highlightComponentIds) }) {
-                  Icon(Icons.Rounded.Visibility, contentDescription = null, modifier = Modifier.size(16.dp))
-                  Spacer(Modifier.size(4.dp))
-                  Text(s["coach_highlight_btn"])
+              VoltLabPanelCard {
+                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                  Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                  ) {
+                    Text(
+                      text = hint.heading,
+                      style = MaterialTheme.typography.labelLarge,
+                      color = MaterialTheme.colorScheme.primary,
+                      modifier = Modifier.weight(1f),
+                    )
+                    if (hint.highlightComponentIds.isNotEmpty()) {
+                      TextButton(onClick = { onHighlightTargets(hint.highlightComponentIds) }) {
+                        Icon(Icons.Rounded.Visibility, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.size(4.dp))
+                        Text(s["coach_highlight_btn"])
+                      }
+                    }
+                  }
+                  Text(hint.message, style = MaterialTheme.typography.bodySmall, color = tokens.textPrimary)
                 }
               }
             }
-            Text(hint.message, style = MaterialTheme.typography.bodySmall, color = tokens.textPrimary)
           }
         }
       }
       if (revealedLevels < report.hints.size) {
         OutlinedButton(
           onClick = { revealedLevels = (revealedLevels + 1).coerceAtMost(report.hints.size) },
-          modifier = Modifier.fillMaxWidth().testTag("coach_next_hint_btn"),
+          shape = RoundedCornerShape(10.dp),
+          modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("coach_next_hint_btn"),
         ) {
           Text(s.format("coach_reveal_next_hint", revealedLevels + 1))
         }
@@ -514,7 +576,7 @@ fun TroubleshootingCoachContent(
       style = MaterialTheme.typography.labelSmall,
       color = tokens.textSecondary,
     )
-    Spacer(Modifier.height(16.dp))
+    Spacer(Modifier.height(12.dp))
   }
 }
 
@@ -666,9 +728,8 @@ fun QrCodeAndShareDialog(
     onDismissRequest = onDismiss,
     title = s["share_qr_title"],
     subtitle = project.name,
-    buttons = {
-      TextButton(onClick = onDismiss) { Text(s["common_close"]) }
-    },
+    onCloseClick = onDismiss,
+    closeButtonTestTag = "share_qr_close_btn",
   ) {
     when (encodeRes) {
       is ShareEncodeResult.Ready -> {

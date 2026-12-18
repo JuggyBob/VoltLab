@@ -24,7 +24,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.School
+import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -85,7 +85,7 @@ fun DemosScreen(
     verticalArrangement = Arrangement.spacedBy(10.dp),
   ) {
     VoltLabPageHeader(
-      icon = Icons.Rounded.School,
+      icon = Icons.Rounded.Science,
       title = strings["demos_title"],
       subtitle = strings.format("demos_subtitle", DemoCircuitsCatalog.all.size),
     )

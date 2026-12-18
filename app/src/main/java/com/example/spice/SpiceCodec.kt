@@ -52,15 +52,28 @@ data class SpiceExportResult(
   val omittedComponents: List<PlacedComponent>,
 )
 
+@Serializable
+enum class SpiceDialect {
+  STANDARD,
+  MULTISIM,
+}
+
 /**
  * Bidirectional SPICE Netlist (.cir / .sp) parser and exporter supporting standard passive elements,
  * independent sources (DC, AC, SIN, PULSE), semiconductors (D, Q, M), subcircuits (.SUBCKT/.ENDS/X),
- * .MODEL, .PARAM substitution, SI/SPICE suffixes (including `meg` = 1e6), and analysis directives.
+ * .MODEL, .PARAM substitution, SI/SPICE suffixes (including `meg` = 1e6), and analysis directives,
+ * plus an NI Multisim 14 SPICE compatibility profile.
  */
 object SpiceCodec {
-  fun exportNetlist(project: CircuitProject): String = exportNetlistReport(project).netlist
+  fun exportNetlist(project: CircuitProject): String = exportNetlistReport(project, SpiceDialect.STANDARD).netlist
 
-  fun exportNetlistReport(project: CircuitProject): SpiceExportResult {
+  fun exportNetlist(project: CircuitProject, dialect: SpiceDialect): String =
+    exportNetlistReport(project, dialect).netlist
+
+  fun exportNetlistReport(
+    project: CircuitProject,
+    dialect: SpiceDialect = SpiceDialect.STANDARD,
+  ): SpiceExportResult {
     val expanded = SubcircuitExpander.expand(project)
     val flat = expanded.flatProject
     val conn = ConnectivityAnalyzer.analyze(flat.components, flat.wires)
@@ -379,6 +392,19 @@ object SpiceCodec {
           body.appendLine("${uniqueRef(c.label, 'M', idx)} ${netName(c.id, "d")} ${netName(c.id, "g")} ${netName(c.id, "s")} ${netName(c.id, "s")} $m")
           exportedCount++
         }
+        "opamp" -> {
+          if (dialect == SpiceDialect.MULTISIM) {
+            usedModels["__OPAMP_SUBCKT"] =
+              ".SUBCKT OPAMP_VOLTLAB INP INN OUT\n" +
+              "E_OPAMP OUT 0 VALUE = { LIMIT(100000*(V(INP)-V(INN)), -15, 15) }\n" +
+              ".ENDS OPAMP_VOLTLAB"
+            body.appendLine("${uniqueRef(c.label, 'X', idx)} ${netName(c.id, "in_p")} ${netName(c.id, "in_n")} ${netName(c.id, "out")} OPAMP_VOLTLAB")
+            exportedCount++
+          } else {
+            omitted.add(c)
+            body.appendLine("* OMITTED non-SPICE behavioral/virtual component: ${c.label} (${c.typeId})")
+          }
+        }
         else -> {
           omitted.add(c)
           body.appendLine("* OMITTED non-SPICE behavioral/virtual component: ${c.label} (${c.typeId})")
@@ -388,7 +414,13 @@ object SpiceCodec {
 
     val sb = StringBuilder()
     sb.appendLine("* ${project.name.ifBlank { "VoltLab Circuit" }}")
-    sb.appendLine("* Exported by VoltLab Circuit Simulator")
+    if (dialect == SpiceDialect.MULTISIM) {
+      sb.appendLine("* Exported by VoltLab — NI Multisim 14 Compatible SPICE Netlist Profile")
+      sb.appendLine("* Note: SPICE .cir carries electrical simulation topology & models (not schematic X/Y layout).")
+      sb.appendLine("* Multisim 14 import: Place -> Component -> Misc -> ARBITRARY_SPICE_BLOCK, or open netlist directly for SPICE simulation.")
+    } else {
+      sb.appendLine("* Exported by VoltLab Circuit Simulator")
+    }
     if (project.tolerances.isNotEmpty()) {
       sb.appendLine("* Component tolerances: ${project.tolerances.size} configured")
     }
@@ -428,8 +460,28 @@ object SpiceCodec {
   fun importNetlist(
     rawText: String,
     projectNameHint: String = "SPICE Import",
+    dialect: SpiceDialect? = null,
   ): SpiceImportResult {
-    return importNetlistInternal(rawText, projectNameHint, subcircuitPortNames = emptySet(), externalParams = emptyMap(), externalModels = emptyMap())
+    val resolvedDialect = dialect ?: detectDialect(rawText)
+    return importNetlistInternal(
+      rawText = rawText,
+      projectNameHint = projectNameHint,
+      subcircuitPortNames = emptySet(),
+      externalParams = emptyMap(),
+      externalModels = emptyMap(),
+      dialect = resolvedDialect,
+    )
+  }
+
+  fun detectDialect(rawText: String): SpiceDialect {
+    val upper = rawText.take(4096).uppercase(Locale.US)
+    val looksMultisim =
+      upper.contains("MULTISIM") ||
+        upper.contains("ELECTRONICS WORKBENCH") ||
+        upper.contains("ARBITRARY_SPICE_BLOCK") ||
+        Regex("""^\s*(?:XMM|XSC|XFG|XBP|XLA)\w*""", RegexOption.MULTILINE).containsMatchIn(upper) ||
+        Regex("""^\s*[RCLVIQD]_[A-Z0-9_]+""", RegexOption.MULTILINE).containsMatchIn(upper)
+    return if (looksMultisim) SpiceDialect.MULTISIM else SpiceDialect.STANDARD
   }
 
   private fun importNetlistInternal(
@@ -438,6 +490,7 @@ object SpiceCodec {
     subcircuitPortNames: Set<String>,
     externalParams: Map<String, Double>,
     externalModels: Map<String, ParsedModel>,
+    dialect: SpiceDialect = SpiceDialect.STANDARD,
   ): SpiceImportResult {
     val lines = mergeContinuationLines(rawText)
     val params = linkedMapOf<String, Double>().apply { putAll(externalParams) }
@@ -598,7 +651,9 @@ object SpiceCodec {
             }
           }
           upper.startsWith(".END") -> Unit
-          upper.startsWith(".BACKANNO") || upper.startsWith(".LIB") || upper.startsWith(".INCLUDE") || upper.startsWith(".OPTION") -> {
+          upper.startsWith(".BACKANNO") || upper.startsWith(".LIB") || upper.startsWith(".INCLUDE") || upper.startsWith(".OPTION") ||
+            upper.startsWith(".PRINT") || upper.startsWith(".PROBE") || upper.startsWith(".SAVE") || upper.startsWith(".TEMP") ||
+            upper.startsWith(".IC") || upper.startsWith(".NODESET") -> {
             diagnostics.add(SpiceDiagnostic(lineNo, raw, SpiceDiagnosticSeverity.LOSSY, "Directive ignored during schematic import: ${trimmed.take(36)}"))
           }
           else -> {
@@ -625,6 +680,7 @@ object SpiceCodec {
           subcircuitPortNames = portSet,
           externalParams = params,
           externalModels = models,
+          dialect = dialect,
         )
       val subBuilt = subRes.project
       if (pinList.isNotEmpty() && subBuilt.components.isNotEmpty()) {
@@ -662,7 +718,7 @@ object SpiceCodec {
     // Pass 2: parse element & X subcircuit instantiation lines with full models, params & subcircuit lookup
     val parsedElements = mutableListOf<ParsedElement>()
     for (elLine in pendingElementLines) {
-      val elem = parseElementLine(elLine.lineNo, elLine.raw, elLine.trimmed, params, models, subcircuitLookup, diagnostics)
+      val elem = parseElementLine(elLine.lineNo, elLine.raw, elLine.trimmed, params, models, subcircuitLookup, diagnostics, dialect)
       if (elem != null) {
         parsedElements.add(elem)
       }
@@ -803,6 +859,7 @@ object SpiceCodec {
     models: Map<String, ParsedModel>,
     subcircuits: Map<String, HierarchicalSubcircuitDef>,
     diagnostics: MutableList<SpiceDiagnostic>,
+    dialect: SpiceDialect = SpiceDialect.STANDARD,
   ): ParsedElement? {
     val toks = tokenizeSpice(line)
     if (toks.isEmpty()) return null
@@ -1035,8 +1092,28 @@ object SpiceCodec {
         }
         val subName = cleanedToks.last().uppercase(Locale.US)
         val nodeArgs = cleanedToks.drop(1).dropLast(1)
+        val nameUpper = name.uppercase(Locale.US)
+        // Multisim virtual instrument netlist lines (e.g. XMM1, XSC1, XFG1, XBP1)
+        if (dialect == SpiceDialect.MULTISIM && nameUpper.startsWith("XBP")) {
+          diagnostics.add(SpiceDiagnostic(lineNo, raw, SpiceDiagnosticSeverity.UNSUPPORTED, "Multisim Bode Plotter '$name' is not supported in schematic import"))
+          return null
+        }
+        if (dialect == SpiceDialect.MULTISIM && (nameUpper.startsWith("XLA") || nameUpper.startsWith("XWG") || nameUpper.startsWith("XWM") || nameUpper.startsWith("XSA"))) {
+          diagnostics.add(SpiceDiagnostic(lineNo, raw, SpiceDiagnosticSeverity.UNSUPPORTED, "Multisim virtual instrument '$name' is unsupported"))
+          return null
+        }
         val hDef = subcircuits[subName]
         if (hDef == null) {
+          // Recognize standard Multisim op-amp subcircuit calls when inline .SUBCKT wasn't bundled
+          if (dialect == SpiceDialect.MULTISIM && (subName.contains("741") || subName.contains("358") || subName.contains("TL0") || subName.contains("OPAMP")) && nodeArgs.size >= 3) {
+            diagnostics.add(SpiceDiagnostic(lineNo, raw, SpiceDiagnosticSeverity.LOSSY, "Multisim Op-Amp subcircuit $name ($subName) mapped to 3-terminal ideal Op-Amp"))
+            return ParsedElement(
+              label = name,
+              typeId = "opamp",
+              params = emptyMap(),
+              nodeBindings = listOf("in_p" to nodeArgs[0], "in_n" to nodeArgs[1], "out" to nodeArgs[2]),
+            )
+          }
           diagnostics.add(SpiceDiagnostic(lineNo, raw, SpiceDiagnosticSeverity.UNSUPPORTED, "Unknown subcircuit '$subName' for $name"))
           return null
         }
@@ -1053,6 +1130,13 @@ object SpiceCodec {
           nodeBindings = bindings,
           customComponentId = hDef.id,
         )
+      }
+      'E', 'F', 'G', 'H', 'B' -> {
+        val msg =
+          if (dialect == SpiceDialect.MULTISIM) "Multisim controlled/behavioral source '$name' ($kind) cannot be converted automatically without losing its equation"
+          else "Unsupported controlled/behavioral source '$name'"
+        diagnostics.add(SpiceDiagnostic(lineNo, raw, SpiceDiagnosticSeverity.UNSUPPORTED, msg))
+        return null
       }
       else -> {
         diagnostics.add(SpiceDiagnostic(lineNo, raw, SpiceDiagnosticSeverity.UNSUPPORTED, "Unsupported SPICE element '$name'"))

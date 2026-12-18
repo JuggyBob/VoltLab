@@ -59,6 +59,8 @@ import com.example.model.ComponentDefinition
 import com.example.model.EngineeringValueHelper
 import com.example.model.PlacedComponent
 import com.example.model.UnitFormatter
+import com.example.toolkit.ESeries
+import com.example.toolkit.ElectronicsToolkitEngine
 import com.example.ui.theme.ErrorRedColor
 import com.example.ui.theme.VoltLabThemeTokens
 import java.util.Locale
@@ -230,6 +232,33 @@ fun QuickValueEditDialog(
               }
             },
             modifier = Modifier.testTag("quick_preset_${preset.label.replace(" ", "_")}"),
+          )
+        }
+      }
+    }
+
+    if (spec.key == "resistance") {
+      val curOhms = combinedRaw?.let { UnitFormatter.parseSI(it) }?.takeIf { it.isFinite() && it > 0.0 } ?: currentRaw.coerceAtLeast(1.0)
+      val e12 = remember(curOhms) { ElectronicsToolkitEngine.nearestStandardValue(curOhms, ESeries.E12) }
+      val e24 = remember(curOhms) { ElectronicsToolkitEngine.nearestStandardValue(curOhms, ESeries.E24) }
+      Text(strings["tk_e_series_helper"], style = MaterialTheme.typography.labelLarge, color = tokens.textSecondary)
+      Row(
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+      ) {
+        listOf(
+          "E12: ${UnitFormatter.formatSI(e12.nearestValue, "Ω", 1)}" to e12.nearestValue,
+          "E24: ${UnitFormatter.formatSI(e24.nearestValue, "Ω", 1)}" to e24.nearestValue,
+        ).distinctBy { it.first }.forEach { (lbl, ohms) ->
+          VoltLabFilterChip(
+            selected = kotlin.math.abs(curOhms - ohms) / ohms.coerceAtLeast(1.0) < 0.005,
+            label = lbl,
+            onClick = {
+              val split = EngineeringValueHelper.splitValueAndUnit(ohms, spec.unitChoices)
+              numberText = split.first
+              val idx = spec.unitChoices.indexOf(split.second)
+              if (idx >= 0) selectedUnitIndex = idx
+            },
           )
         }
       }

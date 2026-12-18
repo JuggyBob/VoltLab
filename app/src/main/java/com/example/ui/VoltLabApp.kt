@@ -100,6 +100,8 @@ import com.example.ai.tools.EditorViewModelWorkbenchGateway
 import com.example.ai.ui.VoltLabAiViewModel
 import com.example.catalog.GuidedLearningCatalog
 import com.example.catalog.TroubleshootingCatalog
+import com.example.ai.lab.CustomLabGenerator
+import com.example.data.CustomLabRepository
 import com.example.data.PreferencesRepository
 import com.example.data.ProjectRepository
 import com.example.data.VoltLabDatabase
@@ -110,10 +112,16 @@ import com.example.i18n.LocalStrings
 import com.example.i18n.LocalizationManager
 import com.example.model.AccentPresets
 import com.example.model.AppLanguage
+import com.example.model.CustomLabRecord
 import com.example.model.EditorPreferences
 import com.example.model.UnitFormatter
+import com.example.ui.screens.CustomLabBenchScreen
+import com.example.ui.screens.CustomLabStudyScreen
+import com.example.ui.screens.CustomLabsHubScreen
+import com.example.ui.screens.SavedCustomLabsScreen
 import com.example.ui.screens.DemosScreen
 import com.example.ui.screens.EditorScreen
+import com.example.ui.screens.GuidedCurriculumScreen
 import com.example.ui.screens.GuidedLessonScreen
 import com.example.ui.screens.LearnScreen
 import com.example.ui.screens.LibraryScreen
@@ -153,9 +161,14 @@ import java.util.UUID
 @Serializable object LibraryRoute
 @Serializable object SettingsRoute
 @Serializable data class EditorRoute(val projectId: String, val isDemo: Boolean = false)
+@Serializable object GuidedCurriculumRoute
 @Serializable data class GuidedLessonRoute(val lessonId: String)
 @Serializable object TroubleshootRoute
 @Serializable data class TroubleChallengeRoute(val challengeId: String)
+@Serializable object CustomLabsHubRoute
+@Serializable object SavedCustomLabsRoute
+@Serializable data class CustomLabStudyRoute(val labId: String)
+@Serializable data class CustomLabBenchRoute(val labId: String)
 
 private data class TopTab(
   val label: String,
@@ -173,6 +186,8 @@ fun VoltLabApp(
   val context = LocalContext.current.applicationContext
   val database = remember { VoltLabDatabase.getInstance(context) }
   val projectRepository = remember { ProjectRepository(database.projectDao()) }
+  val customLabRepository = remember { CustomLabRepository(database.customLabDao()) }
+  val customLabGenerator = remember { CustomLabGenerator() }
   val preferencesRepository = remember { PreferencesRepository(context) }
   val aiPreferencesRepository = remember { AiPreferencesRepository(context) }
   val aiKeyVault = remember { AiKeyVault.getInstance(context) }
@@ -314,7 +329,9 @@ fun VoltLabApp(
       val isInFullCanvas =
         currentDest?.hasRoute<EditorRoute>() == true ||
           currentDest?.hasRoute<GuidedLessonRoute>() == true ||
-          currentDest?.hasRoute<TroubleChallengeRoute>() == true
+          currentDest?.hasRoute<TroubleChallengeRoute>() == true ||
+          currentDest?.hasRoute<CustomLabStudyRoute>() == true ||
+          currentDest?.hasRoute<CustomLabBenchRoute>() == true
 
       when {
         loadedPrefs == null -> {
@@ -378,7 +395,12 @@ fun VoltLabApp(
                   val selected =
                     when (tab.route) {
                       is ProjectsRoute -> currentDest?.hasRoute<ProjectsRoute>() == true
-                      is LearnRoute -> currentDest?.hasRoute<LearnRoute>() == true
+                      is LearnRoute ->
+                        currentDest?.hasRoute<LearnRoute>() == true ||
+                          currentDest?.hasRoute<GuidedCurriculumRoute>() == true ||
+                          currentDest?.hasRoute<TroubleshootRoute>() == true ||
+                          currentDest?.hasRoute<CustomLabsHubRoute>() == true ||
+                          currentDest?.hasRoute<SavedCustomLabsRoute>() == true
                       is DemosRoute -> currentDest?.hasRoute<DemosRoute>() == true
                       is LibraryRoute -> currentDest?.hasRoute<LibraryRoute>() == true
                       else -> currentDest?.hasRoute<SettingsRoute>() == true
@@ -430,7 +452,12 @@ fun VoltLabApp(
                   val selected =
                     when (tab.route) {
                       is ProjectsRoute -> currentDest?.hasRoute<ProjectsRoute>() == true
-                      is LearnRoute -> currentDest?.hasRoute<LearnRoute>() == true
+                      is LearnRoute ->
+                        currentDest?.hasRoute<LearnRoute>() == true ||
+                          currentDest?.hasRoute<GuidedCurriculumRoute>() == true ||
+                          currentDest?.hasRoute<TroubleshootRoute>() == true ||
+                          currentDest?.hasRoute<CustomLabsHubRoute>() == true ||
+                          currentDest?.hasRoute<SavedCustomLabsRoute>() == true
                       is DemosRoute -> currentDest?.hasRoute<DemosRoute>() == true
                       is LibraryRoute -> currentDest?.hasRoute<LibraryRoute>() == true
                       else -> currentDest?.hasRoute<SettingsRoute>() == true
@@ -490,8 +517,69 @@ fun VoltLabApp(
                 LearnScreen(
                   preferences = prefs,
                   preferencesRepository = preferencesRepository,
+                  customLabRepository = customLabRepository,
                   onOpenLesson = { lessonId -> navController.navigate(GuidedLessonRoute(lessonId)) },
+                  onOpenCurriculum = { navController.navigate(GuidedCurriculumRoute) },
+                  onOpenCustomLabs = { navController.navigate(CustomLabsHubRoute) },
+                  onOpenSavedCustomLabs = { navController.navigate(SavedCustomLabsRoute) },
+                  onOpenCustomLabBench = { labId -> navController.navigate(CustomLabBenchRoute(labId)) },
                   onOpenTroubleshoot = { navController.navigate(TroubleshootRoute) },
+                  onOpenBlueprintAsProject = { bp ->
+                    scope.launch {
+                      val created = projectRepository.createProjectFromBlueprint(bp)
+                      withContext(Dispatchers.Main) {
+                        navController.navigate(EditorRoute(projectId = created.id, isDemo = false))
+                      }
+                    }
+                  },
+                )
+              }
+              composable<GuidedCurriculumRoute> {
+                GuidedCurriculumScreen(
+                  preferences = prefs,
+                  preferencesRepository = preferencesRepository,
+                  onOpenLesson = { lessonId -> navController.navigate(GuidedLessonRoute(lessonId)) },
+                  onNavigateBack = { navController.popBackStack() },
+                )
+              }
+              composable<CustomLabsHubRoute> {
+                CustomLabsHubScreen(
+                  customLabRepository = customLabRepository,
+                  customLabGenerator = customLabGenerator,
+                  aiSettings = aiSettings,
+                  aiKeyVault = aiKeyVault,
+                  selectedDifficultyName = prefs.customLabDifficulty,
+                  selectedKnowledgeName = prefs.customLabKnowledgeLevel,
+                  onUpdateDefaults = { diff, know ->
+                    scope.launch {
+                      preferencesRepository.updatePreferences {
+                        it.copy(
+                          customLabDifficulty = diff.name,
+                          customLabKnowledgeLevel = know.name,
+                        )
+                      }
+                    }
+                  },
+                  onOpenStudy = { labId -> navController.navigate(CustomLabStudyRoute(labId)) },
+                  onOpenSavedLabs = { navController.navigate(SavedCustomLabsRoute) },
+                  onOpenAiSettings = {
+                    pendingSettingsSubRouteName = SettingsSubRoute.AI_TOOLS.name
+                    navigateTopTab(SettingsRoute)
+                  },
+                  onNavigateBack = { navController.popBackStack() },
+                )
+              }
+              composable<SavedCustomLabsRoute> {
+                SavedCustomLabsScreen(
+                  customLabRepository = customLabRepository,
+                  onOpenStudy = { labId -> navController.navigate(CustomLabStudyRoute(labId)) },
+                  onOpenBench = { labId -> navController.navigate(CustomLabBenchRoute(labId)) },
+                  onCreateNew = {
+                    navController.navigate(CustomLabsHubRoute) {
+                      launchSingleTop = true
+                    }
+                  },
+                  onNavigateBack = { navController.popBackStack() },
                 )
               }
               composable<DemosRoute> {
@@ -692,6 +780,107 @@ fun VoltLabApp(
                         popUpTo<TroubleChallengeRoute> { inclusive = true }
                       }
                     },
+                  )
+                }
+              }
+              composable<CustomLabStudyRoute> { entry ->
+                val route = entry.toRoute<CustomLabStudyRoute>()
+                val labs by customLabRepository.allLabs.collectAsStateWithLifecycle(initialValue = null)
+                val record = labs?.firstOrNull { it.spec.id == route.labId }
+                if (labs == null) {
+                  Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {}
+                } else if (record == null) {
+                  BackHandler { navController.popBackStack() }
+                  Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    VoltLabEmptyState(
+                      icon = Icons.Rounded.ErrorOutline,
+                      title = strings["nav_item_not_found_title"],
+                      subtitle = strings["nav_item_not_found_sub"],
+                      action = {
+                        Button(onClick = { navController.popBackStack() }) {
+                          Text(strings["common_back"])
+                        }
+                      },
+                    )
+                  }
+                } else {
+                  CustomLabStudyScreen(
+                    record = record,
+                    onMarkStudying = {
+                      scope.launch { customLabRepository.markStudying(record.spec.id) }
+                    },
+                    onStartPracticalLab = {
+                      navController.navigate(CustomLabBenchRoute(record.spec.id)) {
+                        popUpTo<CustomLabStudyRoute> { inclusive = true }
+                      }
+                    },
+                    onNavigateBack = { navController.popBackStack() },
+                  )
+                }
+              }
+              composable<CustomLabBenchRoute> { entry ->
+                val route = entry.toRoute<CustomLabBenchRoute>()
+                val labs by customLabRepository.allLabs.collectAsStateWithLifecycle(initialValue = null)
+                val record = labs?.firstOrNull { it.spec.id == route.labId }
+                if (labs == null) {
+                  Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {}
+                } else if (record == null) {
+                  BackHandler { navController.popBackStack() }
+                  Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    VoltLabEmptyState(
+                      icon = Icons.Rounded.ErrorOutline,
+                      title = strings["nav_item_not_found_title"],
+                      subtitle = strings["nav_item_not_found_sub"],
+                      action = {
+                        Button(onClick = { navController.popBackStack() }) {
+                          Text(strings["common_back"])
+                        }
+                      },
+                    )
+                  }
+                } else {
+                  val vm: EditorViewModel =
+                    viewModel(
+                      factory =
+                        object : ViewModelProvider.Factory {
+                          @Suppress("UNCHECKED_CAST")
+                          override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                            return EditorViewModel(projectRepository, preferencesRepository) as T
+                          }
+                        }
+                    )
+                  val aiVm: VoltLabAiViewModel =
+                    viewModel(
+                      key = "voltlab_ai_custom_lab_${route.labId}",
+                      factory =
+                        object : ViewModelProvider.Factory {
+                          @Suppress("UNCHECKED_CAST")
+                          override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                            return VoltLabAiViewModel(
+                              keyVault = aiKeyVault,
+                              aiPreferencesRepository = aiPreferencesRepository,
+                              conversationRepository = aiConversationRepository,
+                              gateway = EditorViewModelWorkbenchGateway(vm),
+                            ) as T
+                          }
+                        }
+                    )
+                  LaunchedEffect(catalogBundle) {
+                    vm.updateLocalization(catalogBundle)
+                  }
+                  CustomLabBenchScreen(
+                    record = record,
+                    viewModel = vm,
+                    aiViewModel = aiVm,
+                    aiSettings = aiSettings,
+                    customLabRepository = customLabRepository,
+                    preferences = prefs,
+                    onOpenStudy = { navController.navigate(CustomLabStudyRoute(route.labId)) },
+                    onOpenAiSettings = {
+                      pendingSettingsSubRouteName = SettingsSubRoute.AI_TOOLS.name
+                      navigateTopTab(SettingsRoute)
+                    },
+                    onNavigateBack = { navController.popBackStack() },
                   )
                 }
               }

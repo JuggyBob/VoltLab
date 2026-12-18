@@ -29,12 +29,17 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -43,6 +48,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
@@ -87,6 +96,14 @@ import androidx.compose.ui.window.DialogProperties
 import com.example.i18n.LocalStrings
 import com.example.ui.theme.TabularMonoMedium
 import com.example.ui.theme.VoltLabThemeTokens
+
+val VoltLabSentenceKeyboardOptions =
+  KeyboardOptions(
+    capitalization = KeyboardCapitalization.Sentences,
+    autoCorrectEnabled = true,
+    keyboardType = KeyboardType.Text,
+    imeAction = ImeAction.Default,
+  )
 
 @Composable
 fun VoltLabPanelCard(
@@ -652,10 +669,13 @@ fun VoltLabDialog(
   onDismissRequest: () -> Unit,
   title: String,
   subtitle: String? = null,
-  buttons: @Composable RowScope.() -> Unit,
+  buttons: (@Composable RowScope.() -> Unit)? = null,
+  onCloseClick: (() -> Unit)? = null,
+  closeButtonTestTag: String? = null,
   content: @Composable ColumnScope.() -> Unit,
 ) {
   val tokens = VoltLabThemeTokens.current
+  val s = LocalStrings.current
   Dialog(
     onDismissRequest = onDismissRequest,
     properties = DialogProperties(usePlatformDefaultWidth = false),
@@ -671,18 +691,40 @@ fun VoltLabDialog(
         modifier = Modifier.padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
       ) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-          Text(
-            text = title,
-            style = MaterialTheme.typography.titleLarge,
-            color = tokens.textPrimary,
-          )
-          if (subtitle != null) {
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          verticalAlignment = Alignment.Top,
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+          Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+          ) {
             Text(
-              text = subtitle,
-              style = MaterialTheme.typography.bodySmall,
-              color = tokens.textSecondary,
+              text = title,
+              style = MaterialTheme.typography.titleLarge,
+              color = tokens.textPrimary,
             )
+            if (subtitle != null) {
+              Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = tokens.textSecondary,
+              )
+            }
+          }
+          if (onCloseClick != null) {
+            IconButton(
+              onClick = onCloseClick,
+              modifier = Modifier.then(if (closeButtonTestTag != null) Modifier.testTag(closeButtonTestTag) else Modifier),
+            ) {
+              Icon(
+                imageVector = Icons.Rounded.Close,
+                contentDescription = s["common_close"],
+                tint = tokens.textSecondary,
+                modifier = Modifier.size(20.dp),
+              )
+            }
           }
         }
         Column(
@@ -690,12 +732,14 @@ fun VoltLabDialog(
           verticalArrangement = Arrangement.spacedBy(10.dp),
           content = content,
         )
-        Row(
-          modifier = Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.End,
-          verticalAlignment = Alignment.CenterVertically,
-          content = buttons,
-        )
+        if (buttons != null) {
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically,
+            content = buttons,
+          )
+        }
       }
     }
   }
@@ -707,11 +751,18 @@ fun VoltLabBottomSheet(
   onDismissRequest: () -> Unit,
   sheetGesturesEnabled: Boolean = true,
   dragHandle: (@Composable () -> Unit)? = {
-    BottomSheetDefaults.DragHandle(
-      color = VoltLabThemeTokens.current.borderStrong,
-      width = 36.dp,
-      height = 4.dp,
-    )
+    Box(
+      modifier = Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp),
+      contentAlignment = Alignment.Center,
+    ) {
+      Box(
+        modifier =
+          Modifier
+            .size(width = 36.dp, height = 4.dp)
+            .clip(CircleShape)
+            .background(VoltLabThemeTokens.current.borderStrong),
+      )
+    }
   },
   content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -732,10 +783,12 @@ fun VoltLabBottomSheet(
   ModalBottomSheet(
     onDismissRequest = onDismissRequest,
     sheetState = sheetState,
+    modifier = Modifier.statusBarsPadding(),
     containerColor = tokens.surfaceCard,
     contentColor = tokens.textPrimary,
     shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp),
     dragHandle = dragHandle,
+    contentWindowInsets = { WindowInsets.navigationBars.union(WindowInsets.ime) },
     content = {
       if (sheetGesturesEnabled) {
         content()

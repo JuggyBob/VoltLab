@@ -85,6 +85,8 @@ class PreferencesRepository(private val context: Context) {
     val APP_LANGUAGE_CODE = stringPreferencesKey("app_language_code")
     val AUTO_CHECK_UPDATES = booleanPreferencesKey("auto_check_updates")
     val SUPPRESSED_UPDATE_VERSIONS = stringPreferencesKey("suppressed_update_versions_json")
+    val CUSTOM_LAB_DIFFICULTY = stringPreferencesKey("custom_lab_difficulty")
+    val CUSTOM_LAB_KNOWLEDGE = stringPreferencesKey("custom_lab_knowledge_level")
   }
 
   private fun decodePrefs(prefs: Preferences): EditorPreferences {
@@ -174,6 +176,8 @@ class PreferencesRepository(private val context: Context) {
         prefs[Keys.SUPPRESSED_UPDATE_VERSIONS]?.let { raw ->
           runCatching { json.decodeFromString<Set<String>>(raw) }.getOrNull()
         } ?: emptySet(),
+      customLabDifficulty = prefs[Keys.CUSTOM_LAB_DIFFICULTY] ?: "INTERMEDIATE",
+      customLabKnowledgeLevel = prefs[Keys.CUSTOM_LAB_KNOWLEDGE] ?: "BASIC",
     )
   }
 
@@ -296,6 +300,8 @@ class PreferencesRepository(private val context: Context) {
       else prefs[Keys.APP_LANGUAGE_CODE] = next.languageCode
       prefs[Keys.AUTO_CHECK_UPDATES] = next.autoCheckUpdatesEnabled
       prefs[Keys.SUPPRESSED_UPDATE_VERSIONS] = json.encodeToString(next.suppressedUpdateVersions)
+      prefs[Keys.CUSTOM_LAB_DIFFICULTY] = next.customLabDifficulty
+      prefs[Keys.CUSTOM_LAB_KNOWLEDGE] = next.customLabKnowledgeLevel
     }
   }
 

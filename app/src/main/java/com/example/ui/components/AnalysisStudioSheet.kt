@@ -88,6 +88,8 @@ private enum class AnalysisStudioTab(val uiKey: String) {
   DC_OP("studio_tab_dc"),
   TRANSIENT("studio_tab_transient"),
   AC_BODE("studio_tab_ac"),
+  AC_PHASOR("studio_tab_phasor"),
+  MATH_SOLVER("studio_tab_math"),
   PARAM_SWEEP("studio_tab_sweep"),
   MONTE_CARLO("studio_tab_monte_carlo"),
   OVERSTRESS("studio_tab_overstress"),
@@ -116,6 +118,7 @@ fun AnalysisStudioSheet(
   onUpdateMonteCarloConfig: ((MonteCarloConfig) -> MonteCarloConfig) -> Unit = {},
   onRunMonteCarlo: () -> Unit = {},
   onCancelMonteCarlo: () -> Unit = {},
+  onHighlightComponents: ((Set<String>) -> Unit)? = null,
 ) {
   VoltLabBottomSheet(onDismissRequest = onDismiss) {
     AnalysisStudioContent(
@@ -131,6 +134,10 @@ fun AnalysisStudioSheet(
       onComputeThevenin = onComputeThevenin,
       onHighlightComponent = { cid ->
         onHighlightComponent(cid)
+        onDismiss()
+      },
+      onHighlightComponents = { ids ->
+        onHighlightComponents?.invoke(ids) ?: ids.firstOrNull()?.let(onHighlightComponent)
         onDismiss()
       },
       overstressSummary = overstressSummary,
@@ -167,6 +174,7 @@ fun AnalysisStudioContent(
   onRunMonteCarlo: () -> Unit = {},
   onCancelMonteCarlo: () -> Unit = {},
   modifier: Modifier = Modifier,
+  onHighlightComponents: ((Set<String>) -> Unit)? = null,
 ) {
   val tokens = VoltLabThemeTokens.current
   val strings = LocalStrings.current
@@ -482,7 +490,33 @@ fun AnalysisStudioContent(
                 drawPath(phPath, Channel2Color.copy(alpha = 0.85f), style = Stroke(2.0f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 6f))))
               }
             }
+            OutlinedButton(
+              onClick = { activeTab = AnalysisStudioTab.AC_PHASOR },
+              shape = RoundedCornerShape(9.dp),
+              modifier = Modifier.fillMaxWidth().testTag("studio_bode_to_phasor_btn"),
+            ) {
+              Text(strings["bode_open_phasor"])
+            }
           }
+        }
+
+        AnalysisStudioTab.AC_PHASOR -> {
+          AcPhasorPanel(
+            project = project,
+            acSweepPoints = snapshot.acSweepPoints,
+            initialFrequencyHz = snapshot.acSweepPoints.maxByOrNull { it.magnitudeDb }?.frequencyHz,
+            onHighlightComponent = onHighlightComponent,
+          )
+        }
+
+        AnalysisStudioTab.MATH_SOLVER -> {
+          MathSolverPanel(
+            project = project,
+            snapshot = snapshot,
+            onHighlightComponents = { ids ->
+              onHighlightComponents?.invoke(ids) ?: ids.firstOrNull()?.let(onHighlightComponent)
+            },
+          )
         }
 
         AnalysisStudioTab.PARAM_SWEEP -> {

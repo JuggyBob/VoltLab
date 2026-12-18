@@ -4,6 +4,26 @@ All notable changes to VoltLab will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.0] - AI Custom Labs, Learn Hub Redesign, Word (.docx) Reports & UX Polish
+
+### Added
+- **AI Custom Labs (`CustomLabGenerator`, `CustomLabValidator`, `CustomLabEvaluator`, `CustomLabsHubScreen`, `CustomLabStudyScreen`, `CustomLabBenchScreen`)**: Natural-language exam-prep generator creating a structured introductory study phase (with LaTeX display formulas, worked examples, misconceptions, and measurement links), a simulation-verified faulted/repaired circuit lab supporting 12 typed `LabVerificationRule` checks with automatic retry/repair, independent persisted **Difficulty** (`Beginner`â€“`Exam-Ready`) and **Knowledge Level** (`None`â€“`Advanced`) settings, and a dedicated Repair Bench with diagnosis quiz, hints, and verification outcomes.
+- **Dedicated Saved Custom Labs Library (`SavedCustomLabsScreen`)**: Searchable, filterable (`All`, `In Progress`, `Solved`) library with **Study**, **Open Lab / Reopen**, delete confirmation, and Room database `MIGRATION_1_2` persistence (`CustomLabEntity`, `CustomLabRepository`).
+- **Read-Only Socratic AI Lab Tutor**: Reuses `VoltLabAiSheet` in strictly read-only tutor mode with live circuit telemetry, per-lab persisted conversation threads, and contextual quick prompts.
+- **Redesigned Learn Hub & Dedicated Guided Curriculum (`LearnScreen`, `GuidedCurriculumScreen`)**: Reorganized Learn into **Personalized Practice**, **Learning Paths**, and **Reference & Calculators**, moving the 50-lesson 5-level curriculum into its own searchable, filterable screen.
+- **Editable Word (`.docx`) Laboratory Reports (`LabReportDocxGenerator`)**: Pure-Kotlin OOXML exporter generating editable `.docx` reports with styled headings, tables, formulas, and embedded high-DPI PNG diagrams; added **PDF / Word (`.docx`)** switcher in `LabReportSheet`.
+- **Consolidated Workbench Import Popup**: Replaced separate import buttons beside **New Circuit** with a single compact import button opening a 5-option picker (`VoltLab JSON`, `NI Multisim`, `SPICE`, `Photo to Circuit`, and `voltlab://` Share Link).
+
+### Changed & Improved
+- **AI Custom Labs UI Refinement**: Prompt-first composer with single-line horizontally scrollable topic suggestion chips, sleek **Difficulty Â· Knowledge** active config pill (removing the duplicate top-right settings button), slimmer AI setup warning banner, and consistent `VoltLabPageHeader` icon/title/back-button sizing across Learn sub-screens.
+- **VoltLabBottomSheet & Toolkit Fit**: Compact custom drag handle and `statusBarsPadding()` + `navigationBars`/`ime` `contentWindowInsets` eliminate the blank top gap above the **Electronics Formula & Calculator Toolkit** title and improve fit across all modal sheets.
+- **Sentence Capitalization (`VoltLabSentenceKeyboardOptions`)**: Applied sentence capitalization and autocorrection across AI chat, Custom Lab prompt, Lab Report fields, annotation notes, and project description inputs while keeping technical inputs raw.
+- **Workflow & Editor Polish**: Single-row AI component reference chips, live annotation dragging with undo/redo, circular annotation color swatches, streamlined QR share dialog (top-right `Ã—`), collapsible AC phasor tables, and LaTeX/ASCII arrow conversion in AI Markdown/math while preserving inline code spans.
+- **8-Language Localization Parity (1,703 Keys)**: Synchronized all new Custom Labs, Guided Curriculum, Import popup, DOCX report, and remaining Toolkit strings (resistor band colors, slot labels, `Rload`, `Gain Av`, `Duty`, filter summary, and Ohm's Law/LED validation errors) across `en`, `it`, `ru`, `fr`, `de`, `pt_br`, `ja`, and `zh_cn`.
+
+### Fixed
+- **Learn Page Dark & AMOLED Card Contrast**: Fixed `accentSoftFill.copy(alpha = 0.45f)` overriding subtle accent transparency (which produced a bright white/gray AI Custom Labs card on dark/AMOLED themes) by using `tokens.surfaceCard` and a theme-aware subtle primary border.
+
 ## [2.0.0] - Major Engineering, Audit Hardening & Workbench Expansion
 
 ### Added
