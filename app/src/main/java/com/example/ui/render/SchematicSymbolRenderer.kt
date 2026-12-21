@@ -209,8 +209,131 @@ object SchematicSymbolRenderer {
             )
           }
         }
-        "fuse", "circuit_breaker" -> {
-          val blown = runtime?.blown == true || UnitFormatter.getBool(def, comp.params, "blown")
+        "transformer_ct" -> {
+          drawRoundRect(
+            color = strokeColor.copy(alpha = 0.20f),
+            topLeft = Offset(-1.4f * cellPx, -2.15f * cellPx),
+            size = Size(2.8f * cellPx, 4.3f * cellPx),
+            cornerRadius = CornerRadius(cellPx * 0.2f),
+            style = thinStroke,
+          )
+          drawLine(strokeColor, Offset(-0.12f * cellPx, -1.8f * cellPx), Offset(-0.12f * cellPx, 1.8f * cellPx), strokeW)
+          drawLine(strokeColor, Offset(0.12f * cellPx, -1.8f * cellPx), Offset(0.12f * cellPx, 1.8f * cellPx), strokeW)
+          drawLine(strokeColor, Offset(-2f * cellPx, -1f * cellPx), Offset(-0.6f * cellPx, -1f * cellPx), strokeW)
+          drawLine(strokeColor, Offset(-2f * cellPx, 1f * cellPx), Offset(-0.6f * cellPx, 1f * cellPx), strokeW)
+          drawLine(strokeColor, Offset(2f * cellPx, -2f * cellPx), Offset(0.6f * cellPx, -2f * cellPx), strokeW)
+          drawLine(strokeColor, Offset(2f * cellPx, 0f), Offset(0.6f * cellPx, 0f), strokeW)
+          drawLine(strokeColor, Offset(2f * cellPx, 2f * cellPx), Offset(0.6f * cellPx, 2f * cellPx), strokeW)
+          drawCircle(accentColor, radius = cellPx * 0.14f, center = Offset(0.6f * cellPx, 0f))
+          val priArcH = (2.0f * cellPx) / 4f
+          for (i in 0 until 4) {
+            val topY = -1f * cellPx + i * priArcH
+            drawArc(
+              color = strokeColor,
+              startAngle = -90f,
+              sweepAngle = 180f,
+              useCenter = false,
+              topLeft = Offset(-0.95f * cellPx, topY),
+              size = Size(0.70f * cellPx, priArcH),
+              style = stroke,
+            )
+          }
+          val halfArcH = (2.0f * cellPx) / 3f
+          for (i in 0 until 3) {
+            drawArc(
+              color = strokeColor,
+              startAngle = 90f,
+              sweepAngle = 180f,
+              useCenter = false,
+              topLeft = Offset(0.25f * cellPx, -2f * cellPx + i * halfArcH),
+              size = Size(0.70f * cellPx, halfArcH),
+              style = stroke,
+            )
+            drawArc(
+              color = strokeColor,
+              startAngle = 90f,
+              sweepAngle = 180f,
+              useCenter = false,
+              topLeft = Offset(0.25f * cellPx, 0f + i * halfArcH),
+              size = Size(0.70f * cellPx, halfArcH),
+              style = stroke,
+            )
+          }
+        }
+        "crystal" -> {
+          drawLine(strokeColor, Offset(-2f * cellPx, 0f), Offset(-0.6f * cellPx, 0f), strokeW)
+          drawLine(strokeColor, Offset(0.6f * cellPx, 0f), Offset(2f * cellPx, 0f), strokeW)
+          drawLine(strokeColor, Offset(-0.6f * cellPx, -0.68f * cellPx), Offset(-0.6f * cellPx, 0.68f * cellPx), strokeW * 1.15f)
+          drawLine(strokeColor, Offset(0.6f * cellPx, -0.68f * cellPx), Offset(0.6f * cellPx, 0.68f * cellPx), strokeW * 1.15f)
+          drawRect(
+            color = accentColor.copy(alpha = 0.16f),
+            topLeft = Offset(-0.32f * cellPx, -0.82f * cellPx),
+            size = Size(0.64f * cellPx, 1.64f * cellPx),
+          )
+          drawRect(
+            color = strokeColor,
+            topLeft = Offset(-0.32f * cellPx, -0.82f * cellPx),
+            size = Size(0.64f * cellPx, 1.64f * cellPx),
+            style = stroke,
+          )
+        }
+        "varistor" -> {
+          drawLine(strokeColor, Offset(-2f * cellPx, 0f), Offset(-0.95f * cellPx, 0f), strokeW)
+          drawLine(strokeColor, Offset(0.95f * cellPx, 0f), Offset(2f * cellPx, 0f), strokeW)
+          drawRect(
+            color = accentColor.copy(alpha = 0.12f),
+            topLeft = Offset(-0.95f * cellPx, -0.45f * cellPx),
+            size = Size(1.9f * cellPx, 0.9f * cellPx),
+          )
+          drawRect(
+            color = strokeColor,
+            topLeft = Offset(-0.95f * cellPx, -0.45f * cellPx),
+            size = Size(1.9f * cellPx, 0.9f * cellPx),
+            style = stroke,
+          )
+          drawLine(accentColor, Offset(-0.9f * cellPx, 0.72f * cellPx), Offset(-0.55f * cellPx, 0.72f * cellPx), strokeW)
+          drawLine(accentColor, Offset(-0.55f * cellPx, 0.72f * cellPx), Offset(0.65f * cellPx, -0.72f * cellPx), strokeW)
+          drawLine(accentColor, Offset(0.65f * cellPx, -0.72f * cellPx), Offset(0.9f * cellPx, -0.72f * cellPx), strokeW)
+        }
+        "tvs_diode" -> {
+          val bi = UnitFormatter.getBool(def, comp.params, "bidirectional")
+          if (bi) {
+            drawLine(strokeColor, Offset(-2f * cellPx, 0f), Offset(-0.85f * cellPx, 0f), strokeW)
+            drawLine(strokeColor, Offset(0.85f * cellPx, 0f), Offset(2f * cellPx, 0f), strokeW)
+            val leftTri = Path().apply {
+              moveTo(-0.85f * cellPx, -0.52f * cellPx)
+              lineTo(-0.85f * cellPx, 0.52f * cellPx)
+              lineTo(0f, 0f)
+              close()
+            }
+            val rightTri = Path().apply {
+              moveTo(0.85f * cellPx, -0.52f * cellPx)
+              lineTo(0.85f * cellPx, 0.52f * cellPx)
+              lineTo(0f, 0f)
+              close()
+            }
+            drawPath(leftTri, strokeColor, style = stroke)
+            drawPath(rightTri, strokeColor, style = stroke)
+            drawLine(accentColor, Offset(0f, -0.62f * cellPx), Offset(0f, 0.62f * cellPx), strokeW)
+            drawLine(accentColor, Offset(0f, -0.62f * cellPx), Offset(-0.24f * cellPx, -0.82f * cellPx), strokeW)
+            drawLine(accentColor, Offset(0f, 0.62f * cellPx), Offset(0.24f * cellPx, 0.82f * cellPx), strokeW)
+          } else {
+            drawLine(strokeColor, Offset(-2f * cellPx, 0f), Offset(-0.55f * cellPx, 0f), strokeW)
+            drawLine(strokeColor, Offset(0.55f * cellPx, 0f), Offset(2f * cellPx, 0f), strokeW)
+            val tri = Path().apply {
+              moveTo(-0.55f * cellPx, -0.58f * cellPx)
+              lineTo(-0.55f * cellPx, 0.58f * cellPx)
+              lineTo(0.55f * cellPx, 0f)
+              close()
+            }
+            drawPath(tri, strokeColor, style = stroke)
+            drawLine(accentColor, Offset(0.55f * cellPx, -0.65f * cellPx), Offset(0.55f * cellPx, 0.65f * cellPx), strokeW)
+            drawLine(accentColor, Offset(0.55f * cellPx, -0.65f * cellPx), Offset(0.25f * cellPx, -0.85f * cellPx), strokeW)
+            drawLine(accentColor, Offset(0.55f * cellPx, 0.65f * cellPx), Offset(0.85f * cellPx, 0.85f * cellPx), strokeW)
+          }
+        }
+        "fuse", "circuit_breaker", "polyfuse" -> {
+          val blown = runtime?.blown == true || (comp.typeId != "polyfuse" && UnitFormatter.getBool(def, comp.params, "blown"))
           drawLine(strokeColor, Offset(-2f * cellPx, 0f), Offset(-0.9f * cellPx, 0f), strokeW)
           drawLine(strokeColor, Offset(0.9f * cellPx, 0f), Offset(2f * cellPx, 0f), strokeW)
           drawRect(
@@ -228,6 +351,11 @@ object SchematicSymbolRenderer {
           } else {
             drawLine(Color(0xFFEF4444), Offset(-0.5f * cellPx, -0.25f * cellPx), Offset(-0.1f * cellPx, 0f), strokeW)
             drawLine(Color(0xFFEF4444), Offset(0.1f * cellPx, 0f), Offset(0.5f * cellPx, 0.25f * cellPx), strokeW)
+          }
+          if (comp.typeId == "polyfuse") {
+            val ptcCol = if (blown) Color(0xFFEF4444) else Color(0xFFF59E0B)
+            drawLine(ptcCol, Offset(-0.75f * cellPx, 0.68f * cellPx), Offset(-0.4f * cellPx, 0.68f * cellPx), strokeW * 0.85f)
+            drawLine(ptcCol, Offset(-0.4f * cellPx, 0.68f * cellPx), Offset(0.55f * cellPx, -0.68f * cellPx), strokeW * 0.85f)
           }
         }
         "diode", "rectifier_diode", "schottky_diode", "zener_diode", "led", "photodiode" -> {
@@ -275,7 +403,50 @@ object SchematicSymbolRenderer {
             drawLine(accentColor, Offset(0.5f * cellPx, -0.6f * cellPx), Offset(0.5f * cellPx, -0.85f * cellPx), strokeW * 0.7f)
           }
         }
-        "npn_bjt", "pnp_bjt" -> {
+        "varactor_diode" -> {
+          drawLine(strokeColor, Offset(-2f * cellPx, 0f), Offset(-0.7f * cellPx, 0f), strokeW)
+          drawLine(strokeColor, Offset(0.65f * cellPx, 0f), Offset(2f * cellPx, 0f), strokeW)
+          val tri = Path().apply {
+            moveTo(-0.7f * cellPx, -0.58f * cellPx)
+            lineTo(-0.7f * cellPx, 0.58f * cellPx)
+            lineTo(0.28f * cellPx, 0f)
+            close()
+          }
+          drawPath(tri, strokeColor, style = stroke)
+          drawLine(accentColor, Offset(0.30f * cellPx, -0.65f * cellPx), Offset(0.30f * cellPx, 0.65f * cellPx), strokeW)
+          drawLine(accentColor, Offset(0.65f * cellPx, -0.65f * cellPx), Offset(0.65f * cellPx, 0.65f * cellPx), strokeW)
+        }
+        "rgb_led" -> {
+          drawLine(strokeColor, Offset(-2f * cellPx, -2f * cellPx), Offset(-0.85f * cellPx, -1.2f * cellPx), strokeW * 0.9f)
+          drawLine(strokeColor, Offset(-2f * cellPx, 0f), Offset(-0.85f * cellPx, 0f), strokeW * 0.9f)
+          drawLine(strokeColor, Offset(-2f * cellPx, 2f * cellPx), Offset(-0.85f * cellPx, 1.2f * cellPx), strokeW * 0.9f)
+          drawLine(strokeColor, Offset(-0.85f * cellPx, -1.2f * cellPx), Offset(-0.85f * cellPx, 1.2f * cellPx), strokeW)
+          drawLine(strokeColor, Offset(0.75f * cellPx, 0f), Offset(2f * cellPx, 0f), strokeW)
+          val rg = runtime?.redGlow?.coerceIn(0f, 1f) ?: 0f
+          val gg = runtime?.greenGlow?.coerceIn(0f, 1f) ?: 0f
+          val bg = runtime?.blueGlow?.coerceIn(0f, 1f) ?: 0f
+          val maxGlow = maxOf(rg, gg, bg)
+          val mixedCol =
+            if (maxGlow > 0.04f) {
+              val s = maxGlow.coerceAtLeast(1e-3f)
+              Color((rg / s).coerceIn(0f, 1f), (gg / s).coerceIn(0f, 1f), (bg / s).coerceIn(0f, 1f), 1f)
+            } else accentColor
+          if (maxGlow > 0.05f) {
+            drawCircle(mixedCol.copy(alpha = (0.45f * maxGlow).coerceIn(0.1f, 0.65f)), radius = cellPx * (1.0f + 0.45f * maxGlow), center = Offset.Zero)
+          }
+          val tri = Path().apply {
+            moveTo(-0.55f * cellPx, -0.78f * cellPx)
+            lineTo(-0.55f * cellPx, 0.78f * cellPx)
+            lineTo(0.75f * cellPx, 0f)
+            close()
+          }
+          drawPath(tri, if (maxGlow > 0.08f) mixedCol else strokeColor, style = stroke)
+          drawLine(strokeColor, Offset(0.75f * cellPx, -0.82f * cellPx), Offset(0.75f * cellPx, 0.82f * cellPx), strokeW)
+          drawLine(Color(0xFFEF4444), Offset(-1.45f * cellPx, -1.6f * cellPx), Offset(-1.15f * cellPx, -1.6f * cellPx), strokeW * 0.9f)
+          drawLine(Color(0xFF22C55E), Offset(-1.45f * cellPx, -0.25f * cellPx), Offset(-1.15f * cellPx, -0.25f * cellPx), strokeW * 0.9f)
+          drawLine(Color(0xFF3B82F6), Offset(-1.45f * cellPx, 1.6f * cellPx), Offset(-1.15f * cellPx, 1.6f * cellPx), strokeW * 0.9f)
+        }
+        "npn_bjt", "pnp_bjt", "phototransistor" -> {
           drawCircle(strokeColor.copy(alpha = 0.55f), radius = 1.2f * cellPx, center = Offset.Zero, style = thinStroke)
           // Base lead & bar
           drawLine(strokeColor, Offset(-2f * cellPx, 0f), Offset(-0.35f * cellPx, 0f), strokeW)
@@ -287,7 +458,7 @@ object SchematicSymbolRenderer {
           drawLine(strokeColor, Offset(1f * cellPx, 1.2f * cellPx), Offset(1f * cellPx, 2f * cellPx), strokeW)
           // Emitter arrowhead
           val arrow = Path().apply {
-            if (comp.typeId == "npn_bjt") {
+            if (comp.typeId != "pnp_bjt") {
               moveTo(0.85f * cellPx, 1.1f * cellPx)
               lineTo(0.32f * cellPx, 1.04f * cellPx)
               lineTo(0.55f * cellPx, 0.64f * cellPx)
@@ -298,6 +469,33 @@ object SchematicSymbolRenderer {
               lineTo(0.10f * cellPx, 0.88f * cellPx)
               close()
             }
+          }
+          drawPath(arrow, accentColor)
+          if (comp.typeId == "phototransistor") {
+            drawLine(Color(0xFFF59E0B), Offset(-1.55f * cellPx, -1.55f * cellPx), Offset(-0.85f * cellPx, -0.95f * cellPx), strokeW * 0.8f)
+            drawLine(Color(0xFFF59E0B), Offset(-1.25f * cellPx, -1.8f * cellPx), Offset(-0.55f * cellPx, -1.2f * cellPx), strokeW * 0.8f)
+          }
+        }
+        "darlington_npn" -> {
+          drawCircle(strokeColor.copy(alpha = 0.55f), radius = 1.35f * cellPx, center = Offset.Zero, style = thinStroke)
+          // Input Q1 base
+          drawLine(strokeColor, Offset(-2f * cellPx, 0f), Offset(-0.78f * cellPx, 0f), strokeW)
+          drawLine(strokeColor, Offset(-0.78f * cellPx, -0.52f * cellPx), Offset(-0.78f * cellPx, 0.52f * cellPx), strokeW * 1.1f)
+          // Collectors tied to (1, -2)
+          drawLine(strokeColor, Offset(-0.78f * cellPx, -0.25f * cellPx), Offset(0.18f * cellPx, -0.95f * cellPx), strokeW * 0.85f)
+          drawLine(strokeColor, Offset(0.18f * cellPx, -0.95f * cellPx), Offset(1f * cellPx, -1.2f * cellPx), strokeW)
+          drawLine(strokeColor, Offset(1f * cellPx, -1.2f * cellPx), Offset(1f * cellPx, -2f * cellPx), strokeW)
+          // Q1 emitter -> Q2 base
+          drawLine(strokeColor, Offset(-0.78f * cellPx, 0.25f * cellPx), Offset(0.12f * cellPx, 0.45f * cellPx), strokeW * 0.85f)
+          drawLine(strokeColor, Offset(0.12f * cellPx, -0.1f * cellPx), Offset(0.12f * cellPx, 0.85f * cellPx), strokeW * 1.1f)
+          drawLine(strokeColor, Offset(0.12f * cellPx, 0.1f * cellPx), Offset(1f * cellPx, -1.2f * cellPx), strokeW * 0.85f)
+          drawLine(strokeColor, Offset(0.12f * cellPx, 0.55f * cellPx), Offset(1f * cellPx, 1.2f * cellPx), strokeW)
+          drawLine(strokeColor, Offset(1f * cellPx, 1.2f * cellPx), Offset(1f * cellPx, 2f * cellPx), strokeW)
+          val arrow = Path().apply {
+            moveTo(0.88f * cellPx, 1.12f * cellPx)
+            lineTo(0.38f * cellPx, 1.04f * cellPx)
+            lineTo(0.58f * cellPx, 0.68f * cellPx)
+            close()
           }
           drawPath(arrow, accentColor)
         }
@@ -336,7 +534,8 @@ object SchematicSymbolRenderer {
           }
           drawPath(fetArrow, accentColor)
         }
-        "jfet_n" -> {
+        "jfet_n", "pjfet" -> {
+          val isP = comp.typeId == "pjfet"
           drawCircle(strokeColor.copy(alpha = 0.55f), radius = 1.2f * cellPx, center = Offset.Zero, style = thinStroke)
           // Continuous depletion channel bar (no insulated gap) + Gate touches channel
           drawLine(strokeColor, Offset(-2f * cellPx, 0f), Offset(-0.2f * cellPx, 0f), strokeW)
@@ -345,11 +544,16 @@ object SchematicSymbolRenderer {
           drawLine(strokeColor, Offset(1f * cellPx, -0.5f * cellPx), Offset(1f * cellPx, -2f * cellPx), strokeW)
           drawLine(strokeColor, Offset(-0.2f * cellPx, 0.5f * cellPx), Offset(1f * cellPx, 0.5f * cellPx), strokeW)
           drawLine(strokeColor, Offset(1f * cellPx, 0.5f * cellPx), Offset(1f * cellPx, 2f * cellPx), strokeW)
-          // Gate N-channel arrow pointing inward toward channel
           val jfetArrow = Path().apply {
-            moveTo(-0.30f * cellPx, 0f)
-            lineTo(-0.78f * cellPx, -0.22f * cellPx)
-            lineTo(-0.78f * cellPx, 0.22f * cellPx)
+            if (!isP) {
+              moveTo(-0.30f * cellPx, 0f)
+              lineTo(-0.78f * cellPx, -0.22f * cellPx)
+              lineTo(-0.78f * cellPx, 0.22f * cellPx)
+            } else {
+              moveTo(-0.82f * cellPx, 0f)
+              lineTo(-0.34f * cellPx, -0.22f * cellPx)
+              lineTo(-0.34f * cellPx, 0.22f * cellPx)
+            }
             close()
           }
           drawPath(jfetArrow, accentColor)
@@ -539,6 +743,78 @@ object SchematicSymbolRenderer {
           drawLine(accentColor, Offset(0f, barY), Offset(0f, barY - 0.55f * cellPx), strokeW)
           drawLine(accentColor, Offset(-0.45f * cellPx, barY - 0.55f * cellPx), Offset(0.45f * cellPx, barY - 0.55f * cellPx), strokeW)
         }
+        "solar_cell" -> {
+          drawLine(strokeColor, Offset(0f, -2f * cellPx), Offset(0f, -0.35f * cellPx), strokeW)
+          drawLine(strokeColor, Offset(0f, 0.35f * cellPx), Offset(0f, 2f * cellPx), strokeW)
+          drawCircle(accentColor.copy(alpha = 0.1f), radius = 1.0f * cellPx, center = Offset.Zero)
+          drawCircle(strokeColor, radius = 1.0f * cellPx, center = Offset.Zero, style = thinStroke)
+          drawLine(Color(0xFFEF4444), Offset(-0.8f * cellPx, -0.35f * cellPx), Offset(0.8f * cellPx, -0.35f * cellPx), strokeW * 1.15f)
+          drawLine(strokeColor, Offset(-0.38f * cellPx, 0.35f * cellPx), Offset(0.38f * cellPx, 0.35f * cellPx), strokeW * 1.5f)
+          drawLine(Color(0xFFF59E0B), Offset(-1.55f * cellPx, -1.55f * cellPx), Offset(-0.9f * cellPx, -0.95f * cellPx), strokeW * 0.85f)
+          drawLine(Color(0xFFF59E0B), Offset(-1.2f * cellPx, -1.8f * cellPx), Offset(-0.55f * cellPx, -1.2f * cellPx), strokeW * 0.85f)
+        }
+        "vcvs", "vccs", "ccvs", "cccs" -> {
+          val isCurrentCtrl = comp.typeId == "ccvs" || comp.typeId == "cccs"
+          val isCurrentOut = comp.typeId == "vccs" || comp.typeId == "cccs"
+          // Left input sense port (-2, -1) and (-2, +1)
+          drawLine(strokeColor, Offset(-2f * cellPx, -1f * cellPx), Offset(-1.15f * cellPx, -1f * cellPx), strokeW)
+          drawLine(strokeColor, Offset(-2f * cellPx, 1f * cellPx), Offset(-1.15f * cellPx, 1f * cellPx), strokeW)
+          if (isCurrentCtrl) {
+            drawLine(accentColor, Offset(-1.15f * cellPx, -1f * cellPx), Offset(-1.15f * cellPx, 1f * cellPx), strokeW)
+            val sArr = Path().apply {
+              moveTo(-1.15f * cellPx, 0.35f * cellPx)
+              lineTo(-1.38f * cellPx, -0.05f * cellPx)
+              lineTo(-0.92f * cellPx, -0.05f * cellPx)
+              close()
+            }
+            drawPath(sArr, accentColor)
+          } else {
+            drawCircle(strokeColor, radius = 0.14f * cellPx, center = Offset(-1.15f * cellPx, -1f * cellPx))
+            drawCircle(strokeColor, radius = 0.14f * cellPx, center = Offset(-1.15f * cellPx, 1f * cellPx))
+          }
+          // Right output port (2, -1) and (2, +1) routed via centered diamond
+          val diamond = Path().apply {
+            moveTo(0.45f * cellPx, -1.25f * cellPx)
+            lineTo(1.55f * cellPx, 0f)
+            lineTo(0.45f * cellPx, 1.25f * cellPx)
+            lineTo(-0.65f * cellPx, 0f)
+            close()
+          }
+          drawPath(diamond, accentColor.copy(alpha = 0.14f))
+          drawPath(diamond, strokeColor, style = stroke)
+          drawLine(strokeColor, Offset(0.45f * cellPx, -1.25f * cellPx), Offset(0.45f * cellPx, -1.55f * cellPx), strokeW)
+          drawLine(strokeColor, Offset(0.45f * cellPx, -1.55f * cellPx), Offset(2f * cellPx, -1.0f * cellPx), strokeW)
+          drawLine(strokeColor, Offset(0.45f * cellPx, 1.25f * cellPx), Offset(0.45f * cellPx, 1.55f * cellPx), strokeW)
+          drawLine(strokeColor, Offset(0.45f * cellPx, 1.55f * cellPx), Offset(2f * cellPx, 1.0f * cellPx), strokeW)
+          if (isCurrentOut) {
+            drawLine(accentColor, Offset(0.45f * cellPx, 0.55f * cellPx), Offset(0.45f * cellPx, -0.55f * cellPx), strokeW)
+            val arr = Path().apply {
+              moveTo(0.45f * cellPx, -0.68f * cellPx)
+              lineTo(0.20f * cellPx, -0.25f * cellPx)
+              lineTo(0.70f * cellPx, -0.25f * cellPx)
+              close()
+            }
+            drawPath(arr, accentColor)
+          } else {
+            drawLine(Color(0xFFEF4444), Offset(0.25f * cellPx, -0.45f * cellPx), Offset(0.65f * cellPx, -0.45f * cellPx), strokeW * 0.9f)
+            drawLine(Color(0xFFEF4444), Offset(0.45f * cellPx, -0.65f * cellPx), Offset(0.45f * cellPx, -0.25f * cellPx), strokeW * 0.9f)
+            drawLine(strokeColor, Offset(0.25f * cellPx, 0.45f * cellPx), Offset(0.65f * cellPx, 0.45f * cellPx), strokeW * 0.9f)
+          }
+        }
+        "tl431" -> {
+          drawLine(strokeColor, Offset(1f * cellPx, -2f * cellPx), Offset(1f * cellPx, -0.45f * cellPx), strokeW)
+          drawLine(strokeColor, Offset(1f * cellPx, 0.45f * cellPx), Offset(1f * cellPx, 2f * cellPx), strokeW)
+          val tri = Path().apply {
+            moveTo(0.45f * cellPx, 0.45f * cellPx)
+            lineTo(1.55f * cellPx, 0.45f * cellPx)
+            lineTo(1f * cellPx, -0.45f * cellPx)
+            close()
+          }
+          drawPath(tri, strokeColor, style = stroke)
+          drawLine(accentColor, Offset(0.4f * cellPx, -0.45f * cellPx), Offset(1.6f * cellPx, -0.45f * cellPx), strokeW)
+          drawLine(accentColor, Offset(0.4f * cellPx, -0.45f * cellPx), Offset(0.15f * cellPx, -0.7f * cellPx), strokeW)
+          drawLine(strokeColor, Offset(-2f * cellPx, 0f), Offset(0.72f * cellPx, 0f), strokeW)
+        }
         "spdt_switch" -> {
           val posA = UnitFormatter.getString(def, comp.params, "position").uppercase(Locale.ROOT) == "A"
           drawLine(strokeColor, Offset(-2f * cellPx, 0f), Offset(-0.75f * cellPx, 0f), strokeW)
@@ -548,6 +824,52 @@ object SchematicSymbolRenderer {
           drawCircle(strokeColor, radius = cellPx * 0.16f, center = Offset(0.85f * cellPx, -1f * cellPx))
           drawCircle(strokeColor, radius = cellPx * 0.16f, center = Offset(0.85f * cellPx, 1f * cellPx))
           drawLine(accentColor, Offset(-0.75f * cellPx, 0f), Offset(0.85f * cellPx, if (posA) -1f * cellPx else 1f * cellPx), strokeW * 1.15f)
+        }
+        "rotary_switch" -> {
+          val pos = UnitFormatter.getString(def, comp.params, "position").toIntOrNull()?.coerceIn(1, 4) ?: 1
+          drawLine(strokeColor, Offset(-2f * cellPx, 0f), Offset(-0.85f * cellPx, 0f), strokeW)
+          drawCircle(strokeColor, radius = cellPx * 0.18f, center = Offset(-0.85f * cellPx, 0f))
+          val throwYs = listOf(-2f, -1f, 1f, 2f)
+          throwYs.forEach { ty ->
+            drawLine(strokeColor, Offset(0.95f * cellPx, ty * cellPx), Offset(2f * cellPx, ty * cellPx), strokeW)
+            drawCircle(strokeColor, radius = cellPx * 0.16f, center = Offset(0.95f * cellPx, ty * cellPx))
+          }
+          val activeY = throwYs[pos - 1] * cellPx
+          drawLine(accentColor, Offset(-0.85f * cellPx, 0f), Offset(0.95f * cellPx, activeY), strokeW * 1.2f)
+        }
+        "dip_switch_4" -> {
+          drawDefaultChipBox(def, cellPx, strokeColor, accentColor, stroke, comp)
+          val ys = listOf(-2f, -1f, 1f, 2f)
+          ys.forEachIndexed { idx, py ->
+            val closed = UnitFormatter.getBool(def, comp.params, "sw${idx + 1}")
+            val y = py * cellPx * 0.72f
+            drawCircle(strokeColor, radius = cellPx * 0.12f, center = Offset(-0.65f * cellPx, y))
+            drawCircle(strokeColor, radius = cellPx * 0.12f, center = Offset(0.65f * cellPx, y))
+            drawLine(
+              if (closed) accentColor else strokeColor.copy(alpha = 0.65f),
+              Offset(-0.65f * cellPx, y),
+              Offset(0.65f * cellPx, if (closed) y else y - 0.35f * cellPx),
+              strokeW * 0.95f,
+            )
+          }
+        }
+        "ssr_relay" -> {
+          drawDefaultChipBox(def, cellPx, strokeColor, accentColor, stroke, comp)
+          val on = runtime?.energized == true
+          // Input LED left side
+          val ledTri = Path().apply {
+            moveTo(-0.95f * cellPx, -0.35f * cellPx)
+            lineTo(-0.4f * cellPx, -0.35f * cellPx)
+            lineTo(-0.68f * cellPx, 0.25f * cellPx)
+            close()
+          }
+          drawPath(ledTri, if (on) Color(0xFF22C55E) else strokeColor, style = thinStroke)
+          drawLine(strokeColor, Offset(-0.95f * cellPx, 0.25f * cellPx), Offset(-0.4f * cellPx, 0.25f * cellPx), strokeW * 0.8f)
+          // Optical arrows
+          drawLine(accentColor, Offset(-0.25f * cellPx, -0.15f * cellPx), Offset(0.25f * cellPx, -0.15f * cellPx), strokeW * 0.75f)
+          drawLine(accentColor, Offset(-0.25f * cellPx, 0.15f * cellPx), Offset(0.25f * cellPx, 0.15f * cellPx), strokeW * 0.75f)
+          // Output isolated switch on right
+          drawLine(if (on) Color(0xFF22C55E) else strokeColor, Offset(0.75f * cellPx, -0.55f * cellPx), Offset(if (on) 0.75f * cellPx else 0.4f * cellPx, 0.45f * cellPx), strokeW)
         }
         "voltmeter", "ammeter", "ohmmeter", "multimeter" -> {
           drawLine(strokeColor, Offset(-2f * cellPx, 0f), Offset(-0.95f * cellPx, 0f), strokeW)
@@ -623,7 +945,7 @@ object SchematicSymbolRenderer {
             negated = comp.typeId == "gate_nor" || comp.typeId == "gate_xnor",
           )
         }
-        "gate_not", "gate_buffer" -> {
+        "gate_not", "gate_buffer", "schmitt_inverter" -> {
           drawLine(strokeColor, Offset(-2f * cellPx, 0f), Offset(-0.85f * cellPx, 0f), strokeW)
           val tri = Path().apply {
             moveTo(-0.85f * cellPx, -0.75f * cellPx)
@@ -632,7 +954,22 @@ object SchematicSymbolRenderer {
             close()
           }
           drawPath(tri, strokeColor, style = stroke)
-          if (comp.typeId == "gate_not") {
+          if (comp.typeId == "schmitt_inverter") {
+            val hys = Path().apply {
+              moveTo(-0.62f * cellPx, 0.24f * cellPx)
+              lineTo(-0.22f * cellPx, 0.24f * cellPx)
+              lineTo(-0.22f * cellPx, -0.24f * cellPx)
+              lineTo(0.08f * cellPx, -0.24f * cellPx)
+              moveTo(-0.22f * cellPx, 0.24f * cellPx)
+              lineTo(-0.42f * cellPx, 0.24f * cellPx)
+              moveTo(-0.42f * cellPx, -0.24f * cellPx)
+              lineTo(-0.42f * cellPx, 0.24f * cellPx)
+              moveTo(-0.42f * cellPx, -0.24f * cellPx)
+              lineTo(-0.12f * cellPx, -0.24f * cellPx)
+            }
+            drawPath(hys, accentColor, style = thinStroke)
+          }
+          if (comp.typeId == "gate_not" || comp.typeId == "schmitt_inverter") {
             drawCircle(strokeColor, radius = cellPx * 0.22f, center = Offset(0.98f * cellPx, 0f), style = stroke)
             drawLine(strokeColor, Offset(1.2f * cellPx, 0f), Offset(2f * cellPx, 0f), strokeW)
           } else {

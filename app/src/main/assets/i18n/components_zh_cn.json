@@ -3959,5 +3959,822 @@
       ],
       "practicalExample": "可用于建模 10:1 示波器探头衰减器或传感器电桥。"
     }
+  },
+  "crystal": {
+    "name": "石英晶体谐振器",
+    "summary": "采用四元件巴特沃斯-范戴克（BVD）等效电路建模的压电石英谐振器。",
+    "params": {
+      "frequency": {
+        "label": "串联谐振频率"
+      },
+      "esr": {
+        "label": "动态串联电阻 (Rs)"
+      },
+      "motionalC": {
+        "label": "动态电容 (Cm)"
+      },
+      "shuntC": {
+        "label": "并联静电容 (Cp)"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "为微控制器时钟与射频振荡器提供超高品质因数、超高稳定度的频率基准。",
+      "operatingPrinciple": "机械振动的石英晶片在电路上等效为高Q串联RLC支路（Lm、Cm、Rs）再并联封装电容Cp。",
+      "characteristics": [
+        "极高品质因数Q（10,000–100,000）",
+        "AC扫描中呈现尖锐的串联与并联谐振峰",
+        "阻断稳态直流"
+      ],
+      "applications": [
+        "皮尔斯晶体振荡器",
+        "MCU与RTC时钟基准",
+        "窄带中频晶体滤波器"
+      ],
+      "advantagesAndLimitations": "百万分率级频率精度；固定频率，仅能通过负载电容微调极窄范围。",
+      "equations": [
+        {
+          "title": "串联谐振",
+          "formula": "f_s = \\frac{1}{2\\pi\\sqrt{L_m \\cdot C_m}}",
+          "explanation": "由动态电感与动态电容决定。"
+        }
+      ],
+      "practicalExample": "在4 MHz晶体上围绕4 MHz执行AC扫描，即可看到fs处尖锐的阻抗极小值。"
+    }
+  },
+  "transformer_ct": {
+    "name": "中心抽头变压器",
+    "summary": "带中心抽头（CT）的双次级磁耦合变压器，用于±双电源供电和双二极管全波整流。",
+    "params": {
+      "ratio": {
+        "label": "匝数比 (Np:总Ns)"
+      },
+      "windingR": {
+        "label": "绕组电阻"
+      },
+      "magnetizingL": {
+        "label": "励磁电感"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "在升降压的同时将次级绕组以CT为界平分为两个大小相等、反相对称的半绕组。",
+      "operatingPrinciple": "总次级绕组在CT处等分，使瞬时电压满足 V(S1-CT) = V(CT-S2) = Vp / (2·n)。",
+      "characteristics": [
+        "平衡的±V双电源次级输出",
+        "初级与次级电气隔离",
+        "支持双二极管全波整流"
+      ],
+      "applications": [
+        "±12 V / ±15 V双极性电源",
+        "双二极管全波整流器",
+        "推挽音频功放级"
+      ],
+      "advantagesAndLimitations": "仅用两只二极管即可全波整流；50/60 Hz工频体积比开关电源大。",
+      "equations": [
+        {
+          "title": "半绕组电压",
+          "formula": "V_{S1-CT} = V_{CT-S2} = \\frac{V_p}{2n}",
+          "explanation": "每半边输出总次级电压的一半。"
+        },
+        {
+          "title": "总次级电压",
+          "formula": "V_{S1-S2} = \\frac{V_p}{n}",
+          "explanation": "次级两端总交流电压。"
+        }
+      ],
+      "practicalExample": "将CT接地并在S1与S2接整流二极管，即可得到对称的正负直流供电轨。"
+    }
+  },
+  "tvs_diode": {
+    "name": "TVS瞬态抑制二极管",
+    "summary": "高速瞬态电压抑制二极管，在超过VBR时迅速钳位ESD与感性尖峰电压。",
+    "params": {
+      "clampVoltage": {
+        "label": "击穿电压"
+      },
+      "bidirectional": {
+        "label": "双向"
+      },
+      "rClamp": {
+        "label": "动态电阻 R_on"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "在纳秒级时间内将高压浪涌安全旁路，保护精密电子器件免受损坏。",
+      "operatingPrinciple": "低于VBR时呈高阻态；当|V|超过VBR时立即发生陡峭雪崩击穿并呈现极低动态电阻Rdyn。",
+      "characteristics": [
+        "亚纳秒级钳位响应",
+        "可选双向或单向型号",
+        "高脉冲浪涌吸收能力"
+      ],
+      "applications": [
+        "ESD与雷击浪涌防护",
+        "USB / CAN / RS-485端口保护",
+        "感性负载尖峰抑制"
+      ],
+      "advantagesAndLimitations": "面对瞬态脉冲比稳压管更快、钳位更低；持续直流过压会烧毁短路。",
+      "equations": [
+        {
+          "title": "钳位电流",
+          "formula": "I_{\\text{clamp}} \\approx \\frac{|V| - V_{\\text{BR}}}{R_{\\text{dyn}}}",
+          "explanation": "当 |V| > VBR 时起作用。"
+        }
+      ],
+      "practicalExample": "在12 V总线上并联12 V双向TVS，可将24 V尖峰安全限制在12–13 V附近。"
+    }
+  },
+  "varistor": {
+    "name": "MOV压敏电阻",
+    "summary": "具有对称幂律伏安特性的电压敏感型金属氧化物压敏电阻，用于吸收浪涌过压。",
+    "params": {
+      "varistorVoltage": {
+        "label": "压敏电压"
+      },
+      "clampExponent": {
+        "label": "非线性系数 α"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "吸收交流电源线或直流供电输入端的对称过电压浪涌。",
+      "operatingPrinciple": "烧结氧化锌晶粒在|V|接近压敏电压Vv时电阻急剧下降以泄放浪涌能量。",
+      "characteristics": [
+        "对称双向钳位",
+        "高浪涌能量吸收",
+        "幂律曲线 I ∝ (|V|/Vv)^α"
+      ],
+      "applications": [
+        "电源防雷插线板",
+        "变压器初级过压保护",
+        "电机触点消弧"
+      ],
+      "advantagesAndLimitations": "低成本吸收大焦耳能量；反复承受强浪涌后会老化。",
+      "equations": [
+        {
+          "title": "MOV幂律",
+          "formula": "I = I_0 \\cdot \\left(\\frac{|V|}{V_v}\\right)^{\\alpha}",
+          "explanation": "高于Vv时呈现对称钳位。"
+        }
+      ],
+      "practicalExample": "在未稳压电源输入端并联18 V MOV以吸收开关瞬态尖峰。"
+    }
+  },
+  "polyfuse": {
+    "name": "PTC自恢复保险丝",
+    "summary": "高分子正温度系数自恢复保险丝，过流时跳变至高阻态并在冷却后自动恢复。",
+    "params": {
+      "holdCurrent": {
+        "label": "维持电流"
+      },
+      "tripCurrent": {
+        "label": "触发电流"
+      },
+      "coldResistance": {
+        "label": "冷态电阻"
+      },
+      "trippedResistance": {
+        "label": "保护态电阻"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "无需人工更换元件即可提供可自动复位的过流与短路保护。",
+      "operatingPrinciple": "过流焦耳热I²R使高分子基体膨胀，切断内部碳链导电通路，待故障移除并冷却后恢复。",
+      "characteristics": [
+        "故障排除后自动复位",
+        "明确的维持电流与触发电流区间",
+        "将短路电流限制在安全微弱水平"
+      ],
+      "applications": [
+        "USB VBUS端口保护",
+        "电池组短路防护",
+        "扬声器与电机热/流保护"
+      ],
+      "advantagesAndLimitations": "自动恢复免维护；冷态电阻略高于金属熔断保险丝。",
+      "equations": [
+        {
+          "title": "热触发能量",
+          "formula": "E_{\\text{trip}} \\propto (I^2 - I_{\\text{hold}}^2) \\cdot t",
+          "explanation": "高于Itrip时跃迁至高阻态。"
+        }
+      ],
+      "practicalExample": "在5 V USB供电轨串联0.5 A自恢复保险丝，短路时安全限流断开，撤除短路后自动恢复。"
+    }
+  },
+  "varactor_diode": {
+    "name": "变容二极管",
+    "summary": "结电容随反向偏压受控变化的可变电容PN结二极管，用于射频调谐与压控振荡器。",
+    "params": {
+      "capacitanceZero": {
+        "label": "零偏电容 C0"
+      },
+      "junctionPotential": {
+        "label": "内建电势 Vj"
+      },
+      "gradingCoeff": {
+        "label": "缓变系数 m"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "在反偏状态下充当压控可变电容器，实现纯电子频率调谐。",
+      "operatingPrinciple": "增大反向偏置会加宽PN耗尽层，使结电容Cj(VR)单调减小。",
+      "characteristics": [
+        "可调电容 C0 / (1 + VR/Vj)^m",
+        "需要直流反向偏压调谐",
+        "同时支持瞬态仿真与AC扫描"
+      ],
+      "applications": [
+        "压控振荡器（VCO）",
+        "锁相环射频调谐器",
+        "电调带通滤波器"
+      ],
+      "advantagesAndLimitations": "无机械磨损部件；大摆幅交流信号会因非线性引起失真。",
+      "equations": [
+        {
+          "title": "结电容公式",
+          "formula": "C_j(V_R) = \\frac{C_0}{(1 + V_R / V_j)^m}",
+          "explanation": "随反偏电压VR增大而减小。"
+        }
+      ],
+      "practicalExample": "令K极比A极高出4 V反偏，可将30 pF变容二极管在LC回路中调谐至约11.6 pF。"
+    }
+  },
+  "pjfet": {
+    "name": "P沟道结型场效应管 (JFET)",
+    "summary": "耗尽型P沟道JFET，Vgs = 0 V时导通最强，栅极高于源极时夹断关断。",
+    "params": {
+      "idss": {
+        "label": "饱和漏电流 IDSS"
+      },
+      "vp": {
+        "label": "夹断电压 |Vp|"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "用作高输入阻抗互补模拟开关、低噪声前置放大器或恒流源。",
+      "operatingPrinciple": "P型导电沟道在Vgs = 0 V时处于常通态；正Vgs（高出源极+1..+Vp）使耗尽层夹断电流。",
+      "characteristics": [
+        "Vgs = 0 V时常通（耗尽型）",
+        "极高输入阻抗（>10 MΩ）",
+        "低噪声肖克莱平方律特性"
+      ],
+      "applications": [
+        "互补JFET缓冲级",
+        "模拟静音开关",
+        "负电源恒流沉"
+      ],
+      "advantagesAndLimitations": "极低1/f闪烁噪声；Vp离散性通常需借助源极偏置电阻稳定。",
+      "equations": [
+        {
+          "title": "肖克莱方程",
+          "formula": "I_D = I_{\\text{DSS}} \\left(1 - \\frac{V_{\\text{GS}}}{V_P}\\right)^2",
+          "explanation": "Vgs ≥ +Vp 时进入夹断区。"
+        }
+      ],
+      "practicalExample": "将栅极与源极短接（Vgs = 0 V）即可向负载提供恒定电流IDSS。"
+    }
+  },
+  "darlington_npn": {
+    "name": "NPN达林顿对管",
+    "summary": "级联双NPN复合功率晶体管（TIP120级），具备超高电流增益 β ≈ 10,000 与约1.35 V导通Vbe。",
+    "params": {
+      "beta": {
+        "label": "复合增益 β"
+      },
+      "vbeOn": {
+        "label": "开启压降 Vbe"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "仅需微安级逻辑输出即可直接驱动大电流继电器、灯泡、电磁阀和电机。",
+      "operatingPrinciple": "第一级射极驱动第二级基极，使总电流增益相乘（β ≈ β1·β2），同时使基射极导通压降翻倍。",
+      "characteristics": [
+        "超高直流电流增益（~1,000–20,000）",
+        "双结Vbe开启压降（~1.35 V）",
+        "饱和压降Vce(sat)高于单管BJT（~0.8–1.2 V）"
+      ],
+      "applications": [
+        "电磁阀与继电器驱动",
+        "线性大功率调整级",
+        "大电流电机开关"
+      ],
+      "advantagesAndLimitations": "基极驱动电流极小；关断速度较MOSFET慢且导通压降较高。",
+      "equations": [
+        {
+          "title": "复合增益",
+          "formula": "\\beta_{\\text{total}} = \\beta_1 \\cdot \\beta_2 + \\beta_1 + \\beta_2",
+          "explanation": "两级基-射极PN结串联。"
+        }
+      ],
+      "practicalExample": "基极仅注入0.1 mA即可在集电极-发射极负载回路开关高达1 A电流。"
+    }
+  },
+  "phototransistor": {
+    "name": "光电三极管 (NPN)",
+    "summary": "光敏NPN双极晶体管，集电极电流随入射照度（lux）成比例放大输出。",
+    "params": {
+      "lux": {
+        "label": "光照强度"
+      },
+      "sensitivity": {
+        "label": "光灵敏度"
+      },
+      "beta": {
+        "label": "电学增益 β"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "直接将环境光或红外光脉冲转换为经放大的集电极-发射极电流。",
+      "operatingPrinciple": "集电结吸收光子产生基极光生电流，再由三极管电流增益β放大输出。",
+      "characteristics": [
+        "灵敏度远高于普通光电二极管",
+        "基极引脚可选（悬空或加偏置微调灵敏度）"
+      ],
+      "applications": [
+        "光电对射开关与码盘编码器",
+        "红外遥控接收器",
+        "光控自动照明传感器"
+      ],
+      "advantagesAndLimitations": "无需外部运放即可获得高灵敏度；响应速度慢于PIN光电二极管。",
+      "equations": [
+        {
+          "title": "光生输出电流",
+          "formula": "I_C \\approx S \\cdot E_v + \\beta \\cdot I_B",
+          "explanation": "集电极电流随照度Ev线性增长。"
+        }
+      ],
+      "practicalExample": "将集电极经1 kΩ接+5 V、发射极接地，在0至1000 lx间调节光照度即可观测响应。"
+    }
+  },
+  "solar_cell": {
+    "name": "太阳能光伏电池",
+    "summary": "将光照光生电流源与PN结二极管并联建模的光伏发电单元。",
+    "params": {
+      "voc": {
+        "label": "开路电压 Voc"
+      },
+      "isc": {
+        "label": "短路电流 Isc"
+      },
+      "irradiance": {
+        "label": "光照辐照度 (Suns)"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "以真实光伏I–V特性将光能直接转化为直流电能输出。",
+      "operatingPrinciple": "太阳光产生光电流 Iph = Isc × irradiance，内置并联二极管将开路电压限制在Voc。",
+      "characteristics": [
+        "从Isc到Voc的真实非线性I–V曲线",
+        "准确再现开路、最大功率点与短路状态"
+      ],
+      "applications": [
+        "太阳能电池充电器",
+        "MPPT控制器验证",
+        "离网无线传感器供电"
+      ],
+      "advantagesAndLimitations": "零燃料可再生能源；超过最大功率点电流后输出电压会陡降。",
+      "equations": [
+        {
+          "title": "光伏电池方程",
+          "formula": "I = I_{\\text{ph}} - I_s \\left(e^{V / (n V_T)} - 1\\right)",
+          "explanation": "诺顿电流源并联PN二极管。"
+        }
+      ],
+      "practicalExample": "扫描5 V / 200 mA光伏单元的负载电阻，可在~35 Ω附近找到最大功率点。"
+    }
+  },
+  "vcvs": {
+    "name": "VCVS（压控电压源）",
+    "summary": "四端SPICE E元件理想线性电压放大器：Vout = gain · (V+IN - V-IN)。",
+    "params": {
+      "gain": {
+        "label": "电压增益 (E)"
+      },
+      "rOut": {
+        "label": "输出电阻"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "用于建模理想线性电压放大器、隔离缓冲器及运放宏观等效模型。",
+      "operatingPrinciple": "以零负载电流采样差分输入电压 (V+IN - V-IN)，并强制输出 V+OUT - V-OUT = gain · Vin。",
+      "characteristics": [
+        "DC、AC与瞬态全模式精确MNA支路方程",
+        "支持SPICE 'E'元件双向导出与导入"
+      ],
+      "applications": [
+        "理想放大模块",
+        "差分转单端变换",
+        "线性控制环路"
+      ],
+      "advantagesAndLimitations": "若无外部限幅电路，输出电压可无限摆动。",
+      "equations": [
+        {
+          "title": "VCVS传输关系",
+          "formula": "V_{\\text{out}} = A_v \\cdot (V_{+IN} - V_{-IN})",
+          "explanation": "线性电压控制电压增益。"
+        }
+      ],
+      "practicalExample": "在+IN与-IN间施加2 V，设增益为3，+OUT与-OUT间即精确输出6 V。"
+    }
+  },
+  "vccs": {
+    "name": "VCCS（压控电流源）",
+    "summary": "四端SPICE G元件跨导受控源：Iout = gm · (V+IN - V-IN)。",
+    "params": {
+      "transconductance": {
+        "label": "跨导 (gm)"
+      },
+      "rOut": {
+        "label": "并联输出电阻"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "建模运算跨导放大器（OTA）、回转器以及晶体管小信号跨导级。",
+      "operatingPrinciple": "产生与差分输入电压成正比的输出电流 Iout = gm · (V+IN - V-IN) 流经+OUT与-OUT。",
+      "characteristics": [
+        "DC/AC/瞬态纯电导MNA矩阵印记",
+        "支持SPICE 'G'元件双向导出与导入"
+      ],
+      "applications": [
+        "OTA有源滤波器",
+        "4–20 mA压流变送器",
+        "FET/BJT小信号模型"
+      ],
+      "advantagesAndLimitations": "输出端需在+OUT和-OUT之间接有负载回流路径。",
+      "equations": [
+        {
+          "title": "跨导定律",
+          "formula": "I_{\\text{out}} = g_m \\cdot (V_{+IN} - V_{-IN})",
+          "explanation": "输出电流正比于输入电压。"
+        }
+      ],
+      "practicalExample": "设gm = 10 mS、输入+2 V并接1 kΩ负载，则输出负载电压为 (0.01 × 2) × 1000 = 20 V。"
+    }
+  },
+  "ccvs": {
+    "name": "CCVS（流控电压源）",
+    "summary": "四端SPICE H元件互阻受控源：Vout = Rm · Isense。",
+    "params": {
+      "transresistance": {
+        "label": "互阻增益 (Rm)"
+      },
+      "rSense": {
+        "label": "采样电阻"
+      },
+      "rOut": {
+        "label": "输出电阻"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "将采样到的输入支路电流线性转换为成比例的输出电压。",
+      "operatingPrinciple": "检测从+IS流向-IS的电流，并强制输出 V+OUT - V-OUT = Rm · Isense。",
+      "characteristics": [
+        "精确电流采样与受控电压支路方程",
+        "支持SPICE 'H'元件双向导出与导入"
+      ],
+      "applications": [
+        "跨阻放大器",
+        "隔离电流监测器",
+        "H参数双口网络模型"
+      ],
+      "advantagesAndLimitations": "输入采样支路必须构成闭合电流回路。",
+      "equations": [
+        {
+          "title": "互阻定律",
+          "formula": "V_{\\text{out}} = R_m \\cdot I_{\\text{sense}}",
+          "explanation": "Rm单位为伏每安（Ω）。"
+        }
+      ],
+      "practicalExample": "让5 mA电流流过+IS→-IS且Rm = 1 kΩ，即可在+OUT/-OUT间输出5.0 V。"
+    }
+  },
+  "cccs": {
+    "name": "CCCS（流控电流源）",
+    "summary": "四端SPICE F元件电流放大受控源：Iout = gain · Isense。",
+    "params": {
+      "gain": {
+        "label": "电流增益 (β)"
+      },
+      "rSense": {
+        "label": "采样电阻"
+      },
+      "rOut": {
+        "label": "并联输出电阻"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "建模电流镜、电流传输器以及理想双极型电流放大级。",
+      "operatingPrinciple": "测量流入+IS的支路电流Isense，并在+OUT与-OUT间镜像放大输出 gain · Isense。",
+      "characteristics": [
+        "低阻抗电流采样输入",
+        "支持SPICE 'F'元件双向导出与导入"
+      ],
+      "applications": [
+        "电流镜与电流倍增器",
+        "理想BJT增益模块",
+        "诺顿反馈网络"
+      ],
+      "advantagesAndLimitations": "输出负载必须提供电流闭合路径。",
+      "equations": [
+        {
+          "title": "电流传输关系",
+          "formula": "I_{\\text{out}} = \\beta \\cdot I_{\\text{sense}}",
+          "explanation": "线性电流增益。"
+        }
+      ],
+      "practicalExample": "在β = 10时令1 mA流过+IS→-IS，即可驱动10 mA流过输出负载电阻。"
+    }
+  },
+  "vreg_7905": {
+    "name": "负线性稳压器 (7905)",
+    "summary": "固定负压线性稳压器（LM79xx系列），相对于GND提供洁净稳定的负电压轨。",
+    "params": {
+      "vOut": {
+        "label": "稳压输出 |-V|"
+      },
+      "dropout": {
+        "label": "压差 Dropout"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "将更负的未稳压直流输入稳压输出为洁净的负电源轨（-5 V、-12 V等）。",
+      "operatingPrinciple": "只要Vin比GND至少低 (|Vreg| + Vdropout)，就稳压维持 Vout - Vgnd = -|Vreg|。",
+      "characteristics": [
+        "与LM78xx配对组成±双电源",
+        "低纹波与内置过流短路保护"
+      ],
+      "applications": [
+        "运放±5 V / ±12 V双电源",
+        "音频前级供电",
+        "中心抽头全波整流电源"
+      ],
+      "advantagesAndLimitations": "要求 Vin ≤ -(Vout + Vdropout)；注意7905物理TO-220引脚排列与7805不同。",
+      "equations": [
+        {
+          "title": "负压输出",
+          "formula": "V_{\\text{out}} = -V_{\\text{reg}} \\quad (V_{\\text{in}} \\le -V_{\\text{reg}} - V_{\\text{do}})",
+          "explanation": "线性功耗 P = (|Vin| - |Vout|)·I。"
+        }
+      ],
+      "practicalExample": "IN接-9 V、GND接0 V，即可在OUT端稳定输出-5.0 V供反相运放使用。"
+    }
+  },
+  "tl431": {
+    "name": "TL431可调并联基准源",
+    "summary": "2.5 V–36 V可编程精密并联稳压基准芯片，将REF控制引脚精确稳压在2.495 V。",
+    "params": {
+      "vRef": {
+        "label": "基准电压 Vref"
+      },
+      "rClamp": {
+        "label": "动态阻抗"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "常用于开关电源反馈环路与2.5 V以上精密基准的“可调精密稳压管”。",
+      "operatingPrinciple": "内部2.495 V带隙误差放大器驱动阴极(K)与阳极(A)之间的可控分流管。",
+      "characteristics": [
+        "2.495 V处极其陡峭的拐点特性",
+        "外接分压电阻可编程至36 V",
+        "1–100 mA分流灌电流能力"
+      ],
+      "applications": [
+        "精密并联稳压电路",
+        "光耦隔离SMPS反馈环",
+        "过压撬棒监测"
+      ],
+      "advantagesAndLimitations": "温漂远小于普通稳压管且拐点更尖锐；需串联限流偏置电阻。",
+      "equations": [
+        {
+          "title": "设定阴极电压",
+          "formula": "V_{KA} \\approx V_{\\text{ref}} \\left(1 + \\frac{R_1}{R_2}\\right)",
+          "explanation": "将REF直连K即可稳压在2.495 V。"
+        }
+      ],
+      "practicalExample": "将REF直接连至K，并通过1 kΩ上拉K至+9 V，即可测得约2.50 V精密基准。"
+    }
+  },
+  "ina_amp": {
+    "name": "仪表放大器 (INA128)",
+    "summary": "三运放结构精密差分仪表放大器，通过单颗电阻 RG = 50 kΩ / (G - 1) 设定增益。",
+    "params": {
+      "gain": {
+        "label": "备用增益 (RG开路)"
+      },
+      "rGainScale": {
+        "label": "增益比例常数"
+      },
+      "vSatPos": {
+        "label": "默认V+轨"
+      },
+      "vSatNeg": {
+        "label": "默认V-轨"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "以极高共模抑制比（CMRR）放大惠斯通电桥、应变片与分流电阻上的毫伏级差分信号。",
+      "operatingPrinciple": "读取RG1与RG2间的外接增益电阻计算 G = 1 + 50 kΩ/RG，并输出 Vout = Vref + G·(V+IN - V-IN)。",
+      "characteristics": [
+        "极高差分输入阻抗（>1 GΩ）",
+        "单电阻设置1–10,000×增益",
+        "可通过REF引脚平移输出零点"
+      ],
+      "applications": [
+        "惠斯通电桥称重传感器",
+        "高端电流分流检测",
+        "ECG心电/生物电前端"
+      ],
+      "advantagesAndLimitations": "无需外部精密匹配电阻桥即可获得极佳共模抑制能力。",
+      "equations": [
+        {
+          "title": "增益与输出",
+          "formula": "G = 1 + \\frac{50\\,\\text{k}\\Omega}{R_G}, \\quad V_{\\text{out}} = V_{\\text{REF}} + G(V_{+IN} - V_{-IN})",
+          "explanation": "由RG1与RG2之间的RG决定增益。"
+        }
+      ],
+      "practicalExample": "在RG1与RG2间接入1 kΩ（G = 51×），REF接地，可将20 mV差分电桥信号放大至1.02 V。"
+    }
+  },
+  "dip_switch_4": {
+    "name": "4位拨码开关 (DIP)",
+    "summary": "8引脚双列直插封装内含4路独立拨动开关，用于设置硬件地址与配置位。",
+    "params": {
+      "sw1": {
+        "label": "开关1闭合"
+      },
+      "sw2": {
+        "label": "开关2闭合"
+      },
+      "sw3": {
+        "label": "开关3闭合"
+      },
+      "sw4": {
+        "label": "开关4闭合"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "在紧凑的PCB或面包板空间内设置多位硬件地址、模式跳线或并行数字输入。",
+      "operatingPrinciple": "每路开关（1A-1B至4A-4B）闭合时呈~10 mΩ，断开时大于100 MΩ。",
+      "characteristics": [
+        "4路独立SPST通道",
+        "标准0.3英寸DIP面包板间距",
+        "支持逐路独立切换"
+      ],
+      "applications": [
+        "I²C / SPI设备地址选择",
+        "4位二进制DAC/译码器输入",
+        "电阻阵列切换"
+      ],
+      "advantagesAndLimitations": "手动配置紧凑可靠；不适合高速电子切换。",
+      "equations": [
+        {
+          "title": "通道导通特性",
+          "formula": "R_{\\text{on}} \\approx 10\\,\\text{m}\\Omega, \\quad R_{\\text{off}} \\approx 100\\,\\text{M}\\Omega",
+          "explanation": "开关1..4彼此独立。"
+        }
+      ],
+      "practicalExample": "将1A..4A接+5 V、1B..4B接下拉电阻，即可拨码输入4位二进制半字节。"
+    }
+  },
+  "rotary_switch": {
+    "name": "波段旋转开关 (1P4T)",
+    "summary": "单刀四掷旋转选择开关，将公共端COM互斥连接至第1、2、3或4挡。",
+    "params": {
+      "position": {
+        "label": "开关挡位"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "用一个旋钮在四条电路支路、增益电阻或分压抽头之间切换选择。",
+      "operatingPrinciple": "动触片以~10 mΩ导通电阻将COM单独连接到选定的挡位端子（P1–P4）。",
+      "characteristics": [
+        "先断后通四挡互斥选择器",
+        "画布快捷工具栏支持一键步进切换"
+      ],
+      "applications": [
+        "仪表量程波段开关",
+        "多频段音调切换",
+        "步进衰减器"
+      ],
+      "advantagesAndLimitations": "单一互斥通道，避免多挡位误短接。",
+      "equations": [
+        {
+          "title": "选通规则",
+          "formula": "\\text{COM} \\leftrightarrow P_k \\quad (k \\in \\{1,2,3,4\\})",
+          "explanation": "未选中挡位保持高阻态。"
+        }
+      ],
+      "practicalExample": "在RC振荡器的P1..P4接入4个不同电容，即可步进切换4个频率挡位。"
+    }
+  },
+  "rgb_led": {
+    "name": "RGB三色LED（共阴极）",
+    "summary": "红/绿/蓝三色共阴极发光二极管，实时混合R、G、B通道输出全彩发光效果。",
+    "params": {
+      "vfRed": {
+        "label": "红光 Vf"
+      },
+      "vfGreen": {
+        "label": "绿光 Vf"
+      },
+      "vfBlue": {
+        "label": "蓝光 Vf"
+      },
+      "ratedCurrent": {
+        "label": "单通道最大电流"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "通过共阴极封装内的独立红、绿、蓝芯片混合出全色谱颜色。",
+      "operatingPrinciple": "三颗LED管芯共用阴极K-，每种原色的亮度随各自阳极电流大小变化。",
+      "characteristics": [
+        "原理图、实物和面包板三视图实时加色混光",
+        "红光(~2.0 V)与绿/蓝光(~3.0–3.2 V)具备真实Vf差异"
+      ],
+      "applications": [
+        "PWM全彩调光",
+        "多色状态指示",
+        "光学三原色混光实验"
+      ],
+      "advantagesAndLimitations": "每个阳极必须使用独立限流电阻，避免低压红光将绿/蓝光钳位。",
+      "equations": [
+        {
+          "title": "三色通道电流",
+          "formula": "I_R,\\,I_G,\\,I_B = \\frac{V_s - V_{f,c}}{R_c}",
+          "explanation": "各阳极分别串联限流电阻。"
+        }
+      ],
+      "practicalExample": "用PWM或开关经330 Ω电阻分别驱动R+、G+、B+，并将K-接地。"
+    }
+  },
+  "ssr_relay": {
+    "name": "固态继电器 (SSR)",
+    "summary": "光电隔离无触点弹跳的固态继电器，静音切换直流或交流负载。",
+    "params": {
+      "triggerVoltage": {
+        "label": "触发电压"
+      },
+      "onResistance": {
+        "label": "导通电阻"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "以无机械触点、无磨损的方式将低压控制逻辑与高压大电流负载隔离。",
+      "operatingPrinciple": "当 V(+CTRL) - V(-CTRL) ≥ Vtrig 时，内部光耦触发LOAD1与LOAD2之间的双向功率开关导通。",
+      "characteristics": [
+        "静音无触点弹跳开关",
+        "控制端与负载端电气隔离",
+        "双向负载通断"
+      ],
+      "applications": [
+        "交流加热器与灯具控制",
+        "PLC与微控制器工业输出",
+        "无电弧功率开关"
+      ],
+      "advantagesAndLimitations": "无机械电弧或磨损；相比机械触点存在微小导通压降。",
+      "equations": [
+        {
+          "title": "开关阈值",
+          "formula": "R_{\\text{load}} = R_{\\text{on}} \\quad (V_{\\text{ctrl}} \\ge V_{\\text{trig}})",
+          "explanation": "关断时呈高阻态（>100 MΩ）。"
+        }
+      ],
+      "practicalExample": "在+CTRL/-CTRL施加5 V控制电压，即可闭合接在LOAD1与LOAD2间的12 V照明负载。"
+    }
+  },
+  "schmitt_inverter": {
+    "name": "施密特触发反相器 (74HC14)",
+    "summary": "带迟滞窗口的逻辑反相器（74HC14级），可将缓慢或含噪声模拟信号整形为陡峭脉冲边沿。",
+    "params": {
+      "vHigh": {
+        "label": "电源电压 Vdd"
+      },
+      "vtPos": {
+        "label": "正向阈值 Vt+"
+      },
+      "vtNeg": {
+        "label": "负向阈值 Vt-"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "用于按键消抖、缓慢传感器波形整形以及构建单电阻单电容弛张振荡器。",
+      "operatingPrinciple": "仅当输入A升至Vt+以上时输出Y翻转为低电平，仅当A降至Vt-以下时才翻回高电平，形成抗噪迟滞窗口 (Vt+ - Vt-)。",
+      "characteristics": [
+        "独立的上升与下降翻转阈值",
+        "跨仿真步长保持迟滞记忆",
+        "仅用1个电阻和1个电容即可构成振荡器"
+      ],
+      "applications": [
+        "RC弛张振荡器",
+        "机械按键消抖",
+        "正弦波转方波整形"
+      ],
+      "advantagesAndLimitations": "阈值附近抗干扰抖动能力强；具体阈值随供电Vdd变化。",
+      "equations": [
+        {
+          "title": "迟滞窗口",
+          "formula": "V_{\\text{hys}} = V_{T+} - V_{T-}",
+          "explanation": "高于Vt+输出0 V，低于Vt-输出Vdd。"
+        }
+      ],
+      "practicalExample": "在Y与A间反馈10 kΩ电阻并在A与地间接入10 µF电容，即可搭建闪烁方波振荡器。"
+    }
   }
 }

@@ -34,10 +34,18 @@ object ComponentToleranceEngine {
         "ldr" -> "r10Lux"
         "capacitor", "capacitor_electrolytic", "capacitor_ceramic", "capacitor_film", "capacitor_variable" -> "capacitance"
         "inductor", "ferrite_bead" -> "inductance"
+        "crystal" -> "frequency"
         "diode", "rectifier_diode", "schottky_diode", "led" -> "forwardVoltage"
         "zener_diode" -> "zenerVoltage"
-        "npn_bjt", "pnp_bjt" -> "beta"
+        "tvs_diode" -> "clampVoltage"
+        "varistor" -> "varistorVoltage"
+        "polyfuse" -> "holdCurrent"
+        "varactor_diode" -> "capacitanceZero"
+        "pjfet" -> "idss"
+        "npn_bjt", "pnp_bjt", "darlington_npn", "phototransistor" -> "beta"
         "nmos", "pmos" -> "vth"
+        "vreg_7805", "vreg_7905" -> "vOut"
+        "tl431" -> "vRef"
         "dc_voltage_source", "battery", "battery_pack", "power_rail" -> "voltage"
         else -> return null
       }
@@ -48,8 +56,13 @@ object ComponentToleranceEngine {
         "capacitor", "capacitor_ceramic", "capacitor_electrolytic" -> 10.0
         "capacitor_film" -> 5.0
         "inductor" -> 10.0
-        "npn_bjt", "pnp_bjt" -> 20.0
+        "crystal" -> 0.01
+        "varactor_diode" -> 10.0
+        "tvs_diode", "varistor", "polyfuse" -> 10.0
+        "npn_bjt", "pnp_bjt", "darlington_npn", "phototransistor", "pjfet" -> 20.0
         "nmos", "pmos" -> 10.0
+        "vreg_7805", "vreg_7905" -> 2.0
+        "tl431" -> 1.0
         "zener_diode", "diode", "rectifier_diode", "schottky_diode", "led" -> 5.0
         "dc_voltage_source", "power_rail" -> 2.0
         "battery", "battery_pack" -> 5.0

@@ -1,0 +1,1604 @@
+{
+  "language": "zh_cn",
+  "moduleId": "phys_m05",
+  "moduleNumber": 5,
+  "lessons": [
+    {
+      "id": "phys_m05_l01",
+      "moduleId": "phys_m05",
+      "moduleNumber": 5,
+      "orderInModule": 1,
+      "globalNumber": 41,
+      "title": "为什么电路存在暂态过程",
+      "summary": "Initial conditions, energy continuity, and why switching launches dynamic settling.",
+      "durationMinutes": 9,
+      "objectives": [
+        "Distinguish transient response from steady-state response.",
+        "Apply continuity rules ($v_C(0^+) = v_C(0^-)$ and $i_L(0^+) = i_L(0^-)$).",
+        "Predict circuit state right after ($t=0^+$) and long after ($t=\\infty$) switching."
+      ],
+      "physicalExplanation": [
+        "When a switch flips in a circuit containing only resistors, currents jump instantly to new values. Adding capacitors or inductors introduces **stored energy** that cannot jump instantaneously under finite power—creating a **transient response** as the circuit relaxes toward its new steady state.",
+        "Two rock-solid continuity rules govern every switching event at $t = 0$: capacitor voltage cannot jump ($v_C(0^+) = v_C(0^-)$) and inductor current cannot jump ($i_L(0^+) = i_L(0^-)$).",
+        "Engineers solve initial response immediately by replacing uncharged caps with temporary shorts ($v_C=0$) and zero-current inductors with temporary opens ($i_L=0$), then swap them at $t\\to\\infty$ (caps open, inductors short)."
+      ],
+      "assumptions": [
+        "Assumes ideal step switching and finite resistance limiting peak impulse current.",
+        "Instantaneous voltage changes across pure capacitors only occur in ideal theory with infinite current."
+      ],
+      "realWorldExamples": [
+        "Inrush current surges into empty bulk filter caps at power-on because an uncharged cap momentarily looks like a short circuit.",
+        "Debounce circuits use controlled transients to filter mechanical switch bounce."
+      ],
+      "formulas": [
+        {
+          "title": "Continuity Rules at Switching",
+          "latex": "$$v_C(0^+) = v_C(0^-), \\qquad i_L(0^+) = i_L(0^-)$$",
+          "explanation": "State variables of energy storage elements stay continuous across ideal switches.",
+          "variables": [
+            {
+              "symbol": "v_C",
+              "meaning": "Capacitor voltage",
+              "unit": "V"
+            },
+            {
+              "symbol": "i_L",
+              "meaning": "Inductor current",
+              "unit": "A"
+            }
+          ],
+          "derivation": [
+            "Finite power prevents instantaneous jumps in $\\frac{1}{2}CV^2$ or $\\frac{1}{2}LI^2$."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Initial Current in an Uncharged RC Loop",
+        "problem": "A $10\\text{ V}$ source switches onto a $500\\text{ Ω}$ resistor in series with an uncharged $10\\text{ µF}$ cap. Find $i(0^+)$ and $i(\\infty)$.",
+        "steps": [
+          "At $t=0^+$: $v_C = 0$, so $i(0^+) = 10/500 = 20\\text{ mA}$.",
+          "At $t=\\infty$: capacitor opens, so $i(\\infty) = 0\\text{ mA}$."
+        ],
+        "result": "i(0⁺) = 20 mA, i(∞) = 0 mA",
+        "interpretation": "All source voltage drops across R at start, then across C at steady state."
+      },
+      "misconceptions": [
+        "Misconception: Transients happen only in AC circuits. Correction: Any DC switching event in RC/RL/RLC circuits creates a transient.",
+        "Misconception: An uncharged capacitor blocks current from the very first instant. Correction: At $t=0^+$, it offers zero opposing voltage and behaves like a short."
+      ],
+      "takeaways": [
+        "Transients bridge old and new energy states smoothly.",
+        "$v_C$ and $i_L$ stay continuous across switching instants.",
+        "DC steady state sets caps open and inductors short."
+      ],
+      "demo": {
+        "demoId": "sim_rc_transient",
+        "mode": "LIVE_SIMULATOR",
+        "title": "为什么电路存在暂态过程",
+        "caption": "Adjust parameters to explore transient settling, time constants, and energy exchange.",
+        "assumptionNote": "Solved via VoltLab transient/AC engine or matched linear model.",
+        "params": [
+          {
+            "key": "v",
+            "label": "电压 V",
+            "unit": "V",
+            "min": 1.0,
+            "max": 20.0,
+            "defaultValue": 5.0,
+            "step": 0.5,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "r",
+            "label": "电阻 R",
+            "unit": "Ω",
+            "min": 100.0,
+            "max": 10000.0,
+            "defaultValue": 1000.0,
+            "step": 100.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "c_uf",
+            "label": "电容 C",
+            "unit": "µF",
+            "min": 1.0,
+            "max": 100.0,
+            "defaultValue": 10.0,
+            "step": 1.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m05_l01_q1",
+          "type": "PREDICT",
+          "prompt": "Immediately after closing a switch onto an uncharged capacitor through a resistor R, the capacitor behaves like:",
+          "options": [
+            "An open circuit",
+            "A temporary short circuit (0 V drop)",
+            "A battery",
+            "An inductor"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Because $v_C(0^+)=0\\text{ V}$, the entire supply voltage initially drops across R."
+        },
+        {
+          "id": "phys_m05_l01_q2",
+          "type": "NUMERIC",
+          "prompt": "A 12 V supply switches onto 240 Ω in series with an uncharged 47 µF capacitor. What is the initial current (in mA)?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 50.0,
+          "numericUnit": "mA",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$i(0^+) = 12/240 = 0.050\\text{ A} = 50\\text{ mA}$."
+        },
+        {
+          "id": "phys_m05_l01_q3",
+          "type": "MCQ",
+          "prompt": "Which quantity CANNOT change instantaneously with finite voltage?",
+          "options": [
+            "Resistor voltage",
+            "Inductor current $i_L$",
+            "Switch resistance",
+            "Resistor power"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "From $v_L = L\\,di/dt$, a jump in $i_L$ would require infinite voltage."
+        }
+      ]
+    },
+    {
+      "id": "phys_m05_l02",
+      "moduleId": "phys_m05",
+      "moduleNumber": 5,
+      "orderInModule": 2,
+      "globalNumber": 42,
+      "title": "RC 充电与时间常数 τ",
+      "summary": "Solving $R C\\,dv/dt + v = V_s$ to get exponential charging and the 63.2% / 5τ rule.",
+      "durationMinutes": 9,
+      "objectives": [
+        "Compute the RC time constant $\\tau = RC$ in seconds.",
+        "Use $v_C(t) = V_s(1 - e^{-t/\\tau})$ to find voltage at any time.",
+        "Explain the 1τ (63.2%) and 5τ (99.3%) settling benchmarks."
+      ],
+      "physicalExplanation": [
+        "Connecting a DC step $V_s$ through resistor $R$ to capacitor $C$ produces a first-order differential equation: $V_s = RC\\frac{dv_C}{dt} + v_C$. At $t=0$, current is highest because $v_C=0$. As charge accumulates, $v_C$ rises, shrinking the voltage across $R$—which slows the charging rate proportionally.",
+        "Whenever rate of change is proportional to remaining gap, nature yields an **exponential curve**: $v_C(t) = V_s(1 - e^{-t/\\tau})$ where the **time constant** is $\\tau = RC$.",
+        "At $t = 1\\tau$, $v_C$ reaches $1 - e^{-1} = 63.2\\%$ of final voltage; at $3\\tau$ it reaches $95.0\\%$; and by $5\\tau$ it hits $99.3\\%$—practically settled."
+      ],
+      "assumptions": [
+        "Assumes linear $R$ and $C$ with zero initial charge.",
+        "If initial voltage is $V_0$, use the universal form $v(t) = V_\\infty + (V_0 - V_\\infty)e^{-t/\\tau}$."
+      ],
+      "realWorldExamples": [
+        "Reset supervisor chips hold a microcontroller in reset for a few $\\tau$ while supply rails stabilize.",
+        "Debouncing pushbuttons with RC networks smooths 5 ms mechanical contact chatter."
+      ],
+      "formulas": [
+        {
+          "title": "RC Step Charging",
+          "latex": "$$v_C(t) = V_s\\left(1 - e^{-t/\\tau}\\right), \\qquad \\tau = RC$$",
+          "explanation": "Exponential rise of capacitor voltage from zero to $V_s$.",
+          "variables": [
+            {
+              "symbol": "\\tau",
+              "meaning": "Time constant",
+              "unit": "s"
+            },
+            {
+              "symbol": "R",
+              "meaning": "Resistance",
+              "unit": "Ω"
+            },
+            {
+              "symbol": "C",
+              "meaning": "Capacitance",
+              "unit": "F"
+            }
+          ],
+          "derivation": [
+            "Verify units: $\\Omega \\cdot \\text{F} = (\\text{V/A})\\cdot(\\text{A}\\cdot\\text{s/V}) = \\text{s}$."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Charging a 10 µF Cap Through 1 kΩ",
+        "problem": "Find $\\tau$, $5\\tau$, and $v_C$ at $t = 10\\text{ ms}$ for $V_s = 5.0\\text{ V}$, $R = 1\\text{ kΩ}$, $C = 10\\text{ µF}$.",
+        "steps": [
+          "$\\tau = 1000 \\times 10\\times 10^{-6} = 10\\text{ ms}$.",
+          "$5\\tau = 50\\text{ ms}$.",
+          "At $t = 1\\tau$: $v_C = 5.0(1 - e^{-1}) = 3.16\\text{ V}$."
+        ],
+        "result": "τ = 10 ms, 5τ = 50 ms, v_C(10 ms) = 3.16 V",
+        "interpretation": "A straight line at the initial slope would hit 5 V at exactly $1\\tau$!"
+      },
+      "misconceptions": [
+        "Misconception: A capacitor finishes charging in 1τ. Correction: At 1τ it is only 63.2% charged; engineering uses ~5τ (99.3%).",
+        "Misconception: Higher supply voltage makes τ longer. Correction: $\\tau = RC$ depends purely on resistance and capacitance, never on $V_s$."
+      ],
+      "takeaways": [
+        "$\\tau = RC$ sets the timescale of every RC transient.",
+        "At $1\\tau$, charging reaches 63.2%; at $5\\tau$, 99.3%.",
+        "Initial slope extrapolated reaches final value in exactly $1\\tau$."
+      ],
+      "demo": {
+        "demoId": "sim_rc_transient",
+        "mode": "LIVE_SIMULATOR",
+        "title": "RC 充电与时间常数 τ",
+        "caption": "Adjust parameters to explore transient settling, time constants, and energy exchange.",
+        "assumptionNote": "Solved via VoltLab transient/AC engine or matched linear model.",
+        "params": [
+          {
+            "key": "v",
+            "label": "电压 V",
+            "unit": "V",
+            "min": 1.0,
+            "max": 20.0,
+            "defaultValue": 5.0,
+            "step": 0.5,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "r",
+            "label": "电阻 R",
+            "unit": "Ω",
+            "min": 100.0,
+            "max": 10000.0,
+            "defaultValue": 1000.0,
+            "step": 100.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "c_uf",
+            "label": "电容 C",
+            "unit": "µF",
+            "min": 1.0,
+            "max": 100.0,
+            "defaultValue": 10.0,
+            "step": 1.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m05_l02_q1",
+          "type": "NUMERIC",
+          "prompt": "What is the time constant τ (in ms) of R = 4.7 kΩ and C = 10 µF?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 47.0,
+          "numericUnit": "ms",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$\\tau = 4700 \\times 10\\times 10^{-6} = 0.047\\text{ s} = 47\\text{ ms}$."
+        },
+        {
+          "id": "phys_m05_l02_q2",
+          "type": "NUMERIC",
+          "prompt": "A 10 V step charges an RC circuit from 0 V. What is V_C (in V) after exactly 1 time constant τ?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 6.32,
+          "numericUnit": "V",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$10(1 - e^{-1}) \\approx 6.32\\text{ V}$."
+        },
+        {
+          "id": "phys_m05_l02_q3",
+          "type": "PREDICT",
+          "prompt": "Does doubling the DC step voltage change the time constant τ = RC?",
+          "options": [
+            "Doubles τ",
+            "Halves τ",
+            "No—τ stays identical",
+            "Makes τ infinite"
+          ],
+          "correctIndex": 2,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "The time constant depends strictly on R and C."
+        }
+      ]
+    },
+    {
+      "id": "phys_m05_l03",
+      "moduleId": "phys_m05",
+      "moduleNumber": 5,
+      "orderInModule": 3,
+      "globalNumber": 43,
+      "title": "RC 放电与自然衰减",
+      "summary": "Source-free decay $v(t) = V_0 e^{-t/\\tau}$, half-life ($0.693\\tau$), and energy dissipation.",
+      "durationMinutes": 9,
+      "objectives": [
+        "Apply $v_C(t) = V_0 e^{-t/\\tau}$ for source-free RC decay.",
+        "Calculate the discharge half-life $t_{1/2} = \\tau\\ln 2 \\approx 0.693\\tau$.",
+        "Verify that resistor heat equals original stored energy $\\tfrac{1}{2}CV_0^2$."
+      ],
+      "physicalExplanation": [
+        "Removing the source and shorting the loop lets the charged capacitor act as a shrinking battery driving current back through $R$. Because voltage equals $I R$, smaller remaining charge produces proportionally smaller discharge current—yielding pure exponential decay: $v_C(t) = V_0 e^{-t/\\tau}$.",
+        "At $t = 1\\tau$, voltage falls to $36.8\\%$ of $V_0$; at $t = 0.693\\tau$, it drops to exactly **50%**; at $5\\tau$, less than $0.7\\%$ remains.",
+        "Integrating $P(t) = V_0^2 e^{-2t/\\tau}/R$ from $0$ to $\\infty$ yields exactly $\\tfrac{1}{2}CV_0^2$—every joule of electric field energy converts cleanly into heat."
+      ],
+      "assumptions": [
+        "Real capacitors self-discharge slowly even with external leads open via internal dielectric leakage $R_{\\text{leak}}$."
+      ],
+      "realWorldExamples": [
+        "Bleeder resistors across high-voltage power supply caps discharge lethal voltage within seconds after unplugging.",
+        "Envelope detectors rely on slow RC decay between rectifier peaks to hold DC smoothly."
+      ],
+      "formulas": [
+        {
+          "title": "RC Natural Decay",
+          "latex": "$$v_C(t) = V_0 e^{-t/\\tau}, \\qquad t_{1/2} = \\tau \\ln 2 \\approx 0.693\\tau$$",
+          "explanation": "Exponential decay starting from initial voltage $V_0$.",
+          "variables": [
+            {
+              "symbol": "V_0",
+              "meaning": "Initial capacitor voltage",
+              "unit": "V"
+            },
+            {
+              "symbol": "t_{1/2}",
+              "meaning": "Time to drop to 50%",
+              "unit": "s"
+            }
+          ],
+          "derivation": [
+            "Solve $0.5 = e^{-t/\\tau} \\implies t = \\tau\\ln 2$."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Safe Bleeder Resistor Discharge Time",
+        "problem": "A $1000\\text{ µF}$ capacitor at $40\\text{ V}$ discharges through a $10\\text{ kΩ}$ bleeder resistor. How long until voltage falls below $2\\text{ V}$ (5%)?",
+        "steps": [
+          "$\\tau = 10\\,000 \\times 0.001 = 10\\text{ s}$.",
+          "Solve $e^{-t/10} = 2/40 = 0.05 \\implies t = 10\\ln(20) \\approx 30.0\\text{ s}$."
+        ],
+        "result": "τ = 10 s; t(2 V) ≈ 30.0 s (3τ)",
+        "interpretation": "Rule of thumb: 3τ drops voltage to 5%, and 5τ drops it below 1%."
+      },
+      "misconceptions": [
+        "Misconception: Discharging takes less time than charging for the same R and C. Correction: Both share the exact same time constant $\\tau = RC$."
+      ],
+      "takeaways": [
+        "Source-free decay follows $V_0 e^{-t/\\tau}$ dropping to 36.8% at $1\\tau$.",
+        "Half-life equals $0.693\\tau$.",
+        "Total heat dissipated equals $\\tfrac{1}{2}CV_0^2$."
+      ],
+      "demo": {
+        "demoId": "sim_rc_transient",
+        "mode": "LIVE_SIMULATOR",
+        "title": "RC 放电与自然衰减",
+        "caption": "Adjust parameters to explore transient settling, time constants, and energy exchange.",
+        "assumptionNote": "Solved via VoltLab transient/AC engine or matched linear model.",
+        "params": [
+          {
+            "key": "v",
+            "label": "电压 V",
+            "unit": "V",
+            "min": 1.0,
+            "max": 20.0,
+            "defaultValue": 5.0,
+            "step": 0.5,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "r",
+            "label": "电阻 R",
+            "unit": "Ω",
+            "min": 100.0,
+            "max": 10000.0,
+            "defaultValue": 1000.0,
+            "step": 100.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "c_uf",
+            "label": "电容 C",
+            "unit": "µF",
+            "min": 1.0,
+            "max": 100.0,
+            "defaultValue": 10.0,
+            "step": 1.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m05_l03_q1",
+          "type": "NUMERIC",
+          "prompt": "An RC circuit with τ = 2.0 s discharges from 20 V. What is V_C (in V) after 2.0 s?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 7.36,
+          "numericUnit": "V",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$20 e^{-1} \\approx 7.36\\text{ V}$."
+        },
+        {
+          "id": "phys_m05_l03_q2",
+          "type": "NUMERIC",
+          "prompt": "What is the time (in ms) for an RC circuit with τ = 100 ms to decay to 50% voltage?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 69.3,
+          "numericUnit": "ms",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$t_{1/2} = 100\\ln 2 \\approx 69.3\\text{ ms}$."
+        },
+        {
+          "id": "phys_m05_l03_q3",
+          "type": "MCQ",
+          "prompt": "For a 10 µF capacitor initially at 10 V discharging through 1 kΩ vs 10 kΩ, which dumps more TOTAL heat energy?",
+          "options": [
+            "1 kΩ (10× more)",
+            "10 kΩ (10× more)",
+            "Both dump identical total energy (0.5 mJ)",
+            "Neither heats up"
+          ],
+          "correctIndex": 2,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Total energy stored is fixed at $\\tfrac{1}{2}CV_0^2 = 0.5\\text{ mJ}$; $R$ only sets the decay speed."
+        }
+      ]
+    },
+    {
+      "id": "phys_m05_l04",
+      "moduleId": "phys_m05",
+      "moduleNumber": 5,
+      "orderInModule": 4,
+      "globalNumber": 44,
+      "title": "RL 上升与下降暂态",
+      "summary": "Solving $L\\,di/dt + Ri = V_s$ with $\\tau = L/R$, inductive inertia, and freewheeling.",
+      "durationMinutes": 9,
+      "objectives": [
+        "Calculate the RL time constant $\\tau = L/R$.",
+        "Predict both inductor current $i_L(t)$ and voltage $v_L(t)$ during turn-on.",
+        "Explain why higher resistance makes RL current settle *faster*."
+      ],
+      "physicalExplanation": [
+        "When voltage $V_s$ applies across a resistor $R$ and inductor $L$ in series, the inductor initially resists current change ($i_L(0^+)=0$), dropping the entire $V_s$ across itself. As current ramps up, resistor voltage rises and inductor voltage decays—producing the exact mathematical dual of RC charging: $i_L(t) = \\frac{V_s}{R}(1 - e^{-t/\\tau})$ with **$\\tau = L/R$**.",
+        "Notice the surprising inversion: in RC circuits, **larger** $R$ slows things down ($\\tau = RC$). In RL circuits, **larger** $R$ makes current settle **faster** ($\\tau = L/R$) because higher resistance dissipates magnetic energy $\\tfrac{1}{2}LI^2$ more quickly!",
+        "At $t\\to\\infty$, $i_L$ hits $V_s/R$ and $v_L$ drops to zero (ideal short)."
+      ],
+      "assumptions": [
+        "Assumes constant $L$ below core saturation.",
+        "During decay through a freewheeling diode, forward drop $V_f$ creates a linear-plus-exponential decay."
+      ],
+      "realWorldExamples": [
+        "Fast solenoid valves add series resistance or Zener clamping to cut $L/R$ and release plungers faster.",
+        "Electric motor windings ramp current smoothly over milliseconds because of armature inductance."
+      ],
+      "formulas": [
+        {
+          "title": "RL Step Response",
+          "latex": "$$i_L(t) = \\frac{V_s}{R}\\left(1 - e^{-t/\\tau}\\right), \\qquad \\tau = \\frac{L}{R}$$",
+          "explanation": "Dual exponential rise of inductor current.",
+          "variables": [
+            {
+              "symbol": "I_\\infty",
+              "meaning": "Final steady current $V_s/R$",
+              "unit": "A"
+            },
+            {
+              "symbol": "\\tau",
+              "meaning": "Time constant $L/R$",
+              "unit": "s"
+            }
+          ],
+          "derivation": [
+            "Check units: $\\text{H}/\\Omega = (\\text{V}\\cdot\\text{s/A})/(\\text{V/A}) = \\text{s}$."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "RL Coil Energizing Time",
+        "problem": "A $50\\text{ mH}$ coil ($R = 100\\text{ Ω}$) connects to $10\\text{ V}$. Find $\\tau$, final current, and $v_L(t=\\tau)$.",
+        "steps": [
+          "$\\tau = 0.050/100 = 0.50\\text{ ms}$.",
+          "$I_\\infty = 10/100 = 100\\text{ mA}$.",
+          "At $t = \\tau$: $v_L = 10 e^{-1} = 3.68\\text{ V}$."
+        ],
+        "result": "τ = 0.50 ms, I_∞ = 100 mA, v_L(τ) = 3.68 V",
+        "interpretation": "By $5\\tau = 2.5\\text{ ms}$, coil current has reached 99.3 mA."
+      },
+      "misconceptions": [
+        "Misconception: Adding resistance always slows down every circuit transient. Correction: Higher $R$ speeds up RL transients because $\\tau = L/R$."
+      ],
+      "takeaways": [
+        "RL time constant is $\\tau = L/R$ (opposite $R$ scaling from RC).",
+        "At turn-on, $v_L = V_s$ and $i_L = 0$; at steady state, $v_L = 0$ and $i_L = V_s/R$.",
+        "Higher dissipation $R$ clears stored magnetic energy faster."
+      ],
+      "demo": {
+        "demoId": "sim_rl_transient",
+        "mode": "LIVE_SIMULATOR",
+        "title": "RL 上升与下降暂态",
+        "caption": "Adjust parameters to explore transient settling, time constants, and energy exchange.",
+        "assumptionNote": "Solved via VoltLab transient/AC engine or matched linear model.",
+        "params": [
+          {
+            "key": "v",
+            "label": "电压 V",
+            "unit": "V",
+            "min": 1.0,
+            "max": 20.0,
+            "defaultValue": 10.0,
+            "step": 0.5,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "r",
+            "label": "电阻 R",
+            "unit": "Ω",
+            "min": 20.0,
+            "max": 500.0,
+            "defaultValue": 100.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "l_mh",
+            "label": "电感 L",
+            "unit": "mH",
+            "min": 5.0,
+            "max": 500.0,
+            "defaultValue": 50.0,
+            "step": 5.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m05_l04_q1",
+          "type": "NUMERIC",
+          "prompt": "What is the time constant τ (in ms) of a 200 mH inductor in series with 40 Ω?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 5.0,
+          "numericUnit": "ms",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$\\tau = 0.200 / 40 = 0.005\\text{ s} = 5.0\\text{ ms}$."
+        },
+        {
+          "id": "phys_m05_l04_q2",
+          "type": "PREDICT",
+          "prompt": "If you double the resistance R in a series RL circuit, the time constant τ = L/R:",
+          "options": [
+            "Doubles",
+            "Halves",
+            "Quadruples",
+            "Stays unchanged"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$R$ is in the denominator of $\\tau = L/R$, so settling finishes twice as fast."
+        },
+        {
+          "id": "phys_m05_l04_q3",
+          "type": "MCQ",
+          "prompt": "At t = 0⁺ right after applying a 12 V DC step to a series RL circuit (i_L(0)=0), the inductor voltage v_L is:",
+          "options": [
+            "0 V",
+            "6 V",
+            "12 V",
+            "Infinite"
+          ],
+          "correctIndex": 2,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Since $i_L = 0$, $v_R = 0$, so KVL places the entire 12 V across L."
+        }
+      ]
+    },
+    {
+      "id": "phys_m05_l05",
+      "moduleId": "phys_m05",
+      "moduleNumber": 5,
+      "orderInModule": 5,
+      "globalNumber": 45,
+      "title": "LC 振荡器中的能量交换",
+      "summary": "Conservative back-and-forth exchange between electric and magnetic fields at $\\omega_0 = 1/\\sqrt{LC}$.",
+      "durationMinutes": 9,
+      "objectives": [
+        "Explain how a lossless LC tank oscillates indefinitely.",
+        "Calculate resonant frequency $f_0 = 1/(2\\pi\\sqrt{LC})$.",
+        "Track peak stored energy conservation $\\tfrac{1}{2}CV_m^2 = \\tfrac{1}{2}LI_m^2$."
+      ],
+      "physicalExplanation": [
+        "Connect a charged capacitor directly to an ideal inductor with zero resistance. The capacitor discharges through $L$, building magnetic flux. Just as $v_C$ hits zero, current peaks—carrying maximum energy $\\tfrac{1}{2}LI_m^2$—so the inductor keeps pushing current, recharging the capacitor with **opposite polarity**!",
+        "This lossless ping-pong between electric field energy ($\\tfrac{1}{2}CV^2$) and magnetic field energy ($\\tfrac{1}{2}LI^2$) repeats forever as a pure sine wave at angular frequency $\\omega_0 = 1/\\sqrt{LC}$—the electrical twin of a frictionless mass on a spring.",
+        "Setting peak energies equal yields the tank's characteristic impedance: $V_m / I_m = \\sqrt{L/C}$."
+      ],
+      "assumptions": [
+        "Real inductors and capacitors always contain parasitic resistance, gradually damping free oscillations unless replenished by an active amplifier."
+      ],
+      "realWorldExamples": [
+        "Radio tuning tanks select a single carrier frequency by tuning $C$ to match an antenna's signal.",
+        "Inductive wireless chargers resonate LC coils to push energy efficiently across an air gap."
+      ],
+      "formulas": [
+        {
+          "title": "Natural LC Frequency",
+          "latex": "$$\\omega_0 = \\frac{1}{\\sqrt{LC}}, \\qquad f_0 = \\frac{1}{2\\pi\\sqrt{LC}}$$",
+          "explanation": "Frequency of undamped LC energy oscillation.",
+          "variables": [
+            {
+              "symbol": "f_0",
+              "meaning": "Natural frequency",
+              "unit": "Hz"
+            },
+            {
+              "symbol": "\\omega_0",
+              "meaning": "Angular frequency",
+              "unit": "rad/s"
+            }
+          ],
+          "derivation": [
+            "From $LC\\,d^2v/dt^2 + v = 0$, solutions are sinusoids with $\\omega_0 = 1/\\sqrt{LC}$."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Peak Current in an LC Tank",
+        "problem": "A $10\\text{ µF}$ capacitor charged to $10\\text{ V}$ connects to a $1.0\\text{ mH}$ ideal inductor. Find $f_0$ and peak current $I_m$.",
+        "steps": [
+          "$f_0 = 1/(2\\pi\\sqrt{10^{-3}\\cdot 10^{-5}}) = 1/(2\\pi\\cdot 10^{-4}) \\approx 1592\\text{ Hz}$.",
+          "Energy balance: $\\tfrac{1}{2}LI_m^2 = \\tfrac{1}{2}CV_m^2 \\implies I_m = V_m\\sqrt{C/L} = 10\\sqrt{0.01} = 1.0\\text{ A}$."
+        ],
+        "result": "f₀ ≈ 1.59 kHz, I_m = 1.0 A",
+        "interpretation": "Try setting R very low in the simulator above to see the ringing oscillate near 1.59 kHz!"
+      },
+      "misconceptions": [
+        "Misconception: Oscillations stop at $v_C = 0$ because the capacitor is empty. Correction: At that exact moment, 100% of the energy sits in the inductor's magnetic field, driving current forward."
+      ],
+      "takeaways": [
+        "LC circuits swap energy between $\\vec{E}$ and $\\vec{B}$ fields at $f_0 = 1/(2\\pi\\sqrt{LC})$.",
+        "Peak current equals $V_m\\sqrt{C/L}$.",
+        "Try setting $R$ low in the lab to witness sustained sinusoidal ringing."
+      ],
+      "demo": {
+        "demoId": "sim_rlc_transient",
+        "mode": "LIVE_SIMULATOR",
+        "title": "LC 振荡器中的能量交换",
+        "caption": "Adjust parameters to explore transient settling, time constants, and energy exchange.",
+        "assumptionNote": "Solved via VoltLab transient/AC engine or matched linear model.",
+        "params": [
+          {
+            "key": "v",
+            "label": "电压 V",
+            "unit": "V",
+            "min": 1.0,
+            "max": 20.0,
+            "defaultValue": 5.0,
+            "step": 0.5,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "r",
+            "label": "电阻 R",
+            "unit": "Ω",
+            "min": 5.0,
+            "max": 300.0,
+            "defaultValue": 40.0,
+            "step": 5.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "l_mh",
+            "label": "电感 L",
+            "unit": "mH",
+            "min": 5.0,
+            "max": 100.0,
+            "defaultValue": 20.0,
+            "step": 5.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "c_uf",
+            "label": "电容 C",
+            "unit": "µF",
+            "min": 1.0,
+            "max": 50.0,
+            "defaultValue": 10.0,
+            "step": 1.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m05_l05_q1",
+          "type": "NUMERIC",
+          "prompt": "Compute f₀ (in Hz) for L = 10 mH and C = 1.0 µF (round to nearest integer).",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 1592.0,
+          "numericUnit": "Hz",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$f_0 = 1/(2\\pi\\sqrt{10^{-8}}) = 1592\\text{ Hz}$."
+        },
+        {
+          "id": "phys_m05_l05_q2",
+          "type": "PREDICT",
+          "prompt": "When capacitor voltage reaches zero during ideal LC oscillation, where is the tank's energy?",
+          "options": [
+            "Dissipated as heat",
+            "100% stored in the inductor's magnetic field",
+            "Destroyed",
+            "Half in L, half in C"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Zero voltage gives zero $\\tfrac{1}{2}CV^2$, so current peaks with all energy in $\\tfrac{1}{2}LI^2$."
+        },
+        {
+          "id": "phys_m05_l05_q3",
+          "type": "MCQ",
+          "prompt": "Increasing BOTH L and C by 4× changes the resonant frequency f₀ to:",
+          "options": [
+            "4×",
+            "1/2×",
+            "1/4×",
+            "Unchanged"
+          ],
+          "correctIndex": 2,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$\\sqrt{4\\cdot 4} = 4$ in the denominator divides $f_0$ by 4."
+        }
+      ]
+    },
+    {
+      "id": "phys_m05_l06",
+      "moduleId": "phys_m05",
+      "moduleNumber": 5,
+      "orderInModule": 6,
+      "globalNumber": 46,
+      "title": "串联 RLC 与阻尼状态",
+      "summary": "Comparing damping ratio ζ across underdamped (ringing), critically damped (fastest smooth), and overdamped responses.",
+      "durationMinutes": 9,
+      "objectives": [
+        "Compute damping factor $\\alpha = R/(2L)$ and damping ratio $\\zeta = \\alpha/\\omega_0$.",
+        "Classify responses as underdamped ($\\zeta < 1$), critical ($\\zeta = 1$), or overdamped ($\\zeta > 1$).",
+        "Tune $R$ to eliminate overshoot without slowing response needlessly."
+      ],
+      "physicalExplanation": [
+        "Adding resistance $R$ into an LC loop drains oscillation energy every cycle. The resulting second-order differential equation balances magnetic inertia ($L$), restoring field ($C$), and friction ($R$). The dimensionless **damping ratio** $\\zeta = \\frac{R}{2}\\sqrt{\\frac{C}{L}}$ completely determines the waveform shape!",
+        "When **$\\zeta < 1$ (underdamped)**, inertia dominates and voltage overshoots and rings sinusoidally around its target. When **$\\zeta > 1$ (overdamped)**, friction dominates and the curve creeps sluggishly with zero overshoot.",
+        "Right on the razor edge **$\\zeta = 1$ (critically damped)**, the circuit settles to its final value in the **shortest possible time without overshooting**—the gold standard for analog meters, door closers, and clean digital buses."
+      ],
+      "assumptions": [
+        "Step overshoot grows rapidly as $\\zeta$ drops below $0.5$."
+      ],
+      "realWorldExamples": [
+        "PCB trace series termination resistors raise $\\zeta$ toward 0.7–1.0 to eliminate ringing on fast digital clock edges.",
+        "Car suspension dampers target near-critical damping so bumps settle without bouncing."
+      ],
+      "formulas": [
+        {
+          "title": "RLC Damping Ratio",
+          "latex": "$$\\zeta = \\frac{\\alpha}{\\omega_0} = \\frac{R}{2}\\sqrt{\\frac{C}{L}}, \\qquad R_{\\text{crit}} = 2\\sqrt{\\frac{L}{C}}$$",
+          "explanation": "Dimensionless parameter predicting ringing vs smooth settling.",
+          "variables": [
+            {
+              "symbol": "\\zeta",
+              "meaning": "Damping ratio",
+              "unit": "—"
+            },
+            {
+              "symbol": "R_{\\text{crit}}",
+              "meaning": "Critical damping resistance",
+              "unit": "Ω"
+            }
+          ],
+          "derivation": [
+            "Set $\\zeta = 1$ to solve $R_{\\text{crit}} = 2\\sqrt{L/C}$."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Finding Critical Damping Resistance",
+        "problem": "For $L = 20\\text{ mH}$ and $C = 10\\text{ µF}$, compute $R_{\\text{crit}}$ and classify $R = 40\\text{ Ω}$.",
+        "steps": [
+          "$L/C = 0.020/10^{-5} = 2000$.",
+          "$R_{\\text{crit}} = 2\\sqrt{2000} \\approx 89.4\\text{ Ω}$.",
+          "At $R = 40\\text{ Ω}$, $\\zeta = 40/89.4 \\approx 0.45 < 1$ (underdamped, visible overshoot!)."
+        ],
+        "result": "R_crit ≈ 89.4 Ω; R = 40 Ω is underdamped (ζ ≈ 0.45)",
+        "interpretation": "Raise R in the simulator to ~90 Ω and watch the ringing vanish!"
+      },
+      "misconceptions": [
+        "Misconception: Higher resistance always produces overshoot. Correction: Lower resistance creates overshoot; raising R *damps* oscillations."
+      ],
+      "takeaways": [
+        "$\\zeta < 1$: underdamped ringing; $\\zeta = 1$: critical (fastest smooth); $\\zeta > 1$: overdamped sluggish.",
+        "Critical resistance equals $2\\sqrt{L/C}$.",
+        "Series termination suppresses ringing on digital traces."
+      ],
+      "demo": {
+        "demoId": "sim_rlc_transient",
+        "mode": "LIVE_SIMULATOR",
+        "title": "串联 RLC 与阻尼状态",
+        "caption": "Adjust parameters to explore transient settling, time constants, and energy exchange.",
+        "assumptionNote": "Solved via VoltLab transient/AC engine or matched linear model.",
+        "params": [
+          {
+            "key": "v",
+            "label": "电压 V",
+            "unit": "V",
+            "min": 1.0,
+            "max": 20.0,
+            "defaultValue": 5.0,
+            "step": 0.5,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "r",
+            "label": "电阻 R",
+            "unit": "Ω",
+            "min": 5.0,
+            "max": 300.0,
+            "defaultValue": 40.0,
+            "step": 5.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "l_mh",
+            "label": "电感 L",
+            "unit": "mH",
+            "min": 5.0,
+            "max": 100.0,
+            "defaultValue": 20.0,
+            "step": 5.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "c_uf",
+            "label": "电容 C",
+            "unit": "µF",
+            "min": 1.0,
+            "max": 50.0,
+            "defaultValue": 10.0,
+            "step": 1.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m05_l06_q1",
+          "type": "NUMERIC",
+          "prompt": "Compute critical damping resistance R_crit (in Ω) for L = 100 mH and C = 10 µF.",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 200.0,
+          "numericUnit": "Ω",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$R_{\\text{crit}} = 2\\sqrt{0.1/10^{-5}} = 2\\sqrt{10000} = 200\\text{ Ω}$."
+        },
+        {
+          "id": "phys_m05_l06_q2",
+          "type": "PREDICT",
+          "prompt": "Which damping regime reaches steady state fastest WITHOUT overshooting?",
+          "options": [
+            "Underdamped (ζ = 0.2)",
+            "Critically damped (ζ = 1.0)",
+            "Overdamped (ζ = 3.0)",
+            "Undamped (ζ = 0)"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Critical damping is the exact boundary between ringing and sluggish settling."
+        },
+        {
+          "id": "phys_m05_l06_q3",
+          "type": "MCQ",
+          "prompt": "In a ringing series RLC step response, what happens if you increase R gradually?",
+          "options": [
+            "Ringing grows taller",
+            "Overshoot shrinks and eventually disappears",
+            "Frequency increases sharply",
+            "Final voltage drops to zero"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Higher R boosts $\\zeta$, draining oscillation energy faster."
+        }
+      ]
+    },
+    {
+      "id": "phys_m05_l07",
+      "moduleId": "phys_m05",
+      "moduleNumber": 5,
+      "orderInModule": 7,
+      "globalNumber": 47,
+      "title": "过冲、振铃与上升时间",
+      "summary": "Quantifying damped frequency $\\omega_d$, percent overshoot, and parasitic ringing hazards.",
+      "durationMinutes": 9,
+      "objectives": [
+        "Compute damped oscillation frequency $\\omega_d = \\omega_0\\sqrt{1-\\zeta^2}$.",
+        "Understand why peak voltage can nearly *double* during low-loss step switching.",
+        "Estimate rise time vs bandwidth tradeoff."
+      ],
+      "physicalExplanation": [
+        "When a step voltage hits a lightly damped RLC circuit ($\\zeta \\ll 1$), capacitor voltage rockets past $V_s$—approaching **$2 V_s$** as $R \\to 0$! That unexpected voltage doubling frequently destroys downstream chips if parasitic board inductance rings with ceramic input caps during hot-plugging.",
+        "Oscillations occur at the slightly slower **damped frequency** $\\omega_d = \\omega_0\\sqrt{1 - \\zeta^2}$, decaying inside an exponential envelope $\\pm e^{-\\alpha t}$.",
+        "For simple first-order RC filters, 10%–90% rise time links directly to bandwidth: $t_r \\approx \\frac{0.35}{f_{-3\\text{dB}}}$, explaining why fast square edges demand wide high-frequency bandwidth."
+      ],
+      "assumptions": [
+        "Hot-plug overshoot is especially severe with low-ESR ceramic capacitors; adding a small damped electrolytic or TVS diode absorbs the spike."
+      ],
+      "realWorldExamples": [
+        "USB hot-plugging events can ring a 5 V rail up to 9 V unless damped by input resistance or ferrite beads.",
+        "Oscilloscope probes include compensation trim caps to eliminate square-wave overshoot."
+      ],
+      "formulas": [
+        {
+          "title": "Rise Time & Percent Overshoot",
+          "latex": "$$t_r \\approx \\frac{0.35}{f_c}, \\qquad \\%OS = 100\\,e^{-\\pi\\zeta/\\sqrt{1-\\zeta^2}}$$",
+          "explanation": "Connects edge speed to bandwidth and damping ratio to peak overshoot.",
+          "variables": [
+            {
+              "symbol": "t_r",
+              "meaning": "10%–90% rise time",
+              "unit": "s"
+            },
+            {
+              "symbol": "\\%OS",
+              "meaning": "Peak overshoot above final value",
+              "unit": "%"
+            }
+          ],
+          "derivation": [
+            "At $\\zeta = 0$, $\\%OS = 100\\%$ (peaks at $2 V_s$!). At $\\zeta = 0.707$, $\\%OS \\approx 4.3\\%$."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Bandwidth Needed for a 3.5 ns Edge",
+        "problem": "Estimate the minimum bandwidth $f_c$ needed for a clean $3.5\\text{ ns}$ rise time.",
+        "steps": [
+          "$f_c \\approx 0.35 / 3.5\\times 10^{-9} = 100\\text{ MHz}$."
+        ],
+        "result": "f_c ≈ 100 MHz",
+        "interpretation": "That is why a 100 MHz scope shows sharp ~3.5 ns edges on fast digital logic."
+      },
+      "misconceptions": [
+        "Misconception: Peak step voltage in a passive RLC circuit can never exceed the battery voltage. Correction: Inductor inertia can ring capacitor voltage nearly to **2×** the supply voltage!"
+      ],
+      "takeaways": [
+        "Lightly damped RLC steps can overshoot nearly 100% (reaching ~$2V_s$).",
+        "Damped frequency is $\\omega_d = \\omega_0\\sqrt{1-\\zeta^2}$.",
+        "First-order rise time links to bandwidth via $t_r \\approx 0.35/f_c$."
+      ],
+      "demo": {
+        "demoId": "sim_rlc_transient",
+        "mode": "LIVE_SIMULATOR",
+        "title": "过冲、振铃与上升时间",
+        "caption": "Adjust parameters to explore transient settling, time constants, and energy exchange.",
+        "assumptionNote": "Solved via VoltLab transient/AC engine or matched linear model.",
+        "params": [
+          {
+            "key": "v",
+            "label": "电压 V",
+            "unit": "V",
+            "min": 1.0,
+            "max": 20.0,
+            "defaultValue": 5.0,
+            "step": 0.5,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "r",
+            "label": "电阻 R",
+            "unit": "Ω",
+            "min": 5.0,
+            "max": 300.0,
+            "defaultValue": 40.0,
+            "step": 5.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "l_mh",
+            "label": "电感 L",
+            "unit": "mH",
+            "min": 5.0,
+            "max": 100.0,
+            "defaultValue": 20.0,
+            "step": 5.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "c_uf",
+            "label": "电容 C",
+            "unit": "µF",
+            "min": 1.0,
+            "max": 50.0,
+            "defaultValue": 10.0,
+            "step": 1.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m05_l07_q1",
+          "type": "NUMERIC",
+          "prompt": "Estimate the 10%–90% rise time (in ns) of a 50 MHz first-order scope channel.",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 7.0,
+          "numericUnit": "ns",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$t_r \\approx 0.35 / 50\\times 10^6 = 7.0\\text{ ns}$."
+        },
+        {
+          "id": "phys_m05_l07_q2",
+          "type": "PREDICT",
+          "prompt": "Hot-plugging a 12 V supply onto a low-ESR ceramic cap via inductive cables can momentarily spike voltage up toward:",
+          "options": [
+            "6 V",
+            "12 V",
+            "24 V (nearly 2× V_s)",
+            "0 V"
+          ],
+          "correctIndex": 2,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "In an underdamped LC step, peak overshoot approaches 100%, nearly doubling $V_s$."
+        },
+        {
+          "id": "phys_m05_l07_q3",
+          "type": "MCQ",
+          "prompt": "How does adding damping affect the ringing frequency ω_d compared to ω_0?",
+          "options": [
+            "Increases ω_d above ω_0",
+            "Slightly lowers ω_d below ω_0",
+            "Leaves ω_d strictly equal",
+            "Makes ω_d negative"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$\\omega_d = \\omega_0\\sqrt{1-\\zeta^2}$ is always slightly smaller than $\\omega_0$."
+        }
+      ]
+    },
+    {
+      "id": "phys_m05_l08",
+      "moduleId": "phys_m05",
+      "moduleNumber": 5,
+      "orderInModule": 8,
+      "globalNumber": 48,
+      "title": "RC 微分器与积分器",
+      "summary": "Shaping square waves into spikes or triangles using short vs long RC time constants.",
+      "durationMinutes": 9,
+      "objectives": [
+        "Choose $\\tau \\ll T$ for differentiation (edge spike detector) vs $\\tau \\gg T$ for integration (averager).",
+        "Sketch output waveforms for square-wave input.",
+        "Link time-domain shaping directly to high-pass / low-pass frequency behavior."
+      ],
+      "physicalExplanation": [
+        "An RC pair acts completely differently depending on how $\\tau = RC$ compares to the input pulse width $T$. Taking output across **$R$** (high-pass) with **$\\tau \\ll T$** creates a **differentiator**: the capacitor charges almost instantaneously on each edge, outputting sharp positive/negative spikes tracking $dV_{\\text{in}}/dt$.",
+        "Taking output across **$C$** (low-pass) with **$\\tau \\gg T$** creates an **integrator**: voltage moves only along the linear initial slope of the exponential, converting square waves into smooth triangle waves and extracting average DC duty cycle (PWM → analog).",
+        "Time-domain wave shaping and frequency-domain filtering are two views of the exact same physics."
+      ],
+      "assumptions": [
+        "Passive RC integrators saturate cleanly toward $V_{\\text{in}}$ if pulse widths approach or exceed $\\tau$; active op-amp integrators eliminate that sag."
+      ],
+      "realWorldExamples": [
+        "PWM dimming/DAC filters average a 20 kHz square wave into smooth DC voltage using $\\tau \\gg T$.",
+        "Edge-trigger detectors feed short RC differentiators to turn level switches into brief reset pulses."
+      ],
+      "formulas": [
+        {
+          "title": "Condition for RC Shaping",
+          "latex": "$$\\text{Integrator: } \\tau \\gg T \\quad (v_{\\text{out}} \\approx \\frac{1}{RC}\\int v_{\\text{in}}\\,dt)$$",
+          "explanation": "Output across $C$ integrates input when period $T$ is much shorter than $\\tau$.",
+          "variables": [
+            {
+              "symbol": "T",
+              "meaning": "Signal pulse width/period",
+              "unit": "s"
+            },
+            {
+              "symbol": "\\tau",
+              "meaning": "RC time constant",
+              "unit": "s"
+            }
+          ],
+          "derivation": [
+            "When $v_C \\ll v_{\\text{in}}$, $i \\approx v_{\\text{in}}/R$, so $v_C = \\frac{1}{C}\\int i\\,dt$."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Filtering a 10 kHz PWM Signal",
+        "problem": "A $10\\text{ kHz}$ PWM signal has period $T = 0.1\\text{ ms}$. Pick $C$ with $R = 10\\text{ kΩ}$ so $\\tau = 20 T$.",
+        "steps": [
+          "Target $\\tau = 20 \\times 0.1\\text{ ms} = 2.0\\text{ ms}$.",
+          "$C = \\tau/R = 0.002 / 10000 = 200\\text{ nF}$ (use 220 nF)."
+        ],
+        "result": "C ≈ 220 nF (τ = 2.2 ms)",
+        "interpretation": "Output ripple drops dramatically while still responding in ~10 ms."
+      },
+      "misconceptions": [
+        "Misconception: A passive RC circuit integrates accurately at any frequency. Correction: Only signals much faster than $1/(2\\pi\\tau)$ stay on the linear ramp region."
+      ],
+      "takeaways": [
+        "Output across $C$ with $\\tau \\gg T$ acts as an integrator (low-pass).",
+        "Output across $R$ with $\\tau \\ll T$ acts as a differentiator (high-pass).",
+        "PWM-to-DC conversion relies on RC integration."
+      ],
+      "demo": {
+        "demoId": "sim_ac_rc_filter",
+        "mode": "LIVE_SIMULATOR",
+        "title": "RC 微分器与积分器",
+        "caption": "Adjust parameters to explore transient settling, time constants, and energy exchange.",
+        "assumptionNote": "Solved via VoltLab transient/AC engine or matched linear model.",
+        "params": [
+          {
+            "key": "r",
+            "label": "电阻 R",
+            "unit": "Ω",
+            "min": 100.0,
+            "max": 10000.0,
+            "defaultValue": 1000.0,
+            "step": 100.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "c_nf",
+            "label": "电容 C",
+            "unit": "nF",
+            "min": 10.0,
+            "max": 1000.0,
+            "defaultValue": 159.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "freq_hz",
+            "label": "频率 f",
+            "unit": "Hz",
+            "min": 50.0,
+            "max": 20000.0,
+            "defaultValue": 1000.0,
+            "step": 50.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m05_l08_q1",
+          "type": "PREDICT",
+          "prompt": "To turn a square wave into sharp edge spikes using a series C–R (output across R), choose:",
+          "options": [
+            "τ ≫ period T",
+            "τ ≪ period T",
+            "τ = 0 exactly",
+            "C = 0"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "A tiny $\\tau$ lets C charge immediately on each edge, spiking current across R."
+        },
+        {
+          "id": "phys_m05_l08_q2",
+          "type": "NUMERIC",
+          "prompt": "What τ (in ms) gives τ = 10T for a 1 kHz PWM signal (T = 1 ms)?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 10.0,
+          "numericUnit": "ms",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$10 \\times 1\\text{ ms} = 10\\text{ ms}$."
+        },
+        {
+          "id": "phys_m05_l08_q3",
+          "type": "MCQ",
+          "prompt": "Which practical application relies directly on an RC integrator?",
+          "options": [
+            "PWM-to-analog DC smoothing",
+            "Zero-ohm busbar",
+            "Transformer isolation",
+            "Battery balancing"
+          ],
+          "correctIndex": 0,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Averaging pulse trains into steady DC is passive integration."
+        }
+      ]
+    },
+    {
+      "id": "phys_m05_l09",
+      "moduleId": "phys_m05",
+      "moduleNumber": 5,
+      "orderInModule": 9,
+      "globalNumber": 49,
+      "title": "阶跃响应与脉冲保真度",
+      "summary": "Why finite bandwidth rounds square-wave corners and introduces droop (tilt) on long pulses.",
+      "durationMinutes": 9,
+      "objectives": [
+        "Link sharp pulse edges to high-frequency harmonics.",
+        "Explain why AC-coupling causes flat pulse tops to tilt downward (droop).",
+        "Select cutoff frequencies for clean pulse transmission."
+      ],
+      "physicalExplanation": [
+        "Fourier analysis reveals that a crisp square wave is built from a fundamental sine wave plus an infinite ladder of odd harmonics ($3f, 5f, 7f,\\dots$). Passing it through any real cable or filter strips away its highest harmonics—rounding sharp corners into exponential slopes.",
+        "Conversely, blocking low frequencies with an AC-coupling capacitor causes flat pulse tops to **droop (sag)** toward zero over duration $T$ with fractional tilt $\\Delta V/V \\approx T/\\tau$.",
+        "Maintaining crisp digital pulses demands preserving *both* low frequencies (no droop) and high frequencies (fast rise time)."
+      ],
+      "assumptions": [
+        "High-speed serial links (USB, PCIe) use pre-emphasis to boost high harmonics lost along copper traces."
+      ],
+      "realWorldExamples": [
+        "Scope probe compensation matches divider RC time constants so a 1 kHz calibration square wave shows flat tops and sharp corners."
+      ],
+      "formulas": [
+        {
+          "title": "Pulse Droop (AC Coupling)",
+          "latex": "$$\\frac{\\Delta V}{V} \\approx \\frac{T_{\\text{pulse}}}{\\tau}$$",
+          "explanation": "Approximate fractional tilt of a flat pulse top when $\\tau \\gg T_{\\text{pulse}}$.",
+          "variables": [
+            {
+              "symbol": "T_{\\text{pulse}}",
+              "meaning": "Pulse width",
+              "unit": "s"
+            },
+            {
+              "symbol": "\\tau",
+              "meaning": "Coupling RC time constant",
+              "unit": "s"
+            }
+          ],
+          "derivation": [
+            "Linear expansion of $e^{-T/\\tau} \\approx 1 - T/\\tau$."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Limiting Pulse Tilt to 2%",
+        "problem": "A $1\\text{ ms}$ pulse passes through an AC-coupled input. What minimum $\\tau$ keeps droop $\\le 2\\%$?",
+        "steps": [
+          "$T/\\tau \\le 0.02 \\implies \\tau \\ge 1\\text{ ms} / 0.02 = 50\\text{ ms}$."
+        ],
+        "result": "τ ≥ 50 ms",
+        "interpretation": "For $R_{\\text{in}} = 100\\text{ kΩ}$, pick $C \\ge 0.47\\text{ µF}$."
+      },
+      "misconceptions": [
+        "Misconception: Droop is caused by too little high-frequency bandwidth. Correction: Droop is a *low-frequency* loss (insufficient coupling cap); rounding is a *high-frequency* loss."
+      ],
+      "takeaways": [
+        "Rounded corners come from insufficient high-frequency bandwidth.",
+        "Sloping flat tops (droop) come from insufficient low-frequency coupling ($\\tau$ too small).",
+        "Fractional tilt approximates $T/\\tau$."
+      ],
+      "demo": {
+        "demoId": "sim_ac_rc_filter",
+        "mode": "LIVE_SIMULATOR",
+        "title": "阶跃响应与脉冲保真度",
+        "caption": "Adjust parameters to explore transient settling, time constants, and energy exchange.",
+        "assumptionNote": "Solved via VoltLab transient/AC engine or matched linear model.",
+        "params": [
+          {
+            "key": "r",
+            "label": "电阻 R",
+            "unit": "Ω",
+            "min": 100.0,
+            "max": 10000.0,
+            "defaultValue": 1000.0,
+            "step": 100.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "c_nf",
+            "label": "电容 C",
+            "unit": "nF",
+            "min": 10.0,
+            "max": 1000.0,
+            "defaultValue": 159.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "freq_hz",
+            "label": "频率 f",
+            "unit": "Hz",
+            "min": 50.0,
+            "max": 20000.0,
+            "defaultValue": 1000.0,
+            "step": 50.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m05_l09_q1",
+          "type": "NUMERIC",
+          "prompt": "If a 2 ms pulse passes through an AC-coupled stage with τ = 100 ms, estimate percent droop (in %).",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 2.0,
+          "numericUnit": "%",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$(2/100)\\times 100 = 2.0\\%$."
+        },
+        {
+          "id": "phys_m05_l09_q2",
+          "type": "PREDICT",
+          "prompt": "On an oscilloscope, a square wave with rounded rising edges indicates:",
+          "options": [
+            "Insufficient high-frequency response",
+            "Excessive voltage",
+            "Reversed probes",
+            "Too large a coupling cap"
+          ],
+          "correctIndex": 0,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Sharp edges require high-frequency harmonics."
+        },
+        {
+          "id": "phys_m05_l09_q3",
+          "type": "MCQ",
+          "prompt": "A square wave whose flat top slopes steadily downward indicates:",
+          "options": [
+            "High-pass coupling τ too small (low-frequency loss)",
+            "Shorted resistor",
+            "Inductor saturation",
+            "DC battery failure"
+          ],
+          "correctIndex": 0,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "The coupling cap charges slightly during the pulse, pulling output voltage back toward zero."
+        }
+      ]
+    },
+    {
+      "id": "phys_m05_l10",
+      "moduleId": "phys_m05",
+      "moduleNumber": 5,
+      "orderInModule": 10,
+      "globalNumber": 50,
+      "title": "定时电路与弛张振荡器",
+      "summary": "Combining hysteresis thresholds with RC charging to generate continuous clocks (555 & Schmitt triggers).",
+      "durationMinutes": 9,
+      "objectives": [
+        "Derive threshold charging duration $t = -\\tau\\ln(1 - V_{\\text{th}}/V_s)$.",
+        "Explain how hysteresis flips charging into discharging endlessly.",
+        "Predict frequency shifts when changing $R$ or $C$."
+      ],
+      "physicalExplanation": [
+        "A simple RC circuit settles once and stops—so how do electronic clocks run forever? Pair the RC capacitor with a **Schmitt trigger** or **555 timer** possessing *two* distinct voltage thresholds ($V_L$ and $V_H$).",
+        "The capacitor charges upward until hitting $V_H$, which flips the output LOW—immediately discharging the capacitor through $R$ until hitting $V_L$, flipping the output HIGH again. That endless exponential bounce creates a clean **relaxation oscillator**.",
+        "Because charging and discharging follow the same $RC$ curve, frequency scales cleanly as $f \\propto 1/(RC)$—and crucially stays largely independent of supply voltage $V_{CC}$ when thresholds track ratios of $V_{CC}$ (like $1/3$ and $2/3$ in the classic 555!)."
+      ],
+      "assumptions": [
+        "Capacitor tolerance and temperature drift limit RC oscillator accuracy to ~1–5%; quartz crystals handle precision timekeeping."
+      ],
+      "realWorldExamples": [
+        "Classic NE555 timers charge between $\\tfrac{1}{3}V_{CC}$ and $\\tfrac{2}{3}V_{CC}$, yielding period $T = 0.693(R_A + 2R_B)C$.",
+        "Op-amp astable multivibrators generate triangle + square waves simultaneously."
+      ],
+      "formulas": [
+        {
+          "title": "Time Between Two Thresholds",
+          "latex": "$$\\Delta t = RC\\,\\ln\\!\\left(\\frac{V_s - V_{\\text{start}}}{V_s - V_{\\text{end}}}\\right)$$",
+          "explanation": "Exact time for an exponential approaching $V_s$ to travel from $V_{\\text{start}}$ to $V_{\\text{end}}$.",
+          "variables": [
+            {
+              "symbol": "V_{\\text{start}}, V_{\\text{end}}",
+              "meaning": "Lower and upper switching thresholds",
+              "unit": "V"
+            }
+          ],
+          "derivation": [
+            "For 1/3 to 2/3 of $V_{CC}$: $\\ln\\frac{2/3}{1/3} = \\ln 2 \\approx 0.693$."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "555 Timer Discharge Half-Cycle",
+        "problem": "Compute discharge time from $\\tfrac{2}{3}V_{CC}$ to $\\tfrac{1}{3}V_{CC}$ for $R_B = 10\\text{ kΩ}$ and $C = 10\\text{ µF}$.",
+        "steps": [
+          "$t = 0.693 \\times 10\\,000 \\times 10\\times 10^{-6} = 0.0693\\text{ s} = 69.3\\text{ ms}$."
+        ],
+        "result": "t_low = 69.3 ms",
+        "interpretation": "Notice $V_{CC}$ cancels completely out of the timing ratio!"
+      },
+      "misconceptions": [
+        "Misconception: Raising supply voltage on a 555 timer dramatically speeds up its blink rate. Correction: Because thresholds are fixed fractions of $V_{CC}$ (1/3 and 2/3), supply voltage cancels out mathematically."
+      ],
+      "takeaways": [
+        "RC + hysteresis thresholds build self-sustaining relaxation oscillators.",
+        "Charge time between ratios uses $\\Delta t = RC\\ln\\frac{V_s - V_{\\text{start}}}{V_s - V_{\\text{end}}}$.",
+        "For precision clocks beyond ~1%, use quartz crystal resonators."
+      ],
+      "demo": {
+        "demoId": "sim_rc_transient",
+        "mode": "LIVE_SIMULATOR",
+        "title": "定时电路与弛张振荡器",
+        "caption": "Adjust parameters to explore transient settling, time constants, and energy exchange.",
+        "assumptionNote": "Solved via VoltLab transient/AC engine or matched linear model.",
+        "params": [
+          {
+            "key": "v",
+            "label": "电压 V",
+            "unit": "V",
+            "min": 1.0,
+            "max": 20.0,
+            "defaultValue": 5.0,
+            "step": 0.5,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "r",
+            "label": "电阻 R",
+            "unit": "Ω",
+            "min": 100.0,
+            "max": 10000.0,
+            "defaultValue": 1000.0,
+            "step": 100.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "c_uf",
+            "label": "电容 C",
+            "unit": "µF",
+            "min": 1.0,
+            "max": 100.0,
+            "defaultValue": 10.0,
+            "step": 1.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m05_l10_q1",
+          "type": "NUMERIC",
+          "prompt": "What is the time (in ms) for an RC cap to rise from 1/3 to 2/3 of V_CC when RC = 100 ms?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 69.3,
+          "numericUnit": "ms",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$100\\ln 2 \\approx 69.3\\text{ ms}$."
+        },
+        {
+          "id": "phys_m05_l10_q2",
+          "type": "MCQ",
+          "prompt": "Why is a classic 555 timer's oscillation frequency nearly independent of supply voltage V_CC?",
+          "options": [
+            "It uses an internal crystal",
+            "Its comparator thresholds (1/3 and 2/3) scale proportionally with V_CC, canceling it out",
+            "Current is fixed at 1 A",
+            "It blocks DC"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Ratiometric thresholds make charging time purely a function of R and C."
+        },
+        {
+          "id": "phys_m05_l10_q3",
+          "type": "PREDICT",
+          "prompt": "If you double C in an RC relaxation oscillator, its output frequency:",
+          "options": [
+            "Doubles",
+            "Halves",
+            "Quadruples",
+            "Stays fixed"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Since $T \\propto RC$, $f = 1/T$ cuts in half."
+        }
+      ]
+    }
+  ]
+}

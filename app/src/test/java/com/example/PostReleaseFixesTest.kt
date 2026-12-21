@@ -412,8 +412,9 @@ class PostReleaseFixesTest {
         composeTestRule.onAllNodesWithTag("ai_quick_settings_popup").fetchSemanticsNodes().isEmpty()
       }
       composeTestRule.onNodeWithTag("ai_header_bar").assertIsDisplayed()
+      composeTestRule.onNodeWithTag("ai_header_thread_title", useUnmergedTree = true).assertIsDisplayed()
       composeTestRule.onNodeWithTag("ai_input_field").assertIsDisplayed()
-      composeTestRule.onNodeWithText("Divider output is", substring = true).assertIsDisplayed()
+      assertTrue(composeTestRule.onAllNodesWithText("Divider output is", substring = true).fetchSemanticsNodes().size >= 2)
     } finally {
       runBlocking {
         prefsRepo.selectActiveProvider(AiProviderId.GEMINI)

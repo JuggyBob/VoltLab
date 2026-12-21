@@ -166,22 +166,38 @@ fun Color.toHexRgb(): String {
   return String.format(Locale.ROOT, "#%02X%02X%02X", r, g, b)
 }
 
+fun Color.toHexArgb(): String {
+  val a = (alpha * 255f).roundToInt().coerceIn(0, 255)
+  val r = (red * 255f).roundToInt().coerceIn(0, 255)
+  val g = (green * 255f).roundToInt().coerceIn(0, 255)
+  val b = (blue * 255f).roundToInt().coerceIn(0, 255)
+  return if (a == 255) {
+    String.format(Locale.ROOT, "#%02X%02X%02X", r, g, b)
+  } else {
+    String.format(Locale.ROOT, "#%02X%02X%02X%02X", a, r, g, b)
+  }
+}
+
+private fun isAsciiHexDigit(ch: Char): Boolean =
+  ch in '0'..'9' || ch in 'a'..'f' || ch in 'A'..'F'
+
 fun parseHexRgb(input: String): Color? {
   val cleaned = input.trim().removePrefix("#")
+  if (cleaned.isEmpty() || !cleaned.all(::isAsciiHexDigit)) return null
   return when (cleaned.length) {
     3 -> {
-      val r = cleaned[0].digitToIntOrNull(16) ?: return null
-      val g = cleaned[1].digitToIntOrNull(16) ?: return null
-      val b = cleaned[2].digitToIntOrNull(16) ?: return null
+      val r = cleaned[0].digitToInt(16)
+      val g = cleaned[1].digitToInt(16)
+      val b = cleaned[2].digitToInt(16)
       val expanded = (r * 0x11L shl 16) or (g * 0x11L shl 8) or (b * 0x11L)
       Color(0xFF000000L or expanded)
     }
     6 -> {
-      val rgb = cleaned.toLongOrNull(16) ?: return null
+      val rgb = cleaned.toLong(16)
       Color(0xFF000000L or rgb)
     }
     8 -> {
-      val argb = cleaned.toLongOrNull(16) ?: return null
+      val argb = cleaned.toLong(16)
       Color(argb)
     }
     else -> null

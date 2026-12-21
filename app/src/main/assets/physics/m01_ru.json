@@ -1,0 +1,1857 @@
+{
+  "language": "ru",
+  "moduleId": "phys_m01",
+  "moduleNumber": 1,
+  "lessons": [
+    {
+      "id": "phys_m01_l01",
+      "moduleId": "phys_m01",
+      "moduleNumber": 1,
+      "orderInModule": 1,
+      "globalNumber": 1,
+      "title": "Электрический заряд и строение вещества",
+      "summary": "Quantized charge, protons, electrons, conservation, and why neutrality governs everyday matter.",
+      "durationMinutes": 8,
+      "objectives": [
+        "Define electric charge as a conserved, quantized intrinsic property of subatomic particles.",
+        "Distinguish positively charged protons, negatively charged electrons, and net atomic ionization.",
+        "Convert between coulombs of charge and discrete counts of elementary charges."
+      ],
+      "physicalExplanation": [
+        "Every macroscopic object is built from atoms containing a dense nucleus of protons and neutrons surrounded by a cloud of electrons. Protons carry a positive charge of $+e$ and electrons carry an equal and opposite charge of $-e$, where $e \\approx 1.602\\times 10^{-19}\\text{ C}$. Because neutrons have zero net charge, a neutral atom holds exactly as many electrons as protons.",
+        "Electric charge is strictly quantized in electronics: any free charge transferred through a wire, capacitor plate, or semiconductor junction is an integer multiple of $e$. It is also globally conserved—charge cannot be created or destroyed in chemical or electrical reactions, only separated or redistributed between bodies.",
+        "In conductors such as copper, the outermost valence electrons are loosely bound to individual atoms and form a mobile sea of conduction electrons. Even a tiny net imbalance—less than one extra electron per trillion atoms—produces enormous electrostatic forces because the electromagnetic interaction is roughly $10^{36}$ times stronger than gravity between two electrons."
+      ],
+      "assumptions": [
+        "The elementary charge $e$ applies to all isolated charges in ordinary electronics (fractional quark charges are confined inside nucleons).",
+        "Macroscopic circuit equations treat charge as a smooth continuum because typical currents move $\\sim 10^{16}$ electrons per second per milliampere."
+      ],
+      "realWorldExamples": [
+        "Static shocks from walking across a carpet arise from transferring roughly $10^{13}$ electrons, creating kilovolt potentials with tiny energy.",
+        "Lithium-ion battery charging redistributes electrons through the external wire while $\\text{Li}^+$ ions carry equal charge inside the electrolyte."
+      ],
+      "formulas": [
+        {
+          "title": "Quantization of Charge",
+          "latex": "$$Q = n \\cdot e$$",
+          "explanation": "Any observable free electric charge is an integer multiple of the elementary charge.",
+          "variables": [
+            {
+              "symbol": "Q",
+              "meaning": "Net electric charge",
+              "unit": "C"
+            },
+            {
+              "symbol": "n",
+              "meaning": "Signed integer count of excess/deficit charges",
+              "unit": "—"
+            },
+            {
+              "symbol": "e",
+              "meaning": "Elementary charge $1.602\\times 10^{-19}$",
+              "unit": "C"
+            }
+          ],
+          "derivation": [
+            "Assign $+1$ for a missing electron (ion) and $-1$ for an excess electron.",
+            "Multiply the integer count $n$ by $e$."
+          ]
+        },
+        {
+          "title": "Charge Conservation",
+          "latex": "$$\\sum Q_{\\text{initial}} = \\sum Q_{\\text{final}}$$",
+          "explanation": "In any isolated system, total net charge remains constant even when positive and negative charges separate.",
+          "variables": [
+            {
+              "symbol": "Q_{\\text{initial}}",
+              "meaning": "Total initial charge",
+              "unit": "C"
+            },
+            {
+              "symbol": "Q_{\\text{final}}",
+              "meaning": "Total final charge",
+              "unit": "C"
+            }
+          ],
+          "derivation": [
+            "Charges always appear in equal and opposite pairs when separating neutral matter."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Counting Electrons in a DC Pulse",
+        "problem": "A $2.0\\text{ mA}$ current flows for $5.0\\text{ s}$ into a capacitor. How much charge arrives, and how many electrons does that represent?",
+        "steps": [
+          "Compute total charge: $Q = I \\cdot t = 0.002\\text{ A} \\times 5.0\\text{ s} = 0.010\\text{ C}$.",
+          "Divide by elementary charge: $n = Q / e = 0.010 / 1.602\\times 10^{-19}$."
+        ],
+        "result": "Q = 0.010 C, n ≈ 6.24e+16 electrons",
+        "interpretation": "Because $e$ is extraordinarily small, even a modest milliampere pulse moves tens of quadrillions of electrons."
+      },
+      "misconceptions": [
+        "Misconception: Electrons are used up inside a light bulb or resistor. Correction: Charge is conserved; the same number of electrons leave a resistor per second as enter it, but at lower electric potential energy.",
+        "Misconception: Neutral conductors contain no charges. Correction: They contain vast equal populations of positive nuclei and negative electrons that cancel macroscopically."
+      ],
+      "takeaways": [
+        "Charge comes in two polarities ($+$ and $-$) and is quantized in multiples of $e = 1.602\\times 10^{-19}\\text{ C}$.",
+        "Total charge is strictly conserved in every electrical circuit and physical process.",
+        "A tiny fractional imbalance of charge produces large macroscopic electric forces."
+      ],
+      "demo": {
+        "demoId": "model_coulomb_field",
+        "mode": "CONCEPTUAL_MODEL",
+        "title": "Электрический заряд и строение вещества",
+        "caption": "Adjust charge magnitudes and sign to observe attraction vs repulsion and midpoint field.",
+        "assumptionNote": "Conceptual point-charge model in vacuum; neglects atomic shielding and quantum orbitals.",
+        "params": [
+          {
+            "key": "q1_nc",
+            "label": "Заряд q₁",
+            "unit": "nC",
+            "min": -10.0,
+            "max": 10.0,
+            "defaultValue": 4.0,
+            "step": 0.5,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "q2_nc",
+            "label": "Заряд q₂",
+            "unit": "nC",
+            "min": -10.0,
+            "max": 10.0,
+            "defaultValue": -4.0,
+            "step": 0.5,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "d_cm",
+            "label": "Расстояние d",
+            "unit": "cm",
+            "min": 2.0,
+            "max": 30.0,
+            "defaultValue": 10.0,
+            "step": 1.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m01_l01_q1",
+          "type": "MCQ",
+          "prompt": "Which statement correctly describes charge conservation in a closed resistive circuit?",
+          "options": [
+            "Electrons are consumed as heat inside the resistor",
+            "Equal charge enters and leaves the resistor per second while losing potential energy",
+            "Protons flow from positive to negative inside copper wire",
+            "Charge disappears once voltage reaches ground"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Charge is conserved; energy—not charge—is converted to heat inside the resistor."
+        },
+        {
+          "id": "phys_m01_l01_q2",
+          "type": "NUMERIC",
+          "prompt": "How many coulombs of charge are transferred by a steady 10 mA current in 4.0 seconds?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 0.04,
+          "numericUnit": "C",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Using $Q = I\\cdot t = 0.010\\text{ A}\\times 4.0\\text{ s} = 0.040\\text{ C}$."
+        },
+        {
+          "id": "phys_m01_l01_q3",
+          "type": "PREDICT",
+          "prompt": "If a neutral copper sphere loses $5\\times 10^{12}$ electrons, its net charge is:",
+          "options": [
+            "Negative",
+            "Zero",
+            "Positive ($+8.01\\times 10^{-7}\\text{ C}$)",
+            "Infinite"
+          ],
+          "correctIndex": 2,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Removing negatively charged electrons leaves an equal net positive charge: $Q = +(5\\times 10^{12})(1.602\\times 10^{-19}\\text{ C}) \\approx +8.01\\times 10^{-7}\\text{ C}$."
+        }
+      ]
+    },
+    {
+      "id": "phys_m01_l02",
+      "moduleId": "phys_m01",
+      "moduleNumber": 1,
+      "orderInModule": 2,
+      "globalNumber": 2,
+      "title": "Электрическая сила и электрические поля",
+      "summary": "Coulomb's inverse-square law, field vectors, superposition, and how fields transmit force through space.",
+      "durationMinutes": 9,
+      "objectives": [
+        "Apply Coulomb's law to compute the magnitude and direction of electrostatic force.",
+        "Explain the physical meaning of the electric field vector $\\vec{E} = \\vec{F}/q_0$.",
+        "Use superposition to find the net electric field from multiple source charges."
+      ],
+      "physicalExplanation": [
+        "Two stationary point charges exert equal and opposite forces on one another along the line joining them. Coulomb's law shows that this force is proportional to the product of the charge magnitudes and inversely proportional to the square of their separation $r$. Like charges repel; opposite charges attract.",
+        "Rather than imagining mysterious action at a distance, physics introduces the electric field $\\vec{E}$: every source charge alters the surrounding space, and any test charge $q_0$ placed there experiences a local force $\\vec{F} = q_0 \\vec{E}$. By convention, field lines point away from positive charges and toward negative charges.",
+        "Because Maxwell's equations are linear in vacuum, electric fields obey superposition: the total field at any point is simply the vector sum of the fields produced by every individual charge. Inside a circuit, this field—not instantaneous particle collisions—propagates along conductors at a large fraction of the speed of light to drive current."
+      ],
+      "assumptions": [
+        "Coulomb's law assumes stationary (or slowly moving) point charges in a uniform, linear dielectric medium.",
+        "Real macroscopic conductors redistribute surface charge until the static interior field drops to zero."
+      ],
+      "realWorldExamples": [
+        "Capacitive touchscreens detect how your finger distorts the localized fringing electric field above glass electrodes.",
+        "Electrostatic precipitators use strong electric fields to charge and capture smoke particles from industrial exhaust."
+      ],
+      "formulas": [
+        {
+          "title": "Coulomb's Law",
+          "latex": "$$F = \\frac{1}{4\\pi\\varepsilon_0}\\frac{|q_1 q_2|}{r^2}$$",
+          "explanation": "Magnitude of the electrostatic force between two point charges in vacuum.",
+          "variables": [
+            {
+              "symbol": "F",
+              "meaning": "Force magnitude",
+              "unit": "N"
+            },
+            {
+              "symbol": "\\varepsilon_0",
+              "meaning": "Vacuum permittivity $8.854\\times 10^{-12}$",
+              "unit": "F/m"
+            },
+            {
+              "symbol": "q_1, q_2",
+              "meaning": "Charges",
+              "unit": "C"
+            },
+            {
+              "symbol": "r",
+              "meaning": "Center-to-center distance",
+              "unit": "m"
+            }
+          ],
+          "derivation": [
+            "The factor $k_e = 1/(4\\pi\\varepsilon_0) \\approx 8.988\\times 10^9\\text{ N}\\cdot\\text{m}^2/\\text{C}^2$ arises from spherical symmetry in 3D space."
+          ]
+        },
+        {
+          "title": "Electric Field",
+          "latex": "$$\\vec{E} = \\frac{\\vec{F}}{q_0}$$",
+          "explanation": "Force per unit positive test charge at a point in space.",
+          "variables": [
+            {
+              "symbol": "\\vec{E}",
+              "meaning": "Electric field vector",
+              "unit": "N/C or V/m"
+            },
+            {
+              "symbol": "\\vec{F}",
+              "meaning": "Electrostatic force",
+              "unit": "N"
+            },
+            {
+              "symbol": "q_0",
+              "meaning": "Small positive test charge",
+              "unit": "C"
+            }
+          ],
+          "derivation": [
+            "Make $q_0$ vanishingly small so it does not disturb the source charges creating $\\vec{E}$."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Force Between Two 4 nC Charges",
+        "problem": "Two charges $q_1 = +4\\text{ nC}$ and $q_2 = -4\\text{ nC}$ sit $10\\text{ cm}$ apart in air. Find the attractive force and the midpoint electric field.",
+        "steps": [
+          "Convert units: $r = 0.10\\text{ m}$, $q_1 = +4\\times 10^{-9}\\text{ C}$, $q_2 = -4\\times 10^{-9}\\text{ C}$.",
+          "Force: $F = k_e |q_1 q_2|/r^2 = 8.988\\times 10^9 \\times 1.6\\times 10^{-17} / 0.01 = 14.38\\text{ µN}$ (attractive).",
+          "At midpoint ($r/2 = 0.05\\text{ m}$), both fields point toward $q_2$, so they add: $E = 2 k_e |q| / (0.05)^2 = 28760\\text{ V/m}$."
+        ],
+        "result": "F = 14.38 µN (attractive), E_mid = 28760 V/m",
+        "interpretation": "Opposite charges reinforce each other's electric field in the gap between them."
+      },
+      "misconceptions": [
+        "Misconception: Halving distance doubles electric force. Correction: Because of the inverse-square law ($1/r^2$), halving distance multiplies force by four.",
+        "Misconception: Zero electric field means zero charges exist nearby. Correction: Two equal positive charges create $E = 0$ at their exact midpoint via vector cancellation."
+      ],
+      "takeaways": [
+        "Electrostatic force obeys the inverse-square law $F \\propto |q_1 q_2|/r^2$.",
+        "Electric field $\\vec{E} = \\vec{F}/q_0$ has identical units $\\text{N/C} = \\text{V/m}$.",
+        "Fields add vectorially by superposition; opposite charges reinforce field strength between them."
+      ],
+      "demo": {
+        "demoId": "model_coulomb_field",
+        "mode": "CONCEPTUAL_MODEL",
+        "title": "Электрическая сила и электрические поля",
+        "caption": "Vary q₁, q₂, and separation d to observe how force falls as 1/d² and midpoint field responds.",
+        "assumptionNote": "Electrostatic vacuum point-charge model; ignores magnetic effects from moving charges.",
+        "params": [
+          {
+            "key": "q1_nc",
+            "label": "Заряд q₁",
+            "unit": "nC",
+            "min": -10.0,
+            "max": 10.0,
+            "defaultValue": 4.0,
+            "step": 0.5,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "q2_nc",
+            "label": "Заряд q₂",
+            "unit": "nC",
+            "min": -10.0,
+            "max": 10.0,
+            "defaultValue": -4.0,
+            "step": 0.5,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "d_cm",
+            "label": "Расстояние d",
+            "unit": "cm",
+            "min": 2.0,
+            "max": 30.0,
+            "defaultValue": 10.0,
+            "step": 1.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m01_l02_q1",
+          "type": "MCQ",
+          "prompt": "If the distance between two point charges is tripled, the Coulomb force becomes:",
+          "options": [
+            "3× stronger",
+            "1/3 as strong",
+            "1/9 as strong",
+            "Unchanged"
+          ],
+          "correctIndex": 2,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Force scales as $1/r^2$, so tripling $r$ reduces $F$ by $3^2 = 9$."
+        },
+        {
+          "id": "phys_m01_l02_q2",
+          "type": "NUMERIC",
+          "prompt": "What is the force magnitude (in µN) between +4 nC and -4 nC separated by 10 cm?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 14.38,
+          "numericUnit": "µN",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$F = 8.988\\times 10^9 \\times (4\\times 10^{-9})^2 / 0.1^2 \\approx 14.38\\text{ µN}$."
+        },
+        {
+          "id": "phys_m01_l02_q3",
+          "type": "FORMULA",
+          "prompt": "Which formula gives the electric field magnitude from a single point charge $q$?",
+          "options": [
+            "$E = k_e q / r$",
+            "$E = k_e |q| / r^2$",
+            "$E = k_e q^2 / r$",
+            "$E = q r / k_e$"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Dividing Coulomb's law $F = k_e |q q_0|/r^2$ by $q_0$ yields $E = k_e |q|/r^2$."
+        }
+      ]
+    },
+    {
+      "id": "phys_m01_l03",
+      "moduleId": "phys_m01",
+      "moduleNumber": 1,
+      "orderInModule": 3,
+      "globalNumber": 3,
+      "title": "Электрический потенциал и напряжение",
+      "summary": "Voltage as potential energy per unit charge, equipotentials, and why only differences matter.",
+      "durationMinutes": 8,
+      "objectives": [
+        "Relate voltage (potential difference) to work and electric potential energy per unit charge.",
+        "Explain why a reference node (ground) is required and why potential is always relative.",
+        "Connect electric field strength to the spatial gradient of voltage ($E = -dV/dx$)."
+      ],
+      "physicalExplanation": [
+        "Moving a positive charge against an electric field requires mechanical or chemical work, just as lifting a mass against gravity stores gravitational potential energy. Electric potential $V$ is defined as this electric potential energy divided by the charge magnitude: $V = U/q$, measured in volts ($1\\text{ V} = 1\\text{ J/C}$).",
+        "Crucially, only potential *differences* $\\Delta V = V_B - V_A$ have physical meaning in circuit behavior. Assigning $0\\text{ V}$ to a circuit's ground node is like choosing sea level for altitude: shifting every node in an isolated circuit up by $+100\\text{ V}$ does not change any branch current.",
+        "Electric field and voltage are two faces of the same physics: the electric field points in the direction of steepest *decrease* in electric potential, with magnitude $E = -dV/dx$. In a uniform gap of width $d$ with voltage $V$ across it, the field is simply $E = V/d$, directly explaining dielectric breakdown in thin insulators."
+      ],
+      "assumptions": [
+        "Scalar potential $V$ uniquely defines $\\vec{E} = -\\nabla V$ only in electrostatic or quasi-static regions where changing magnetic flux is negligible.",
+        "When strong time-varying magnetic fields thread a loop, voltage around a closed path becomes path-dependent (Faraday induction)."
+      ],
+      "realWorldExamples": [
+        "A 1.5 V AA cell performs $1.5\\text{ J}$ of chemical work on every coulomb of charge pushed from its negative to positive terminal.",
+        "Printed circuit board clearance rules limit $V/d$ so the electric field stays safely below air's dielectric breakdown ($\\sim 3\\text{ kV/mm}$)."
+      ],
+      "formulas": [
+        {
+          "title": "Potential Difference",
+          "latex": "$$\\Delta V = \\frac{\\Delta U}{q} = -\\int_A^B \\vec{E}\\cdot d\\vec{\\ell}$$",
+          "explanation": "Energy transferred per unit charge moving between two points A and B.",
+          "variables": [
+            {
+              "symbol": "\\Delta V",
+              "meaning": "Voltage / potential difference",
+              "unit": "V (J/C)"
+            },
+            {
+              "symbol": "\\Delta U",
+              "meaning": "Change in potential energy",
+              "unit": "J"
+            },
+            {
+              "symbol": "q",
+              "meaning": "Charge",
+              "unit": "C"
+            },
+            {
+              "symbol": "\\vec{E}",
+              "meaning": "Electric field",
+              "unit": "V/m"
+            }
+          ],
+          "derivation": [
+            "Work done against $\\vec{E}$ is $W = -q\\int \\vec{E}\\cdot d\\vec{\\ell}$.",
+            "Divide by $q$ to make the quantity independent of the test charge."
+          ]
+        },
+        {
+          "title": "Field from Uniform Potential",
+          "latex": "$$E = \\frac{V}{d}$$",
+          "explanation": "Magnitude of a uniform electric field between parallel plates separated by distance $d$.",
+          "variables": [
+            {
+              "symbol": "E",
+              "meaning": "Electric field strength",
+              "unit": "V/m"
+            },
+            {
+              "symbol": "V",
+              "meaning": "Potential difference",
+              "unit": "V"
+            },
+            {
+              "symbol": "d",
+              "meaning": "Separation distance",
+              "unit": "m"
+            }
+          ],
+          "derivation": [
+            "Integrate constant $E$ over length $d$: $V = E\\cdot d$, then solve for $E$."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Energy Delivered by a 9 V Battery & Field Across an Insulator",
+        "problem": "A 9 V battery transfers $2.5\\text{ C}$ of charge through a lamp. Also compute the electric field if 12 V sits across a $0.5\\text{ mm}$ dielectric film.",
+        "steps": [
+          "Energy: $U = q \\cdot V = 2.5\\text{ C} \\times 9\\text{ V} = 22.5\\text{ J}$.",
+          "Field: $E = V / d = 12\\text{ V} / 0.0005\\text{ m} = 24{,}000\\text{ V/m} = 24\\text{ kV/m}$."
+        ],
+        "result": "U = 22.5 J, E = 24 kV/m",
+        "interpretation": "Even modest low-voltage supplies create tens of kilovolts per meter across sub-millimeter gaps."
+      },
+      "misconceptions": [
+        "Misconception: Voltage flows through a wire. Correction: Current flows *through* a component; voltage is a difference measured *across* two points.",
+        "Misconception: High voltage alone is always identical to high energy. Correction: A static spark can exceed 10 kV yet carry microjoules of energy because total charge $q$ is tiny."
+      ],
+      "takeaways": [
+        "One volt equals one joule of energy per coulomb of charge ($1\\text{ V} = 1\\text{ J/C}$).",
+        "Only voltage differences $\\Delta V$ drive charges; ground is a chosen zero reference.",
+        "Electric field is the negative spatial gradient of potential ($E = V/d$ in uniform gaps)."
+      ],
+      "demo": {
+        "demoId": "model_capacitor_field",
+        "mode": "CONCEPTUAL_MODEL",
+        "title": "Электрический потенциал и напряжение",
+        "caption": "Change voltage V and plate spacing d to see how electric field strength E = V/d changes.",
+        "assumptionNote": "Uniform field assumption ignores edge fringing around finite-width plates.",
+        "params": [
+          {
+            "key": "v",
+            "label": "Напряжение V",
+            "unit": "V",
+            "min": 1.0,
+            "max": 50.0,
+            "defaultValue": 12.0,
+            "step": 1.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "area_cm2",
+            "label": "Площадь A",
+            "unit": "cm²",
+            "min": 10.0,
+            "max": 500.0,
+            "defaultValue": 100.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "d_mm",
+            "label": "Зазор d",
+            "unit": "mm",
+            "min": 0.2,
+            "max": 5.0,
+            "defaultValue": 1.0,
+            "step": 0.1,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "er",
+            "label": "Проницаемость ε_r",
+            "unit": "",
+            "min": 1.0,
+            "max": 12.0,
+            "defaultValue": 4.0,
+            "step": 0.5,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m01_l03_q1",
+          "type": "NUMERIC",
+          "prompt": "How many joules of energy does a 12 V battery impart to 3.5 C of charge?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 42.0,
+          "numericUnit": "J",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$U = qV = 3.5\\text{ C}\\times 12\\text{ V} = 42\\text{ J}$."
+        },
+        {
+          "id": "phys_m01_l03_q2",
+          "type": "PREDICT",
+          "prompt": "What happens to the current in an isolated battery-resistor loop if you redefine the reference node from the negative terminal to the positive terminal?",
+          "options": [
+            "Current reverses direction",
+            "Current drops to zero",
+            "Current stays identical; only node voltage labels shift",
+            "Power doubles"
+          ],
+          "correctIndex": 2,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Current depends solely on potential *differences* across elements, never on the arbitrary zero reference."
+        },
+        {
+          "id": "phys_m01_l03_q3",
+          "type": "NUMERIC",
+          "prompt": "Compute the uniform electric field (in V/m) between two plates 2.0 mm apart with 10 V across them.",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 5000.0,
+          "numericUnit": "V/m",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$E = V/d = 10 / 0.002 = 5000\\text{ V/m}$."
+        }
+      ]
+    },
+    {
+      "id": "phys_m01_l04",
+      "moduleId": "phys_m01",
+      "moduleNumber": 1,
+      "orderInModule": 4,
+      "globalNumber": 4,
+      "title": "Электрический ток и дрейфовая скорость",
+      "summary": "Rate of charge flow, conventional current vs electron drift, and why signals travel near light speed.",
+      "durationMinutes": 9,
+      "objectives": [
+        "Define electric current as net charge crossing a surface per unit time ($I = dQ/dt$).",
+        "Distinguish conventional current direction from physical electron drift direction in metals.",
+        "Calculate microscopic drift velocity and contrast it with electromagnetic signal propagation speed."
+      ],
+      "physicalExplanation": [
+        "Electric current $I$ measures the rate at which net electric charge crosses a cross-sectional boundary: $1\\text{ A} = 1\\text{ C/s}$. By historical convention set before the electron's discovery, conventional current points in the direction positive charges *would* move—from higher potential ($+$) to lower potential ($-$). In metallic wires, the actual mobile carriers are negatively charged electrons drifting in the opposite direction.",
+        "Even without a voltage applied, free electrons in copper bounce randomly at thermal/Fermi speeds around $10^6\\text{ m/s}$, producing zero net current. Applying an electric field superimposes a tiny average drift velocity $v_d$ along the wire, much like wind gently shifting a swirling swarm of mosquitoes.",
+        "Surprisingly, $v_d$ in everyday copper wiring is slower than a snail—under $0.1\\text{ mm/s}$ at $1\\text{ A}$! Lamps light up instantaneously because the electric field wave travels down the wire at roughly $0.5c$ to $0.9c$, nudging *all* electrons throughout the conductor into motion almost simultaneously."
+      ],
+      "assumptions": [
+        "In electrolytes, plasmas, and semiconductors, *both* positive ions/holes and negative electrons can contribute to net current.",
+        "Current density $J = I/A$ is assumed uniform across the wire cross-section at DC (at high AC frequencies, skin effect crowds current near the surface)."
+      ],
+      "realWorldExamples": [
+        "A 1 mm² copper wire carrying 1 A pushes electrons at only $0.074\\text{ mm/s}$, yet the switch signal propagates at $\\sim 2\\times 10^8\\text{ m/s}$.",
+        "PCB trace width calculators limit current density $J$ so resistive heating does not overheat thin copper foil."
+      ],
+      "formulas": [
+        {
+          "title": "Macroscopic Current",
+          "latex": "$$I = \\frac{dQ}{dt}$$",
+          "explanation": "Instantaneous rate of net charge flow past a cross-section.",
+          "variables": [
+            {
+              "symbol": "I",
+              "meaning": "Electric current",
+              "unit": "A (C/s)"
+            },
+            {
+              "symbol": "Q",
+              "meaning": "Net charge",
+              "unit": "C"
+            },
+            {
+              "symbol": "t",
+              "meaning": "Time",
+              "unit": "s"
+            }
+          ],
+          "derivation": [
+            "For steady DC current, this simplifies to $I = Q/t$."
+          ]
+        },
+        {
+          "title": "Microscopic Drift Current",
+          "latex": "$$I = n q A v_d$$",
+          "explanation": "Connects macroscopic current to carrier density, charge, cross-sectional area, and drift speed.",
+          "variables": [
+            {
+              "symbol": "n",
+              "meaning": "Mobile carrier density",
+              "unit": "m⁻³"
+            },
+            {
+              "symbol": "q",
+              "meaning": "Carrier charge magnitude",
+              "unit": "C"
+            },
+            {
+              "symbol": "A",
+              "meaning": "Cross-sectional area",
+              "unit": "m²"
+            },
+            {
+              "symbol": "v_d",
+              "meaning": "Average drift velocity",
+              "unit": "m/s"
+            }
+          ],
+          "derivation": [
+            "In time $\\Delta t$, carriers travel $v_d \\Delta t$, sweeping volume $A v_d \\Delta t$.",
+            "Total charge crossing is $\\Delta Q = n q A v_d \\Delta t$; divide by $\\Delta t$."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Drift Velocity in a Copper Wire",
+        "problem": "A $1.0\\text{ mm}^2$ copper wire ($n = 8.49\\times 10^{28}\\text{ m}^{-3}$) carries $1.0\\text{ A}$. Compute the electron drift speed $v_d$.",
+        "steps": [
+          "Convert area: $A = 1.0\\text{ mm}^2 = 1.0\\times 10^{-6}\\text{ m}^2$.",
+          "Solve $v_d = I / (n e A) = 1.0 / (8.49\\times 10^{28} \\times 1.602\\times 10^{-19} \\times 10^{-6}) = 0.000074\\text{ m/s}$."
+        ],
+        "result": "v_d ≈ 0.074 mm/s",
+        "interpretation": "An individual electron would take nearly 4 hours to drift just 1 meter down the wire!"
+      },
+      "misconceptions": [
+        "Misconception: Electrons sprint from a switch to a bulb at the speed of light. Correction: The electric field wave propagates near light speed, while electrons themselves drift at fractions of a millimeter per second.",
+        "Misconception: Current slows down after passing a resistor. Correction: Steady-state current is identical before and after a single series resistor."
+      ],
+      "takeaways": [
+        "Current is the rate of charge flow ($1\\text{ A} = 1\\text{ C/s}$).",
+        "Conventional current flows from $+$ to $-$; electrons drift opposite to $\\vec{E}$.",
+        "Drift velocity is sub-mm/s, while the electric field propagates near the speed of light."
+      ],
+      "demo": {
+        "demoId": "model_conductor_drift",
+        "mode": "CONCEPTUAL_MODEL",
+        "title": "Электрический ток и дрейфовая скорость",
+        "caption": "Adjust electric field E, temperature T, and wire area A to observe drift velocity and current density.",
+        "assumptionNote": "Drude classical free-electron model for copper; ignores quantum Fermi-Dirac statistics except via effective density.",
+        "params": [
+          {
+            "key": "e_field",
+            "label": "Поле E",
+            "unit": "V/m",
+            "min": 0.1,
+            "max": 5.0,
+            "defaultValue": 1.0,
+            "step": 0.1,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "temp_c",
+            "label": "Температура T",
+            "unit": "°C",
+            "min": -20.0,
+            "max": 150.0,
+            "defaultValue": 25.0,
+            "step": 5.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "area_mm2",
+            "label": "Площадь A",
+            "unit": "mm²",
+            "min": 0.2,
+            "max": 5.0,
+            "defaultValue": 1.0,
+            "step": 0.1,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m01_l04_q1",
+          "type": "MCQ",
+          "prompt": "Why does an LED light up almost instantaneously when a switch closes across a 1-meter wire?",
+          "options": [
+            "Individual electrons move at light speed",
+            "The electric field propagates near light speed and pushes local free electrons everywhere at once",
+            "Voltage builds up slowly over 4 hours",
+            "Protons travel ahead of electrons"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Electromagnetic disturbances propagate at a large fraction of $c$, immediately accelerating mobile electrons already present inside the wire."
+        },
+        {
+          "id": "phys_m01_l04_q2",
+          "type": "NUMERIC",
+          "prompt": "If 15 C of charge pass through a wire in 3.0 seconds, what is the average current (in A)?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 5.0,
+          "numericUnit": "A",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$I = Q/t = 15/3.0 = 5.0\\text{ A}$."
+        },
+        {
+          "id": "phys_m01_l04_q3",
+          "type": "PREDICT",
+          "prompt": "Doubling a wire's cross-sectional area while keeping the same steady current $I$ and material will:",
+          "options": [
+            "Double the drift velocity",
+            "Halve the drift velocity",
+            "Quadruple the drift velocity",
+            "Leave drift velocity unchanged"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Since $I = nqAv_d$ is fixed, doubling $A$ halves $v_d$."
+        }
+      ]
+    },
+    {
+      "id": "phys_m01_l05",
+      "moduleId": "phys_m01",
+      "moduleNumber": 1,
+      "orderInModule": 5,
+      "globalNumber": 5,
+      "title": "Сопротивление и проводимость",
+      "summary": "Atomic scattering, geometric scaling of resistance ($\\rho L/A$), and its reciprocal conductance.",
+      "durationMinutes": 8,
+      "objectives": [
+        "Explain the physical origin of electrical resistance via electron-lattice scattering.",
+        "Calculate resistance from material resistivity, length, and cross-sectional area.",
+        "Relate resistance $R$ (ohms) and conductance $G = 1/R$ (siemens)."
+      ],
+      "physicalExplanation": [
+        "As an electric field accelerates conduction electrons through a metal crystal, they collide with vibrating lattice ions (phonons), impurities, and grain boundaries. Each collision scatters their directed momentum into random thermal vibrations—producing both opposition to current and heat. Resistance $R$ quantifies that macroscopic opposition.",
+        "Geometry directly shapes resistance: doubling the wire's length $L$ doubles the scattering path and doubles $R$, while doubling cross-sectional area $A$ provides twice as many parallel conduction paths and halves $R$. Conductance $G = 1/R$ (measured in siemens, S) measures how *easily* charge flows, which makes parallel networks especially clean.",
+        "Microscopically, scattering limits carrier mobility, producing Ohm's local law $\\vec{J} = \\sigma \\vec{E}$ where conductivity $\\sigma = 1/\\rho$ is an intrinsic material property."
+      ],
+      "assumptions": [
+        "Applies to uniform, isotropic ohmic conductors at steady temperature.",
+        "Superconductors below their critical temperature $T_c$ exhibit strictly zero DC resistance via Cooper-pair condensation."
+      ],
+      "realWorldExamples": [
+        "Thick copper starter cables in cars maximize $A$ and minimize $L$ so hundreds of amperes drop less than a volt.",
+        "Microchip interconnects made of thin copper suffer higher resistance because reduced area shrinks current capacity."
+      ],
+      "formulas": [
+        {
+          "title": "Geometric Resistance",
+          "latex": "$$R = \\rho\\frac{L}{A}$$",
+          "explanation": "Resistance of a uniform conductor of resistivity $\\rho$, length $L$, and area $A$.",
+          "variables": [
+            {
+              "symbol": "R",
+              "meaning": "Resistance",
+              "unit": "Ω"
+            },
+            {
+              "symbol": "\\rho",
+              "meaning": "Resistivity",
+              "unit": "Ω·m"
+            },
+            {
+              "symbol": "L",
+              "meaning": "Length",
+              "unit": "m"
+            },
+            {
+              "symbol": "A",
+              "meaning": "Cross-sectional area",
+              "unit": "m²"
+            }
+          ],
+          "derivation": [
+            "From $\\vec{J} = \\sigma\\vec{E}$, substitute $J=I/A$, $E=V/L$, and $\\sigma=1/\\rho$ to obtain $V/I = \\rho L/A$."
+          ]
+        },
+        {
+          "title": "Conductance",
+          "latex": "$$G = \\frac{1}{R} = \\sigma\\frac{A}{L}$$",
+          "explanation": "Reciprocal of resistance measuring ease of charge flow.",
+          "variables": [
+            {
+              "symbol": "G",
+              "meaning": "Conductance",
+              "unit": "S (Ω⁻¹)"
+            },
+            {
+              "symbol": "\\sigma",
+              "meaning": "Conductivity",
+              "unit": "S/m"
+            }
+          ],
+          "derivation": [
+            "Useful in parallel branches where total conductance simply adds: $G_{\\text{eq}} = \\sum G_i$."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Resistance of a 10 m Copper Wire",
+        "problem": "Find the resistance and conductance of a $10\\text{ m}$ copper wire ($\\rho = 1.68\\times 10^{-8}\\text{ Ω}\\cdot\\text{m}$) with area $1.0\\text{ mm}^2$.",
+        "steps": [
+          "Convert area: $A = 1.0\\times 10^{-6}\\text{ m}^2$.",
+          "Compute $R = (1.68\\times 10^{-8} \\times 10) / 10^{-6} = 0.168\\text{ Ω}$.",
+          "Compute $G = 1 / R = 5.95\\text{ S}$."
+        ],
+        "result": "R = 0.168 Ω, G = 5.95 S",
+        "interpretation": "Notice how small wire resistance is compared to kΩ circuit resistors—yet at 50 A it still drops 8.4 V!"
+      },
+      "misconceptions": [
+        "Misconception: Wider wire increases resistance because there is more material to block electrons. Correction: Wider area creates more parallel lanes for electrons, *reducing* resistance.",
+        "Misconception: Resistance depends only on voltage. Correction: For ohmic materials at fixed temperature, $R$ depends only on geometry and material, not on $V$ or $I$."
+      ],
+      "takeaways": [
+        "Microscopic resistance arises from electrons scattering off vibrating atoms and crystal defects.",
+        "Resistance scales as $R = \\rho L/A$ and conductance is its reciprocal $G = 1/R$.",
+        "Thick, short, low-resistivity wires carry high currents with minimal loss."
+      ],
+      "demo": {
+        "demoId": "model_conductor_drift",
+        "mode": "CONCEPTUAL_MODEL",
+        "title": "Сопротивление и проводимость",
+        "caption": "Raise temperature to increase lattice scattering and watch resistivity ρ(T) rise while current drops.",
+        "assumptionNote": "Linear temperature model valid over typical room-to-industrial ranges (around -20 °C to +150 °C).",
+        "params": [
+          {
+            "key": "e_field",
+            "label": "Поле E",
+            "unit": "V/m",
+            "min": 0.1,
+            "max": 5.0,
+            "defaultValue": 1.0,
+            "step": 0.1,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "temp_c",
+            "label": "Температура T",
+            "unit": "°C",
+            "min": -20.0,
+            "max": 150.0,
+            "defaultValue": 25.0,
+            "step": 5.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "area_mm2",
+            "label": "Площадь A",
+            "unit": "mm²",
+            "min": 0.2,
+            "max": 5.0,
+            "defaultValue": 1.0,
+            "step": 0.1,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m01_l05_q1",
+          "type": "NUMERIC",
+          "prompt": "What is the resistance (in Ω) of a 20 m wire with ρ = 1.7e-8 Ω·m and area 1.0 mm²?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 0.34,
+          "numericUnit": "Ω",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$R = 1.7\\times 10^{-8} \\times 20 / 10^{-6} = 0.34\\text{ Ω}$."
+        },
+        {
+          "id": "phys_m01_l05_q2",
+          "type": "PREDICT",
+          "prompt": "If a wire is stretched uniformly to twice its original length (keeping volume constant), its resistance becomes:",
+          "options": [
+            "1×",
+            "2×",
+            "4×",
+            "1/2×"
+          ],
+          "correctIndex": 2,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Constant volume means doubling $L$ halves $A$, so $R \\propto L/A$ increases by $2/(1/2) = 4\\times$."
+        },
+        {
+          "id": "phys_m01_l05_q3",
+          "type": "MCQ",
+          "prompt": "Which SI unit measures electrical conductance $G$?",
+          "options": [
+            "Ohm (Ω)",
+            "Siemens (S)",
+            "Coulomb (C)",
+            "Farad (F)"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Conductance $G = 1/R$ is measured in siemens (S), formerly called mho."
+        }
+      ]
+    },
+    {
+      "id": "phys_m01_l06",
+      "moduleId": "phys_m01",
+      "moduleNumber": 1,
+      "orderInModule": 6,
+      "globalNumber": 6,
+      "title": "Закон Ома и омическое поведение",
+      "summary": "Linear V–I proportionality in resistors, live MNA simulation, and when Ohm's law breaks down.",
+      "durationMinutes": 9,
+      "objectives": [
+        "State Ohm's law in macroscopic ($V = IR$) and microscopic ($\\vec{J} = \\sigma\\vec{E}$) forms.",
+        "Interpret the slope of an $I$–$V$ plot as conductance $G = 1/R$.",
+        "Identify nonlinear devices where $V/I$ is not constant (diodes, LEDs, tungsten filaments)."
+      ],
+      "physicalExplanation": [
+        "Georg Ohm discovered empirically that for many metallic conductors at constant temperature, the current flowing through a sample is strictly proportional to the potential difference across it: $V = I R$. This linear relationship is **not** a universal law of nature like charge conservation—it is a constitutive material model describing constant scattering rate.",
+        "On an $I$–$V$ graph, an ohmic resistor draws a straight line through the origin whose slope equals conductance $G = 1/R$. Doubling the voltage doubles the electric field inside the resistor, doubling the average drift speed of electrons and thus doubling the current.",
+        "Non-ohmic devices violate constant proportionality: a diode conducts exponentially once forward-biased, and an incandescent filament gets hotter as current rises, increasing $R$. Still, the *instantaneous ratio* $V/I$ at any operating point remains a useful static resistance, while the slope $dV/dI$ defines dynamic (small-signal) resistance."
+      ],
+      "assumptions": [
+        "Requires constant temperature and frequency low enough that reactive impedance and skin effect are negligible.",
+        "Semiconductor junctions, gas discharges, and varistors are strongly nonlinear."
+      ],
+      "realWorldExamples": [
+        "Current-limiting resistors protect LEDs by converting excess voltage linearly into a predictable safe current.",
+        "Shunt resistors (e.g., $0.01\\text{ Ω}$) measure battery current by producing a tiny proportional voltage drop."
+      ],
+      "formulas": [
+        {
+          "title": "Macroscopic Ohm's Law",
+          "latex": "$$V = I \\cdot R$$",
+          "explanation": "Voltage drop across a linear resistor equals current times resistance.",
+          "variables": [
+            {
+              "symbol": "V",
+              "meaning": "Voltage across resistor",
+              "unit": "V"
+            },
+            {
+              "symbol": "I",
+              "meaning": "Current through resistor",
+              "unit": "A"
+            },
+            {
+              "symbol": "R",
+              "meaning": "Resistance",
+              "unit": "Ω"
+            }
+          ],
+          "derivation": [
+            "Rearrange as $I = V/R$ to find current or $R = V/I$ to identify unknown resistance."
+          ]
+        },
+        {
+          "title": "Dynamic Resistance",
+          "latex": "$$r_d = \\frac{dV}{dI}$$",
+          "explanation": "Local slope of the $V$–$I$ curve for nonlinear components around a DC operating point.",
+          "variables": [
+            {
+              "symbol": "r_d",
+              "meaning": "Small-signal dynamic resistance",
+              "unit": "Ω"
+            },
+            {
+              "symbol": "dV/dI",
+              "meaning": "Derivative of voltage w.r.t. current",
+              "unit": "Ω"
+            }
+          ],
+          "derivation": [
+            "For an ideal ohmic resistor, $r_d = R$ everywhere."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Current & Power in a Resistor",
+        "problem": "A $10\\text{ V}$ source drives a $2.5\\text{ kΩ}$ resistor. Find the current in mA and the voltage drop if current changes to $1.5\\text{ mA}$.",
+        "steps": [
+          "At $10\\text{ V}$: $I = V/R = 10 / 2500 = 0.004\\text{ A} = 4.0\\text{ mA}$.",
+          "At $1.5\\text{ mA}$: $V = I \\cdot R = 0.0015 \\times 2500 = 3.75\\text{ V}$."
+        ],
+        "result": "I = 4.0 mA; V(1.5 mA) = 3.75 V",
+        "interpretation": "Constant proportionality means scaling $V$ by $0.375$ scales $I$ by the exact same factor."
+      },
+      "misconceptions": [
+        "Misconception: Ohm's law holds for every component in a circuit. Correction: Diodes, transistors, capacitors, and inductors do not obey $V = IR$ with constant $R$.",
+        "Misconception: Voltage is divided equally across any two resistors. Correction: Voltage follows $V = IR$; with the same current, the *larger* resistor drops more voltage."
+      ],
+      "takeaways": [
+        "Ohm's law $V = IR$ is a linear material model valid when $R$ stays constant.",
+        "The slope of an $I$–$V$ curve is conductance $G = 1/R$.",
+        "Real nonlinear devices use static $V/I$ and small-signal dynamic resistance $dV/dI$."
+      ],
+      "demo": {
+        "demoId": "sim_ohms_law",
+        "mode": "LIVE_SIMULATOR",
+        "title": "Закон Ома и омическое поведение",
+        "caption": "Vary supply voltage V and resistor R to observe live simulated current I, power P, and the linear I–V curve.",
+        "assumptionNote": "Solved by VoltLab's real MNA DC operating-point engine using an ideal linear resistor.",
+        "params": [
+          {
+            "key": "v",
+            "label": "Напряжение V",
+            "unit": "V",
+            "min": 1.0,
+            "max": 24.0,
+            "defaultValue": 10.0,
+            "step": 0.5,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "r",
+            "label": "Сопротивление R",
+            "unit": "Ω",
+            "min": 100.0,
+            "max": 10000.0,
+            "defaultValue": 1000.0,
+            "step": 100.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m01_l06_q1",
+          "type": "NUMERIC",
+          "prompt": "A 12 V supply is connected across a 400 Ω resistor. What current flows (in mA)?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 30.0,
+          "numericUnit": "mA",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$I = 12/400 = 0.030\\text{ A} = 30\\text{ mA}$."
+        },
+        {
+          "id": "phys_m01_l06_q2",
+          "type": "MCQ",
+          "prompt": "On an I–V graph (current vertical, voltage horizontal), a steeper straight line through the origin represents:",
+          "options": [
+            "Higher resistance",
+            "Lower resistance (higher conductance)",
+            "A diode",
+            "Higher voltage source"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Slope is $\\Delta I / \\Delta V = 1/R = G$, so steeper means lower $R$."
+        },
+        {
+          "id": "phys_m01_l06_q3",
+          "type": "MCQ",
+          "prompt": "Which device is clearly NON-ohmic?",
+          "options": [
+            "Metal-film precision resistor at fixed temperature",
+            "Copper busbar at 25 °C",
+            "Silicon PN diode",
+            "Constantan shunt resistor"
+          ],
+          "correctIndex": 2,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "A silicon diode follows an exponential Shockley $I$–$V$ curve rather than a straight line."
+        }
+      ]
+    },
+    {
+      "id": "phys_m01_l07",
+      "moduleId": "phys_m01",
+      "moduleNumber": 1,
+      "orderInModule": 7,
+      "globalNumber": 7,
+      "title": "Электрическая мощность",
+      "summary": "Rate of energy transfer ($P = VI$), passive sign convention, and quadratic scaling ($I^2R$, $V^2/R$).",
+      "durationMinutes": 8,
+      "objectives": [
+        "Derive $P = VI$, $P = I^2R$, and $P = V^2/R$ from voltage and current definitions.",
+        "Apply the passive sign convention to distinguish power absorbed from power delivered.",
+        "Verify resistor wattage ratings against calculated dissipation."
+      ],
+      "physicalExplanation": [
+        "Power measures how *rapidly* energy is converted from one form to another: $1\\text{ W} = 1\\text{ J/s}$. Every coulomb passing through a voltage drop $V$ gives up $V$ joules of potential energy. Multiplying energy per coulomb ($V$) by coulombs per second ($I$) immediately gives electrical power $P = V I$.",
+        "For an ohmic resistor, substituting Ohm's law yields $P = I^2 R$ and $P = V^2/R$. That quadratic dependence is critical in practical engineering: doubling the supply voltage across a fixed load **quadruples** the heat dumped into it, which is why tiny over-voltage faults can burn out components rapidly.",
+        "By the passive sign convention, when conventional current enters a component's positive terminal, $P = VI > 0$ means the element *absorbs* power (a resistor, LED, or charging battery). When current leaves the positive terminal, $P < 0$ means it *delivers* power (a discharging battery or power supply)."
+      ],
+      "assumptions": [
+        "Equations $P = VI$ hold for instantaneous power in *all* lumped elements; DC formulas apply directly when $V$ and $I$ are constant.",
+        "For AC circuits with phase shift $\\phi$, average real power requires $P = V_{\\text{rms}} I_{\\text{rms}} \\cos\\phi$."
+      ],
+      "realWorldExamples": [
+        "A standard 1/4 W (0.25 W) resistor across 12 V needs $R > V^2/P = 576\\text{ Ω}$ just to stay within its absolute rating.",
+        "High-voltage transmission lines minimize $I^2R_{\\text{line}}$ copper losses by boosting voltage so current drops for the same delivered power."
+      ],
+      "formulas": [
+        {
+          "title": "Electrical Power",
+          "latex": "$$P = \\frac{dE}{dt} = V \\cdot I$$",
+          "explanation": "Instantaneous rate of electrical energy transfer.",
+          "variables": [
+            {
+              "symbol": "P",
+              "meaning": "Power",
+              "unit": "W (J/s)"
+            },
+            {
+              "symbol": "V",
+              "meaning": "Voltage drop",
+              "unit": "V"
+            },
+            {
+              "symbol": "I",
+              "meaning": "Current",
+              "unit": "A"
+            }
+          ],
+          "derivation": [
+            "Chain rule: $P = \\frac{dE}{dQ}\\cdot\\frac{dQ}{dt} = V\\cdot I$."
+          ]
+        },
+        {
+          "title": "Resistive Dissipation",
+          "latex": "$$P = I^2 R = \\frac{V^2}{R}$$",
+          "explanation": "Power converted into heat inside an ohmic resistor.",
+          "variables": [
+            {
+              "symbol": "R",
+              "meaning": "Resistance",
+              "unit": "Ω"
+            }
+          ],
+          "derivation": [
+            "Substitute $V=IR$ into $P=VI$ for $I^2R$, or $I=V/R$ for $V^2/R$."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Choosing a Safe Resistor Wattage",
+        "problem": "A $150\\text{ Ω}$ resistor sits across a $10\\text{ V}$ rail. How much power does it dissipate, and is a $0.5\\text{ W}$ resistor sufficient?",
+        "steps": [
+          "Power: $P = V^2 / R = 10^2 / 150 = 100 / 150 = 0.667\\text{ W}$.",
+          "Compare against $0.5\\text{ W}$ rating: $0.667\\text{ W} > 0.5\\text{ W}$ (overloaded!)."
+        ],
+        "result": "P = 0.667 W (needs ≥ 1 W, ideally 2 W for thermal margin)",
+        "interpretation": "Good engineering derates resistors to at most 50% of rated wattage to prevent overheating."
+      },
+      "misconceptions": [
+        "Misconception: Power only depends on current. Correction: High current through a near-zero-ohm wire wastes very little power because $V = IR$ is tiny.",
+        "Misconception: A 1 W resistor consumes 1 W regardless of voltage. Correction: 1 W is its *maximum safe dissipation rating*, not a fixed consumption."
+      ],
+      "takeaways": [
+        "Electrical power $P = VI$ measures energy transferred per second (watts = J/s).",
+        "In resistors, $P = I^2R = V^2/R$ scales quadratically with voltage and current.",
+        "Always compare dissipated power against a component's derated thermal rating."
+      ],
+      "demo": {
+        "demoId": "sim_ohms_law",
+        "mode": "LIVE_SIMULATOR",
+        "title": "Электрическая мощность",
+        "caption": "Increase voltage V and notice how power P grows as the square of V (4× power for 2× voltage).",
+        "assumptionNote": "DC steady-state MNA simulation with an ideal voltage source and linear resistor.",
+        "params": [
+          {
+            "key": "v",
+            "label": "Напряжение V",
+            "unit": "V",
+            "min": 1.0,
+            "max": 24.0,
+            "defaultValue": 10.0,
+            "step": 0.5,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "r",
+            "label": "Сопротивление R",
+            "unit": "Ω",
+            "min": 100.0,
+            "max": 10000.0,
+            "defaultValue": 1000.0,
+            "step": 100.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m01_l07_q1",
+          "type": "NUMERIC",
+          "prompt": "How much power (in W) is dissipated by a 200 Ω resistor carrying 0.15 A?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 4.5,
+          "numericUnit": "W",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$P = I^2 R = 0.15^2 \\times 200 = 0.0225 \\times 200 = 4.5\\text{ W}$."
+        },
+        {
+          "id": "phys_m01_l07_q2",
+          "type": "PREDICT",
+          "prompt": "If voltage across a fixed resistor doubles from 5 V to 10 V, its dissipated power:",
+          "options": [
+            "Doubles",
+            "Halves",
+            "Quadruples",
+            "Stays constant"
+          ],
+          "correctIndex": 2,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Since $P = V^2/R$, doubling $V$ multiplies power by $2^2 = 4$."
+        },
+        {
+          "id": "phys_m01_l07_q3",
+          "type": "FORMULA",
+          "prompt": "Which expression correctly calculates resistive power using only voltage and resistance?",
+          "options": [
+            "$P = V \\cdot R$",
+            "$P = V^2 / R$",
+            "$P = R / V^2$",
+            "$P = V / R^2$"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Substituting $I = V/R$ into $P = VI$ gives $P = V^2/R$."
+        }
+      ]
+    },
+    {
+      "id": "phys_m01_l08",
+      "moduleId": "phys_m01",
+      "moduleNumber": 1,
+      "orderInModule": 8,
+      "globalNumber": 8,
+      "title": "Электрическая энергия и джоулев нагрев",
+      "summary": "Converting electrical work into heat ($E = I^2Rt$), kilowatt-hours, and thermal runaway basics.",
+      "durationMinutes": 8,
+      "objectives": [
+        "Integrate power over time to compute electrical energy in joules and kilowatt-hours.",
+        "Explain Joule heating microscopically as momentum transfer from electrons to lattice phonons.",
+        "Estimate temperature rise risk using thermal resistance ($\\Delta T = P \\cdot R_{\\theta}$)."
+      ],
+      "physicalExplanation": [
+        "Energy is the *total* amount of work done over a time interval: $E = \\int P(t)\\,dt$. For steady DC power, $E = P t = V I t = I^2 R t$. While SI physics uses joules ($1\\text{ J} = 1\\text{ W}\\cdot\\text{s}$), utility bills use kilowatt-hours ($1\\text{ kWh} = 3.6\\text{ MJ}$).",
+        "Joule heating happens at the atomic scale: the electric field accelerates free electrons between collisions, boosting their kinetic energy. When those electrons scatter off lattice ions, that extra energy transfers into stronger atomic vibrations—macroscopically raising the material's temperature.",
+        "A component reaches steady temperature when electrical heating rate equals heat lost to the environment: $\\Delta T = P \\cdot R_{\\theta JA}$. Adding heatsinks or airflow lowers thermal resistance $R_{\\theta JA}$ so electronics run cooler at the same power."
+      ],
+      "assumptions": [
+        "Assumes all electrical energy turns into heat (valid for resistive heaters; motors and LEDs divert part of $P$ into mechanical work or photons).",
+        "Constant $R_{\\theta}$ ignores nonlinear radiative heat transfer at very high temperatures."
+      ],
+      "realWorldExamples": [
+        "A $1500\\text{ W}$ electric kettle running for 4 minutes transfers $360\\text{ kJ}$ to heat water.",
+        "Fuses rely on controlled Joule heating in a thin metal strip that melts quickly under fault current to protect downstream wiring."
+      ],
+      "formulas": [
+        {
+          "title": "Electrical Energy",
+          "latex": "$$E = \\int_0^t P(\\tau)\\,d\\tau = I^2 R t$$",
+          "explanation": "Total electrical energy dissipated in a constant resistor over duration $t$.",
+          "variables": [
+            {
+              "symbol": "E",
+              "meaning": "Energy",
+              "unit": "J"
+            },
+            {
+              "symbol": "P",
+              "meaning": "Power",
+              "unit": "W"
+            },
+            {
+              "symbol": "t",
+              "meaning": "Duration",
+              "unit": "s"
+            }
+          ],
+          "derivation": [
+            "$1\\text{ kWh} = 1000\\text{ W}\\times 3600\\text{ s} = 3.6\\times 10^6\\text{ J}$."
+          ]
+        },
+        {
+          "title": "Steady-State Temperature Rise",
+          "latex": "$$\\Delta T = P \\cdot R_{\\theta JA}$$",
+          "explanation": "Junction-to-ambient temperature rise from dissipated power and thermal resistance.",
+          "variables": [
+            {
+              "symbol": "\\Delta T",
+              "meaning": "Temperature rise above ambient",
+              "unit": "°C or K"
+            },
+            {
+              "symbol": "R_{\\theta JA}",
+              "meaning": "Thermal resistance",
+              "unit": "°C/W"
+            }
+          ],
+          "derivation": [
+            "Analogous to Ohm's law: temperature difference $\\leftrightarrow V$, heat flow $P \\leftrightarrow I$, thermal resistance $R_\\theta \\leftrightarrow R$."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Energy Cost & Component Temperature",
+        "problem": "A $60\\text{ W}$ heater runs for 5 hours. Find energy in kWh and joules. Also estimate $\\Delta T$ for a chip dissipating $2.0\\text{ W}$ with $R_{\\theta JA} = 35\\text{ °C/W}$.",
+        "steps": [
+          "Energy: $E = 0.060\\text{ kW}\\times 5\\text{ h} = 0.30\\text{ kWh} = 0.30 \\times 3.6\\text{ MJ} = 1.08\\text{ MJ}$.",
+          "Thermal rise: $\\Delta T = 2.0\\text{ W} \\times 35\\text{ °C/W} = 70\\text{ °C}$ above ambient."
+        ],
+        "result": "E = 0.30 kWh (1.08 MJ), ΔT = 70 °C",
+        "interpretation": "At 25 °C room ambient, a 70 °C rise pushes the silicon junction to 95 °C."
+      },
+      "misconceptions": [
+        "Misconception: kWh is a unit of power (energy per hour). Correction: Kilowatt × hour multiplies power by time, making kWh a unit of *energy*.",
+        "Misconception: A fuse protects against brief high voltage. Correction: Standard fuses respond to integrated heating energy ($I^2t$)."
+      ],
+      "takeaways": [
+        "Energy equals power integrated over time ($1\\text{ kWh} = 3.6\\text{ MJ}$).",
+        "Joule heating transfers electron kinetic energy into vibrating lattice atoms.",
+        "Thermal resistance links dissipated power directly to temperature rise ($\\Delta T = P R_\\theta$)."
+      ],
+      "demo": {
+        "demoId": "sim_ohms_law",
+        "mode": "LIVE_SIMULATOR",
+        "title": "Электрическая энергия и джоулев нагрев",
+        "caption": "Compare voltage and resistance values to see how heat rate P = V²/R drives temperature rise.",
+        "assumptionNote": "Electrical steady-state power only; does not model convective cooling or thermal mass.",
+        "params": [
+          {
+            "key": "v",
+            "label": "Напряжение V",
+            "unit": "V",
+            "min": 1.0,
+            "max": 24.0,
+            "defaultValue": 10.0,
+            "step": 0.5,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "r",
+            "label": "Сопротивление R",
+            "unit": "Ω",
+            "min": 100.0,
+            "max": 10000.0,
+            "defaultValue": 1000.0,
+            "step": 100.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m01_l08_q1",
+          "type": "NUMERIC",
+          "prompt": "How many joules are in 0.5 kWh of electrical energy?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 1800000.0,
+          "numericUnit": "J",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$0.5\\times 3.6\\times 10^6\\text{ J} = 1{,}800{,}000\\text{ J}$."
+        },
+        {
+          "id": "phys_m01_l08_q2",
+          "type": "NUMERIC",
+          "prompt": "A voltage regulator dissipates 1.5 W with R_θJA = 40 °C/W in a 25 °C room. What is its junction temperature (in °C)?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 85.0,
+          "numericUnit": "°C",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$T_J = 25 + 1.5\\times 40 = 85\\text{ °C}$."
+        },
+        {
+          "id": "phys_m01_l08_q3",
+          "type": "MCQ",
+          "prompt": "Why does a fuse melt rapidly during a short circuit?",
+          "options": [
+            "High voltage repels electrons out of the metal",
+            "Fault current raises Joule heating $I^2R$ far above heat dissipation capacity",
+            "Resistance drops to zero",
+            "Magnetic field breaks the glass tube"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Because heating scales with $I^2$, even a 5× overcurrent multiplies heating power by 25×."
+        }
+      ]
+    },
+    {
+      "id": "phys_m01_l09",
+      "moduleId": "phys_m01",
+      "moduleNumber": 1,
+      "orderInModule": 9,
+      "globalNumber": 9,
+      "title": "Проводники, изоляторы и удельное сопротивление",
+      "summary": "Why copper conducts 10²²× better than glass, temperature coefficients, and material engineering.",
+      "durationMinutes": 8,
+      "objectives": [
+        "Contrast electrical resistivity across conductors, semiconductors, and insulators.",
+        "Explain why metal resistivity rises with temperature while semiconductor resistivity falls.",
+        "Calculate resistance shifts over operating temperature using $\\alpha$."
+      ],
+      "physicalExplanation": [
+        "Materials span over 20 orders of magnitude in resistivity—from silver ($1.59\\times 10^{-8}\\text{ Ω}\\cdot\\text{m}$) to silicon ($\\sim 10^3\\text{ Ω}\\cdot\\text{m}$ intrinsic) to fused quartz ($>10^{16}\\text{ Ω}\\cdot\\text{m}$). The reason lies in atomic bonding and available mobile charge carriers: metals share a vast sea of free electrons, while insulators lock valence electrons tightly inside covalent or ionic bonds.",
+        "Temperature affects metals and semiconductors oppositely. In a metal, carrier density $n$ is already huge and nearly fixed, so heating only boosts lattice vibrations (phonons), increasing scattering and **raising** resistivity ($\\alpha > 0$). In a semiconductor, heating breaks covalent bonds and exponentially increases free carrier density, so resistivity **drops** ($\\alpha < 0$).",
+        "Precision engineers exploit alloys like Manganin or Constantan whose near-zero temperature coefficient keeps shunt resistors stable across wide thermal swings."
+      ],
+      "assumptions": [
+        "Linear equation $\\rho(T) = \\rho_0[1 + \\alpha(T-T_0)]$ is accurate for metals within roughly $\\pm 200\\text{ °C}$ of reference $T_0$.",
+        "Real insulators still suffer tiny surface leakage currents if contaminated by moisture or dust."
+      ],
+      "realWorldExamples": [
+        "NTC thermistors use negative-coefficient semiconductors to measure temperature or limit inrush current.",
+        "Copper PCB traces gain roughly $+31\\%$ resistance when heated from $20\\text{ °C}$ to $100\\text{ °C}$, affecting high-current voltage drops."
+      ],
+      "formulas": [
+        {
+          "title": "Linear Temperature Model",
+          "latex": "$$\\rho(T) = \\rho_0\\,[1 + \\alpha\\,(T - T_0)]$$",
+          "explanation": "Approximate resistivity of a metallic conductor at temperature $T$.",
+          "variables": [
+            {
+              "symbol": "\\rho(T)",
+              "meaning": "Resistivity at temperature T",
+              "unit": "Ω·m"
+            },
+            {
+              "symbol": "\\rho_0",
+              "meaning": "Reference resistivity at $T_0$",
+              "unit": "Ω·m"
+            },
+            {
+              "symbol": "\\alpha",
+              "meaning": "Temperature coefficient",
+              "unit": "°C⁻¹ or K⁻¹"
+            },
+            {
+              "symbol": "T_0",
+              "meaning": "Reference temp (typically 20 °C)",
+              "unit": "°C"
+            }
+          ],
+          "derivation": [
+            "Same linear form applies directly to resistance: $R(T) = R_0[1 + \\alpha(T-T_0)]$."
+          ]
+        },
+        {
+          "title": "Conductivity Relation",
+          "latex": "$$\\sigma = n q \\mu$$",
+          "explanation": "Shows conductivity depends on both carrier density $n$ and mobility $\\mu$.",
+          "variables": [
+            {
+              "symbol": "\\sigma",
+              "meaning": "Conductivity",
+              "unit": "S/m"
+            },
+            {
+              "symbol": "\\mu",
+              "meaning": "Carrier mobility",
+              "unit": "m²/(V·s)"
+            }
+          ],
+          "derivation": [
+            "In metals $n$ is fixed and $\\mu$ falls with $T$; in intrinsic semiconductors $n$ surges exponentially with $T$."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Copper Heating From 20 °C to 100 °C",
+        "problem": "Copper has $\\rho_0 = 1.68\\times 10^{-8}\\text{ Ω}\\cdot\\text{m}$ and $\\alpha = 0.00393\\text{ °C}^{-1}$ at $20\\text{ °C}$. Find $\\rho(100\\text{ °C})$ and the percent increase.",
+        "steps": [
+          "Temperature change: $\\Delta T = 100 - 20 = 80\\text{ °C}$.",
+          "Multiplier: $1 + 0.00393 \\times 80 = 1.3144$.",
+          "$\\rho(100) = 1.68\\times 10^{-8} \\times 1.3144 = 2.208e-08\\text{ Ω}\\cdot\\text{m}$ (+31.4%)."
+        ],
+        "result": "ρ(100 °C) ≈ 2.21e-08 Ω·m (+31.4%)",
+        "interpretation": "Power traces and motor windings noticeably lose efficiency as they warm up."
+      },
+      "misconceptions": [
+        "Misconception: Insulators have zero free electrons and never conduct. Correction: Above their dielectric breakdown field, insulators ionize and conduct catastrophically.",
+        "Misconception: All materials become more resistive when heated. Correction: Intrinsic semiconductors and NTC thermistors become *more conductive* at higher temperature."
+      ],
+      "takeaways": [
+        "Resistivity spans $>20$ orders of magnitude between conductors and insulators.",
+        "Metals have positive $\\alpha$ (more phonon scattering with heat); semiconductors have negative $\\alpha$ (more thermal carriers).",
+        "Copper gains roughly $0.39\\%$ resistance per °C rise."
+      ],
+      "demo": {
+        "demoId": "model_conductor_drift",
+        "mode": "CONCEPTUAL_MODEL",
+        "title": "Проводники, изоляторы и удельное сопротивление",
+        "caption": "Sweep temperature from -20 °C to 150 °C to watch copper resistivity ρ(T) climb linearly due to phonons.",
+        "assumptionNote": "Linear alpha model valid for metals far from cryogenic temperatures or melting point.",
+        "params": [
+          {
+            "key": "e_field",
+            "label": "Поле E",
+            "unit": "V/m",
+            "min": 0.1,
+            "max": 5.0,
+            "defaultValue": 1.0,
+            "step": 0.1,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "temp_c",
+            "label": "Температура T",
+            "unit": "°C",
+            "min": -20.0,
+            "max": 150.0,
+            "defaultValue": 25.0,
+            "step": 5.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "area_mm2",
+            "label": "Площадь A",
+            "unit": "mm²",
+            "min": 0.2,
+            "max": 5.0,
+            "defaultValue": 1.0,
+            "step": 0.1,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m01_l09_q1",
+          "type": "MCQ",
+          "prompt": "Why does the resistance of a copper wire increase when heated?",
+          "options": [
+            "Free electrons disappear",
+            "Stronger lattice vibrations scatter electrons more frequently",
+            "The wire becomes an insulator",
+            "Protons become mobile"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Thermal lattice vibrations (phonons) shorten the electron mean free path and lower mobility."
+        },
+        {
+          "id": "phys_m01_l09_q2",
+          "type": "NUMERIC",
+          "prompt": "A 100 Ω copper resistor at 20 °C (α = 0.00393 /°C) is heated to 70 °C. Find its new resistance (in Ω).",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 119.65,
+          "numericUnit": "Ω",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$R = 100(1 + 0.00393\\times 50) = 119.65\\text{ Ω}$."
+        },
+        {
+          "id": "phys_m01_l09_q3",
+          "type": "MCQ",
+          "prompt": "Which material typically shows DECREASING resistivity as temperature rises?",
+          "options": [
+            "Copper",
+            "Aluminum",
+            "Intrinsic silicon",
+            "Tungsten"
+          ],
+          "correctIndex": 2,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Thermal excitation creates exponentially more electron-hole pairs in silicon, dominating reduced mobility."
+        }
+      ]
+    },
+    {
+      "id": "phys_m01_l10",
+      "moduleId": "phys_m01",
+      "moduleNumber": 1,
+      "orderInModule": 10,
+      "globalNumber": 10,
+      "title": "Источники, замкнутые цепи и внутреннее сопротивление",
+      "summary": "EMF vs terminal voltage, why loops must close, and how real batteries sag under heavy load.",
+      "durationMinutes": 9,
+      "objectives": [
+        "Distinguish electromotive force (EMF, $\\mathcal{E}$) from loaded terminal voltage ($V_T$).",
+        "Explain why continuous current requires a closed conducting path back to the source.",
+        "Predict terminal voltage sag and internal battery heating from $V_T = \\mathcal{E} - I r_s$."
+      ],
+      "physicalExplanation": [
+        "An electrical source acts like an energy pump: chemical reactions in a battery or magnetic induction in a generator do non-electrostatic work to lift charges from low potential back up to high potential. The energy given per unit charge inside an ideal unloaded source is called its electromotive force (EMF, $\\mathcal{E}$), measured in volts.",
+        "Continuous DC current requires a **closed loop** so charge returns continuously to the pump; an open circuit immediately accumulates surface charge at the break, creating an opposing field that stops further flow. Because real batteries have finite electrolyte and electrode conductivity, they always exhibit an internal resistance $r_s$ in series with $\\mathcal{E}$.",
+        "When a load draws current $I$, an internal voltage drop $I r_s$ subtracts from the EMF, causing terminal voltage to sag: $V_T = \\mathcal{E} - I r_s$. During short circuits, almost the entire EMF drops across $r_s$, violently heating the battery internally."
+      ],
+      "assumptions": [
+        "Internal resistance $r_s$ of a real battery rises with age, cold temperature, and low state of charge.",
+        "Ideal voltage sources in schematics set $r_s = 0$; never short an ideal voltage source in simulation."
+      ],
+      "realWorldExamples": [
+        "Car headlights dim briefly when the starter motor cranks because hundreds of amperes drop several volts across the battery's internal resistance.",
+        "Alkaline batteries test near 1.5 V with a high-impedance multimeter yet collapse when powering a heavy motor load."
+      ],
+      "formulas": [
+        {
+          "title": "Real Source Terminal Voltage",
+          "latex": "$$V_T = \\mathcal{E} - I r_s$$",
+          "explanation": "Loaded voltage measured across the terminals of a source delivering current $I$.",
+          "variables": [
+            {
+              "symbol": "V_T",
+              "meaning": "Terminal voltage",
+              "unit": "V"
+            },
+            {
+              "symbol": "\\mathcal{E}",
+              "meaning": "Open-circuit EMF",
+              "unit": "V"
+            },
+            {
+              "symbol": "I",
+              "meaning": "Output current",
+              "unit": "A"
+            },
+            {
+              "symbol": "r_s",
+              "meaning": "Internal resistance",
+              "unit": "Ω"
+            }
+          ],
+          "derivation": [
+            "Apply Ohm's law to the closed loop $\\mathcal{E} = I(r_s + R_L)$, giving $V_T = I R_L = \\mathcal{E} - I r_s$."
+          ]
+        },
+        {
+          "title": "Short-Circuit Current Limit",
+          "latex": "$$I_{\\text{sc}} = \\frac{\\mathcal{E}}{r_s}$$",
+          "explanation": "Theoretical maximum current when terminals are shorted directly ($R_L \\to 0$).",
+          "variables": [
+            {
+              "symbol": "I_{\\text{sc}}",
+              "meaning": "Short-circuit current",
+              "unit": "A"
+            }
+          ],
+          "derivation": [
+            "Warning: Never physically short a real battery; $P_{\\text{internal}} = \\mathcal{E}^2/r_s$ can cause fire or rupture."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "9 V Battery Under a 10 Ω Load",
+        "problem": "A 9.0 V battery has internal resistance $r_s = 1.5\\text{ Ω}$ and feeds a $10.0\\text{ Ω}$ load. Find the current, terminal voltage, and internal wasted power.",
+        "steps": [
+          "Total resistance: $R_\\text{tot} = 1.5 + 10.0 = 11.5\\text{ Ω}$, so $I = 9.0 / 11.5 = 0.783\\text{ A}$.",
+          "Terminal voltage: $V_T = 9.0 - (0.783)(1.5) = 7.83\\text{ V}$.",
+          "Internal heat loss: $P_s = I^2 r_s = 0.92\\text{ W}$."
+        ],
+        "result": "I = 0.783 A, V_T = 7.83 V, P_s = 0.92 W",
+        "interpretation": "Over 13% of the battery's chemical energy heats the battery itself instead of powering the load."
+      },
+      "misconceptions": [
+        "Misconception: EMF is a mechanical force measured in newtons. Correction: Despite its historical name, EMF is energy per unit charge measured in volts.",
+        "Misconception: A fresh battery outputs constant voltage at any load current. Correction: Higher current always sags terminal voltage by $I r_s$."
+      ],
+      "takeaways": [
+        "Sources pump charge around a closed loop by converting chemical or mechanical energy into EMF.",
+        "Terminal voltage drops under load according to $V_T = \\mathcal{E} - I r_s$.",
+        "Open-circuit multimeter checks can hide degraded internal resistance."
+      ],
+      "demo": {
+        "demoId": "sim_max_power_transfer",
+        "mode": "LIVE_SIMULATOR",
+        "title": "Источники, замкнутые цепи и внутреннее сопротивление",
+        "caption": "Vary source resistance R_s and load R_L to observe terminal voltage sag and power delivery.",
+        "assumptionNote": "DC MNA solver modeling a real source as an ideal EMF V_th in series with internal resistance R_s.",
+        "params": [
+          {
+            "key": "v",
+            "label": "Напряжение V",
+            "unit": "V",
+            "min": 1.0,
+            "max": 24.0,
+            "defaultValue": 12.0,
+            "step": 0.5,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "rs",
+            "label": "Источник R_s",
+            "unit": "Ω",
+            "min": 10.0,
+            "max": 1000.0,
+            "defaultValue": 100.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "rl",
+            "label": "Нагрузка R_L",
+            "unit": "Ω",
+            "min": 10.0,
+            "max": 1000.0,
+            "defaultValue": 100.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m01_l10_q1",
+          "type": "NUMERIC",
+          "prompt": "A 12 V battery with 0.5 Ω internal resistance supplies 4.0 A. What is its terminal voltage (in V)?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 10.0,
+          "numericUnit": "V",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$V_T = 12 - 4.0\\times 0.5 = 10.0\\text{ V}$."
+        },
+        {
+          "id": "phys_m01_l10_q2",
+          "type": "MCQ",
+          "prompt": "Why do car cabin lights dim when the starter motor engages?",
+          "options": [
+            "The battery runs out of charge momentarily",
+            "Large starter current causes voltage sag $Ir_s$ across the battery's internal resistance",
+            "Lights switch to series automatically",
+            "Alternator reverses polarity"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Cranking current produces a noticeable $I r_s$ drop inside the lead-acid battery."
+        },
+        {
+          "id": "phys_m01_l10_q3",
+          "type": "PREDICT",
+          "prompt": "If a battery's internal resistance doubles as it ages, its open-circuit voltage reading may still look normal while its loaded voltage:",
+          "options": [
+            "Increases",
+            "Stays unchanged",
+            "Sags twice as much for the same current",
+            "Becomes negative"
+          ],
+          "correctIndex": 2,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Voltage drop $\\Delta V = I r_s$ scales directly with $r_s$."
+        }
+      ]
+    }
+  ]
+}

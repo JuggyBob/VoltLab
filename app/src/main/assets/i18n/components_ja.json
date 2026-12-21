@@ -3959,5 +3959,822 @@
       ],
       "practicalExample": "10:1オシロスコーププローブ減衰器やセンサブリッジをモデル化しましょう。"
     }
+  },
+  "crystal": {
+    "name": "水晶振動子（クリスタル）",
+    "summary": "4素子バターワース・ヴァン・ダイク（BVD）等価回路でモデル化された圧電水晶振動子。",
+    "params": {
+      "frequency": {
+        "label": "直列共振周波数"
+      },
+      "esr": {
+        "label": "等価直列抵抗 (Rs)"
+      },
+      "motionalC": {
+        "label": "等価容量 (Cm)"
+      },
+      "shuntC": {
+        "label": "並列容量 (Cp)"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "マイコンクロックやRF発振回路に極めて安定な高Q周波数基準を提供します。",
+      "operatingPrinciple": "機械的に振動する水晶片は、電気的に高Qの直列RLC共振枝（Lm, Cm, Rs）とパッケージ並列容量Cpの並列回路と等価です。",
+      "characteristics": [
+        "極めて高いQ値（10,000〜100,000）",
+        "ACスイープで鋭い直列・並列共振ピーク",
+        "定常DCを遮断"
+      ],
+      "applications": [
+        "ピアス水晶発振回路",
+        "マイコン・RTCクロック源",
+        "狭帯域IFクリスタルフィルタ"
+      ],
+      "advantagesAndLimitations": "ppm級の高精度。負荷容量によるわずかな微調整を除き固定周波数。",
+      "equations": [
+        {
+          "title": "直列共振周波数",
+          "formula": "f_s = \\frac{1}{2\\pi\\sqrt{L_m \\cdot C_m}}",
+          "explanation": "等価インダクタンスと等価容量で決定されます。"
+        }
+      ],
+      "practicalExample": "4 MHz水晶で4 MHz付近のACスイープを実行し、fsでの鋭いインピーダンス極小を確認してください。"
+    }
+  },
+  "transformer_ct": {
+    "name": "センタータップ付きトランス",
+    "summary": "正負両電源や2ダイオード全波整流に用いる中間タップ（CT）付き磁気結合変圧器。",
+    "params": {
+      "ratio": {
+        "label": "巻数比 (Np:Ns合計)"
+      },
+      "windingR": {
+        "label": "巻線抵抗"
+      },
+      "magnetizingL": {
+        "label": "励磁インダクタンス"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "AC電圧を変圧しつつ、二次巻線をCT基準で等しい逆相の2半分に分割します。",
+      "operatingPrinciple": "全二次巻線をCTで二等分することで、瞬時位相においてV(S1-CT) = V(CT-S2) = Vp / (2·n)を出力します。",
+      "characteristics": [
+        "対称な±V正負分割二次出力",
+        "一次・二次間のガルバニック絶縁",
+        "2ダイオード全波整流に対応"
+      ],
+      "applications": [
+        "±12 V / ±15 V両電源回路",
+        "センタータップ全波整流器",
+        "プッシュプルオーディオ回路"
+      ],
+      "advantagesAndLimitations": "ダイオード2本で全波整流が可能。50/60 Hzではスイッチング電源より大型です。",
+      "equations": [
+        {
+          "title": "半巻線電圧",
+          "formula": "V_{S1-CT} = V_{CT-S2} = \\frac{V_p}{2n}",
+          "explanation": "各半巻線は全二次電圧の半分を出力します。"
+        },
+        {
+          "title": "全二次電圧",
+          "formula": "V_{S1-S2} = \\frac{V_p}{n}",
+          "explanation": "二次側の合計AC電圧。"
+        }
+      ],
+      "practicalExample": "CTをGNDに接続し、S1とS2に整流ダイオードを繋ぐと対称な正負DC電源が得られます。"
+    }
+  },
+  "tvs_diode": {
+    "name": "TVS保護ダイオード",
+    "summary": "VBR以上のESDサージや誘導スパイクを高速にクランプする過渡電圧サプレッサ。",
+    "params": {
+      "clampVoltage": {
+        "label": "ブレークダウン電圧"
+      },
+      "bidirectional": {
+        "label": "双方向"
+      },
+      "rClamp": {
+        "label": "動的R_on"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "ナノ秒単位で高電圧サージを敏感な電子回路から安全に逃がします。",
+      "operatingPrinciple": "VBR未満では高インピーダンスを保ち、|V| > VBRになると非常に低い動的抵抗Rdynで急峻に降伏導通します。",
+      "characteristics": [
+        "サブナノ秒の高速応答",
+        "双方向・単方向を選択可能",
+        "高いピークパルス耐量"
+      ],
+      "applications": [
+        "ESD・雷サージ防護",
+        "USB / CAN / RS-485ポート保護",
+        "誘導負荷スパイク抑制"
+      ],
+      "advantagesAndLimitations": "サージに対してツェナーより高速かつ低抵抗。連続DC過電圧では焼損短絡します。",
+      "equations": [
+        {
+          "title": "クランプ電流",
+          "formula": "I_{\\text{clamp}} \\approx \\frac{|V| - V_{\\text{BR}}}{R_{\\text{dyn}}}",
+          "explanation": "|V| > VBRで導通します。"
+        }
+      ],
+      "practicalExample": "12 Vバスに12 V双方向TVSを並列接続し、24 Vスパイクを12〜13 V付近に抑制します。"
+    }
+  },
+  "varistor": {
+    "name": "MOVバリスタ",
+    "summary": "べき乗則で対称に過電圧サージを吸収する電圧依存性金属酸化物バリスタ。",
+    "params": {
+      "varistorVoltage": {
+        "label": "バリスタ電圧"
+      },
+      "clampExponent": {
+        "label": "非線形指数 α"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "AC電源ラインやDC入力の対称サージ電圧を吸収します。",
+      "operatingPrinciple": "焼結酸化亜鉛粒子が微小バリスタとして働き、|V|がバリスタ電圧Vvに達すると抵抗が急低下します。",
+      "characteristics": [
+        "対称双方向クランプ",
+        "大きなサージエネルギー吸収能",
+        "べき乗則 I ∝ (|V|/Vv)^α"
+      ],
+      "applications": [
+        "電源タップのサージ保護",
+        "トランス一次側保護",
+        "モーター接点アーク抑制"
+      ],
+      "advantagesAndLimitations": "低コストで大きなジュール熱を吸収。度重なる大サージで劣化します。",
+      "equations": [
+        {
+          "title": "MOVべき乗則",
+          "formula": "I = I_0 \\cdot \\left(\\frac{|V|}{V_v}\\right)^{\\alpha}",
+          "explanation": "Vv以上で対称クランプします。"
+        }
+      ],
+      "practicalExample": "非安定化電源入力に18 V MOVを並列接続してスイッチングサージを吸収させます。"
+    }
+  },
+  "polyfuse": {
+    "name": "PTCリセッタブルポリフューズ",
+    "summary": "過電流で高抵抗トリップし、冷却後に自動復帰する高分子PTC保護素子。",
+    "params": {
+      "holdCurrent": {
+        "label": "保持電流"
+      },
+      "tripCurrent": {
+        "label": "トリップ電流"
+      },
+      "coldResistance": {
+        "label": "冷間抵抗"
+      },
+      "trippedResistance": {
+        "label": "遮断時抵抗"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "部品交換不要の自動復帰型過電流保護を提供します。",
+      "operatingPrinciple": "トリップ電流超のジュール熱I²Rでポリマーが膨張し、炭素導電経路が遮断され冷却で復帰します。",
+      "characteristics": [
+        "障害除去後に自動リセット",
+        "明確な保持電流とトリップ電流帯",
+        "短絡電流を安全な微小値に制限"
+      ],
+      "applications": [
+        "USB VBUSポート保護",
+        "バッテリーパック短絡保護",
+        "スピーカー・モーター保護"
+      ],
+      "advantagesAndLimitations": "保守交換が不要。金属ヒューズより初期抵抗はやや高めです。",
+      "equations": [
+        {
+          "title": "熱トリップエネルギー",
+          "formula": "E_{\\text{trip}} \\propto (I^2 - I_{\\text{hold}}^2) \\cdot t",
+          "explanation": "Itrip以上で高抵抗状態に移行。"
+        }
+      ],
+      "practicalExample": "5 V USBラインに0.5 Aポリフューズを直列挿入し、短絡遮断と復帰動作を確認できます。"
+    }
+  },
+  "varactor_diode": {
+    "name": "バラクタダイオード（可変容量）",
+    "summary": "逆バイアス電圧で接合容量を可変できるRF同調・VCO用PNダイオード。",
+    "params": {
+      "capacitanceZero": {
+        "label": "ゼロバイアス容量 C0"
+      },
+      "junctionPotential": {
+        "label": "拡散電位 Vj"
+      },
+      "gradingCoeff": {
+        "label": "傾斜係数 m"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "逆バイアス印加時に電圧制御可変コンデンサとして機能し電子同調を実現します。",
+      "operatingPrinciple": "逆バイアス増加により空乏層が広がり、接合容量Cj(VR)が単調減少します。",
+      "characteristics": [
+        "可変容量 C0 / (1 + VR/Vj)^m",
+        "チューニングにはDC逆バイアスが必要",
+        "過渡解析・ACスイープ両対応"
+      ],
+      "applications": [
+        "電圧制御発振器（VCO）",
+        "PLL RFチューナ",
+        "可変バンドパスフィルタ"
+      ],
+      "advantagesAndLimitations": "可動部なし。大振幅ACでは容量非線形による歪みが生じます。",
+      "equations": [
+        {
+          "title": "接合容量",
+          "formula": "C_j(V_R) = \\frac{C_0}{(1 + V_R / V_j)^m}",
+          "explanation": "逆バイアスVRに応じて容量が減少します。"
+        }
+      ],
+      "practicalExample": "KをAより4 V高く逆バイアスすると30 pFのバラクタが約11.6 pFまで縮小します。"
+    }
+  },
+  "pjfet": {
+    "name": "PチャネルJFET",
+    "summary": "Vgs = 0 Vで最大導通し、ゲートがソースより正になるとピンチオフするデプレッション型FET。",
+    "params": {
+      "idss": {
+        "label": "IDSS"
+      },
+      "vp": {
+        "label": "ピンチオフ |Vp|"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "高入力インピーダンスのアナログスイッチ、低雑音プリアンプ、定電流源に使用します。",
+      "operatingPrinciple": "P型チャネルはVgs = 0 Vで通常ONであり、正のVgs（+1..+Vp）で電流を絞ります。",
+      "characteristics": [
+        "Vgs = 0 VでノーマリーON",
+        "高入力インピーダンス（>10 MΩ）",
+        "低雑音ショックレー二乗則"
+      ],
+      "applications": [
+        "相補型JFETバッファ",
+        "アナログミュートスイッチ",
+        "負電源側定電流シンク"
+      ],
+      "advantagesAndLimitations": "1/fフリッカ雑音が極めて小さい。Vpばらつき対策にソース抵抗を用います。",
+      "equations": [
+        {
+          "title": "ショックレーの式",
+          "formula": "I_D = I_{\\text{DSS}} \\left(1 - \\frac{V_{\\text{GS}}}{V_P}\\right)^2",
+          "explanation": "Vgs ≥ +Vpで遮断。"
+        }
+      ],
+      "practicalExample": "ゲートとソースを短絡（Vgs = 0 V）すると負荷に一定電流IDSSを流せます。"
+    }
+  },
+  "darlington_npn": {
+    "name": "NPNダーリントンペア",
+    "summary": "β ≈ 10,000・Vbe ≈ 1.35 Vの2段縦続NPN複合パワートランジスタ（TIP120級）。",
+    "params": {
+      "beta": {
+        "label": "合成電流増幅率 β"
+      },
+      "vbeOn": {
+        "label": "Vbe オン電圧"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "マイクロアンペア級の論理出力から大電流リレー・ソレノイド・モーターを直接駆動します。",
+      "operatingPrinciple": "前段エミッタが次段ベースを駆動し電流増幅率（β ≈ β1·β2）を乗算します（Vbeは約2倍）。",
+      "characteristics": [
+        "超高電流増幅率（約1,000〜20,000）",
+        "2段Vbe降下（約1.35 V）",
+        "単体BJTより高いVce(sat)（0.8〜1.2 V）"
+      ],
+      "applications": [
+        "ソレノイド・リレードライバ",
+        "リニア電源パス段",
+        "大電流モーター駆動"
+      ],
+      "advantagesAndLimitations": "微少ベース電流で駆動可能。MOSFETに比べターンオフが遅く飽和電圧が高めです。",
+      "equations": [
+        {
+          "title": "合成増幅率",
+          "formula": "\\beta_{\\text{total}} = \\beta_1 \\cdot \\beta_2 + \\beta_1 + \\beta_2",
+          "explanation": "2段のベース・エミッタ接合。"
+        }
+      ],
+      "practicalExample": "ベースにわずか0.1 mA流すだけでコレクタ・エミッタ間に最大1 Aをスイッチできます。"
+    }
+  },
+  "phototransistor": {
+    "name": "フォトトランジスタ (NPN)",
+    "summary": "入射照度（lux）に比例してコレクタ電流が増幅出力される光感応NPNトランジスタ。",
+    "params": {
+      "lux": {
+        "label": "照度"
+      },
+      "sensitivity": {
+        "label": "光感度"
+      },
+      "beta": {
+        "label": "電気的 β"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "環境光や赤外パルスを直接増幅されたコレクタ・エミッタ電流に変換します。",
+      "operatingPrinciple": "コレクタ・ベース接合で光生成されたベース電流がトランジスタ増幅率βで増幅されます。",
+      "characteristics": [
+        "単体フォトダイオードより高感度",
+        "ベース端子は開放でもバイアス接続でも可"
+      ],
+      "applications": [
+        "フォトインタラプタ・エンコーダ",
+        "赤外線リモコン受信",
+        "自動点灯センサー"
+      ],
+      "advantagesAndLimitations": "外付けオペアンプ不要で高感度。PINフォトダイオードより応答は遅めです。",
+      "equations": [
+        {
+          "title": "光出力電流",
+          "formula": "I_C \\approx S \\cdot E_v + \\beta \\cdot I_B",
+          "explanation": "照度Evに比例して増加します。"
+        }
+      ],
+      "practicalExample": "Cを1 kΩ経由で+5 V、EをGNDに接続し、照度を0〜1000 lxで変化させてください。"
+    }
+  },
+  "solar_cell": {
+    "name": "太陽電池セル (PV)",
+    "summary": "光電流源とPN接合ダイオードの並列等価回路で表される太陽光発電セル。",
+    "params": {
+      "voc": {
+        "label": "開放電圧 Voc"
+      },
+      "isc": {
+        "label": "短絡電流 Isc"
+      },
+      "irradiance": {
+        "label": "日射強度 (Sun)"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "光エネルギーをリアルな太陽電池I–V特性で直流電圧・電流へ変換します。",
+      "operatingPrinciple": "光がIph = Isc × 日射強度を生成し、並列内蔵ダイオードが開放電圧をVocに制限します。",
+      "characteristics": [
+        "IscからVocまでの正確な非線形I–V曲線",
+        "開放・最大電力点・短絡を再現"
+      ],
+      "applications": [
+        "ソーラー充電器",
+        "MPPTコンバータ検証",
+        "独立電源センサー"
+      ],
+      "advantagesAndLimitations": "燃料不要の再生可能電源。最大電力点を超えると出力電圧が急低下します。",
+      "equations": [
+        {
+          "title": "PVセル方程式",
+          "formula": "I = I_{\\text{ph}} - I_s \\left(e^{V / (n V_T)} - 1\\right)",
+          "explanation": "ノートン電流源＋並列PNダイオード。"
+        }
+      ],
+      "practicalExample": "5 V / 200 mAセルの負荷抵抗を掃引して~35 Ω付近の最大電力点を探せます。"
+    }
+  },
+  "vcvs": {
+    "name": "VCVS (電圧制御電圧源)",
+    "summary": "4端子SPICE E素子：Vout = gain · (V+IN - V-IN) の理想線形電圧増幅器。",
+    "params": {
+      "gain": {
+        "label": "電圧利得 (E)"
+      },
+      "rOut": {
+        "label": "出力抵抗"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "理想線形電圧増幅、絶縁バッファ、オペアンプマクロモデルをモデル化します。",
+      "operatingPrinciple": "入力電流ゼロで差動電圧(V+IN - V-IN)を検出し、V+OUT - V-OUT = gain · Vinを強制します。",
+      "characteristics": [
+        "DC・AC・過渡解析すべてで厳密MNAスタンプ",
+        "SPICE 'E'素子の双方向インポート/エクスポート"
+      ],
+      "applications": [
+        "理想増幅ブロック",
+        "差動-シングルエンド変換",
+        "線形制御ループ"
+      ],
+      "advantagesAndLimitations": "外部クランプがない限り出力振幅は無制限です。",
+      "equations": [
+        {
+          "title": "VCVS伝達特性",
+          "formula": "V_{\\text{out}} = A_v \\cdot (V_{+IN} - V_{-IN})",
+          "explanation": "線形電圧制御電圧利得。"
+        }
+      ],
+      "practicalExample": "+IN/-INに2 Vを入力し利得3にすると+OUT/-OUTに6 Vが出力されます。"
+    }
+  },
+  "vccs": {
+    "name": "VCCS (電圧制御電流源)",
+    "summary": "4端子SPICE G素子：相互コンダクタンス源 Iout = gm · (V+IN - V-IN)。",
+    "params": {
+      "transconductance": {
+        "label": "相互コンダクタンス (gm)"
+      },
+      "rOut": {
+        "label": "並列出力抵抗"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "OTA、ジャイレータ、小信号トランジスタ増幅段をモデル化します。",
+      "operatingPrinciple": "Iout = gm · (V+IN - V-IN)の電流を+OUTから-OUTへ注入します。",
+      "characteristics": [
+        "DC・AC・過渡解析対応の純コンダクタンス行列",
+        "SPICE 'G'素子の双方向対応"
+      ],
+      "applications": [
+        "OTAアクティブフィルタ",
+        "4–20 mA電圧-電流変換器",
+        "FET/BJT小信号等価回路"
+      ],
+      "advantagesAndLimitations": "+OUTと-OUTの間に負荷電流の帰還経路が必要です。",
+      "equations": [
+        {
+          "title": "相互コンダクタンス則",
+          "formula": "I_{\\text{out}} = g_m \\cdot (V_{+IN} - V_{-IN})",
+          "explanation": "入力電圧に比例した出力電流。"
+        }
+      ],
+      "practicalExample": "gm = 10 mS、入力+2 V、負荷1 kΩで出力電圧は(0.01 × 2) × 1000 = 20 Vになります。"
+    }
+  },
+  "ccvs": {
+    "name": "CCVS (電流制御電圧源)",
+    "summary": "4端子SPICE H素子：トランスレジスタンス電源 Vout = Rm · Isense。",
+    "params": {
+      "transresistance": {
+        "label": "トランスレジスタンス (Rm)"
+      },
+      "rSense": {
+        "label": "検出抵抗"
+      },
+      "rOut": {
+        "label": "出力抵抗"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "入力枝に流れる検出電流を比例した出力電圧へ変換します。",
+      "operatingPrinciple": "+IS→-ISの電流を検出し、V+OUT - V-OUT = Rm · Isenseを出力します。",
+      "characteristics": [
+        "厳密な電流検出＋電圧源MNA方程式",
+        "SPICE 'H'素子の双方向対応"
+      ],
+      "applications": [
+        "トランスインピーダンス増幅器",
+        "絶縁型電流モニタ",
+        "Hパラメータ二端子対モデル"
+      ],
+      "advantagesAndLimitations": "検出入力側が閉ループを構成している必要があります。",
+      "equations": [
+        {
+          "title": "トランスレジスタンス則",
+          "formula": "V_{\\text{out}} = R_m \\cdot I_{\\text{sense}}",
+          "explanation": "Rmの単位はV/A（Ω）。"
+        }
+      ],
+      "practicalExample": "Rm = 1 kΩで+IS→-ISに5 mAを流すと出力に5.0 Vが発生します。"
+    }
+  },
+  "cccs": {
+    "name": "CCCS (電流制御電流源)",
+    "summary": "4端子SPICE F素子：電流増幅器 Iout = gain · Isense。",
+    "params": {
+      "gain": {
+        "label": "電流利得 (β)"
+      },
+      "rSense": {
+        "label": "検出抵抗"
+      },
+      "rOut": {
+        "label": "並列出力抵抗"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "カレントミラー、カレントコンベア、理想バイポーラ電流増幅を表します。",
+      "operatingPrinciple": "+ISに入る電流Isenseを検出し、+OUT〜-OUTへgain · Isenseを出力します。",
+      "characteristics": [
+        "低インピーダンス電流検出入力",
+        "SPICE 'F'素子の双方向対応"
+      ],
+      "applications": [
+        "カレントミラー・乗算器",
+        "理想BJT利得ブロック",
+        "ノートン帰還回路"
+      ],
+      "advantagesAndLimitations": "出力側に電流ループが必要です。",
+      "equations": [
+        {
+          "title": "電流伝達特性",
+          "formula": "I_{\\text{out}} = \\beta \\cdot I_{\\text{sense}}",
+          "explanation": "線形電流増幅。"
+        }
+      ],
+      "practicalExample": "β = 10で+IS→-ISに1 mA流すと出力負荷に10 mAを供給します。"
+    }
+  },
+  "vreg_7905": {
+    "name": "負電圧レギュレータ (7905)",
+    "summary": "GND基準で安定した負電圧レールを供給する固定負リニアレギュレータ（LM79xx系列）。",
+    "params": {
+      "vOut": {
+        "label": "安定化電圧 |-V|"
+      },
+      "dropout": {
+        "label": "ドロップアウト電圧"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "より低い負の非安定入力から安定化負電源（-5 V, -12 V）を生成します。",
+      "operatingPrinciple": "Vinが-(|Vreg| + Vdropout)以下であればVout - Vgnd = -|Vreg|を維持します。",
+      "characteristics": [
+        "LM78xxと対になる±両電源構成用",
+        "低リップル・過電流保護内蔵"
+      ],
+      "applications": [
+        "オペアンプ用±5 V / ±12 V電源",
+        "オーディオプリアンプ",
+        "両波整流電源"
+      ],
+      "advantagesAndLimitations": "Vin ≤ -(Vout + Vdropout)が必要。TO-220端子配列が7805と異なります。",
+      "equations": [
+        {
+          "title": "負出力電圧",
+          "formula": "V_{\\text{out}} = -V_{\\text{reg}} \\quad (V_{\\text{in}} \\le -V_{\\text{reg}} - V_{\\text{do}})",
+          "explanation": "発熱損失 P = (|Vin| - |Vout|)·I。"
+        }
+      ],
+      "practicalExample": "INに-9 V、GNDに0 Vを繋ぐと出力に安定した-5.0 Vが得られます。"
+    }
+  },
+  "tl431": {
+    "name": "TL431 シャントレギュレータ",
+    "summary": "REF端子を2.495 Vに制御する2.5 V〜36 Vプログラマブル精密シャント基準IC。",
+    "params": {
+      "vRef": {
+        "label": "基準電圧 Vref"
+      },
+      "rClamp": {
+        "label": "動的インピーダンス"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "スイッチング電源の帰還ループや2.5 V以上の精密基準電圧源として使われる可変ツェナーIC。",
+      "operatingPrinciple": "内蔵2.495 Vバンドギャップ誤差増幅器がカソード(K)・アノード(A)間のシャント電流を制御します。",
+      "characteristics": [
+        "2.495 Vでの鋭い立ち上がり特性",
+        "分圧抵抗で36 Vまで設定可能",
+        "1〜100 mAシャント吸収"
+      ],
+      "applications": [
+        "精密シャントレギュレータ",
+        "フォトカプラ絶縁SMPS帰還",
+        "過電圧モニタ"
+      ],
+      "advantagesAndLimitations": "ツェナーダイオードより温度安定性と特性が大幅に優秀。直列バイアス抵抗が必要です。",
+      "equations": [
+        {
+          "title": "設定カソード電圧",
+          "formula": "V_{KA} \\approx V_{\\text{ref}} \\left(1 + \\frac{R_1}{R_2}\\right)",
+          "explanation": "REFとKを直結すると2.495 Vになります。"
+        }
+      ],
+      "practicalExample": "REFをKに直結し、Kを1 kΩで+9 Vへプルアップすると約2.50 Vに安定化します。"
+    }
+  },
+  "ina_amp": {
+    "name": "計装アンプ (INA128)",
+    "summary": "単一外付け抵抗 RG = 50 kΩ / (G - 1) で利得設定できる3オペアンプ構成の精密差動計装増幅器。",
+    "params": {
+      "gain": {
+        "label": "既定ゲイン (RG開放時)"
+      },
+      "rGainScale": {
+        "label": "ゲイン定数"
+      },
+      "vSatPos": {
+        "label": "既定V+レール"
+      },
+      "vSatNeg": {
+        "label": "既定V-レール"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "ひずみゲージやブリッジ、シャント抵抗の微小mV差動信号を高CMRRで増幅します。",
+      "operatingPrinciple": "RG1-RG2間の外付け抵抗RGからG = 1 + 50 kΩ/RGを算出し、Vout = Vref + G·(V+IN - V-IN)を出力します。",
+      "characteristics": [
+        "超高差動入力インピーダンス（>1 GΩ）",
+        "抵抗1本で1〜10,000倍に設定",
+        "REF端子による出力オフセット設定"
+      ],
+      "applications": [
+        "ホイートストンブリッジロードセル",
+        "ハイサイド電流シャント計測",
+        "心電図(ECG)・生体信号フロントエンド"
+      ],
+      "advantagesAndLimitations": "精密ペア外付け抵抗なしで高い同相信号除去比を得られます。",
+      "equations": [
+        {
+          "title": "利得と出力",
+          "formula": "G = 1 + \\frac{50\\,\\text{k}\\Omega}{R_G}, \\quad V_{\\text{out}} = V_{\\text{REF}} + G(V_{+IN} - V_{-IN})",
+          "explanation": "RG1-RG2間の抵抗で利得が決まります。"
+        }
+      ],
+      "practicalExample": "RG1-RG2に1 kΩ接続（G = 51×）、REF=GNDで20 mVの差動信号を1.02 Vに増幅できます。"
+    }
+  },
+  "dip_switch_4": {
+    "name": "4回路DIPスイッチ",
+    "summary": "アドレスや設定ビット用の8ピンDIPパッケージ入り独立4連スイッチ。",
+    "params": {
+      "sw1": {
+        "label": "スイッチ1 オン"
+      },
+      "sw2": {
+        "label": "スイッチ2 オン"
+      },
+      "sw3": {
+        "label": "スイッチ3 オン"
+      },
+      "sw4": {
+        "label": "スイッチ4 オン"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "ブレッドボードや基板上で複数ビットのアドレスやモードジャンパを設定します。",
+      "operatingPrinciple": "各チャネル(1A-1B〜4A-4B)が閉時約10 mΩ、開時>100 MΩになります。",
+      "characteristics": [
+        "独立4回路SPSTスイッチ",
+        "標準0.3インチDIPピッチ",
+        "各スイッチを個別に切替可能"
+      ],
+      "applications": [
+        "I²C / SPIアドレス設定",
+        "4ビット2進入力",
+        "抵抗バンク切替"
+      ],
+      "advantagesAndLimitations": "小型の手動設定部品。高速切替には向きません。",
+      "equations": [
+        {
+          "title": "チャネル抵抗",
+          "formula": "R_{\\text{on}} \\approx 10\\,\\text{m}\\Omega, \\quad R_{\\text{off}} \\approx 100\\,\\text{M}\\Omega",
+          "explanation": "1〜4各スイッチ独立。"
+        }
+      ],
+      "practicalExample": "1A〜4Aを+5 V、1B〜4Bをプルダウン抵抗に繋ぎ4ビット値を入力できます。"
+    }
+  },
+  "rotary_switch": {
+    "name": "ロータリースイッチ (1P4T)",
+    "summary": "コモン(COM)をP1〜P4の4接点のいずれか1つへ切り替える1極4接点スイッチ。",
+    "params": {
+      "position": {
+        "label": "切替位置"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "1つのツマミで4つの回路枝・レンジ・コンデンサなどを排他選択します。",
+      "operatingPrinciple": "ワイパーがCOMを選択中の接点P1〜P4のみに約10 mΩで接続します。",
+      "characteristics": [
+        "排他4接点ノンショーティング",
+        "ツールバーからワンタップで順番切替"
+      ],
+      "applications": [
+        "計測器レンジセレクタ",
+        "多段階周波数切替",
+        "ステップアッテネータ"
+      ],
+      "advantagesAndLimitations": "単一経路のみ導通するためポジション間の短絡を防ぎます。",
+      "equations": [
+        {
+          "title": "接続規則",
+          "formula": "\\text{COM} \\leftrightarrow P_k \\quad (k \\in \\{1,2,3,4\\})",
+          "explanation": "非選択端子は高インピーダンスです。"
+        }
+      ],
+      "practicalExample": "RC発振器のP1〜P4に4種類のコンデンサを繋いで4レンジの発振周波数を切り替えられます。"
+    }
+  },
+  "rgb_led": {
+    "name": "RGB LED（カソードコモン）",
+    "summary": "赤・緑・青の3原色チャネルをリアルタイムに加法混色できる共通カソードRGB LED。",
+    "params": {
+      "vfRed": {
+        "label": "赤 Vf"
+      },
+      "vfGreen": {
+        "label": "緑 Vf"
+      },
+      "vfBlue": {
+        "label": "青 Vf"
+      },
+      "ratedCurrent": {
+        "label": "最大チャネル電流"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "共通カソード上の独立したR・G・B素子を組み合わせてフルカラー発色します。",
+      "operatingPrinciple": "3つのLEDチップがK-を共有し、各色の輝度はアノード電流に比例します。",
+      "characteristics": [
+        "回路図・リアル・ブレッドボードすべてでリアルタイム混色",
+        "赤(~2.0 V)と緑/青(~3.0–3.2 V)の現実的なVf差"
+      ],
+      "applications": [
+        "PWM RGBイルミネーション",
+        "マルチカラー状態表示",
+        "光の加法混色実験"
+      ],
+      "advantagesAndLimitations": "赤チャネルによるクランプを防ぐため各アノードに個別の制限抵抗が必要です。",
+      "equations": [
+        {
+          "title": "加法混色電流",
+          "formula": "I_R,\\,I_G,\\,I_B = \\frac{V_s - V_{f,c}}{R_c}",
+          "explanation": "各アノードに個別直列抵抗を挿入します。"
+        }
+      ],
+      "practicalExample": "R+, G+, B+をそれぞれ330 Ω経由で駆動し、K-をGNDへ接続します。"
+    }
+  },
+  "ssr_relay": {
+    "name": "ソリッドステートリレー (SSR)",
+    "summary": "機械接点・チャタリングなしでAC/DC負荷を静かに開閉する光絶縁SSR。",
+    "params": {
+      "triggerVoltage": {
+        "label": "トリガ電圧"
+      },
+      "onResistance": {
+        "label": "オン抵抗"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "低電圧ロジックと高電圧・大電流負荷を無接点・光絶縁で切り離して制御します。",
+      "operatingPrinciple": "V(+CTRL)-V(-CTRL)がVtrig以上に達すると内蔵フォトカプラがLOAD1–LOAD2を導通させます。",
+      "characteristics": [
+        "無音・チャタリングゼロのスイッチング",
+        "入力・負荷間のガルバニック絶縁",
+        "双方向負荷開閉"
+      ],
+      "applications": [
+        "ヒーター・照明AC制御",
+        "PLC・マイコン産業出力",
+        "無接点パワースイッチ"
+      ],
+      "advantagesAndLimitations": "接点アークや摩耗がありません。機械リレーよりわずかなオン抵抗損失があります。",
+      "equations": [
+        {
+          "title": "スイッチ閾値",
+          "formula": "R_{\\text{load}} = R_{\\text{on}} \\quad (V_{\\text{ctrl}} \\ge V_{\\text{trig}})",
+          "explanation": "オフ時は高インピーダンス（>100 MΩ）。"
+        }
+      ],
+      "practicalExample": "+CTRL/-CTRLに5 Vを加えるとLOAD1-LOAD2に接続された12 Vランプが点灯します。"
+    }
+  },
+  "schmitt_inverter": {
+    "name": "シュミットトリガインバータ (74HC14)",
+    "summary": "遅いアナログランプやノイズ信号を鋭い矩形エッジへ整形するヒステリシス付インバータ。",
+    "params": {
+      "vHigh": {
+        "label": "電源電圧 Vdd"
+      },
+      "vtPos": {
+        "label": "立ち上がり閾値 Vt+"
+      },
+      "vtNeg": {
+        "label": "立ち下がり閾値 Vt-"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "スイッチのチャタリング除去、波形整形、単一CR弛張発振器の構築に使います。",
+      "operatingPrinciple": "入力AがVt+を超えるとYがLOWになり、Vt-未満に下がるまでLOWを保持するヒステリシス（Vt+ - Vt-）を持ちます。",
+      "characteristics": [
+        "上下2つの独立閾値",
+        "時間ステップ間のヒステリシス記憶",
+        "RとC各1個で発振器を構成可能"
+      ],
+      "applications": [
+        "RC弛張発振回路",
+        "押しボタンスイッチのデバウンス",
+        "正弦波→矩形波変換"
+      ],
+      "advantagesAndLimitations": "閾値付近のノイズによるチャタリングに強い。閾値はVddに依存します。",
+      "equations": [
+        {
+          "title": "ヒステリシス幅",
+          "formula": "V_{\\text{hys}} = V_{T+} - V_{T-}",
+          "explanation": "Vt+超でY=0 V、Vt-未満でY=Vdd。"
+        }
+      ],
+      "practicalExample": "YからAへ10 kΩを帰還しA-GND間に10 µFを繋ぐと矩形波発振器になります。"
+    }
   }
 }

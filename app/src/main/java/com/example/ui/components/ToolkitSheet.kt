@@ -1,5 +1,7 @@
 package com.example.ui.components
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -47,6 +49,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.i18n.LocalStrings
 import com.example.model.UnitFormatter
@@ -170,7 +173,10 @@ fun ToolkitSheet(
 
       // Formula Card (LaTeX rendered cleanly via VoltLabRichMathText)
       VoltLabPanelCard(cornerRadius = 10.dp, containerColor = tokens.surfaceMuted) {
-        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(
+          modifier = Modifier.padding(12.dp).animateContentSize(VoltLabMotion.spec(tokens.animationsEnabled, 180)),
+          verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
           Text(s[effectiveTool.titleKey], style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
           VoltLabRichMathText(
             text = effectiveTool.formulaLatex,
@@ -194,16 +200,23 @@ fun ToolkitSheet(
         }
       val actionLabel = if (onInsertSubcircuit != null) s["tk_insert_schematic"] else s["tk_open_as_circuit"]
 
-      when (effectiveTool) {
-        ToolkitToolId.OHMS_LAW -> OhmsLawCalculatorCard()
-        ToolkitToolId.SERIES_PARALLEL -> SeriesParallelCalculatorCard()
-        ToolkitToolId.VOLTAGE_DIVIDER -> VoltageDividerCalculatorCard(emitBlueprint, actionLabel)
-        ToolkitToolId.RESISTOR_COLOR -> ResistorColorCodeCard()
-        ToolkitToolId.LED_RESISTOR -> LedResistorCalculatorCard(emitBlueprint, actionLabel)
-        ToolkitToolId.OPAMP_GAIN -> OpAmpGainCalculatorCard(emitBlueprint, actionLabel)
-        ToolkitToolId.TIMER_555 -> Timer555CalculatorCard(emitBlueprint, actionLabel)
-        ToolkitToolId.RC_RL_FILTER -> RcRlFilterCalculatorCard(emitBlueprint, actionLabel)
-        ToolkitToolId.AC_IMPEDANCE -> AcImpedanceCalculatorCard()
+      AnimatedContent(
+        targetState = effectiveTool,
+        transitionSpec = VoltLabMotion.tabTransform(tokens.animationsEnabled),
+        modifier = Modifier.fillMaxWidth().animateContentSize(VoltLabMotion.spec(tokens.animationsEnabled, 180)),
+        label = "toolkit_active_card",
+      ) { tool ->
+        when (tool) {
+          ToolkitToolId.OHMS_LAW -> OhmsLawCalculatorCard()
+          ToolkitToolId.SERIES_PARALLEL -> SeriesParallelCalculatorCard()
+          ToolkitToolId.VOLTAGE_DIVIDER -> VoltageDividerCalculatorCard(emitBlueprint, actionLabel)
+          ToolkitToolId.RESISTOR_COLOR -> ResistorColorCodeCard()
+          ToolkitToolId.LED_RESISTOR -> LedResistorCalculatorCard(emitBlueprint, actionLabel)
+          ToolkitToolId.OPAMP_GAIN -> OpAmpGainCalculatorCard(emitBlueprint, actionLabel)
+          ToolkitToolId.TIMER_555 -> Timer555CalculatorCard(emitBlueprint, actionLabel)
+          ToolkitToolId.RC_RL_FILTER -> RcRlFilterCalculatorCard(emitBlueprint, actionLabel)
+          ToolkitToolId.AC_IMPEDANCE -> AcImpedanceCalculatorCard()
+        }
       }
 
       Spacer(Modifier.height(16.dp))
@@ -549,9 +562,9 @@ private fun LedResistorCalculatorCard(
   VoltLabPanelCard(cornerRadius = 10.dp, containerColor = tokens.surfaceMuted) {
     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
       Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedTextField(value = vsText, onValueChange = { vsText = it }, label = { Text("Vs (V)") }, singleLine = true, modifier = Modifier.weight(1f))
-        OutlinedTextField(value = vfText, onValueChange = { vfText = it }, label = { Text("Vf (V)") }, singleLine = true, modifier = Modifier.weight(1f))
-        OutlinedTextField(value = iMaText, onValueChange = { iMaText = it }, label = { Text("I (mA)") }, singleLine = true, modifier = Modifier.weight(1f))
+        OutlinedTextField(value = vsText, onValueChange = { vsText = it }, label = { Text("Vs (V)", maxLines = 1, overflow = TextOverflow.Ellipsis) }, singleLine = true, shape = RoundedCornerShape(10.dp), modifier = Modifier.weight(1f))
+        OutlinedTextField(value = vfText, onValueChange = { vfText = it }, label = { Text("Vf (V)", maxLines = 1, overflow = TextOverflow.Ellipsis) }, singleLine = true, shape = RoundedCornerShape(10.dp), modifier = Modifier.weight(1f))
+        OutlinedTextField(value = iMaText, onValueChange = { iMaText = it }, label = { Text("I (mA)", maxLines = 1, overflow = TextOverflow.Ellipsis) }, singleLine = true, shape = RoundedCornerShape(10.dp), modifier = Modifier.weight(1f))
       }
       if (!res.valid) {
         Text(
@@ -605,9 +618,9 @@ private fun OpAmpGainCalculatorCard(
         VoltLabFilterChip(selected = isInverting, label = s["tk_opamp_inv"], onClick = { isInverting = true })
       }
       Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedTextField(value = r1Text, onValueChange = { r1Text = it }, label = { Text("R1 (Ω)") }, singleLine = true, modifier = Modifier.weight(1f))
-        OutlinedTextField(value = rfText, onValueChange = { rfText = it }, label = { Text("Rf (Ω)") }, singleLine = true, modifier = Modifier.weight(1f))
-        OutlinedTextField(value = vinText, onValueChange = { vinText = it }, label = { Text("Vin (V)") }, singleLine = true, modifier = Modifier.weight(1f))
+        OutlinedTextField(value = r1Text, onValueChange = { r1Text = it }, label = { Text("R1 (Ω)", maxLines = 1, overflow = TextOverflow.Ellipsis) }, singleLine = true, shape = RoundedCornerShape(10.dp), modifier = Modifier.weight(1f))
+        OutlinedTextField(value = rfText, onValueChange = { rfText = it }, label = { Text("Rf (Ω)", maxLines = 1, overflow = TextOverflow.Ellipsis) }, singleLine = true, shape = RoundedCornerShape(10.dp), modifier = Modifier.weight(1f))
+        OutlinedTextField(value = vinText, onValueChange = { vinText = it }, label = { Text("Vin (V)", maxLines = 1, overflow = TextOverflow.Ellipsis) }, singleLine = true, shape = RoundedCornerShape(10.dp), modifier = Modifier.weight(1f))
       }
       Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         VoltLabMetricTile(s["tk_gain_av"], "${UnitFormatter.formatNumber(res.gain, 2)} V/V", Channel1Color, modifier = Modifier.weight(1f))
@@ -647,11 +660,11 @@ private fun Timer555CalculatorCard(
         VoltLabFilterChip(selected = !astable, label = s["tk_555_mono"], onClick = { astable = false })
       }
       Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedTextField(value = r1Text, onValueChange = { r1Text = it }, label = { Text("R1 (Ω)") }, singleLine = true, modifier = Modifier.weight(1f))
+        OutlinedTextField(value = r1Text, onValueChange = { r1Text = it }, label = { Text("R1 (Ω)", maxLines = 1, overflow = TextOverflow.Ellipsis) }, singleLine = true, shape = RoundedCornerShape(10.dp), modifier = Modifier.weight(1f))
         if (astable) {
-          OutlinedTextField(value = r2Text, onValueChange = { r2Text = it }, label = { Text("R2 (Ω)") }, singleLine = true, modifier = Modifier.weight(1f))
+          OutlinedTextField(value = r2Text, onValueChange = { r2Text = it }, label = { Text("R2 (Ω)", maxLines = 1, overflow = TextOverflow.Ellipsis) }, singleLine = true, shape = RoundedCornerShape(10.dp), modifier = Modifier.weight(1f))
         }
-        OutlinedTextField(value = cText, onValueChange = { cText = it }, label = { Text("C (F)") }, singleLine = true, modifier = Modifier.weight(1f))
+        OutlinedTextField(value = cText, onValueChange = { cText = it }, label = { Text("C (F)", maxLines = 1, overflow = TextOverflow.Ellipsis) }, singleLine = true, shape = RoundedCornerShape(10.dp), modifier = Modifier.weight(1f))
       }
       Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (astable && res.frequencyHz != null) {
@@ -699,9 +712,9 @@ private fun RcRlFilterCalculatorCard(
         })
       }
       Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedTextField(value = rText, onValueChange = { rText = it }, label = { Text("R (Ω)") }, singleLine = true, modifier = Modifier.weight(1f))
-        OutlinedTextField(value = reactText, onValueChange = { reactText = it }, label = { Text(if (isRc) "C (F)" else "L (H)") }, singleLine = true, modifier = Modifier.weight(1f))
-        OutlinedTextField(value = fTestText, onValueChange = { fTestText = it }, label = { Text("f (Hz)") }, singleLine = true, modifier = Modifier.weight(1f))
+        OutlinedTextField(value = rText, onValueChange = { rText = it }, label = { Text("R (Ω)", maxLines = 1, overflow = TextOverflow.Ellipsis) }, singleLine = true, shape = RoundedCornerShape(10.dp), modifier = Modifier.weight(1f))
+        OutlinedTextField(value = reactText, onValueChange = { reactText = it }, label = { Text(if (isRc) "C (F)" else "L (H)", maxLines = 1, overflow = TextOverflow.Ellipsis) }, singleLine = true, shape = RoundedCornerShape(10.dp), modifier = Modifier.weight(1f))
+        OutlinedTextField(value = fTestText, onValueChange = { fTestText = it }, label = { Text("f (Hz)", maxLines = 1, overflow = TextOverflow.Ellipsis) }, singleLine = true, shape = RoundedCornerShape(10.dp), modifier = Modifier.weight(1f))
       }
       Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         VoltLabMetricTile("fc (-3 dB)", UnitFormatter.formatSI(res.cutoffFreqHz, "Hz", 3), Channel1Color, modifier = Modifier.weight(1f))
@@ -741,12 +754,12 @@ private fun AcImpedanceCalculatorCard() {
   VoltLabPanelCard(cornerRadius = 10.dp, containerColor = tokens.surfaceMuted) {
     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
       Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedTextField(value = fText, onValueChange = { fText = it }, label = { Text("f (Hz)") }, singleLine = true, modifier = Modifier.weight(1f))
-        OutlinedTextField(value = rText, onValueChange = { rText = it }, label = { Text("R (Ω)") }, singleLine = true, modifier = Modifier.weight(1f))
+        OutlinedTextField(value = fText, onValueChange = { fText = it }, label = { Text("f (Hz)") }, singleLine = true, shape = RoundedCornerShape(10.dp), modifier = Modifier.weight(1f))
+        OutlinedTextField(value = rText, onValueChange = { rText = it }, label = { Text("R (Ω)") }, singleLine = true, shape = RoundedCornerShape(10.dp), modifier = Modifier.weight(1f))
       }
       Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedTextField(value = lText, onValueChange = { lText = it }, label = { Text("L (H)") }, singleLine = true, modifier = Modifier.weight(1f))
-        OutlinedTextField(value = cText, onValueChange = { cText = it }, label = { Text("C (F)") }, singleLine = true, modifier = Modifier.weight(1f))
+        OutlinedTextField(value = lText, onValueChange = { lText = it }, label = { Text("L (H)") }, singleLine = true, shape = RoundedCornerShape(10.dp), modifier = Modifier.weight(1f))
+        OutlinedTextField(value = cText, onValueChange = { cText = it }, label = { Text("C (F)") }, singleLine = true, shape = RoundedCornerShape(10.dp), modifier = Modifier.weight(1f))
       }
       Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         VoltLabMetricTile("XL", UnitFormatter.formatSI(res.xlOhms, "Ω", 2), WarningAmberColor, modifier = Modifier.weight(1f))

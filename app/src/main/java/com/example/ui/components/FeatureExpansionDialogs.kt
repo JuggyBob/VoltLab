@@ -88,6 +88,7 @@ import com.example.ui.theme.SuccessGreenColor
 import com.example.ui.theme.TabularMonoMedium
 import com.example.ui.theme.VoltLabThemeTokens
 import com.example.ui.theme.WarningAmberColor
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -283,6 +284,8 @@ fun SubcircuitCreationDialog(
             text = "${comp.label}.$pinId" + if (meta.first) " ★" else "",
             style = MaterialTheme.typography.bodySmall,
             color = tokens.textPrimary,
+            maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
           )
           if (checked) {
@@ -315,12 +318,14 @@ fun SubcircuitSaveChoiceDialog(
     title = s["sub_save_choice_title"],
     subtitle = s.format("sub_save_choice_sub", choice.editedDef.name, choice.sharedInstanceCount),
     buttons = {
-      TextButton(onClick = onDismiss) { Text(s["common_cancel"]) }
+      TextButton(onClick = onDismiss) { Text(s["common_cancel"], maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }
+      Spacer(Modifier.size(4.dp))
       OutlinedButton(onClick = onUnlinkCopy, modifier = Modifier.testTag("sub_unlink_copy_btn")) {
-        Text(s["sub_save_unlink_btn"])
+        Text(s["sub_save_unlink_btn"], maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
       }
+      Spacer(Modifier.size(4.dp))
       Button(onClick = onUpdateAll, modifier = Modifier.testTag("sub_update_all_btn")) {
-        Text(s["sub_save_update_all_btn"])
+        Text(s["sub_save_update_all_btn"], maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
       }
     },
   ) {
@@ -734,9 +739,10 @@ fun QrCodeAndShareDialog(
     when (encodeRes) {
       is ShareEncodeResult.Ready -> {
         if (encodeRes.qrMatrix != null) {
+          val widthFrac = if (encodeRes.qrMatrix.version >= 21) 0.86f else 0.76f
           QrMatrixView(
             matrix = encodeRes.qrMatrix,
-            modifier = Modifier.fillMaxWidth(0.76f).align(Alignment.CenterHorizontally).testTag("qr_code_view"),
+            modifier = Modifier.fillMaxWidth(widthFrac).align(Alignment.CenterHorizontally).testTag("qr_code_view"),
           )
         } else {
           Surface(
@@ -842,12 +848,16 @@ fun QrMatrixView(
       val cell = size.width / totalModules.toFloat()
       drawRect(color = Color.White, size = size)
       for (r in 0 until n) {
+        val y0 = ((r + quietModules) * cell).roundToInt().toFloat()
+        val y1 = ((r + 1 + quietModules) * cell).roundToInt().toFloat()
         for (c in 0 until n) {
           if (matrix.get(r, c)) {
+            val x0 = ((c + quietModules) * cell).roundToInt().toFloat()
+            val x1 = ((c + 1 + quietModules) * cell).roundToInt().toFloat()
             drawRect(
               color = Color(0xFF111317),
-              topLeft = Offset((c + quietModules) * cell, (r + quietModules) * cell),
-              size = Size(cell, cell),
+              topLeft = Offset(x0, y0),
+              size = Size(x1 - x0, y1 - y0),
             )
           }
         }

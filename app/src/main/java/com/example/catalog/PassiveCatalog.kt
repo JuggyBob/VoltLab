@@ -436,17 +436,19 @@ object PassiveCatalog {
         params =
           listOf(
             ParamDefinition("ratedCurrent", "Trip Current", ParamType.DOUBLE, "0.5", "A", 0.005, 100.0),
+            ParamDefinition("tripCharacteristic", "Trip Characteristic", ParamType.CHOICE, "Fast-Blow", choices = listOf("Fast-Blow", "Slow-Blow")),
+            ParamDefinition("i2tRating", "Melting I²t", ParamType.DOUBLE, "0.02", "A²s", 0.0001, 500.0),
             ParamDefinition("blown", "Tripped State", ParamType.BOOLEAN, "false"),
           ),
         educationalInfo =
           EducationalInfo(
             purpose = "Protects circuits from overcurrent and short circuits by melting open.",
-            operatingPrinciple = "When |I| exceeds ratedCurrent, Joule heating opens the filament into a high-impedance break.",
-            characteristics = listOf("Ultra-low intact resistance (~0.05 Ω)", "Latches open until reset"),
+            operatingPrinciple = "In transient mode, excess current integrates I²t thermal energy above ratedCurrent. Once the melting I²t limit is reached, the filament latches open.",
+            characteristics = listOf("Ultra-low intact resistance (~0.05 Ω)", "Fast-Blow vs Slow-Blow I²t curve", "Latches open until replaced/reset"),
             applications = listOf("Battery & mains protection", "Multimeter current input protection"),
             advantagesAndLimitations = "Failsafe hardware protection; must be replaced or reset after fault.",
-            equations = listOf(FormulaEntry("I²t Thermal Limit", "E_melt ∝ I² · R_fuse · t", "Higher fault currents trip faster.")),
-            practicalExample = "A 500 mA fuse blows immediately if a 5 V rail shorts to ground through a 2 Ω load (2.5 A).",
+            equations = listOf(FormulaEntry("I²t Thermal Limit", "E_melt ∝ I² · t", "Higher fault currents trip faster.")),
+            practicalExample = "A 500 mA fuse blows when a 5 V rail shorts to ground through a 2 Ω load (2.5 A).",
           ),
       ),
       ComponentDefinition(
@@ -460,17 +462,159 @@ object PassiveCatalog {
         params =
           listOf(
             ParamDefinition("ratedCurrent", "Trip Current", ParamType.DOUBLE, "1.0", "A", 0.01, 100.0),
+            ParamDefinition("tripCharacteristic", "Trip Mode", ParamType.CHOICE, "Thermal", choices = listOf("Thermal", "Magnetic")),
             ParamDefinition("blown", "Tripped", ParamType.BOOLEAN, "false"),
           ),
         educationalInfo =
           EducationalInfo(
             purpose = "Reusable overcurrent protection that trips open on fault and can be reset in properties.",
-            operatingPrinciple = "Magnetic/thermal trip mechanism opens contacts when current exceeds ratedCurrent.",
-            characteristics = listOf("Resettable without replacement", "Clear visual trip indicator"),
+            operatingPrinciple = "Magnetic mode opens immediately above ratedCurrent; Thermal mode integrates sustained overload energy before latching open.",
+            characteristics = listOf("Resettable without replacement", "Clear visual trip indicator", "Thermal or Magnetic trip curves"),
             applications = listOf("Power distribution panels", "Motor overload protection"),
             advantagesAndLimitations = "Reusable; slightly higher cost than glass fuses.",
             equations = listOf(FormulaEntry("Trip Threshold", "|I_branch| > I_rated", "Opens circuit when exceeded.")),
             practicalExample = "Set Trip Current to 0.5 A and test an overload to watch the breaker open safely.",
+          ),
+      ),
+      ComponentDefinition(
+        typeId = "crystal",
+        name = "Quartz Crystal",
+        defaultPrefix = "Y",
+        category = ComponentCategory.PASSIVE,
+        summary = "Piezoelectric quartz resonator modeled with the 4-element Butterworth–Van Dyke (BVD) network.",
+        fidelity = SimulationFidelity.FULL_ELECTRICAL,
+        widthUnits = 4f,
+        heightUnits = 3f,
+        pins = twoPins,
+        params =
+          listOf(
+            ParamDefinition("frequency", "Series Resonance", ParamType.DOUBLE, "4000000", "Hz", 1000.0, 2e8),
+            ParamDefinition("esr", "Motional ESR (Rs)", ParamType.DOUBLE, "40.0", "Ω", 1.0, 5000.0),
+            ParamDefinition("motionalC", "Motional Cap (Cm)", ParamType.DOUBLE, "20e-15", "F", 1e-16, 1e-11),
+            ParamDefinition("shuntC", "Shunt Cap (Cp)", ParamType.DOUBLE, "5e-12", "F", 1e-13, 100e-12),
+          ),
+        educationalInfo =
+          EducationalInfo(
+            purpose = "Provides an ultra-stable, high-Q frequency reference for microcontroller clocks and RF oscillators.",
+            operatingPrinciple = "Mechanically vibrating quartz is electrically equivalent to a high-Q series RLC motional arm (Lm, Cm, Rs) in parallel with package capacitance Cp.",
+            characteristics = listOf("Extremely high quality factor Q (10,000–100,000)", "Sharp series & parallel resonance peaks in AC Sweep", "Blocks steady-state DC"),
+            applications = listOf("Pierce crystal oscillators", "MCU & RTC clock references", "Narrowband crystal IF filters"),
+            advantagesAndLimitations = "Parts-per-million frequency accuracy; fixed frequency unless tuned over a narrow range with load capacitors.",
+            equations = listOf(FormulaEntry("Series Resonance", "f_s = \\frac{1}{2\\pi\\sqrt{L_m \\cdot C_m}}", "Determined by motional inductance and capacitance.")),
+            practicalExample = "Run AC Sweep around 4 MHz on a 4 MHz crystal to observe the sharp resonant impedance minimum at fs.",
+          ),
+      ),
+      ComponentDefinition(
+        typeId = "transformer_ct",
+        name = "Center-Tapped Transformer",
+        defaultPrefix = "T",
+        category = ComponentCategory.PASSIVE,
+        summary = "Dual-secondary magnetically coupled transformer with center tap (CT) for split rails and full-wave rectifiers.",
+        fidelity = SimulationFidelity.FULL_ELECTRICAL,
+        widthUnits = 4f,
+        heightUnits = 5f,
+        pins =
+          listOf(
+            PinDefinition("p1", "P1", -2f, -1f),
+            PinDefinition("p2", "P2", -2f, 1f),
+            PinDefinition("s1", "S1", 2f, -2f),
+            PinDefinition("ct", "CT", 2f, 0f),
+            PinDefinition("s2", "S2", 2f, 2f),
+          ),
+        params =
+          listOf(
+            ParamDefinition("ratio", "Turns Ratio (Np:Ns total)", ParamType.DOUBLE, "5.0", "N1:N2", 0.05, 100.0),
+            ParamDefinition("windingR", "Winding Resistance", ParamType.DOUBLE, "0.8", "Ω", 0.05, 100.0),
+            ParamDefinition("magnetizingL", "Magnetizing L", ParamType.DOUBLE, "1.0", "H", 0.01, 100.0),
+          ),
+        educationalInfo =
+          EducationalInfo(
+            purpose = "Steps AC voltages while splitting the secondary winding into two equal, opposite-phase halves referenced to CT.",
+            operatingPrinciple = "Total secondary turns Ns are bisected at CT so V(S1-CT) = V(CT-S2) = Vp / (2·n) in instantaneous phase.",
+            characteristics = listOf("Balanced ±V split-rail secondary", "Galvanic primary-to-secondary isolation", "Full-wave two-diode rectification"),
+            applications = listOf("Bipolar ±12 V / ±15 V power supplies", "Two-diode full-wave rectifiers", "Push-pull audio stages"),
+            advantagesAndLimitations = "Enables two-diode full-wave rectification and bipolar supplies; heavier than electronic converters at 50/60 Hz.",
+            equations =
+              listOf(
+                FormulaEntry("Half-Winding Voltage", "V_{S1-CT} = V_{CT-S2} = \\frac{V_p}{2n}", "Each half delivers half the total secondary voltage."),
+                FormulaEntry("End-to-End Voltage", "V_{S1-S2} = \\frac{V_p}{n}", "Total secondary AC voltage."),
+              ),
+            practicalExample = "Ground CT and attach rectifiers to S1 and S2 to create symmetric positive and negative DC rails.",
+          ),
+      ),
+      ComponentDefinition(
+        typeId = "tvs_diode",
+        name = "TVS Protection Diode",
+        defaultPrefix = "TVS",
+        category = ComponentCategory.PASSIVE,
+        summary = "Fast Transient Voltage Suppressor diode that clamps ESD/inductive spikes above VBR.",
+        fidelity = SimulationFidelity.FULL_ELECTRICAL,
+        pins = twoPins,
+        params =
+          listOf(
+            ParamDefinition("clampVoltage", "Breakdown Voltage", ParamType.DOUBLE, "12.0", "V", 3.3, 400.0),
+            ParamDefinition("bidirectional", "Bidirectional", ParamType.BOOLEAN, "true"),
+            ParamDefinition("rClamp", "Dynamic R_on", ParamType.DOUBLE, "0.5", "Ω", 0.05, 20.0),
+          ),
+        educationalInfo =
+          EducationalInfo(
+            purpose = "Shunts high-voltage transients safely away from sensitive electronics within nanoseconds.",
+            operatingPrinciple = "Remains high-impedance below VBR, then avalanches sharply with very low dynamic resistance Rdyn when |V| exceeds VBR.",
+            characteristics = listOf("Sub-nanosecond clamping response", "Bidirectional or unidirectional options", "High peak pulse surge capability"),
+            applications = listOf("ESD & lightning surge clamping", "USB / CAN / RS-485 port protection", "Inductive load suppression"),
+            advantagesAndLimitations = "Much faster and lower clamping resistance than Zeners for surges; fails shorted if continuous DC exceeds VBR.",
+            equations = listOf(FormulaEntry("Clamp Current", "I_{\\text{clamp}} \\approx \\frac{|V| - V_{\\text{BR}}}{R_{\\text{dyn}}}", "Active when |V| > VBR.")),
+            practicalExample = "Place a 12 V bidirectional TVS across a 12 V bus to clamp 24 V spikes safely near 12–13 V.",
+          ),
+      ),
+      ComponentDefinition(
+        typeId = "varistor",
+        name = "MOV Varistor",
+        defaultPrefix = "RV",
+        category = ComponentCategory.PASSIVE,
+        summary = "Voltage-dependent Metal-Oxide Varistor with symmetric power-law surge clamping.",
+        fidelity = SimulationFidelity.FULL_ELECTRICAL,
+        pins = twoPins,
+        params =
+          listOf(
+            ParamDefinition("varistorVoltage", "Varistor Voltage", ParamType.DOUBLE, "18.0", "V", 5.0, 600.0),
+            ParamDefinition("clampExponent", "Nonlinearity α", ParamType.DOUBLE, "12.0", "", 3.0, 40.0),
+          ),
+        educationalInfo =
+          EducationalInfo(
+            purpose = "Absorbs symmetric overvoltage surges across AC lines or DC power inputs.",
+            operatingPrinciple = "Sintered zinc-oxide grains behave as micro-varistors whose resistance drops steeply once |V| approaches the varistor voltage Vv.",
+            characteristics = listOf("Symmetric bidirectional clamping", "High surge energy absorption", "Power-law I ∝ (|V|/Vv)^α curve"),
+            applications = listOf("Mains & AC input surge strips", "Transformer primary clamping", "Motor contact arc suppression"),
+            advantagesAndLimitations = "Absorbs large Joules at low cost; gradual wear after repeated heavy surges.",
+            equations = listOf(FormulaEntry("MOV Power Law", "I = I_0 \\cdot \\left(\\frac{|V|}{V_v}\\right)^{\\alpha}", "Symmetric clamping above Vv.")),
+            practicalExample = "Shunt an 18 V MOV across an unregulated supply input to absorb switching voltage spikes.",
+          ),
+      ),
+      ComponentDefinition(
+        typeId = "polyfuse",
+        name = "PTC Resettable Polyfuse",
+        defaultPrefix = "PTC",
+        category = ComponentCategory.PASSIVE,
+        summary = "Self-resetting polymeric PTC fuse that trips high-resistance on overcurrent and recovers when cooled.",
+        fidelity = SimulationFidelity.FULL_ELECTRICAL,
+        pins = twoPins,
+        params =
+          listOf(
+            ParamDefinition("holdCurrent", "Hold Current", ParamType.DOUBLE, "0.25", "A", 0.01, 20.0),
+            ParamDefinition("tripCurrent", "Trip Current", ParamType.DOUBLE, "0.5", "A", 0.02, 40.0),
+            ParamDefinition("coldResistance", "Cold Resistance", ParamType.DOUBLE, "0.25", "Ω", 0.01, 20.0),
+            ParamDefinition("trippedResistance", "Tripped Resistance", ParamType.DOUBLE, "500.0", "Ω", 50.0, 1e5),
+          ),
+        educationalInfo =
+          EducationalInfo(
+            purpose = "Provides self-resetting overcurrent protection without manual fuse replacement.",
+            operatingPrinciple = "Joule heating I²R expands the polymer matrix above trip current, breaking conductive carbon chains until the fault is removed and the device cools.",
+            characteristics = listOf("Self-resets automatically after fault clears", "Clear hold vs trip current band", "Limits short-circuit current to safe trickle"),
+            applications = listOf("USB VBUS port protection", "Battery pack short protection", "Speaker & motor thermal/current limit"),
+            advantagesAndLimitations = "Automatic recovery after fault removal; higher cold resistance than metallic fuses.",
+            equations = listOf(FormulaEntry("Thermal Trip Energy", "E_{\\text{trip}} \\propto (I^2 - I_{\\text{hold}}^2) \\cdot t", "Trips into high-R state above Itrip.")),
+            practicalExample = "Place a 0.5 A polyfuse in series with a 5 V USB rail; shorting the output trips it safely and resets once cleared.",
           ),
       ),
     )

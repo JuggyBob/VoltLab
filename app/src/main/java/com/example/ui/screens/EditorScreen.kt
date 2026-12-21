@@ -83,6 +83,7 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.IosShare
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.Lightbulb
+import androidx.compose.material.icons.rounded.ListAlt
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PictureAsPdf
@@ -107,6 +108,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
@@ -117,6 +119,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -142,6 +145,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -221,6 +225,11 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
+import com.example.data.BomChecklistRepository
+import com.example.data.SubcircuitLibraryRepository
+import com.example.subcircuit.SubcircuitClipboard
+import com.example.ui.components.BomSheet
+
 @Composable
 fun EditorScreen(
   viewModel: EditorViewModel,
@@ -231,6 +240,8 @@ fun EditorScreen(
   aiViewModel: VoltLabAiViewModel? = null,
   aiSettings: AiSettings = AiSettings(),
   onOpenAiSettings: () -> Unit = {},
+  bomChecklistRepository: BomChecklistRepository? = null,
+  subcircuitLibraryRepository: SubcircuitLibraryRepository? = null,
 ) {
   val tokens = VoltLabThemeTokens.current
   val strings = LocalStrings.current
@@ -254,7 +265,12 @@ fun EditorScreen(
   var showTemplatesSheet by rememberSaveable { mutableStateOf(false) }
   var showCustomBlockDialog by rememberSaveable { mutableStateOf(false) }
   var showAiSheet by rememberSaveable { mutableStateOf(false) }
+  var showBomSheet by rememberSaveable { mutableStateOf(false) }
+  val copiedSubcircuit by SubcircuitClipboard.copied.collectAsStateWithLifecycle()
   var dockHasFocus by remember { mutableStateOf(false) }
+  var topChromeHeightDp by remember { mutableStateOf(62.dp) }
+  var overlayLegendHeightDp by remember { mutableStateOf(36.dp) }
+  var bottomChromeHeightDp by remember { mutableStateOf(58.dp) }
 
   BackHandler(enabled = uiState.isInsideSubcircuit) {
     viewModel.attemptExitSubcircuit()
@@ -405,6 +421,7 @@ fun EditorScreen(
             selectedComponentIds = uiState.selectedComponentIds,
             highlightedIds = combinedHighlights,
             onSelectComponent = { id -> viewModel.selectComponents(setOf(id), null) },
+            onClearSelection = { viewModel.clearSelectionAndConnect() },
             onMoveBreadboardPin = { cid, pid, hole ->
               haptic()
               viewModel.moveBreadboardPin(cid, pid, hole)
@@ -421,13 +438,17 @@ fun EditorScreen(
               haptic()
               viewModel.resetBreadboardLayout()
             },
+            bottomOverlayInset = bottomChromeHeightDp + 8.dp,
             overstressSummary = uiState.overstressSummary,
             modifier =
               Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
                 .navigationBarsPadding()
-                .padding(top = 68.dp, bottom = 74.dp),
+                .padding(
+                  top = topChromeHeightDp + if (uiState.overlayMode != ElectricalOverlayMode.NONE) overlayLegendHeightDp else 0.dp,
+                  bottom = 0.dp,
+                ),
           )
         } else {
           CircuitCanvas(
@@ -532,6 +553,16 @@ fun EditorScreen(
           .padding(horizontal = 10.dp, vertical = 6.dp),
       verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
+      Column(
+        modifier =
+          Modifier
+            .fillMaxWidth()
+            .onSizeChanged { sz ->
+              val h = with(density) { sz.height.toDp() } + 10.dp
+              if (h > 0.dp) topChromeHeightDp = h
+            },
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+      ) {
       val simStatus = uiState.simulation.status
       val isRunning = simStatus == SimulationStatus.RUNNING
       val isPaused = simStatus == SimulationStatus.PAUSED
@@ -566,8 +597,9 @@ fun EditorScreen(
       ) {
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
           val compactTop = maxWidth < 410.dp
+          CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 42.dp) {
           Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 7.dp, vertical = 7.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
           ) {
@@ -579,7 +611,7 @@ fun EditorScreen(
                 else onNavigateBack()
               },
               buttonSize = 42.dp,
-              iconSize = 21.dp,
+              iconSize = 20.dp,
               modifier = Modifier.testTag("editor_back_btn"),
             )
 
@@ -636,9 +668,9 @@ fun EditorScreen(
             ) {
               val fg = if (isRunning) WarningAmberColor.contrastingContentColor() else MaterialTheme.colorScheme.onPrimary
               Row(
-                modifier = Modifier.defaultMinSize(minWidth = 42.dp).fillMaxHeight().padding(horizontal = if (compactTop) 9.dp else 11.dp),
+                modifier = Modifier.defaultMinSize(minWidth = 42.dp).fillMaxHeight().padding(horizontal = if (compactTop) 8.dp else 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
+                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
               ) {
                 AnimatedContent(
                   targetState = isRunning,
@@ -664,6 +696,7 @@ fun EditorScreen(
                     color = fg,
                     maxLines = 1,
                     softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                   )
                 }
               }
@@ -676,7 +709,7 @@ fun EditorScreen(
                 onClick = { haptic(); viewModel.stopSimulation() },
                 tint = ErrorRedColor,
                 buttonSize = 42.dp,
-                iconSize = 21.dp,
+                iconSize = 20.dp,
                 modifier = Modifier.testTag("sim_stop_btn"),
               )
             }
@@ -707,7 +740,7 @@ fun EditorScreen(
               modifier = Modifier.widthIn(min = 42.dp).height(42.dp).scale(visScale).testTag("toggle_vis_mode_btn"),
             ) {
               Box(
-                modifier = Modifier.defaultMinSize(minWidth = 42.dp).fillMaxHeight().padding(horizontal = if (compactTop) 8.dp else 10.dp),
+                modifier = Modifier.defaultMinSize(minWidth = 42.dp).fillMaxHeight().padding(horizontal = if (compactTop) 7.dp else 9.dp),
                 contentAlignment = Alignment.Center,
               ) {
                 AnimatedContent(
@@ -730,6 +763,7 @@ fun EditorScreen(
                     color = MaterialTheme.colorScheme.primary,
                     maxLines = 1,
                     softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                   )
                 }
               }
@@ -753,9 +787,9 @@ fun EditorScreen(
                 modifier = Modifier.widthIn(min = 42.dp).height(42.dp).scale(overlayScale).testTag("vis_overlay_btn"),
               ) {
                 Row(
-                  modifier = Modifier.defaultMinSize(minWidth = 42.dp).fillMaxHeight().padding(horizontal = if (compactTop) 9.dp else 10.dp),
+                  modifier = Modifier.defaultMinSize(minWidth = 42.dp).fillMaxHeight().padding(horizontal = if (compactTop) 8.dp else 9.dp),
                   verticalAlignment = Alignment.CenterVertically,
-                  horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+                  horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally),
                 ) {
                   Icon(Icons.Rounded.Layers, contentDescription = strings["editor_cd_overlay"], tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(19.dp))
                   if (!compactTop || uiState.overlayMode != ElectricalOverlayMode.NONE) {
@@ -765,6 +799,7 @@ fun EditorScreen(
                       color = MaterialTheme.colorScheme.primary,
                       maxLines = 1,
                       softWrap = false,
+                      overflow = TextOverflow.Ellipsis,
                     )
                   }
                 }
@@ -787,10 +822,15 @@ fun EditorScreen(
             }
 
             if (aiViewModel != null) {
-              VoltLabToolbarIconButton(
-                icon = Icons.Rounded.AutoAwesome,
-                contentDescription = strings["ai_cd_open"],
-                active = useTabletDock && uiState.tabletDockPanel == TabletDockPanel.AI,
+              val aiActive = useTabletDock && uiState.tabletDockPanel == TabletDockPanel.AI
+              val aiInteraction = remember { MutableInteractionSource() }
+              val aiPressed by aiInteraction.collectIsPressedAsState()
+              val aiScale by animateFloatAsState(
+                targetValue = if (aiPressed && tokens.animationsEnabled) 0.94f else 1f,
+                animationSpec = tween(if (tokens.animationsEnabled) 90 else 0),
+                label = "ai_press_scale",
+              )
+              Surface(
                 onClick = {
                   haptic()
                   if (useTabletDock) {
@@ -800,11 +840,25 @@ fun EditorScreen(
                     showAiSheet = true
                   }
                 },
-                tint = MaterialTheme.colorScheme.primary,
-                buttonSize = 42.dp,
-                iconSize = 21.dp,
-                modifier = Modifier.testTag("editor_ai_btn"),
-              )
+                interactionSource = aiInteraction,
+                shape = RoundedCornerShape(10.dp),
+                color = if (aiActive) tokens.accentSoftFill else tokens.surfaceMuted,
+                border =
+                  BorderStroke(
+                    width = 1.dp,
+                    color = if (aiActive) MaterialTheme.colorScheme.primary.copy(alpha = 0.55f) else tokens.borderSubtle,
+                  ),
+                modifier = Modifier.size(42.dp).scale(aiScale).testTag("editor_ai_btn"),
+              ) {
+                Box(contentAlignment = Alignment.Center) {
+                  Icon(
+                    imageVector = Icons.Rounded.AutoAwesome,
+                    contentDescription = strings["ai_cd_open"],
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp),
+                  )
+                }
+              }
             }
 
           // Workbench Overflow Menu
@@ -814,7 +868,7 @@ fun EditorScreen(
               contentDescription = strings["editor_tools_menu"],
               onClick = { showWorkbenchMenu = true },
               buttonSize = 42.dp,
-              iconSize = 21.dp,
+              iconSize = 20.dp,
               modifier = Modifier.testTag("editor_tools_menu_btn"),
             )
             DropdownMenu(
@@ -899,6 +953,23 @@ fun EditorScreen(
                 modifier = Modifier.testTag("open_phasor_menu_btn"),
               )
               DropdownMenuItem(
+                leadingIcon = { Icon(Icons.Rounded.ListAlt, contentDescription = null) },
+                text = { Text(strings["bom_title_short"]) },
+                onClick = { showWorkbenchMenu = false; showBomSheet = true },
+                modifier = Modifier.testTag("open_bom_menu_btn"),
+              )
+              copiedSubcircuit?.let { copied ->
+                DropdownMenuItem(
+                  leadingIcon = { Icon(Icons.Rounded.ContentPaste, contentDescription = null) },
+                  text = { Text(strings.format("sublib_paste_menu", copied.name)) },
+                  onClick = {
+                    showWorkbenchMenu = false
+                    viewModel.pasteSubcircuitDef(copied)
+                  },
+                  modifier = Modifier.testTag("paste_subcircuit_menu_btn"),
+                )
+              }
+              DropdownMenuItem(
                 leadingIcon = { Icon(Icons.Rounded.Description, contentDescription = null) },
                 text = { Text(strings["lab_pdf_title"]) },
                 onClick = { showWorkbenchMenu = false; viewModel.setLabReportVisible(true) },
@@ -918,6 +989,7 @@ fun EditorScreen(
                 modifier = Modifier.testTag("export_snapshots_btn"),
               )
             }
+          }
           }
           }
         }
@@ -950,9 +1022,12 @@ fun EditorScreen(
               text = strings["subcircuit_breadcrumb_exit"],
               style = MaterialTheme.typography.labelMedium,
               color = MaterialTheme.colorScheme.primary,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
             )
           }
         }
+      }
       }
 
       // Slim Floating Overlay Legend + Compact Expandable Viewport Row
@@ -966,6 +1041,11 @@ fun EditorScreen(
           visible = uiState.overlayMode != ElectricalOverlayMode.NONE,
           enter = fadeIn(tween(animDur)) + expandHorizontally(tween(animDur)),
           exit = fadeOut(tween(animDur)) + shrinkHorizontally(tween(animDur)),
+          modifier =
+            Modifier.onSizeChanged { sz ->
+              val h = with(density) { sz.height.toDp() } + 6.dp
+              if (h > 6.dp) overlayLegendHeightDp = h
+            },
         ) {
           Surface(
             color = tokens.surfaceCard.copy(alpha = 0.92f),
@@ -1002,67 +1082,69 @@ fun EditorScreen(
 
         Spacer(Modifier.weight(1f))
 
-        // Unobtrusive Top-Right Collapsible Zoom + Marquee Pill
-        Surface(
-          color = tokens.surfaceCard.copy(alpha = 0.92f),
-          border = BorderStroke(1.dp, tokens.borderSubtle),
-          shape = RoundedCornerShape(10.dp),
-        ) {
-          Row(
-            modifier = Modifier.padding(horizontal = 4.dp, vertical = 3.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
+        // Unobtrusive Top-Right Collapsible Zoom + Marquee Pill (Schematic/3D only; Breadboard has its own zoom pill)
+        if (uiState.visualizationMode != VisualizationMode.BREADBOARD) {
+          Surface(
+            color = tokens.surfaceCard.copy(alpha = 0.92f),
+            border = BorderStroke(1.dp, tokens.borderSubtle),
+            shape = RoundedCornerShape(10.dp),
           ) {
-            AnimatedVisibility(visible = zoomControlsExpanded) {
-              Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                VoltLabToolbarIconButton(
-                  icon = Icons.Rounded.ZoomOut,
-                  contentDescription = strings["editor_cd_zoom_out"],
-                  onClick = { viewModel.updatePanZoom(uiState.panOffsetPx, (uiState.zoom / 1.25f).coerceIn(0.35f, 3.2f)) },
-                  buttonSize = 32.dp,
-                  iconSize = 18.dp,
-                )
-                VoltLabToolbarIconButton(
-                  icon = Icons.Rounded.CenterFocusStrong,
-                  contentDescription = strings["editor_cd_fit"],
-                  onClick = { viewModel.fitToScreen() },
-                  buttonSize = 32.dp,
-                  iconSize = 18.dp,
-                )
-                VoltLabToolbarIconButton(
-                  icon = Icons.Rounded.ZoomIn,
-                  contentDescription = strings["editor_cd_zoom_in"],
-                  onClick = { viewModel.updatePanZoom(uiState.panOffsetPx, (uiState.zoom * 1.25f).coerceIn(0.35f, 3.2f)) },
-                  buttonSize = 32.dp,
-                  iconSize = 18.dp,
+            Row(
+              modifier = Modifier.padding(horizontal = 4.dp, vertical = 3.dp),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+              AnimatedVisibility(visible = zoomControlsExpanded) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                  VoltLabToolbarIconButton(
+                    icon = Icons.Rounded.ZoomOut,
+                    contentDescription = strings["editor_cd_zoom_out"],
+                    onClick = { viewModel.updatePanZoom(uiState.panOffsetPx, (uiState.zoom / 1.25f).coerceIn(0.35f, 3.2f)) },
+                    buttonSize = 32.dp,
+                    iconSize = 18.dp,
+                  )
+                  VoltLabToolbarIconButton(
+                    icon = Icons.Rounded.CenterFocusStrong,
+                    contentDescription = strings["editor_cd_fit"],
+                    onClick = { viewModel.fitToScreen() },
+                    buttonSize = 32.dp,
+                    iconSize = 18.dp,
+                  )
+                  VoltLabToolbarIconButton(
+                    icon = Icons.Rounded.ZoomIn,
+                    contentDescription = strings["editor_cd_zoom_in"],
+                    onClick = { viewModel.updatePanZoom(uiState.panOffsetPx, (uiState.zoom * 1.25f).coerceIn(0.35f, 3.2f)) },
+                    buttonSize = 32.dp,
+                    iconSize = 18.dp,
+                  )
+                }
+              }
+              Box(
+                modifier =
+                  Modifier
+                    .clip(RoundedCornerShape(7.dp))
+                    .clickable { zoomControlsExpanded = !zoomControlsExpanded }
+                    .padding(horizontal = 7.dp, vertical = 5.dp),
+                contentAlignment = Alignment.Center,
+              ) {
+                Text(
+                  text = "${(uiState.zoom * 100).roundToInt()}%",
+                  style = TabularMonoMedium,
+                  color = if (zoomControlsExpanded) MaterialTheme.colorScheme.primary else tokens.textSecondary,
                 )
               }
-            }
-            Box(
-              modifier =
-                Modifier
-                  .clip(RoundedCornerShape(7.dp))
-                  .clickable { zoomControlsExpanded = !zoomControlsExpanded }
-                  .padding(horizontal = 7.dp, vertical = 5.dp),
-              contentAlignment = Alignment.Center,
-            ) {
-              Text(
-                text = "${(uiState.zoom * 100).roundToInt()}%",
-                style = TabularMonoMedium,
-                color = if (zoomControlsExpanded) MaterialTheme.colorScheme.primary else tokens.textSecondary,
+              VoltLabToolbarIconButton(
+                icon = Icons.Rounded.HighlightAlt,
+                contentDescription = strings["editor_cd_box_select"],
+                active = uiState.activeTool == EditorTool.BOX_SELECT,
+                onClick = {
+                  val next = if (uiState.activeTool == EditorTool.INTERACT) EditorTool.BOX_SELECT else EditorTool.INTERACT
+                  viewModel.setActiveTool(next)
+                },
+                buttonSize = 32.dp,
+                iconSize = 18.dp,
               )
             }
-            VoltLabToolbarIconButton(
-              icon = Icons.Rounded.HighlightAlt,
-              contentDescription = strings["editor_cd_box_select"],
-              active = uiState.activeTool == EditorTool.BOX_SELECT,
-              onClick = {
-                val next = if (uiState.activeTool == EditorTool.INTERACT) EditorTool.BOX_SELECT else EditorTool.INTERACT
-                viewModel.setActiveTool(next)
-              },
-              buttonSize = 32.dp,
-              iconSize = 18.dp,
-            )
           }
         }
       }
@@ -1075,7 +1157,11 @@ fun EditorScreen(
           .fillMaxWidth()
           .align(Alignment.BottomCenter)
           .navigationBarsPadding()
-          .padding(horizontal = 10.dp, vertical = 8.dp),
+          .padding(horizontal = 10.dp, vertical = 8.dp)
+          .onSizeChanged { size ->
+            val measured = with(density) { size.height.toDp() }
+            if (measured > 0.dp) bottomChromeHeightDp = measured
+          },
       horizontalAlignment = Alignment.CenterHorizontally,
       verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -1142,8 +1228,22 @@ fun EditorScreen(
 
       // Contextual Selection HUD (only appears when component/wire selected)
       val hudDur = if (tokens.animationsEnabled) 170 else 0
+      // Preserve the last non-empty selection during exit animation so deselecting a component
+      // never briefly renders an empty box or flashes the wire action toolbar.
+      val liveSelIds = uiState.selectedComponentIds
+      val liveWireId = uiState.selectedWireId
+      val hasSelection = liveSelIds.isNotEmpty() || liveWireId != null
+      var cachedSelIds by remember { mutableStateOf(liveSelIds) }
+      var cachedWireId by remember { mutableStateOf(liveWireId) }
+      if (hasSelection) {
+        cachedSelIds = liveSelIds
+        cachedWireId = liveWireId
+      }
+      val displaySelIds = if (hasSelection) liveSelIds else cachedSelIds
+      val displayWireId = if (hasSelection) liveWireId else cachedWireId
+
       AnimatedVisibility(
-        visible = uiState.selectedComponentIds.isNotEmpty() || uiState.selectedWireId != null,
+        visible = hasSelection,
         enter = slideInVertically(tween(hudDur)) { it / 2 } + fadeIn(tween(hudDur)),
         exit = slideOutVertically(tween(hudDur)) { it / 2 } + fadeOut(tween(hudDur)),
       ) {
@@ -1151,11 +1251,11 @@ fun EditorScreen(
           color = tokens.surfaceElevated.copy(alpha = 0.96f),
           border = BorderStroke(1.dp, tokens.borderStrong),
           shape = RoundedCornerShape(14.dp),
-          modifier = Modifier.fillMaxWidth(),
+          modifier = Modifier.fillMaxWidth().testTag("editor_selection_hud"),
         ) {
           Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (uiState.selectedComponentIds.size == 1) {
-              val compId = uiState.selectedComponentIds.first()
+            if (displaySelIds.size == 1) {
+              val compId = displaySelIds.first()
               val comp = uiState.project.components.firstOrNull { it.id == compId }
               val def = comp?.let { ComponentCatalog.resolve(it, uiState.project.subcircuitDefinitions) }
               val runtime = uiState.simulation.componentStates[compId]
@@ -1216,7 +1316,7 @@ fun EditorScreen(
                       modifier = Modifier.testTag("ctx_enter_subcircuit_btn"),
                     )
                   }
-                  if (comp.typeId in setOf("spst_switch", "push_button", "toggle_switch", "spdt_switch", "dpst_switch", "dpdt_switch", "logic_switch")) {
+                  if (comp.typeId in setOf("spst_switch", "push_button", "toggle_switch", "spdt_switch", "dpst_switch", "dpdt_switch", "rotary_switch", "dip_switch_4", "logic_switch")) {
                     ContextActionPill(
                       icon = Icons.Rounded.ToggleOn,
                       label = strings["editor_ctx_toggle"],
@@ -1300,14 +1400,14 @@ fun EditorScreen(
                   )
                 }
               }
-            } else if (uiState.selectedComponentIds.size > 1) {
+            } else if (displaySelIds.size > 1) {
               Row(
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
               ) {
                 Text(
-                  text = strings.format("editor_multi_selected", uiState.selectedComponentIds.size),
+                  text = strings.format("editor_multi_selected", displaySelIds.size),
                   style = MaterialTheme.typography.labelMedium,
                   color = MaterialTheme.colorScheme.primary,
                   modifier = Modifier.padding(horizontal = 6.dp),
@@ -1326,13 +1426,13 @@ fun EditorScreen(
                 VoltLabToolbarIconButton(icon = Icons.Rounded.ContentCopy, contentDescription = strings["common_copy"], onClick = { viewModel.copySelected() }, buttonSize = 40.dp, iconSize = 20.dp)
                 VoltLabToolbarIconButton(icon = Icons.Rounded.AlignVerticalCenter, contentDescription = strings["editor_cd_align_h"], onClick = { viewModel.alignSelectedHorizontalCenter() }, buttonSize = 40.dp, iconSize = 20.dp)
                 VoltLabToolbarIconButton(icon = Icons.Rounded.AlignHorizontalCenter, contentDescription = strings["editor_cd_align_v"], onClick = { viewModel.alignSelectedVerticalCenter() }, buttonSize = 40.dp, iconSize = 20.dp)
-                if (uiState.selectedComponentIds.size >= 3) {
+                if (displaySelIds.size >= 3) {
                   VoltLabToolbarIconButton(icon = Icons.Rounded.ViewColumn, contentDescription = strings["editor_cd_distribute"], onClick = { viewModel.distributeSelectedHorizontally() }, buttonSize = 40.dp, iconSize = 20.dp)
                 }
                 VoltLabToolbarIconButton(icon = Icons.Rounded.Delete, contentDescription = strings["editor_cd_delete"], tint = ErrorRedColor, onClick = { haptic(); viewModel.deleteSelected() }, buttonSize = 40.dp, iconSize = 20.dp, modifier = Modifier.testTag("ctx_delete_btn"))
               }
-            } else if (uiState.selectedWireId != null) {
-              val selectedWire = uiState.project.wires.firstOrNull { it.id == uiState.selectedWireId }
+            } else if (displayWireId != null) {
+              val selectedWire = uiState.project.wires.firstOrNull { it.id == displayWireId }
               Row(
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
                 verticalAlignment = Alignment.CenterVertically,
@@ -1367,12 +1467,20 @@ fun EditorScreen(
                   Box(
                     modifier =
                       Modifier
-                        .size(30.dp)
+                        .size(48.dp)
                         .clip(CircleShape)
-                        .background(swatchColor)
-                        .border(if (isWireCol) 2.5.dp else 1.2.dp, if (isWireCol) tokens.textPrimary else tokens.borderStrong, CircleShape)
                         .clickable { viewModel.setSelectedWireColor(tag) },
-                  )
+                    contentAlignment = Alignment.Center,
+                  ) {
+                    Box(
+                      modifier =
+                        Modifier
+                          .size(30.dp)
+                          .clip(CircleShape)
+                          .background(swatchColor)
+                          .border(if (isWireCol) 2.5.dp else 1.2.dp, if (isWireCol) tokens.textPrimary else tokens.borderStrong, CircleShape),
+                    )
+                  }
                 }
                 VoltLabToolbarIconButton(
                   icon = Icons.Rounded.Delete,
@@ -1400,9 +1508,9 @@ fun EditorScreen(
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
           val compactDock = maxWidth < 430.dp
           Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
           ) {
             Row(
               modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
@@ -1517,12 +1625,12 @@ fun EditorScreen(
                   contentColor = MaterialTheme.colorScheme.onPrimary,
                 ),
               shape = RoundedCornerShape(10.dp),
-              contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 15.dp, vertical = 0.dp),
+              contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = if (compactDock) 10.dp else 14.dp, vertical = 0.dp),
               modifier = Modifier.height(42.dp).testTag("add_component_fab"),
             ) {
-              Icon(Icons.Rounded.Add, contentDescription = strings["editor_cd_add_part"], modifier = Modifier.size(20.dp))
-              Spacer(Modifier.width(5.dp))
-              Text(strings["editor_add_part"], style = MaterialTheme.typography.labelLarge, maxLines = 1)
+              Icon(Icons.Rounded.Add, contentDescription = strings["editor_cd_add_part"], modifier = Modifier.size(if (compactDock) 18.dp else 20.dp))
+              Spacer(Modifier.width(if (compactDock) 3.dp else 5.dp))
+              Text(strings["editor_add_part"], style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
             }
           }
         }
@@ -1606,8 +1714,8 @@ fun EditorScreen(
                 icon = Icons.Rounded.Close,
                 contentDescription = strings["common_close"],
                 onClick = { viewModel.setTabletDockPanel(TabletDockPanel.NONE) },
-                buttonSize = 36.dp,
-                iconSize = 18.dp,
+                buttonSize = 48.dp,
+                iconSize = 20.dp,
                 modifier = Modifier.testTag("tablet_dock_close_btn"),
               )
             }
@@ -1767,6 +1875,30 @@ fun EditorScreen(
               viewModel.enterSubcircuit(comp.id)
             }
           } else null,
+        onSaveSubcircuitToLibrary =
+          if (comp.typeId == HierarchicalSubcircuitDef.TYPE_ID && subcircuitLibraryRepository != null) {
+            val subId = comp.params["subcircuitId"]
+            val subDef = uiState.project.subcircuitDefinitions.firstOrNull { it.id == subId }
+            if (subDef != null) {
+              {
+                scope.launch {
+                  subcircuitLibraryRepository.saveSubcircuit(subDef)
+                  viewModel.showToast(strings.format("sublib_saved_toast", subDef.name))
+                }
+              }
+            } else null
+          } else null,
+        onCopySubcircuit =
+          if (comp.typeId == HierarchicalSubcircuitDef.TYPE_ID) {
+            val subId = comp.params["subcircuitId"]
+            val subDef = uiState.project.subcircuitDefinitions.firstOrNull { it.id == subId }
+            if (subDef != null) {
+              {
+                SubcircuitClipboard.copy(subDef)
+                viewModel.showToast(strings.format("sublib_copied_toast", subDef.name))
+              }
+            } else null
+          } else null,
         existingLabels = uiState.project.components.filterNot { it.id == comp.id }.map { it.label }.toSet(),
       )
     }
@@ -1871,6 +2003,41 @@ fun EditorScreen(
         viewModel.setExportSnapshotsVisible(false)
         viewModel.setLabReportVisible(true)
       },
+      onOpenBom = {
+        viewModel.setExportSnapshotsVisible(false)
+        showBomSheet = true
+      },
+      onRenameSnapshot = { id, newName -> viewModel.renameSnapshot(id, newName) },
+    )
+  }
+
+  if (showBomSheet) {
+    val checklistMap =
+      if (bomChecklistRepository != null) {
+        val collected by bomChecklistRepository.observeForProject(uiState.project.id).collectAsStateWithLifecycle(initialValue = emptyMap())
+        collected
+      } else emptyMap()
+    BomSheet(
+      project = uiState.project,
+      checklist = checklistMap,
+      onUpdateChecklist = { key, st ->
+        if (bomChecklistRepository != null) {
+          scope.launch { bomChecklistRepository.saveState(uiState.project.id, key, st) }
+        }
+      },
+      onResetChecklist = {
+        if (bomChecklistRepository != null) {
+          scope.launch { bomChecklistRepository.resetForProject(uiState.project.id) }
+        }
+      },
+      onApplyStandardValue = { ids, pKey, raw ->
+        viewModel.applyParamToComponents(ids, pKey, raw)
+      },
+      onLocateComponents = { ids ->
+        viewModel.focusComponents(ids)
+      },
+      onStatusToast = { msg -> viewModel.showToast(msg) },
+      onDismiss = { showBomSheet = false },
     )
   }
 
@@ -2141,7 +2308,7 @@ private fun ContextActionPill(
         horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
       ) {
         Icon(icon, contentDescription = label, tint = fg, modifier = Modifier.size(iconSize))
-        Text(label, style = MaterialTheme.typography.labelLarge, color = fg, maxLines = 1, softWrap = false)
+        Text(label, style = MaterialTheme.typography.labelLarge, color = fg, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
       }
     }
   }
@@ -2276,23 +2443,27 @@ private fun SimulationSettingsContent(
     Button(
       onClick = {
         if (!isFormValid) return@Button
+        val fallbackDt = settings.timeStepSec.coerceIn(1e-6, 0.05)
         val finalDt =
-          if (mode == AnalysisMode.TRANSIENT) dtParsed!!
-          else dtParsed?.takeIf { it in 1e-6..0.05 } ?: settings.timeStepSec.coerceIn(1e-6, 0.05)
+          if (mode == AnalysisMode.TRANSIENT) (dtParsed ?: fallbackDt)
+          else dtParsed?.takeIf { it in 1e-6..0.05 } ?: fallbackDt
+        val fallbackDur = settings.durationSec.coerceIn(finalDt, 60.0)
         val finalDur =
-          if (mode == AnalysisMode.TRANSIENT) durParsed!!
-          else durParsed?.takeIf { it >= finalDt && it <= 60.0 && it / finalDt <= 200_000.0 } ?: settings.durationSec.coerceIn(finalDt, 60.0)
+          if (mode == AnalysisMode.TRANSIENT) (durParsed ?: fallbackDur)
+          else durParsed?.takeIf { it >= finalDt && it <= 60.0 && it / finalDt <= 200_000.0 } ?: fallbackDur
+        val fallbackFStart = settings.acStartHz.coerceIn(0.1, 1e9)
         val finalFStart =
-          if (mode == AnalysisMode.AC_SWEEP) fStartParsed!!
-          else fStartParsed?.takeIf { it in 0.1..1e9 } ?: settings.acStartHz.coerceIn(0.1, 1e9)
+          if (mode == AnalysisMode.AC_SWEEP) (fStartParsed ?: fallbackFStart)
+          else fStartParsed?.takeIf { it in 0.1..1e9 } ?: fallbackFStart
+        val fallbackFStop = settings.acStopHz.coerceAtLeast(finalFStart * 10.0)
         val finalFStop =
-          if (mode == AnalysisMode.AC_SWEEP) fStopParsed!!
-          else fStopParsed?.takeIf { it > finalFStart && it <= 1e9 } ?: settings.acStopHz.coerceAtLeast(finalFStart * 10.0)
+          if (mode == AnalysisMode.AC_SWEEP) (fStopParsed ?: fallbackFStop)
+          else fStopParsed?.takeIf { it > finalFStart && it <= 1e9 } ?: fallbackFStop
         onApply(mode, finalDt, finalDur, speed.coerceIn(0.25f, 5.0f), finalFStart, finalFStop)
       },
       enabled = isFormValid,
       shape = RoundedCornerShape(10.dp),
-      modifier = Modifier.fillMaxWidth().heightIn(min = 46.dp).testTag("sim_settings_apply_btn"),
+      modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("sim_settings_apply_btn"),
     ) {
       Text(strings["sim_settings_apply"])
     }

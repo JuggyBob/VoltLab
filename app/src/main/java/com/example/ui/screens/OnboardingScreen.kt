@@ -58,6 +58,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -296,8 +297,8 @@ fun OnboardingScreen(
 
       // Bottom Navigation Bar: Dots + Back / Next / Start Building
       Column(
-        modifier = Modifier.fillMaxWidth().background(tokens.surfaceCard).padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.fillMaxWidth().background(tokens.surfaceCard).padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
       ) {
         Row(
           modifier = Modifier.fillMaxWidth(),
@@ -320,13 +321,21 @@ fun OnboardingScreen(
             Box(
               modifier =
                 Modifier
-                  .padding(horizontal = 3.dp)
-                  .height(7.dp)
-                  .width(width)
+                  .minimumInteractiveComponentSize()
                   .clip(CircleShape)
-                  .background(color)
-                  .clickable { currentPage = idx },
-            )
+                  .clickable { currentPage = idx }
+                  .padding(horizontal = 3.dp, vertical = 16.dp),
+              contentAlignment = Alignment.Center,
+            ) {
+              Box(
+                modifier =
+                  Modifier
+                    .height(7.dp)
+                    .width(width)
+                    .clip(CircleShape)
+                    .background(color),
+              )
+            }
           }
         }
 
@@ -555,25 +564,33 @@ private fun OnboardingPreferencesPage(
             Box(
               modifier =
                 Modifier
-                  .size(42.dp)
+                  .size(48.dp)
                   .clip(CircleShape)
-                  .background(displaySwatch)
-                  .border(
-                    width = if (selected) 2.5.dp else 1.2.dp,
-                    color = if (selected) tokens.textPrimary else tokens.borderStrong,
-                    shape = CircleShape,
-                  )
                   .clickable { onSelectAccentPreset(preset.id) }
                   .testTag("onboarding_accent_${preset.id}"),
               contentAlignment = Alignment.Center,
             ) {
-              if (selected) {
-                Icon(
-                  Icons.Rounded.Check,
-                  contentDescription = strings.accentPresetName(preset.id, preset.name),
-                  tint = displaySwatch.contrastingContentColor(),
-                  modifier = Modifier.size(18.dp),
-                )
+              Box(
+                modifier =
+                  Modifier
+                    .size(42.dp)
+                    .clip(CircleShape)
+                    .background(displaySwatch)
+                    .border(
+                      width = if (selected) 2.5.dp else 1.2.dp,
+                      color = if (selected) tokens.textPrimary else tokens.borderStrong,
+                      shape = CircleShape,
+                    ),
+                contentAlignment = Alignment.Center,
+              ) {
+                if (selected) {
+                  Icon(
+                    Icons.Rounded.Check,
+                    contentDescription = strings.accentPresetName(preset.id, preset.name),
+                    tint = displaySwatch.contrastingContentColor(),
+                    modifier = Modifier.size(18.dp),
+                  )
+                }
               }
             }
           }

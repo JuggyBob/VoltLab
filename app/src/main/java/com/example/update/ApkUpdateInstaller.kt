@@ -80,7 +80,7 @@ object ApkUpdateInstaller {
     onVerifying: () -> Unit,
   ): UpdateDownloadState {
     val downloadUrl = update.apkDownloadUrl
-    if (!isValidHttpsUrl(downloadUrl)) {
+    if (downloadUrl.isNullOrBlank() || !isValidHttpsUrl(downloadUrl)) {
       return UpdateDownloadState.Failed(UpdateDownloadError.NO_APK_ASSET)
     }
 
@@ -99,7 +99,7 @@ object ApkUpdateInstaller {
       withContext(Dispatchers.IO) {
         var conn: HttpURLConnection? = null
         try {
-          var currentUrl = downloadUrl!!
+          var currentUrl: String = downloadUrl
           var status = -1
           for (hop in 0..MAX_REDIRECT_HOPS) {
             coroutineContext.ensureActive()

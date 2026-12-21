@@ -393,11 +393,12 @@ private fun PaletteItemRow(
         Text(displayName, style = MaterialTheme.typography.titleSmall, color = tokens.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(displaySummary, style = MaterialTheme.typography.bodySmall, color = tokens.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
       }
-      IconButton(onClick = onToggleFavorite, modifier = Modifier.size(36.dp)) {
+      IconButton(onClick = onToggleFavorite) {
         Icon(
           imageVector = if (isFavorite) Icons.Rounded.Star else Icons.Rounded.StarOutline,
           contentDescription = strings.format("palette_cd_fav", displayName),
           tint = if (isFavorite) WarningAmberColor else tokens.textSecondary,
+          modifier = Modifier.size(20.dp),
         )
       }
       VoltLabToolbarIconButton(

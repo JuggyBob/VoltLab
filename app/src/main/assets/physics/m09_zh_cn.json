@@ -1,0 +1,1694 @@
+{
+  "language": "zh_cn",
+  "moduleId": "phys_m09",
+  "moduleNumber": 9,
+  "lessons": [
+    {
+      "id": "phys_m09_l01",
+      "moduleId": "phys_m09",
+      "moduleNumber": 9,
+      "orderInModule": 1,
+      "globalNumber": 81,
+      "title": "BJT 结构与载流子物理",
+      "summary": "NPN/PNP layered junctions, thin lightly doped base, and why $I_C = \\beta I_B$.",
+      "durationMinutes": 10,
+      "objectives": [
+        "Explain the physical role of the heavily doped emitter, ultra-thin base, and collector.",
+        "Trace minority-carrier diffusion across the base into the reverse-biased collector junction.",
+        "Apply $I_E = I_B + I_C$ and $I_C = \\beta I_B$ in forward-active mode."
+      ],
+      "physicalExplanation": [
+        "A Bipolar Junction Transistor (BJT) sandwiches three doped regions (N-P-N or P-N-P) sharing an **ultra-thin, lightly doped base**. When the base-emitter junction is forward-biased ($V_{BE}\\approx 0.7\\text{ V}$), the heavily doped emitter injects floods of electrons into the base.",
+        "Because the base is extraordinarily thin and lightly doped, ~99% of those electrons diffuse straight across to the reverse-biased base-collector depletion zone and get swept rapidly into the collector! Only ~1% recombine with base holes—meaning a tiny base current $I_B$ controls a massive collector current **$I_C = \\beta I_B$**."
+      ],
+      "assumptions": [
+        "Gain $\\beta$ ($h_{FE}$) varies widely between units and with temperature/current—good circuits never depend on exact $\\beta$."
+      ],
+      "realWorldExamples": [
+        "BJTs excel at low-noise analog amplification, precision bandgap references, and fast current steering."
+      ],
+      "formulas": [
+        {
+          "title": "BJT Active Current Relations",
+          "latex": "$$I_E = I_B + I_C, \\qquad I_C = \\beta I_B, \\qquad \\alpha = \\frac{I_C}{I_E} = \\frac{\\beta}{\\beta + 1}$$",
+          "explanation": "Links emitter, base, and collector currents in forward-active mode.",
+          "variables": [
+            {
+              "symbol": "\\beta",
+              "meaning": "DC current gain (h_FE)",
+              "unit": "—"
+            },
+            {
+              "symbol": "\\alpha",
+              "meaning": "Common-base transfer ratio (~0.99)",
+              "unit": "—"
+            }
+          ],
+          "derivation": [
+            "For $\\beta=100$, $\\alpha = 100/101 \\approx 0.990$."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "NPN Active Currents",
+        "problem": "An NPN transistor with $\\beta = 150$ receives $I_B = 20\\text{ µA}$ in active mode. Find $I_C$ and $I_E$.",
+        "steps": [
+          "$I_C = 150 \\times 20\\text{ µA} = 3.00\\text{ mA}$.",
+          "$I_E = 3.00 + 0.02 = 3.02\\text{ mA}$."
+        ],
+        "result": "I_C = 3.00 mA, I_E = 3.02 mA",
+        "interpretation": "Notice the tiny base current steers a 150× larger current from the collector supply!"
+      },
+      "misconceptions": [
+        "Misconception: A BJT behaves like two back-to-back discrete diodes wired together. Correction: Only a single crystal sharing an ultra-thin base lets injected emitter carriers cross into the collector!"
+      ],
+      "takeaways": [
+        "Emitter injects heavily; thin base lets ~99% reach the collector.",
+        "Forward-active mode obeys $I_C = \\beta I_B$ and $I_E = I_B + I_C$.",
+        "Never design amplifiers whose gain relies solely on unstable raw $\\beta$."
+      ],
+      "demo": {
+        "demoId": "sim_bjt_common_emitter",
+        "mode": "LIVE_SIMULATOR",
+        "title": "BJT 结构与载流子物理",
+        "caption": "Experiment with transistor operating points, MOSFET channels, or op-amp gain live.",
+        "assumptionNote": "Real VoltLab MNA solver (BJT/op-amp) or square-law MOSFET physics model.",
+        "params": [
+          {
+            "key": "vcc",
+            "label": "电源 V_CC",
+            "unit": "V",
+            "min": 5.0,
+            "max": 24.0,
+            "defaultValue": 12.0,
+            "step": 0.5,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "rb_k",
+            "label": "基极 R_B",
+            "unit": "kΩ",
+            "min": 10.0,
+            "max": 470.0,
+            "defaultValue": 100.0,
+            "step": 5.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "rc",
+            "label": "集电极 R_C",
+            "unit": "Ω",
+            "min": 220.0,
+            "max": 4700.0,
+            "defaultValue": 1000.0,
+            "step": 20.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "beta",
+            "label": "电流增益 β",
+            "unit": "",
+            "min": 50.0,
+            "max": 300.0,
+            "defaultValue": 150.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "vin",
+            "label": "输入 V_in",
+            "unit": "V",
+            "min": 0.0,
+            "max": 5.0,
+            "defaultValue": 1.8,
+            "step": 0.1,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m09_l01_q1",
+          "type": "NUMERIC",
+          "prompt": "An active NPN BJT has I_B = 40 µA and β = 120. Find collector current I_C (in mA).",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 4.8,
+          "numericUnit": "mA",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$I_C = 120 \\times 0.040 = 4.8\\text{ mA}$."
+        },
+        {
+          "id": "phys_m09_l01_q2",
+          "type": "MCQ",
+          "prompt": "Why is a BJT's base region made extremely thin and lightly doped?",
+          "options": [
+            "To block all current",
+            "So almost all injected carriers diffuse into the collector before recombining",
+            "To raise V_BE to 5 V",
+            "To turn it into a capacitor"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Minimal recombination keeps $\\beta$ high (~100–300)."
+        },
+        {
+          "id": "phys_m09_l01_q3",
+          "type": "MCQ",
+          "prompt": "Can you build a working transistor by soldering two 1N4148 diodes back-to-back?",
+          "options": [
+            "Yes",
+            "No—discrete diodes lack a shared ultra-thin semiconductor base layer",
+            "Only for AC",
+            "Only PNP"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Carrier diffusion across the thin base requires a monolithic crystal structure."
+        }
+      ]
+    },
+    {
+      "id": "phys_m09_l02",
+      "moduleId": "phys_m09",
+      "moduleNumber": 9,
+      "orderInModule": 2,
+      "globalNumber": 82,
+      "title": "BJT 工作区：截止、放大与饱和",
+      "summary": "Load-line navigation: switch (cutoff/saturation) vs linear amplifier (active mode).",
+      "durationMinutes": 10,
+      "objectives": [
+        "Identify Cutoff ($I_B=0$), Active ($V_{CE}>V_{\\text{sat}}$), and Saturation ($V_{CE}\\approx 0.2\\text{ V}$).",
+        "Plot and interpret the DC load line on $I_C$–$V_{CE}$ axes.",
+        "Determine whether a given base drive saturates a BJT switch."
+      ],
+      "physicalExplanation": [
+        "Slide **Base Drive $V_{\\text{in}}$** in the simulator above to watch the Q-point travel right along the **DC load line**! When $V_{\\text{in}} < 0.7\\text{ V}$, the BE junction stays off (**Cutoff**, open switch, $V_{CE}=V_{CC}$).",
+        "As $I_B$ increases, $I_C = \\beta I_B$ climbs along the load line (**Active mode**—linear amplification). Once $I_C R_C$ drops nearly all of $V_{CC}$, the collector hits **$V_{CE(\\text{sat})} \\approx 0.2\\text{ V}$** (**Saturation**): collector current hits its external resistor ceiling $(V_{CC}-0.2)/R_C$, and further base current stops raising $I_C$!"
+      ],
+      "assumptions": [
+        "Designing a reliable BJT *switch* intentionally overdrives base current ($I_B \\ge I_C/10$) to guarantee deep saturation even at cold temperatures."
+      ],
+      "realWorldExamples": [
+        "Microcontroller GPIO pins switch relays and buzzers cleanly using saturated NPN transistors."
+      ],
+      "formulas": [
+        {
+          "title": "DC Load Line Equation",
+          "latex": "$$V_{CE} = V_{CC} - I_C R_C$$",
+          "explanation": "Straight line of allowed $(V_{CE}, I_C)$ operating points constrained by $V_{CC}$ and $R_C$.",
+          "variables": [
+            {
+              "symbol": "V_{CE}",
+              "meaning": "Collector-emitter voltage",
+              "unit": "V"
+            },
+            {
+              "symbol": "I_C",
+              "meaning": "Collector current",
+              "unit": "A"
+            }
+          ],
+          "derivation": [
+            "Endpoints sit at $(V_{CC}, 0)$ (cutoff) and $(0, V_{CC}/R_C)$ (max current)."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Checking Saturation on a 12 V Stage",
+        "problem": "With $V_{CC}=12\\text{ V}$, $R_C=1\\text{ kΩ}$, $\\beta=100$, and $I_B=0.2\\text{ mA}$, is the BJT saturated?",
+        "steps": [
+          "Unconstrained $\\beta I_B = 20\\text{ mA}$.",
+          "Load limit: $I_{C,\\text{sat}} = (12 - 0.2)/1000 = 11.8\\text{ mA}$.",
+          "Since $20\\text{ mA} > 11.8\\text{ mA}$, the BJT is **saturated** ($V_{CE} \\approx 0.2\\text{ V}$)."
+        ],
+        "result": "Saturated: I_C = 11.8 mA, V_CE ≈ 0.2 V",
+        "interpretation": "In saturation, $I_C / I_B < \\beta$ (forced beta)!"
+      },
+      "misconceptions": [
+        "Misconception: In saturation, I_C = β·I_B still holds. Correction: Saturation clips $I_C$ at the external load limit $(V_{CC}-V_{\\text{sat}})/R_C$."
+      ],
+      "takeaways": [
+        "Cutoff = open switch; Saturation = closed switch ($V_{CE}\\approx 0.2\\text{ V}$); Active = linear amplifier.",
+        "The DC load line links $V_{CE} = V_{CC} - I_C R_C$.",
+        "Saturate BJT switches with forced $\\beta \\approx 10$ for lowest heat loss."
+      ],
+      "demo": {
+        "demoId": "sim_bjt_common_emitter",
+        "mode": "LIVE_SIMULATOR",
+        "title": "BJT 工作区：截止、放大与饱和",
+        "caption": "Experiment with transistor operating points, MOSFET channels, or op-amp gain live.",
+        "assumptionNote": "Real VoltLab MNA solver (BJT/op-amp) or square-law MOSFET physics model.",
+        "params": [
+          {
+            "key": "vcc",
+            "label": "电源 V_CC",
+            "unit": "V",
+            "min": 5.0,
+            "max": 24.0,
+            "defaultValue": 12.0,
+            "step": 0.5,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "rb_k",
+            "label": "基极 R_B",
+            "unit": "kΩ",
+            "min": 10.0,
+            "max": 470.0,
+            "defaultValue": 100.0,
+            "step": 5.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "rc",
+            "label": "集电极 R_C",
+            "unit": "Ω",
+            "min": 220.0,
+            "max": 4700.0,
+            "defaultValue": 1000.0,
+            "step": 20.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "beta",
+            "label": "电流增益 β",
+            "unit": "",
+            "min": 50.0,
+            "max": 300.0,
+            "defaultValue": 150.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "vin",
+            "label": "输入 V_in",
+            "unit": "V",
+            "min": 0.0,
+            "max": 5.0,
+            "defaultValue": 1.8,
+            "step": 0.1,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m09_l02_q1",
+          "type": "NUMERIC",
+          "prompt": "For V_CC = 10 V and R_C = 500 Ω, what is the approximate saturation collector current (in mA, assuming V_sat = 0.2 V)?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 19.6,
+          "numericUnit": "mA",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$(10 - 0.2)/500 = 19.6\\text{ mA}$."
+        },
+        {
+          "id": "phys_m09_l02_q2",
+          "type": "MCQ",
+          "prompt": "In which operating region does a BJT function best as a linear small-signal amplifier?",
+          "options": [
+            "Cutoff",
+            "Forward-Active",
+            "Hard Saturation",
+            "Reverse breakdown"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Only Active mode preserves proportional current control without clipping."
+        },
+        {
+          "id": "phys_m09_l02_q3",
+          "type": "PREDICT",
+          "prompt": "Increasing base current further on an ALREADY saturated BJT causes collector current I_C to:",
+          "options": [
+            "Double immediately",
+            "Stay clamped near (V_CC − 0.2)/R_C",
+            "Drop to zero",
+            "Reverse direction"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "External supply and $R_C$ limit maximum collector current."
+        }
+      ]
+    },
+    {
+      "id": "phys_m09_l03",
+      "moduleId": "phys_m09",
+      "moduleNumber": 9,
+      "orderInModule": 3,
+      "globalNumber": 83,
+      "title": "MOSFET 物理与沟道形成",
+      "summary": "Voltage-controlled gate oxide field, inversion channel, threshold $V_{\\text{th}}$, and pinch-off saturation.",
+      "durationMinutes": 10,
+      "objectives": [
+        "Explain how an insulated gate electric field creates a conductive N-channel above $V_{\\text{th}}$.",
+        "Contrast Cutoff ($V_{GS}<V_{\\text{th}}$), Triode ($V_{DS}<V_{ov}$), and Saturation ($V_{DS}\\ge V_{ov}$).",
+        "Explain why steady-state MOSFET gate current is practically zero."
+      ],
+      "physicalExplanation": [
+        "A **MOSFET** places a thin insulating glass layer ($\\text{SiO}_2$) between its metal/polysilicon **gate** and the silicon substrate—acting like a microscopic parallel-plate capacitor! Applying positive $V_{GS} > V_{\\text{th}}$ attracts electrons beneath the gate, **inverting** P-type silicon into a conductive N-channel linking source and drain.",
+        "Because the gate is insulated, steady-state DC gate current is essentially **zero** (picoamps)! That makes MOSFETs *voltage-controlled* rather than current-controlled.",
+        "At low $V_{DS} < V_{ov} = V_{GS} - V_{\\text{th}}$, the channel acts like a variable resistor (**Triode/Ohmic region**). As $V_{DS}$ reaches $V_{ov}$, the drain end **pinches off**—locking drain current nearly constant in **Saturation**: $I_D = \\tfrac{1}{2}k_n(V_{GS}-V_{\\text{th}})^2$."
+      ],
+      "assumptions": [
+        "Real short-channel MOSFETs show slight upward slope in saturation (channel-length modulation $\\lambda V_{DS}$)."
+      ],
+      "realWorldExamples": [
+        "Billions of microscopic CMOS MOSFETs power every CPU, drawing near-zero static current except while charging gate capacitances during transitions."
+      ],
+      "formulas": [
+        {
+          "title": "Square-Law MOSFET Saturation",
+          "latex": "$$I_D = \\frac{1}{2}k_n(V_{GS} - V_{\\text{th}})^2 \\qquad (V_{DS} \\ge V_{GS} - V_{\\text{th}})$$",
+          "explanation": "Drain current in saturation grows quadratically with overdrive voltage $V_{ov}$.",
+          "variables": [
+            {
+              "symbol": "V_{ov}",
+              "meaning": "Overdrive $V_{GS} - V_{\\text{th}}$",
+              "unit": "V"
+            },
+            {
+              "symbol": "k_n",
+              "meaning": "Transconductance parameter $\\mu_n C_{ox} W/L$",
+              "unit": "mA/V²"
+            }
+          ],
+          "derivation": [
+            "For Triode ($V_{DS} < V_{ov}$): $I_D = k_n(V_{ov}V_{DS} - V_{DS}^2/2)$."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "MOSFET Saturation Current",
+        "problem": "With $V_{\\text{th}} = 1.5\\text{ V}$, $k_n = 2.0\\text{ mA/V}^2$, $V_{GS} = 3.5\\text{ V}$, and $V_{DS} = 5.0\\text{ V}$, find $I_D$.",
+        "steps": [
+          "Overdrive: $V_{ov} = 3.5 - 1.5 = 2.0\\text{ V}$.",
+          "Check region: $V_{DS} = 5.0 \\ge 2.0$ (Saturation!).",
+          "$I_D = 0.5 \\times 2.0 \\times 2.0^2 = 4.0\\text{ mA}$."
+        ],
+        "result": "I_D = 4.0 mA (Saturation)",
+        "interpretation": "Notice raising $V_{GS}$ to 5.5 V ($V_{ov}=4\\text{ V}$) quadruples $I_D$ to 16 mA!"
+      },
+      "misconceptions": [
+        "Misconception: MOSFET saturation means the switch is 'fully on' at lowest voltage like BJT saturation. Correction: Confusingly, MOSFET *Triode* = low-$R_{DS}$ switch; MOSFET *Saturation* = constant-current amplifier region!"
+      ],
+      "takeaways": [
+        "Insulated gate draws near-zero DC current—MOSFETs are voltage-controlled.",
+        "Overdrive $V_{ov} = V_{GS} - V_{\\text{th}}$ sets channel strength.",
+        "Triode = resistor/switch; Saturation = pinch-off current source."
+      ],
+      "demo": {
+        "demoId": "model_mosfet_channel",
+        "mode": "CONCEPTUAL_MODEL",
+        "title": "MOSFET 物理与沟道形成",
+        "caption": "Experiment with transistor operating points, MOSFET channels, or op-amp gain live.",
+        "assumptionNote": "Real VoltLab MNA solver (BJT/op-amp) or square-law MOSFET physics model.",
+        "params": [
+          {
+            "key": "vgs",
+            "label": "V_GS",
+            "unit": "V",
+            "min": 0.0,
+            "max": 8.0,
+            "defaultValue": 3.5,
+            "step": 0.1,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "vds",
+            "label": "V_DS",
+            "unit": "V",
+            "min": 0.0,
+            "max": 10.0,
+            "defaultValue": 5.0,
+            "step": 0.2,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "vth",
+            "label": "阈值 V_th",
+            "unit": "V",
+            "min": 0.5,
+            "max": 4.0,
+            "defaultValue": 1.5,
+            "step": 0.1,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "kn_ma",
+            "label": "跨导 k_n",
+            "unit": "mA/V²",
+            "min": 0.5,
+            "max": 5.0,
+            "defaultValue": 2.0,
+            "step": 0.25,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m09_l03_q1",
+          "type": "NUMERIC",
+          "prompt": "Find saturated I_D (in mA) when k_n = 2 mA/V², V_GS = 4.0 V, and V_th = 1.0 V.",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 9.0,
+          "numericUnit": "mA",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$I_D = 0.5 \\times 2.0 \\times 3.0^2 = 9.0\\text{ mA}$."
+        },
+        {
+          "id": "phys_m09_l03_q2",
+          "type": "MCQ",
+          "prompt": "For a MOSFET switching a heavy DC load with minimal heat, which region acts like a tiny closed resistor?",
+          "options": [
+            "Cutoff",
+            "Triode / Linear (Ohmic) region",
+            "Pinch-off Saturation",
+            "Gate breakdown"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "In Triode ($V_{DS} \\ll V_{ov}$), drain-source acts as low $R_{\\text{DS(on)}}$."
+        },
+        {
+          "id": "phys_m09_l03_q3",
+          "type": "MCQ",
+          "prompt": "Why is the steady-state DC gate current of a MOSFET nearly zero?",
+          "options": [
+            "Gate is shorted to source",
+            "An insulating oxide layer separates the gate from the channel",
+            "Electrons repel the gate",
+            "V_DS stops it"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Only brief charging spikes flow while charging gate capacitance $C_g$."
+        }
+      ]
+    },
+    {
+      "id": "phys_m09_l04",
+      "moduleId": "phys_m09",
+      "moduleNumber": 9,
+      "orderInModule": 4,
+      "globalNumber": 84,
+      "title": "BJT 与 MOSFET 对比",
+      "summary": "Transconductance, gate capacitance, switching speed, $R_{\\text{DS(on)}}$ vs $V_{\\text{CE(sat)}}$, and thermal sharing.",
+      "durationMinutes": 10,
+      "objectives": [
+        "Compare BJT ($I_B$-controlled, $V_{CE\\text{sat}}$) vs MOSFET ($V_{GS}$-controlled, $R_{DS\\text{on}}$).",
+        "Contrast thermal runaway in BJTs with positive-tempco self-sharing in MOSFETs.",
+        "Select the ideal transistor family for switching vs ultra-low-noise analog."
+      ],
+      "physicalExplanation": [
+        "Choosing between a BJT and MOSFET comes straight from their physics. **BJTs** achieve very high transconductance ($g_m = I_C/V_T$) and stellar low-noise analog matching, but demand continuous base current and risk thermal runaway when paralleled.",
+        "**MOSFETs** offer zero DC gate current, ultra-fast switching, milliohm $R_{\\text{DS(on)}}$, and **positive** temperature coefficient in their resistive channel—making parallel high-current power MOSFETs naturally share load safely! Remember that fast PWM switching still demands charging their large gate capacitance $Q_g$ quickly."
+      ],
+      "assumptions": [
+        "At ultra-high voltages (>600 V) and massive currents, IGBTs combine a MOSFET gate with a BJT conduction channel."
+      ],
+      "realWorldExamples": [
+        "Modern laptop buck converters use milliohm MOSFETs; audio preamps and bandgap cores favor precision BJTs."
+      ],
+      "formulas": [
+        {
+          "title": "MOSFET Conduction Loss",
+          "latex": "$$P_{\\text{cond}} = I_D^2 R_{\\text{DS(on)}}$$",
+          "explanation": "Power lost while a power MOSFET is fully turned on.",
+          "variables": [
+            {
+              "symbol": "R_{\\text{DS(on)}}",
+              "meaning": "On-state channel resistance",
+              "unit": "Ω"
+            }
+          ],
+          "derivation": [
+            "Compare against BJT conduction loss $P = I_C V_{\\text{CE(sat)}}$."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Conduction Loss: 20 mΩ MOSFET vs BJT at 5 A",
+        "problem": "Compare loss carrying $5\\text{ A}$ through a $20\\text{ mΩ}$ MOSFET vs a BJT ($V_{\\text{CE(sat)}} = 0.4\\text{ V}$).",
+        "steps": [
+          "MOSFET: $P = 5^2 \\times 0.020 = 0.50\\text{ W}$.",
+          "BJT: $P = 5 \\times 0.4 = 2.00\\text{ W}$ (4× hotter!)."
+        ],
+        "result": "MOSFET: 0.50 W vs BJT: 2.00 W",
+        "interpretation": "At low-to-medium voltage and high current, modern MOSFETs dramatically outperform BJTs!"
+      },
+      "misconceptions": [
+        "Misconception: MOSFETs require zero gate drive current even at 500 kHz PWM. Correction: Charging $C_{gs}$ and Miller capacitance $C_{gd}$ fast requires brief peak currents of 0.5–2 A!"
+      ],
+      "takeaways": [
+        "MOSFETs win for high-efficiency switching and easy parallel sharing.",
+        "BJTs win for high $g_m$, exponential analog control, and low-voltage precision.",
+        "High-frequency MOSFETs still suffer gate-drive and switching losses."
+      ],
+      "demo": {
+        "demoId": "model_mosfet_channel",
+        "mode": "CONCEPTUAL_MODEL",
+        "title": "BJT 与 MOSFET 对比",
+        "caption": "Experiment with transistor operating points, MOSFET channels, or op-amp gain live.",
+        "assumptionNote": "Real VoltLab MNA solver (BJT/op-amp) or square-law MOSFET physics model.",
+        "params": [
+          {
+            "key": "vgs",
+            "label": "V_GS",
+            "unit": "V",
+            "min": 0.0,
+            "max": 8.0,
+            "defaultValue": 3.5,
+            "step": 0.1,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "vds",
+            "label": "V_DS",
+            "unit": "V",
+            "min": 0.0,
+            "max": 10.0,
+            "defaultValue": 5.0,
+            "step": 0.2,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "vth",
+            "label": "阈值 V_th",
+            "unit": "V",
+            "min": 0.5,
+            "max": 4.0,
+            "defaultValue": 1.5,
+            "step": 0.1,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "kn_ma",
+            "label": "跨导 k_n",
+            "unit": "mA/V²",
+            "min": 0.5,
+            "max": 5.0,
+            "defaultValue": 2.0,
+            "step": 0.25,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m09_l04_q1",
+          "type": "NUMERIC",
+          "prompt": "What is the conduction power loss (in W) of a MOSFET with R_DS(on) = 10 mΩ carrying 8 A?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 0.64,
+          "numericUnit": "W",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$P = 8^2 \\times 0.010 = 0.64\\text{ W}$."
+        },
+        {
+          "id": "phys_m09_l04_q2",
+          "type": "MCQ",
+          "prompt": "Why do parallel power MOSFETs share current more safely than directly paralleled BJTs?",
+          "options": [
+            "MOSFETs have infinite resistance",
+            "MOSFET R_DS(on) rises with temperature, pushing current toward cooler devices",
+            "MOSFETs ignore heat",
+            "MOSFETs drop 0.7 V"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Positive tempco creates stabilizing negative thermal feedback."
+        },
+        {
+          "id": "phys_m09_l04_q3",
+          "type": "MCQ",
+          "prompt": "What causes switching power loss in a MOSFET driven at high PWM frequency?",
+          "options": [
+            "Zero DC gate current",
+            "Simultaneous nonzero V_DS and I_D during rise/fall transitions plus gate charge energy",
+            "Static battery leakage",
+            "Inductor polarity"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Every transition crosses the high-power zone while charging $C_g$."
+        }
+      ]
+    },
+    {
+      "id": "phys_m09_l05",
+      "moduleId": "phys_m09",
+      "moduleNumber": 9,
+      "orderInModule": 5,
+      "globalNumber": 85,
+      "title": "偏置与共发射极放大",
+      "summary": "Setting the DC Q-point mid-rail, emitter degeneration for stability, and voltage gain $A_v \\approx -R_C/R_E$.",
+      "durationMinutes": 10,
+      "objectives": [
+        "Explain why DC biasing centers $V_{CE}$ near $V_{CC}/2$ for maximum symmetric swing.",
+        "Stabilize gain and bias against $\\beta$ variation using emitter resistor $R_E$.",
+        "Interpret the $180^\\circ$ phase inversion of a common-emitter amplifier."
+      ],
+      "physicalExplanation": [
+        "An audio signal swings symmetrically positive and negative, yet a transistor only conducts one way. **Biasing** adds a steady DC operating point (**Q-point**) near $V_{CE} \\approx V_{CC}/2$ so AC swings ride smoothly up and down without hitting cutoff or saturation clipping.",
+        "Adding an **emitter degeneration resistor $R_E$** provides negative feedback: if $\\beta$ or temperature pushes $I_C$ up, $V_E = I_E R_E$ rises, reducing $V_{BE}$ and throttling $I_C$ right back down! Best of all, small-signal voltage gain becomes a rock-solid resistor ratio: **$A_v \\approx -R_C / R_E$** (inverted $180^\\circ$!)."
+      ],
+      "assumptions": [
+        "Bypassing $R_E$ with a large capacitor boosts AC gain toward $-g_m R_C$ while keeping DC bias stable."
+      ],
+      "realWorldExamples": [
+        "Discrete guitar pedals and microphone preamps rely on voltage-divider biased common-emitter stages."
+      ],
+      "formulas": [
+        {
+          "title": "Common-Emitter Gain (with R_E)",
+          "latex": "$$A_v \\approx -\\frac{R_C}{R_E + r_e}, \\qquad r_e = \\frac{V_T}{I_C}$$",
+          "explanation": "Small-signal voltage gain stabilized by emitter degeneration $R_E$.",
+          "variables": [
+            {
+              "symbol": "A_v",
+              "meaning": "Voltage gain (negative = 180° inverted)",
+              "unit": "V/V"
+            },
+            {
+              "symbol": "r_e",
+              "meaning": "Intrinsic emitter resistance",
+              "unit": "Ω"
+            }
+          ],
+          "derivation": [
+            "When $R_E \\gg r_e$, gain locks cleanly to $-R_C/R_E$, independent of $\\beta$!"
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Gain of a Degenerated CE Stage",
+        "problem": "An amplifier uses $R_C = 4.7\\text{ kΩ}$ and $R_E = 470\\text{ Ω}$ biased at $I_C = 1\\text{ mA}$ ($r_e = 26\\text{ Ω}$). Find $A_v$.",
+        "steps": [
+          "$A_v = -4700 / (470 + 26) \\approx -9.48$."
+        ],
+        "result": "A_v ≈ −9.5 (≈ 19.5 dB, inverted)",
+        "interpretation": "Even if transistor $\\beta$ doubles, gain barely budges!"
+      },
+      "misconceptions": [
+        "Misconception: Higher gain always comes from removing R_E entirely. Correction: Removing $R_E$ maximizes gain but destroys linearity and makes bias shift wildly with temperature."
+      ],
+      "takeaways": [
+        "Center the Q-point near $V_{CC}/2$ for maximum clean AC swing.",
+        "Emitter degeneration $R_E$ stabilizes both DC bias and AC gain.",
+        "Common-emitter outputs invert input phase by $180^\\circ$."
+      ],
+      "demo": {
+        "demoId": "sim_bjt_common_emitter",
+        "mode": "LIVE_SIMULATOR",
+        "title": "偏置与共发射极放大",
+        "caption": "Experiment with transistor operating points, MOSFET channels, or op-amp gain live.",
+        "assumptionNote": "Real VoltLab MNA solver (BJT/op-amp) or square-law MOSFET physics model.",
+        "params": [
+          {
+            "key": "vcc",
+            "label": "电源 V_CC",
+            "unit": "V",
+            "min": 5.0,
+            "max": 24.0,
+            "defaultValue": 12.0,
+            "step": 0.5,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "rb_k",
+            "label": "基极 R_B",
+            "unit": "kΩ",
+            "min": 10.0,
+            "max": 470.0,
+            "defaultValue": 100.0,
+            "step": 5.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "rc",
+            "label": "集电极 R_C",
+            "unit": "Ω",
+            "min": 220.0,
+            "max": 4700.0,
+            "defaultValue": 1000.0,
+            "step": 20.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "beta",
+            "label": "电流增益 β",
+            "unit": "",
+            "min": 50.0,
+            "max": 300.0,
+            "defaultValue": 150.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "vin",
+            "label": "输入 V_in",
+            "unit": "V",
+            "min": 0.0,
+            "max": 5.0,
+            "defaultValue": 1.8,
+            "step": 0.1,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m09_l05_q1",
+          "type": "NUMERIC",
+          "prompt": "Estimate voltage gain magnitude |A_v| for a CE stage with R_C = 10 kΩ, R_E = 1 kΩ (ignore r_e).",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 10.0,
+          "numericUnit": "",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$|A_v| \\approx R_C/R_E = 10$."
+        },
+        {
+          "id": "phys_m09_l05_q2",
+          "type": "PREDICT",
+          "prompt": "Where should the DC Q-point V_CE ideally sit for maximum undistorted symmetric AC swing?",
+          "options": [
+            "Near 0 V (saturation)",
+            "Near V_CC (cutoff)",
+            "Near V_CC / 2 (middle of load line)",
+            "Below ground"
+          ],
+          "correctIndex": 2,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Equal headroom above and below maximizes swing before clipping."
+        },
+        {
+          "id": "phys_m09_l05_q3",
+          "type": "MCQ",
+          "prompt": "What is the phase relationship between input and output in a standard common-emitter amplifier?",
+          "options": [
+            "0° (in phase)",
+            "90° leading",
+            "180° inverted",
+            "45° lagging"
+          ],
+          "correctIndex": 2,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Higher $V_{\\text{in}}$ boosts $I_C$, dropping $V_C = V_{CC} - I_C R_C$ lower."
+        }
+      ]
+    },
+    {
+      "id": "phys_m09_l06",
+      "moduleId": "phys_m09",
+      "moduleNumber": 9,
+      "orderInModule": 6,
+      "globalNumber": 86,
+      "title": "差分对与电流镜",
+      "summary": "Matching identical transistors to amplify only differences while rejecting common-mode noise.",
+      "durationMinutes": 10,
+      "objectives": [
+        "Explain how a shared tail current forces $I_1 + I_2 = I_{\\text{tail}}$.",
+        "Define Common-Mode Rejection Ratio (CMRR) and why matched pairs cancel hum.",
+        "Explain current mirror symmetry copying $I_{\\text{ref}}$ accurately."
+      ],
+      "physicalExplanation": [
+        "Two matched transistors sharing a single constant **tail current source** form the **differential pair**—the heart of every op-amp input stage! If identical noise hits both inputs together (**common-mode**), tail current cannot grow, so the output *difference* stays zero—crushing 50/60 Hz hum!",
+        "A tiny **differential** voltage shifts current smoothly from one side to the other, giving clean linear amplification. Meanwhile, a **current mirror** ties two identical transistors' bases together so equal $V_{BE}$ produces an exact copy of a reference current $I_{\\text{out}} \\approx I_{\\text{ref}}$."
+      ],
+      "assumptions": [
+        "High CMRR requires matched transistor geometry and temperature (effortless on one silicon die, difficult with discrete parts)."
+      ],
+      "realWorldExamples": [
+        "Instrumentation amplifiers and Ethernet twisted-pair receivers use differential pairs to ignore meters of noisy cables."
+      ],
+      "formulas": [
+        {
+          "title": "Common-Mode Rejection Ratio",
+          "latex": "$$\\text{CMRR}_{\\text{dB}} = 20\\log_{10}\\!\\left|\\frac{A_d}{A_{cm}}\\right|$$",
+          "explanation": "Measures how strongly a differential stage prefers wanted difference over unwanted common noise.",
+          "variables": [
+            {
+              "symbol": "A_d",
+              "meaning": "Differential gain",
+              "unit": "V/V"
+            },
+            {
+              "symbol": "A_{cm}",
+              "meaning": "Common-mode gain",
+              "unit": "V/V"
+            }
+          ],
+          "derivation": [
+            "Quality op-amps achieve 80–120 dB CMRR ($10^4\\times$ to $10^6\\times$ rejection!)."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Noise Attenuation at 80 dB CMRR",
+        "problem": "A diff amp with $A_d = 100$ and $\\text{CMRR} = 80\\text{ dB}$ receives $10\\text{ mV}$ signal plus $1.0\\text{ V}$ common-mode hum. Find output signal vs hum.",
+        "steps": [
+          "$80\\text{ dB} = 10{,}000\\times$, so $A_{cm} = 100 / 10{,}000 = 0.01$.",
+          "Output signal: $100 \\times 0.01 = 1.00\\text{ V}$; output hum: $0.01 \\times 1.0 = 0.01\\text{ V}$!"
+        ],
+        "result": "Signal = 1.00 V, Hum = 10 mV (100:1 SNR!)",
+        "interpretation": "Despite hum being 100× *bigger* than the signal at the input, the signal dominates 100:1 at the output!"
+      },
+      "misconceptions": [
+        "Misconception: Differential amplifiers need no ground reference anywhere. Correction: Input bias currents still need a DC return path within the common-mode voltage range."
+      ],
+      "takeaways": [
+        "Shared tail current makes differential pairs reject common-mode noise.",
+        "CMRR quantifies $A_d / A_{cm}$ in decibels.",
+        "Current mirrors copy reference currents cleanly across matched monolithic transistors."
+      ],
+      "demo": {
+        "demoId": "sim_bjt_common_emitter",
+        "mode": "LIVE_SIMULATOR",
+        "title": "差分对与电流镜",
+        "caption": "Experiment with transistor operating points, MOSFET channels, or op-amp gain live.",
+        "assumptionNote": "Real VoltLab MNA solver (BJT/op-amp) or square-law MOSFET physics model.",
+        "params": [
+          {
+            "key": "vcc",
+            "label": "电源 V_CC",
+            "unit": "V",
+            "min": 5.0,
+            "max": 24.0,
+            "defaultValue": 12.0,
+            "step": 0.5,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "rb_k",
+            "label": "基极 R_B",
+            "unit": "kΩ",
+            "min": 10.0,
+            "max": 470.0,
+            "defaultValue": 100.0,
+            "step": 5.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "rc",
+            "label": "集电极 R_C",
+            "unit": "Ω",
+            "min": 220.0,
+            "max": 4700.0,
+            "defaultValue": 1000.0,
+            "step": 20.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "beta",
+            "label": "电流增益 β",
+            "unit": "",
+            "min": 50.0,
+            "max": 300.0,
+            "defaultValue": 150.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "vin",
+            "label": "输入 V_in",
+            "unit": "V",
+            "min": 0.0,
+            "max": 5.0,
+            "defaultValue": 1.8,
+            "step": 0.1,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m09_l06_q1",
+          "type": "NUMERIC",
+          "prompt": "What is CMRR (in dB) when differential gain A_d = 1000 and common-mode gain A_cm = 0.1?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 80.0,
+          "numericUnit": "dB",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$20\\log_{10}(1000/0.1) = 20\\log_{10}(10^4) = 80\\text{ dB}$."
+        },
+        {
+          "id": "phys_m09_l06_q2",
+          "type": "MCQ",
+          "prompt": "Why do op-amp input stages integrate both differential transistors on the same tiny silicon chip?",
+          "options": [
+            "Lower shipping weight",
+            "Matched geometry and shared temperature maximize CMRR and minimize offset drift",
+            "To double supply voltage",
+            "To block DC"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Tight matching guarantees equal $V_{BE}$ and equal thermal tracking."
+        },
+        {
+          "id": "phys_m09_l06_q3",
+          "type": "MCQ",
+          "prompt": "A constant tail current source driving a differential pair ensures that common-mode shifts produce:",
+          "options": [
+            "Massive output clipping",
+            "Minimal change in each branch current",
+            "Zero signal gain",
+            "Reverse polarity"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Fixed total tail current refuses to rise when both inputs move together."
+        }
+      ]
+    },
+    {
+      "id": "phys_m09_l07",
+      "moduleId": "phys_m09",
+      "moduleNumber": 9,
+      "orderInModule": 7,
+      "globalNumber": 87,
+      "title": "理想运放与黄金法则",
+      "summary": "Huge open-loop gain $A_{OL}$, negative feedback, and the two golden rules of virtual short.",
+      "durationMinutes": 10,
+      "objectives": [
+        "Derive the two Golden Rules ($I_{\\text{in}} \\approx 0$, $V_+ \\approx V_-$) strictly under **negative feedback**.",
+        "Distinguish ideal open-loop gain ($10^5–10^6$) from closed-loop feedback gain.",
+        "Recognize when output rail saturation breaks the virtual short."
+      ],
+      "physicalExplanation": [
+        "An operational amplifier (**op-amp**) is simply an ultra-high-gain differential amplifier ($A_{OL} \\sim 10^5\\text{ to }10^6$). Without feedback, even a $1\\text{ mV}$ difference slams the output straight to the supply rail!",
+        "Wrap **negative feedback** from output back to the inverting input ($-$) and magic happens: the op-amp drives its output to whatever voltage makes $V_-$ match $V_+$ to within microvolts! That gives the two **Golden Rules**: (1) negligible input current ($I_+ = I_- \\approx 0$), and (2) **virtual short** ($V_- \\approx V_+$) *as long as negative feedback exists and the output isn't clipped against the rails*."
+      ],
+      "assumptions": [
+        "The virtual short rule **fails immediately** in comparators (no negative feedback), positive feedback (Schmitt triggers), or rail saturation!"
+      ],
+      "realWorldExamples": [
+        "Sensor conditioning, active filters, audio mixers, and PID controllers all center on negative-feedback op-amps."
+      ],
+      "formulas": [
+        {
+          "title": "Closed-Loop Accuracy",
+          "latex": "$$V_{\\text{out}} = A_{OL}(V_+ - V_-) \\implies V_+ - V_- = \\frac{V_{\\text{out}}}{A_{OL}} \\approx 0$$",
+          "explanation": "Huge open-loop gain forces the input error difference toward zero.",
+          "variables": [
+            {
+              "symbol": "A_{OL}",
+              "meaning": "Open-loop DC gain",
+              "unit": "V/V"
+            }
+          ],
+          "derivation": [
+            "At $V_{\\text{out}} = 5\\text{ V}$ and $A_{OL} = 10^5$, $V_+ - V_-$ is only $50\\text{ µV}$!"
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Input Error Voltage at A_OL = 200,000",
+        "problem": "An op-amp outputs $10\\text{ V}$ linearly with $A_{OL} = 200{,}000$. How close are $V_+$ and $V_-$?",
+        "steps": [
+          "$V_+ - V_- = 10 / 200{,}000 = 50\\text{ µV}$."
+        ],
+        "result": "50 µV difference",
+        "interpretation": "Practically identical to zero—justifying the virtual short approximation!"
+      },
+      "misconceptions": [
+        "Misconception: $V_+ = V_-$ holds in every op-amp circuit, including comparators. Correction: It holds **only** under active negative feedback within linear rail limits!"
+      ],
+      "takeaways": [
+        "Golden Rule 1: op-amp inputs draw negligible current.",
+        "Golden Rule 2: negative feedback forces $V_- \\approx V_+$ (virtual short).",
+        "Always check output stays inside $\\pm V_{\\text{sat}}$ supply rails."
+      ],
+      "demo": {
+        "demoId": "sim_opamp_inverting",
+        "mode": "LIVE_SIMULATOR",
+        "title": "理想运放与黄金法则",
+        "caption": "Experiment with transistor operating points, MOSFET channels, or op-amp gain live.",
+        "assumptionNote": "Real VoltLab MNA solver (BJT/op-amp) or square-law MOSFET physics model.",
+        "params": [
+          {
+            "key": "vin",
+            "label": "输入 V_in",
+            "unit": "V",
+            "min": -3.0,
+            "max": 3.0,
+            "defaultValue": 1.0,
+            "step": 0.1,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "rin_k",
+            "label": "输入 R_in",
+            "unit": "kΩ",
+            "min": 1.0,
+            "max": 100.0,
+            "defaultValue": 10.0,
+            "step": 1.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "rf_k",
+            "label": "反馈 R_f",
+            "unit": "kΩ",
+            "min": 1.0,
+            "max": 100.0,
+            "defaultValue": 47.0,
+            "step": 1.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "rail",
+            "label": "轨压 ±V_sat",
+            "unit": "V",
+            "min": 5.0,
+            "max": 15.0,
+            "defaultValue": 12.0,
+            "step": 0.5,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m09_l07_q1",
+          "type": "PREDICT",
+          "prompt": "When does the op-amp 'virtual short' rule ($V_- \\approx V_+$) strictly apply?",
+          "options": [
+            "Always, even with zero feedback",
+            "Only when negative feedback is active and output is NOT saturated",
+            "Only with positive feedback",
+            "Only when unpowered"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Negative feedback actively nulls the input error voltage."
+        },
+        {
+          "id": "phys_m09_l07_q2",
+          "type": "NUMERIC",
+          "prompt": "If an op-amp outputs 6.0 V linearly with open-loop gain A_OL = 100,000, what is |V+ − V−| (in µV)?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 60.0,
+          "numericUnit": "µV",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$6.0/10^5 = 60\\text{ µV}$."
+        },
+        {
+          "id": "phys_m09_l07_q3",
+          "type": "MCQ",
+          "prompt": "Why do real op-amp output voltages stop climbing around ±12 V when powered by ±12 V rails?",
+          "options": [
+            "Open-loop gain flips negative",
+            "Internal output transistors saturate against the power supply rails",
+            "Input current explodes",
+            "Resistance drops to zero"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Output swing cannot exceed the supply rails (rail clipping)."
+        }
+      ]
+    },
+    {
+      "id": "phys_m09_l08",
+      "moduleId": "phys_m09",
+      "moduleNumber": 9,
+      "orderInModule": 8,
+      "globalNumber": 88,
+      "title": "反相与同相放大器",
+      "summary": "Deriving $A_v = -R_f/R_{\\text{in}}$ and $1 + R_f/R_1$, input impedance, and rail clipping live.",
+      "durationMinutes": 10,
+      "objectives": [
+        "Derive inverting gain $-R_f/R_{\\text{in}}$ using virtual ground.",
+        "Derive non-inverting gain $1 + R_f/R_1$ and unity-gain buffer ($A_v=1$).",
+        "Compare input impedance between inverting ($R_{\\text{in}}$) and non-inverting (MΩ–GΩ)."
+      ],
+      "physicalExplanation": [
+        "In the **inverting amplifier** (live lab above!), $V_+$ sits at ground, so negative feedback pins $V_-$ at a **virtual ground** ($0\\text{ V}$). Input current $V_{\\text{in}}/R_{\\text{in}}$ cannot enter the op-amp, so it flows entirely through $R_f$, forcing **$V_{\\text{out}} = -(R_f/R_{\\text{in}})V_{\\text{in}}$**! Note its input impedance equals just $R_{\\text{in}}$.",
+        "Swap inputs to feed the signal into $V_+$ for a **non-inverting amplifier**: massive input impedance ($>\\text{MΩ}$) with gain **$1 + R_f/R_1$** (always $\\ge 1$). Setting $R_f = 0, R_1 = \\infty$ yields the invaluable **unity-gain voltage buffer**!"
+      ],
+      "assumptions": [
+        "Remember: watch the simulator output trace flatten horizontally once $|A_v V_{\\text{in}}|$ exceeds the supply rail!"
+      ],
+      "realWorldExamples": [
+        "Inverting summing nodes mix multiple audio channels cleanly with zero crosstalk.",
+        "Non-inverting buffers isolate weak sensors from heavy loads."
+      ],
+      "formulas": [
+        {
+          "title": "Classic Op-Amp Gains",
+          "latex": "$$A_{\\text{inv}} = -\\frac{R_f}{R_{\\text{in}}}, \\qquad A_{\\text{non-inv}} = 1 + \\frac{R_f}{R_1}$$",
+          "explanation": "Closed-loop gains depend purely on precision resistor ratios.",
+          "variables": [
+            {
+              "symbol": "R_f",
+              "meaning": "Feedback resistor",
+              "unit": "Ω"
+            },
+            {
+              "symbol": "R_{\\text{in}}, R_1",
+              "meaning": "Input / ground leg resistor",
+              "unit": "Ω"
+            }
+          ],
+          "derivation": [
+            "Note inverting allows attenuation ($|A|<1$); non-inverting always satisfies $A \\ge 1$."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Inverting Gain & Rail Clipping Check",
+        "problem": "With $R_{\\text{in}}=10\\text{ kΩ}$, $R_f=47\\text{ kΩ}$, and $\\pm 12\\text{ V}$ rails, find $V_{\\text{out}}$ for $V_{\\text{in}}=1.0\\text{ V}$ and $3.0\\text{ V}$.",
+        "steps": [
+          "Gain: $A_v = -47/10 = -4.7$.",
+          "At $1.0\\text{ V}$: $V_{\\text{out}} = -4.7\\text{ V}$ (linear!).",
+          "At $3.0\\text{ V}$: ideal $-14.1\\text{ V}$, clipped cleanly at **$-12.0\\text{ V}$**!"
+        ],
+        "result": "−4.7 V at 1 V; clamped −12 V at 3 V",
+        "interpretation": "Try setting V_in = 3.0 V in the live simulator above to confirm rail saturation!"
+      },
+      "misconceptions": [
+        "Misconception: A virtual ground is wired directly to chassis ground. Correction: It stays near 0 V via feedback action—never short it physically to ground."
+      ],
+      "takeaways": [
+        "Inverting gain: $-R_f/R_{\\text{in}}$ with $Z_{\\text{in}} = R_{\\text{in}}$.",
+        "Non-inverting gain: $1 + R_f/R_1$ with ultra-high $Z_{\\text{in}}$.",
+        "Output saturates cleanly near supply rails if ideal gain overflows."
+      ],
+      "demo": {
+        "demoId": "sim_opamp_inverting",
+        "mode": "LIVE_SIMULATOR",
+        "title": "反相与同相放大器",
+        "caption": "Experiment with transistor operating points, MOSFET channels, or op-amp gain live.",
+        "assumptionNote": "Real VoltLab MNA solver (BJT/op-amp) or square-law MOSFET physics model.",
+        "params": [
+          {
+            "key": "vin",
+            "label": "输入 V_in",
+            "unit": "V",
+            "min": -3.0,
+            "max": 3.0,
+            "defaultValue": 1.0,
+            "step": 0.1,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "rin_k",
+            "label": "输入 R_in",
+            "unit": "kΩ",
+            "min": 1.0,
+            "max": 100.0,
+            "defaultValue": 10.0,
+            "step": 1.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "rf_k",
+            "label": "反馈 R_f",
+            "unit": "kΩ",
+            "min": 1.0,
+            "max": 100.0,
+            "defaultValue": 47.0,
+            "step": 1.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "rail",
+            "label": "轨压 ±V_sat",
+            "unit": "V",
+            "min": 5.0,
+            "max": 15.0,
+            "defaultValue": 12.0,
+            "step": 0.5,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m09_l08_q1",
+          "type": "NUMERIC",
+          "prompt": "What is V_out (in V) for an inverting op-amp (R_in = 10 kΩ, R_f = 30 kΩ, ±15 V rails) with V_in = 2.0 V?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": -6.0,
+          "numericUnit": "V",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$V_{\\text{out}} = -(30/10)(2.0) = -6.0\\text{ V}$."
+        },
+        {
+          "id": "phys_m09_l08_q2",
+          "type": "NUMERIC",
+          "prompt": "What is the voltage gain of a non-inverting op-amp with R₁ = 10 kΩ and R_f = 40 kΩ?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 5.0,
+          "numericUnit": "",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$1 + 40/10 = 5.0$."
+        },
+        {
+          "id": "phys_m09_l08_q3",
+          "type": "PREDICT",
+          "prompt": "With R_in = 10 kΩ, R_f = 50 kΩ, and ±10 V rails, what happens when V_in = 3.0 V?",
+          "options": [
+            "Output hits −15 V",
+            "Output clips near −10 V rail",
+            "Output becomes +3 V",
+            "Op-amp shuts off"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Ideal $-15\\text{ V}$ exceeds the $-10\\text{ V}$ negative rail."
+        }
+      ]
+    },
+    {
+      "id": "phys_m09_l09",
+      "moduleId": "phys_m09",
+      "moduleNumber": 9,
+      "orderInModule": 9,
+      "globalNumber": 89,
+      "title": "有源积分、微分与求和电路",
+      "summary": "Replacing feedback resistors with capacitors or multiple inputs for analog computing.",
+      "durationMinutes": 10,
+      "objectives": [
+        "Write summing amplifier output $V_{\\text{out}} = -R_f\\sum(V_k/R_k)$.",
+        "Explain why an ideal op-amp integrator needs a parallel bleed resistor.",
+        "Explain why op-amp differentiators amplify high-frequency noise."
+      ],
+      "physicalExplanation": [
+        "Because the inverting input sits pinned at virtual ground, multiple inputs wired through $R_1, R_2, R_3$ never interfere with each other: their currents simply add at the node, yielding a weighted **summing amplifier**.",
+        "Replace $R_f$ with capacitor $C$ to create an **active integrator** ($V_{\\text{out}} = -\\frac{1}{RC}\\int V_{\\text{in}}\\,dt$)—far more linear than passive RC! In reality, tiny input offset voltage integrates relentlessly until hitting the rail unless tamed by a large parallel bleed resistor $R_p$. Swap $R$ and $C$ for an active **differentiator** (which amplifies high-frequency noise unless capped by a small input resistor!)."
+      ],
+      "assumptions": [
+        "Practical op-amp integrators include a reset switch or $1\\text{ MΩ}$ DC feedback resistor."
+      ],
+      "realWorldExamples": [
+        "Function generators integrate square waves into crisp triangle waves using op-amp integrators."
+      ],
+      "formulas": [
+        {
+          "title": "Op-Amp Integrator",
+          "latex": "$$V_{\\text{out}}(t) = -\\frac{1}{RC}\\int_0^t V_{\\text{in}}(\\tau)\\,d\\tau$$",
+          "explanation": "Produces an inverted linear ramp from a constant DC step.",
+          "variables": [
+            {
+              "symbol": "RC",
+              "meaning": "Integration time constant",
+              "unit": "s"
+            }
+          ],
+          "derivation": [
+            "Virtual ground guarantees constant input current $I = V_{\\text{in}}/R$ into C."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Three-Channel Inverting Mixer",
+        "problem": "With $R_f = 20\\text{ kΩ}$ and inputs $V_1=1\\text{ V}$ ($10\\text{ kΩ}$), $V_2=0.5\\text{ V}$ ($10\\text{ kΩ}$), find $V_{\\text{out}}$.",
+        "steps": [
+          "$I_{\\text{sum}} = 1/10\\text{k} + 0.5/10\\text{k} = 0.15\\text{ mA}$.",
+          "$V_{\\text{out}} = -0.15\\text{ mA} \\times 20\\text{ kΩ} = -3.0\\text{ V}$."
+        ],
+        "result": "V_out = −3.0 V",
+        "interpretation": "Changing $V_1$ produces zero effect on $V_2$'s current because $V_-$ stays pinned at 0 V!"
+      },
+      "misconceptions": [
+        "Misconception: An unassisted ideal op-amp integrator holds 0 V stably forever with grounded input. Correction: Microvolt DC input offset integrates continuously straight to the supply rail!"
+      ],
+      "takeaways": [
+        "Virtual ground lets summing amplifiers mix inputs with zero crosstalk.",
+        "Active integrators ramp linearly; add a bleed resistor to prevent offset saturation.",
+        "Differentiators boost high-frequency noise unless band-limited."
+      ],
+      "demo": {
+        "demoId": "sim_opamp_inverting",
+        "mode": "LIVE_SIMULATOR",
+        "title": "有源积分、微分与求和电路",
+        "caption": "Experiment with transistor operating points, MOSFET channels, or op-amp gain live.",
+        "assumptionNote": "Real VoltLab MNA solver (BJT/op-amp) or square-law MOSFET physics model.",
+        "params": [
+          {
+            "key": "vin",
+            "label": "输入 V_in",
+            "unit": "V",
+            "min": -3.0,
+            "max": 3.0,
+            "defaultValue": 1.0,
+            "step": 0.1,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "rin_k",
+            "label": "输入 R_in",
+            "unit": "kΩ",
+            "min": 1.0,
+            "max": 100.0,
+            "defaultValue": 10.0,
+            "step": 1.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "rf_k",
+            "label": "反馈 R_f",
+            "unit": "kΩ",
+            "min": 1.0,
+            "max": 100.0,
+            "defaultValue": 47.0,
+            "step": 1.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "rail",
+            "label": "轨压 ±V_sat",
+            "unit": "V",
+            "min": 5.0,
+            "max": 15.0,
+            "defaultValue": 12.0,
+            "step": 0.5,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m09_l09_q1",
+          "type": "NUMERIC",
+          "prompt": "An inverting summer has R_f = 10 kΩ, R₁ = 10 kΩ (V₁ = 2 V), R₂ = 5 kΩ (V₂ = 1 V). Find V_out (in V).",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": -4.0,
+          "numericUnit": "V",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$-(10/10\\cdot 2 + 10/5\\cdot 1) = -(2 + 2) = -4.0\\text{ V}$."
+        },
+        {
+          "id": "phys_m09_l09_q2",
+          "type": "MCQ",
+          "prompt": "Why do practical op-amp integrators place a large resistor in parallel with the feedback capacitor?",
+          "options": [
+            "To double gain",
+            "To prevent tiny DC input offset from integrating to rail saturation",
+            "To make it a comparator",
+            "To reverse polarity"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Gives finite DC gain so small offsets settle safely instead of drifting to $\\pm V_{\\text{sat}}$."
+        },
+        {
+          "id": "phys_m09_l09_q3",
+          "type": "PREDICT",
+          "prompt": "What happens to a bare ideal op-amp differentiator when small high-frequency noise enters its input?",
+          "options": [
+            "Noise is completely erased",
+            "Gain rises linearly with frequency, strongly amplifying the noise",
+            "Output becomes zero",
+            "Output freezes"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Differentiator gain $|H| = 2\\pi f R C$ climbs unboundedly with $f$."
+        }
+      ]
+    },
+    {
+      "id": "phys_m09_l10",
+      "moduleId": "phys_m09",
+      "moduleNumber": 9,
+      "orderInModule": 10,
+      "globalNumber": 90,
+      "title": "实际运放极限：GBW、压摆率与失调",
+      "summary": "Why closed-loop gain shrinks at high frequency, triangle-wave slewing, and DC offset errors.",
+      "durationMinutes": 10,
+      "objectives": [
+        "Use Gain-Bandwidth Product ($GBW = A_{CL} \\cdot f_{-3\\text{dB}}$) to trade gain for bandwidth.",
+        "Calculate max undistorted sine frequency from Slew Rate ($f_{\\max} = SR / (2\\pi V_p)$).",
+        "Budget input offset voltage $V_{OS}$ and bias current $I_B$ errors."
+      ],
+      "physicalExplanation": [
+        "Real op-amps have a built-in dominant pole rolling open-loop gain down at $-20\\text{ dB/decade}$ so they stay stable. That locks a constant **Gain-Bandwidth Product (GBW)**: an op-amp with $GBW = 1\\text{ MHz}$ delivers $100\\text{ kHz}$ bandwidth at gain $10$, or only **$10\\text{ kHz}$** at gain $100$!",
+        "At large signal amplitudes, internal tail current limits how fast compensation capacitance can charge—setting the **Slew Rate (SR)** in V/µs. Exceeding $2\\pi f V_p > SR$ twists clean sine waves into straight-edged triangles! Finally, tiny transistor mismatch creates DC **input offset voltage $V_{OS}$** (multiplied by noise gain $1 + R_f/R_{\\text{in}}$)."
+      ],
+      "assumptions": [
+        "Rail-to-rail op-amps still approach within tens of millivolts of rails rather than hitting absolute zero under load."
+      ],
+      "realWorldExamples": [
+        "Precision weighing scales pick chopper/zero-drift op-amps ($V_{OS} < 5\\text{ µV}$), while video drivers pick high-SR (>500 V/µs) parts."
+      ],
+      "formulas": [
+        {
+          "title": "GBW & Full-Power Slew Limit",
+          "latex": "$$f_{-3\\text{dB}} = \\frac{\\text{GBW}}{A_{\\text{noise}}}, \\qquad f_{\\max} = \\frac{\\text{SR}}{2\\pi V_p}$$",
+          "explanation": "Fundamental speed limits of real voltage-feedback op-amps.",
+          "variables": [
+            {
+              "symbol": "GBW",
+              "meaning": "Gain-bandwidth product",
+              "unit": "Hz"
+            },
+            {
+              "symbol": "SR",
+              "meaning": "Slew rate",
+              "unit": "V/s or V/µs"
+            },
+            {
+              "symbol": "V_p",
+              "meaning": "Output peak amplitude",
+              "unit": "V"
+            }
+          ],
+          "derivation": [
+            "Notice slew rate depends on *amplitude* $V_p$, whereas GBW is small-signal!"
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Bandwidth & Slew Check on a Classic Op-Amp",
+        "problem": "An op-amp has $\\text{GBW} = 1\\text{ MHz}$ and $\\text{SR} = 0.5\\text{ V/µs}$ (like classic LM741). Find bandwidth at gain 20 and max frequency for $V_p = 5\\text{ V}$.",
+        "steps": [
+          "Small-signal BW: $1\\text{ MHz} / 20 = 50\\text{ kHz}$.",
+          "Slew limit: $f_{\\max} = 5\\times 10^5 / (2\\pi \\times 5) \\approx 15.9\\text{ kHz}$!"
+        ],
+        "result": "BW = 50 kHz; Slew limit = 15.9 kHz at 5 V_p",
+        "interpretation": "Even though small signals reach 50 kHz, a large 5 V sine wave distorts past 16 kHz!"
+      },
+      "misconceptions": [
+        "Misconception: An op-amp with 1 MHz GBW amplifies 1 MHz audio cleanly at gain 100. Correction: Gain 100 cuts bandwidth down to 10 kHz."
+      ],
+      "takeaways": [
+        "Higher closed-loop gain shrinks bandwidth via $f_c = \\text{GBW}/A_{\\text{noise}}$.",
+        "Slew rate caps large-signal output slope $2\\pi f V_p \\le SR$.",
+        "Offset voltage $V_{OS}$ amplifies by the non-inverting noise gain."
+      ],
+      "demo": {
+        "demoId": "sim_opamp_inverting",
+        "mode": "LIVE_SIMULATOR",
+        "title": "实际运放极限：GBW、压摆率与失调",
+        "caption": "Experiment with transistor operating points, MOSFET channels, or op-amp gain live.",
+        "assumptionNote": "Real VoltLab MNA solver (BJT/op-amp) or square-law MOSFET physics model.",
+        "params": [
+          {
+            "key": "vin",
+            "label": "输入 V_in",
+            "unit": "V",
+            "min": -3.0,
+            "max": 3.0,
+            "defaultValue": 1.0,
+            "step": 0.1,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "rin_k",
+            "label": "输入 R_in",
+            "unit": "kΩ",
+            "min": 1.0,
+            "max": 100.0,
+            "defaultValue": 10.0,
+            "step": 1.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "rf_k",
+            "label": "反馈 R_f",
+            "unit": "kΩ",
+            "min": 1.0,
+            "max": 100.0,
+            "defaultValue": 47.0,
+            "step": 1.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "rail",
+            "label": "轨压 ±V_sat",
+            "unit": "V",
+            "min": 5.0,
+            "max": 15.0,
+            "defaultValue": 12.0,
+            "step": 0.5,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m09_l10_q1",
+          "type": "NUMERIC",
+          "prompt": "An op-amp has GBW = 10 MHz. What is its approximate -3 dB bandwidth (in kHz) at a noise gain of 50?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 200.0,
+          "numericUnit": "kHz",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$10{,}000\\text{ kHz} / 50 = 200\\text{ kHz}$."
+        },
+        {
+          "id": "phys_m09_l10_q2",
+          "type": "NUMERIC",
+          "prompt": "Find the max undistorted frequency (in kHz, round to 1 decimal) for a 2.0 V peak sine with SR = 1.0 V/µs.",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 79.6,
+          "numericUnit": "kHz",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$10^6/(4\\pi) \\approx 79.6\\text{ kHz}$."
+        },
+        {
+          "id": "phys_m09_l10_q3",
+          "type": "PREDICT",
+          "prompt": "What happens to a large high-frequency sine wave output when it exceeds an op-amp's slew rate?",
+          "options": [
+            "It turns into a straight-sloped triangle wave",
+            "Gain doubles",
+            "DC offset vanishes",
+            "Bandwidth expands"
+          ],
+          "correctIndex": 0,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Output climbs/falls at fixed maximum speed ±SR."
+        }
+      ]
+    }
+  ]
+}

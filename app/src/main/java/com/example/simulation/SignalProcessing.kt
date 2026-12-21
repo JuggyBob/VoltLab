@@ -439,4 +439,89 @@ object SignalProcessing {
       len = len shl 1
     }
   }
+
+  enum class AudioWindowType(val label: String) {
+    HANN("Hann"),
+    HAMMING("Hamming"),
+    RECTANGULAR("Rect"),
+  }
+
+  data class AudioFftResult(
+    val bins: List<SpectrumBin>,
+    val sampleRateHz: Int,
+    val fftSize: Int,
+    val resolutionHz: Double,
+    val peakFreqHz: Double,
+    val peakDbfs: Double,
+    val noiseFloorDbfs: Double,
+    val windowType: AudioWindowType,
+  )
+
+  /**
+   * Computes a real windowed radix-2 FFT over normalized PCM audio samples in [-1, 1].
+   * Magnitudes are expressed in dBFS (0 dBFS = full-scale sine wave).
+   */
+  fun computeAudioFft(
+    samples: FloatArray,
+    sampleRateHz: Int,
+    requestedFftSize: Int = 1024,
+    windowType: AudioWindowType = AudioWindowType.HANN,
+  ): AudioFftResult {
+    val safeRate = sampleRateHz.coerceAtLeast(8000)
+    val n = highestPowerOfTwo(requestedFftSize.coerceIn(256, 4096)).let { target ->
+      if (samples.size < 64) return AudioFftResult(emptyList(), safeRate, target, safeRate.toDouble() / target, 0.0, -120.0, -120.0, windowType)
+      target
+    }
+    val real = DoubleArray(n)
+    val imag = DoubleArray(n)
+    val copyLen = min(samples.size, n)
+    val offset = samples.size - copyLen
+    var windowSum = 0.0
+    for (i in 0 until copyLen) {
+      val w =
+        when (windowType) {
+          AudioWindowType.HANN -> 0.5 * (1.0 - cos(2.0 * PI * i / max(1, copyLen - 1)))
+          AudioWindowType.HAMMING -> 0.54 - 0.46 * cos(2.0 * PI * i / max(1, copyLen - 1))
+          AudioWindowType.RECTANGULAR -> 1.0
+        }
+      windowSum += w
+      val s = samples[offset + i].toDouble()
+      real[i] = if (s.isFinite()) s * w else 0.0
+    }
+    fftInPlace(real, imag)
+    val scale = 2.0 / max(1.0, windowSum)
+    val half = n / 2
+    val df = safeRate.toDouble() / n
+    val bins = ArrayList<SpectrumBin>(half)
+    var peakFreq = 0.0
+    var peakMag = 0.0
+    var peakDb = -120.0
+    val dbSamples = ArrayList<Double>(half)
+    for (k in 0 until half) {
+      val mag = sqrt(real[k] * real[k] + imag[k] * imag[k]) * scale * (if (k == 0) 0.5 else 1.0)
+      val db = if (mag > 1e-6) (20.0 * log10(mag)).coerceIn(-120.0, 0.0) else -120.0
+      val f = k * df
+      bins.add(SpectrumBin(frequencyHz = f, magnitudeVolts = mag, magnitudeDb = db))
+      if (k >= 1) {
+        dbSamples.add(db)
+        if (mag > peakMag) {
+          peakMag = mag
+          peakDb = db
+          peakFreq = f
+        }
+      }
+    }
+    dbSamples.sort()
+    val floorDb = if (dbSamples.isNotEmpty()) dbSamples[dbSamples.size / 2] else -120.0
+    return AudioFftResult(
+      bins = bins,
+      sampleRateHz = safeRate,
+      fftSize = n,
+      resolutionHz = df,
+      peakFreqHz = if (peakDb > -90.0) peakFreq else 0.0,
+      peakDbfs = peakDb,
+      noiseFloorDbfs = floorDb,
+      windowType = windowType,
+    )
+  }
 }

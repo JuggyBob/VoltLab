@@ -2,6 +2,7 @@ package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -66,7 +67,9 @@ import com.example.model.StudyFormula
 import com.example.ui.components.VoltLabBulletRow
 import com.example.ui.components.VoltLabDisplayFormula
 import com.example.ui.components.VoltLabFilterChip
+import com.example.ui.components.VoltLabMotion
 import com.example.ui.components.VoltLabPanelCard
+import com.example.ui.components.VoltLabRichMathText
 import com.example.ui.components.VoltLabToolbarIconButton
 import com.example.ui.theme.InfoCyanColor
 import com.example.ui.theme.VoltLabThemeTokens
@@ -137,13 +140,18 @@ fun CustomLabStudyScreen(
             onClick = onStartPracticalLab,
             modifier = Modifier.heightIn(min = 48.dp).testTag("custom_lab_skip_to_lab_btn"),
           ) {
-            Text(strings["custom_lab_skip_to_lab"], maxLines = 1)
+            Text(strings["custom_lab_skip_to_lab"], maxLines = 1, overflow = TextOverflow.Ellipsis)
           }
         }
 
         if (sections.isNotEmpty()) {
+          val studyProgress by animateFloatAsState(
+            targetValue = (safeIndex + 1).toFloat() / sections.size.coerceAtLeast(1),
+            animationSpec = VoltLabMotion.spec(tokens.animationsEnabled, 240),
+            label = "custom_lab_study_progress",
+          )
           LinearProgressIndicator(
-            progress = { (safeIndex + 1).toFloat() / sections.size.coerceAtLeast(1) },
+            progress = { studyProgress },
             modifier = Modifier.fillMaxWidth().height(3.dp),
             color = MaterialTheme.colorScheme.primary,
             trackColor = tokens.surfaceMuted,
@@ -171,10 +179,9 @@ fun CustomLabStudyScreen(
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.primary,
           )
-          Text(
-            text = spec.summary.ifBlank { spec.topicPrompt },
-            style = MaterialTheme.typography.bodyMedium,
-            color = tokens.textPrimary,
+          VoltLabMarkdown(
+            markdown = spec.summary.ifBlank { spec.topicPrompt },
+            textColor = tokens.textPrimary,
           )
           if (spec.objectives.isNotEmpty()) {
             HorizontalDivider(color = tokens.borderSubtle)
@@ -223,10 +230,9 @@ fun CustomLabStudyScreen(
               style = MaterialTheme.typography.labelLarge,
               color = MaterialTheme.colorScheme.primary,
             )
-            Text(
-              text = spec.expectedBehavior,
-              style = MaterialTheme.typography.bodyMedium,
-              color = tokens.textPrimary,
+            VoltLabMarkdown(
+              markdown = spec.expectedBehavior,
+              textColor = tokens.textPrimary,
             )
           }
         }
@@ -275,10 +281,11 @@ fun CustomLabStudyScreen(
                 color = tokens.textPrimary,
               )
               if (current.summary.isNotBlank()) {
-                Text(
+                VoltLabRichMathText(
                   text = current.summary,
                   style = MaterialTheme.typography.bodySmall,
                   color = tokens.textSecondary,
+                  mathAccentColor = tokens.textPrimary,
                 )
               }
             }
@@ -441,10 +448,11 @@ private fun StudyFormulaCard(formula: StudyFormula) {
         modifier = Modifier.clip(RoundedCornerShape(8.dp)).padding(vertical = 4.dp),
       )
       if (formula.variablesLegend.isNotBlank()) {
-        Text(
+        VoltLabRichMathText(
           text = formula.variablesLegend,
           style = MaterialTheme.typography.labelSmall,
           color = tokens.textSecondary,
+          mathAccentColor = tokens.textPrimary,
         )
       }
       if (formula.workedExample.isNotBlank()) {

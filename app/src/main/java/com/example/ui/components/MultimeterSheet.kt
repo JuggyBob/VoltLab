@@ -1,5 +1,12 @@
 package com.example.ui.components
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -35,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.catalog.ComponentCatalog
 import com.example.i18n.LocalLocalizedCatalog
@@ -287,23 +295,39 @@ fun MultimeterDiagnosticsContent(
         .padding(horizontal = 16.dp, vertical = 6.dp),
     verticalArrangement = Arrangement.spacedBy(12.dp),
   ) {
-      Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        Text(strings["dmm_title"], style = MaterialTheme.typography.titleLarge, color = tokens.textPrimary)
+      Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+          text = strings["dmm_title"],
+          style = MaterialTheme.typography.titleLarge,
+          color = tokens.textPrimary,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+          modifier = Modifier.weight(1f),
+        )
         if (onRunDcSolve != null) {
           Button(
             onClick = onRunDcSolve,
             shape = RoundedCornerShape(8.dp),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-            modifier = Modifier.testTag("dmm_solve_dc_btn"),
+            modifier = Modifier.heightIn(min = 48.dp).testTag("dmm_solve_dc_btn"),
           ) {
-            Text(strings["dmm_measure_btn"], style = MaterialTheme.typography.labelMedium)
+            Text(strings["dmm_measure_btn"], style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
           }
         }
       }
 
+      val animatedReadoutColor by animateColorAsState(
+        targetValue = readoutColor,
+        animationSpec = VoltLabMotion.spec(tokens.animationsEnabled, 180),
+        label = "dmm_readout_color",
+      )
+
       // Benchtop Digital Multimeter Card
       VoltLabPanelCard(cornerRadius = 12.dp, containerColor = tokens.surfaceMuted) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(
+          Modifier.padding(12.dp).animateContentSize(VoltLabMotion.spec(tokens.animationsEnabled, 180)),
+          verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
           Text(strings["dmm_card_header"], style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
 
           Surface(
@@ -313,11 +337,33 @@ fun MultimeterDiagnosticsContent(
             modifier = Modifier.fillMaxWidth(),
           ) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-              Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text(strings[dmmMode.uiKey], style = MaterialTheme.typography.labelMedium, color = WarningAmberColor)
-                Text(subReadout, style = MaterialTheme.typography.labelSmall, color = Color(0xFF8B949E))
+              Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                  text = strings[dmmMode.uiKey],
+                  style = MaterialTheme.typography.labelMedium,
+                  color = WarningAmberColor,
+                  maxLines = 1,
+                  overflow = TextOverflow.Ellipsis,
+                  modifier = Modifier.weight(1f),
+                )
+                Text(
+                  text = subReadout,
+                  style = MaterialTheme.typography.labelSmall,
+                  color = Color(0xFF8B949E),
+                  maxLines = 1,
+                  overflow = TextOverflow.Ellipsis,
+                )
               }
-              Text(primaryReadout, style = TabularMonoLarge, color = readoutColor, modifier = Modifier.testTag("dmm_primary_readout"))
+              AnimatedContent(
+                targetState = primaryReadout,
+                transitionSpec = {
+                  fadeIn(tween(VoltLabMotion.dur(tokens.animationsEnabled, 140))) togetherWith
+                    fadeOut(tween(VoltLabMotion.dur(tokens.animationsEnabled, 100)))
+                },
+                label = "dmm_primary_anim",
+              ) { valueText ->
+                Text(valueText, style = TabularMonoLarge, color = animatedReadoutColor, modifier = Modifier.testTag("dmm_primary_readout"))
+              }
             }
           }
 
@@ -335,45 +381,57 @@ fun MultimeterDiagnosticsContent(
             }
           }
 
-          if (dmmMode in setOf(BenchDmmMode.DC_V, BenchDmmMode.AC_V, BenchDmmMode.RES, BenchDmmMode.CONT)) {
-            if (availableNets.isNotEmpty()) {
-              Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-              ) {
-                Text(strings["dmm_red_probe"], style = MaterialTheme.typography.labelSmall, color = PositiveRailColor)
-                availableNets.forEach { n ->
-                  VoltLabFilterChip(selected = posNet == n, label = netName(n), onClick = { posNet = n })
+          val isNetMode = dmmMode in setOf(BenchDmmMode.DC_V, BenchDmmMode.AC_V, BenchDmmMode.RES, BenchDmmMode.CONT)
+          AnimatedContent(
+            targetState = isNetMode to dmmMode,
+            transitionSpec = {
+              fadeIn(tween(VoltLabMotion.dur(tokens.animationsEnabled, 160))) togetherWith
+                fadeOut(tween(VoltLabMotion.dur(tokens.animationsEnabled, 110)))
+            },
+            label = "dmm_probe_selector",
+          ) { (netMode, modeSnapshot) ->
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+              if (netMode) {
+                if (availableNets.isNotEmpty()) {
+                  Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                  ) {
+                    Text(strings["dmm_red_probe"], style = MaterialTheme.typography.labelSmall, color = PositiveRailColor)
+                    availableNets.forEach { n ->
+                      VoltLabFilterChip(selected = posNet == n, label = netName(n), onClick = { posNet = n })
+                    }
+                  }
+                  Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                  ) {
+                    Text(strings["dmm_com_probe"], style = MaterialTheme.typography.labelSmall, color = GroundColor)
+                    availableNets.forEach { n ->
+                      VoltLabFilterChip(selected = negNet == n, label = netName(n), onClick = { negNet = n })
+                    }
+                  }
                 }
-              }
-              Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-              ) {
-                Text(strings["dmm_com_probe"], style = MaterialTheme.typography.labelSmall, color = GroundColor)
-                availableNets.forEach { n ->
-                  VoltLabFilterChip(selected = negNet == n, label = netName(n), onClick = { negNet = n })
-                }
-              }
-            }
-          } else {
-            val probeable =
-              if (dmmMode == BenchDmmMode.DIODE) {
-                components.filter { it.typeId in diodeTestableTypes }
               } else {
-                components.filter { it.typeId !in setOf("ground", "junction") }
-              }
-            if (probeable.isNotEmpty()) {
-              Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-              ) {
-                Text(strings["dmm_part_probe"], style = MaterialTheme.typography.labelSmall, color = tokens.textSecondary)
-                probeable.forEach { c ->
-                  VoltLabFilterChip(selected = selectedCompId == c.id, label = c.label, onClick = { selectedCompId = c.id })
+                val probeable =
+                  if (modeSnapshot == BenchDmmMode.DIODE) {
+                    components.filter { it.typeId in diodeTestableTypes }
+                  } else {
+                    components.filter { it.typeId !in setOf("ground", "junction") }
+                  }
+                if (probeable.isNotEmpty()) {
+                  Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                  ) {
+                    Text(strings["dmm_part_probe"], style = MaterialTheme.typography.labelSmall, color = tokens.textSecondary)
+                    probeable.forEach { c ->
+                      VoltLabFilterChip(selected = selectedCompId == c.id, label = c.label, onClick = { selectedCompId = c.id })
+                    }
+                  }
                 }
               }
             }
@@ -421,15 +479,17 @@ fun MultimeterDiagnosticsContent(
           VoltLabPanelCard(cornerRadius = 10.dp, containerColor = tokens.surfaceMuted) {
             Row(
               modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
-              horizontalArrangement = Arrangement.SpaceBetween,
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
               verticalAlignment = Alignment.CenterVertically,
             ) {
-              Column {
-                Text(m.label, style = MaterialTheme.typography.titleSmall, color = tokens.textPrimary)
+              Column(modifier = Modifier.weight(1f)) {
+                Text(m.label, style = MaterialTheme.typography.titleSmall, color = tokens.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
                   text = st?.secondaryReading?.ifBlank { fallbackTypeName } ?: fallbackTypeName,
                   style = MaterialTheme.typography.labelSmall,
                   color = tokens.textSecondary,
+                  maxLines = 1,
+                  overflow = TextOverflow.Ellipsis,
                 )
               }
               Text(
@@ -463,13 +523,16 @@ fun MultimeterDiagnosticsContent(
                 }
               Row(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
               ) {
                 Text(
                   text = netName(netId),
                   style = MaterialTheme.typography.bodyMedium,
                   color = tokens.textPrimary,
+                  maxLines = 1,
+                  overflow = TextOverflow.Ellipsis,
+                  modifier = Modifier.weight(1f),
                 )
                 Text(
                   text = UnitFormatter.formatSI(volts, "V", 3),

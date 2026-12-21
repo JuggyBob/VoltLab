@@ -1,0 +1,1822 @@
+{
+  "language": "en",
+  "moduleId": "phys_m04",
+  "moduleNumber": 4,
+  "lessons": [
+    {
+      "id": "phys_m04_l01",
+      "moduleId": "phys_m04",
+      "moduleNumber": 4,
+      "orderInModule": 1,
+      "globalNumber": 31,
+      "title": "Magnetic Fields from Electric Currents",
+      "summary": "Oersted's discovery, Lorentz force, right-hand rule, and why moving charges create magnetic fields.",
+      "durationMinutes": 8,
+      "objectives": [
+        "Explain that electric currents (moving charges) are the physical source of magnetic fields.",
+        "Apply the right-hand grip rule to determine field direction around wires and coils.",
+        "Describe the Lorentz force $\\vec{F} = q(\\vec{E} + \\vec{v}\\times\\vec{B})$ acting on moving charges."
+      ],
+      "physicalExplanation": [
+        "Static charges produce electric fields; **moving** charges (currents) produce magnetic fields as well. Hans Christian Ørsted revealed this deep link in 1820 when a current-carrying wire deflected a nearby compass needle into a circle perpendicular to the wire.",
+        "The direction follows the **right-hand rule**: point your right thumb along conventional current, and your curled fingers trace the closed circular magnetic field lines $\\vec{B}$ (measured in tesla, T). Unlike electric field lines that start on $+$ and end on $-$, magnetic field lines **always form closed loops**—no magnetic monopoles exist.",
+        "A magnetic field exerts force only on *moving* charges, perpendicular to both velocity and field: $\\vec{F}_B = q\\vec{v}\\times\\vec{B}$. Because force is always perpendicular to motion, a pure static magnetic field can bend trajectories (motors, CRT beams) but does zero mechanical work on a free charge."
+      ],
+      "assumptions": [
+        "Applies to steady currents in linear isotropic media.",
+        "Relativity reveals $\\vec{E}$ and $\\vec{B}$ are unified components of one electromagnetic field seen from different reference frames."
+      ],
+      "realWorldExamples": [
+        "Electric motors turn electrical current into shaft torque via $F = BIL$ forces on rotor conductors.",
+        "Hall-effect sensors measure magnetic field strength to sense motor position or contactless DC current."
+      ],
+      "formulas": [
+        {
+          "title": "Lorentz Force Law",
+          "latex": "$$\\vec{F} = q(\\vec{E} + \\vec{v}\\times\\vec{B})$$",
+          "explanation": "Total electromagnetic force on a charge $q$ moving at velocity $\\vec{v}$.",
+          "variables": [
+            {
+              "symbol": "\\vec{F}",
+              "meaning": "Force",
+              "unit": "N"
+            },
+            {
+              "symbol": "\\vec{B}",
+              "meaning": "Magnetic flux density",
+              "unit": "T"
+            },
+            {
+              "symbol": "\\vec{v}",
+              "meaning": "Charge velocity",
+              "unit": "m/s"
+            }
+          ],
+          "derivation": [
+            "For a wire segment of length $L$ carrying current $I$, magnetic force magnitude is $F = B I L \\sin\\theta$."
+          ]
+        },
+        {
+          "title": "Long Straight Wire Field",
+          "latex": "$$B = \\frac{\\mu_0 I}{2\\pi r}$$",
+          "explanation": "Magnetic flux density at distance $r$ from a long straight current-carrying wire.",
+          "variables": [
+            {
+              "symbol": "\\mu_0",
+              "meaning": "Permeability of free space $4\\pi\\times 10^{-7}$",
+              "unit": "H/m"
+            },
+            {
+              "symbol": "r",
+              "meaning": "Radial distance",
+              "unit": "m"
+            }
+          ],
+          "derivation": [
+            "From Ampère's law around a circular loop of radius $r$: $B(2\\pi r) = \\mu_0 I$."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Magnetic Field Next to a 5 A Wire",
+        "problem": "Find the magnetic flux density $B$ at $r = 2.0\\text{ cm}$ from a long wire carrying $5.0\\text{ A}$.",
+        "steps": [
+          "$B = (4\\pi\\times 10^{-7} \\times 5.0) / (2\\pi \\times 0.020) = 2\\times 10^{-7} \\times 250$.",
+          "$B = 5.0\\times 10^{-5}\\text{ T} = 50\\text{ µT}$."
+        ],
+        "result": "B = 50 µT (roughly equal to Earth's magnetic field!)",
+        "interpretation": "Heavy current traces can easily disturb nearby sensitive compass magnetometers on a PCB."
+      },
+      "misconceptions": [
+        "Misconception: Magnetic field lines start at a magnet's north pole and terminate permanently at its south pole. Correction: Inside the magnet they continue from south back to north, forming closed loops.",
+        "Misconception: Strong magnetic fields pull stationary charges toward wires. Correction: Static $\\vec{B}$ exerts zero force on stationary charges ($v = 0$)."
+      ],
+      "takeaways": [
+        "Moving charges create closed-loop magnetic fields measured in tesla (T).",
+        "Right-hand rule maps current direction to circular field direction.",
+        "Magnetic force $\\vec{F} = q\\vec{v}\\times\\vec{B}$ acts perpendicular to velocity and current."
+      ],
+      "demo": {
+        "demoId": "model_magnetic_field",
+        "mode": "CONCEPTUAL_MODEL",
+        "title": "Solenoid Magnetic Field Model",
+        "caption": "Change current I and turns N to observe how magnetic field B grows inside a coil.",
+        "assumptionNote": "Ideal long-solenoid approximation assuming uniform internal field and zero external leakage.",
+        "params": [
+          {
+            "key": "i",
+            "label": "Current I",
+            "unit": "A",
+            "min": 0.2,
+            "max": 10.0,
+            "defaultValue": 2.0,
+            "step": 0.2,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "turns",
+            "label": "Turns N",
+            "unit": "",
+            "min": 20.0,
+            "max": 500.0,
+            "defaultValue": 200.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "len_cm",
+            "label": "Length ℓ",
+            "unit": "cm",
+            "min": 2.0,
+            "max": 30.0,
+            "defaultValue": 10.0,
+            "step": 1.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "mur",
+            "label": "Core μ_r",
+            "unit": "",
+            "min": 1.0,
+            "max": 200.0,
+            "defaultValue": 10.0,
+            "step": 1.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m04_l01_q1",
+          "type": "NUMERIC",
+          "prompt": "What magnetic field (in µT) exists 1.0 cm from a long straight wire carrying 2.0 A?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 40.0,
+          "numericUnit": "µT",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$B = (4\\pi\\times 10^{-7}\\cdot 2)/(2\\pi\\cdot 0.01) = 40\\text{ µT}$."
+        },
+        {
+          "id": "phys_m04_l01_q2",
+          "type": "MCQ",
+          "prompt": "What force does a uniform static magnetic field exert on a stationary electron?",
+          "options": [
+            "Strong force along B",
+            "Force opposite B",
+            "Strictly zero force",
+            "Circular spin force"
+          ],
+          "correctIndex": 2,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "In $\\vec{F} = q\\vec{v}\\times\\vec{B}$, velocity $v = 0$ yields zero force."
+        },
+        {
+          "id": "phys_m04_l01_q3",
+          "type": "PREDICT",
+          "prompt": "Doubling distance from a long straight DC wire changes its magnetic field B to:",
+          "options": [
+            "2×",
+            "1/2×",
+            "1/4×",
+            "4×"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Unlike Coulomb's $1/r^2$ law, an infinite wire's field decays as $1/r$."
+        }
+      ]
+    },
+    {
+      "id": "phys_m04_l02",
+      "moduleId": "phys_m04",
+      "moduleNumber": 4,
+      "orderInModule": 2,
+      "globalNumber": 32,
+      "title": "Ampère's Law & Solenoid Physics",
+      "summary": "Summing field around closed loops to derive $B = \\mu_0\\mu_r (N/\\ell) I$ and magnetic field intensity $H$.",
+      "durationMinutes": 8,
+      "objectives": [
+        "State Ampère's law $\\oint \\vec{B}\\cdot d\\vec{\\ell} = \\mu_0 I_{\\text{enc}}$.",
+        "Derive the interior field of a long solenoid $B = \\mu_0\\mu_r n I$.",
+        "Distinguish magnetizing field $H$ (A/m) from magnetic flux density $B = \\mu H$ (T)."
+      ],
+      "physicalExplanation": [
+        "Ampère's law is the magnetic twin of Gauss's law: integrating magnetic field around any closed Amperian path equals $\\mu_0$ times the total current piercing that loop. For a long tightly wound **solenoid**, field lines concentrate uniformly inside and cancel nearly to zero outside.",
+        "Applying Ampère's rectangle through $N$ turns along length $\\ell$ immediately gives $B = \\mu_0 \\mu_r \\frac{N}{\\ell} I$. Splitting geometry/current from material properties introduces magnetic field intensity $H = N I / \\ell$ (A/m), linked to flux density by $B = \\mu_0 \\mu_r H$.",
+        "Wrapping a coil around a ferromagnetic **core** (iron, ferrite) boosts $\\mu_r$ from $1$ to hundreds or thousands because atomic magnetic domains align with $H$, multiplying flux dramatically for the same current."
+      ],
+      "assumptions": [
+        "Toroids confine flux even more completely inside a closed donut core with minimal external interference.",
+        "Air gaps dramatically reduce effective permeability in real inductors to prevent core saturation."
+      ],
+      "realWorldExamples": [
+        "Solenoid valves and relays convert modest DC coil current into linear mechanical force pulling an iron plunger.",
+        "Ferrite toroids suppress common-mode EMI on USB and laptop power cables."
+      ],
+      "formulas": [
+        {
+          "title": "Solenoid Flux Density",
+          "latex": "$$B = \\mu_0 \\mu_r \\frac{N}{\\ell} I = \\mu_0 \\mu_r H$$",
+          "explanation": "Uniform magnetic field inside a long solenoid with core relative permeability $\\mu_r$.",
+          "variables": [
+            {
+              "symbol": "B",
+              "meaning": "Magnetic flux density",
+              "unit": "T"
+            },
+            {
+              "symbol": "H",
+              "meaning": "Magnetic field intensity",
+              "unit": "A/m"
+            },
+            {
+              "symbol": "N",
+              "meaning": "Number of turns",
+              "unit": "—"
+            },
+            {
+              "symbol": "\\ell",
+              "meaning": "Solenoid length",
+              "unit": "m"
+            },
+            {
+              "symbol": "\\mu_r",
+              "meaning": "Relative permeability",
+              "unit": "—"
+            }
+          ],
+          "derivation": [
+            "Ampère loop of length $\\ell$ encloses $N I$ amperes: $H\\ell = NI \\implies H = NI/\\ell$."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Field Inside a 200-Turn Solenoid",
+        "problem": "A $10\\text{ cm}$ solenoid has $200$ turns carrying $2.0\\text{ A}$ on a core with $\\mu_r = 10$. Find $H$ and $B$.",
+        "steps": [
+          "$H = N I / \\ell = (200 \\times 2.0) / 0.10 = 4000\\text{ A/m}$.",
+          "$B = \\mu_0 \\mu_r H = 4\\pi\\times 10^{-7} \\times 10 \\times 4000 = 50.27\\text{ mT}$."
+        ],
+        "result": "H = 4000 A/m, B ≈ 50.27 mT",
+        "interpretation": "Without the $\\mu_r=10$ core, the same current creates only ~5 mT."
+      },
+      "misconceptions": [
+        "Misconception: Doubling both turns $N$ and coil length $\\ell$ doubles $B$. Correction: Only turn *density* $n = N/\\ell$ matters for $H$.",
+        "Misconception: $B$ rises linearly with $I$ forever inside an iron core. Correction: Once magnetic domains fully align, the core *saturates* and slope collapses back toward $\\mu_0$."
+      ],
+      "takeaways": [
+        "Ampère's law links enclosed current to field circulation around a closed path.",
+        "Long solenoid field scales as $B = \\mu_0\\mu_r (N/\\ell) I$.",
+        "Core material raises $B$ relative to $H = NI/\\ell$ until magnetic saturation."
+      ],
+      "demo": {
+        "demoId": "model_magnetic_field",
+        "mode": "CONCEPTUAL_MODEL",
+        "title": "Ampère Solenoid Explorer",
+        "caption": "Adjust turns N, length ℓ, current I, and core μ_r to compare magnetic intensity H and flux density B.",
+        "assumptionNote": "Uniform long-solenoid model ($\\ell \\gg$ diameter); ignores end-effect fringing.",
+        "params": [
+          {
+            "key": "i",
+            "label": "Current I",
+            "unit": "A",
+            "min": 0.2,
+            "max": 10.0,
+            "defaultValue": 2.0,
+            "step": 0.2,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "turns",
+            "label": "Turns N",
+            "unit": "",
+            "min": 20.0,
+            "max": 500.0,
+            "defaultValue": 200.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "len_cm",
+            "label": "Length ℓ",
+            "unit": "cm",
+            "min": 2.0,
+            "max": 30.0,
+            "defaultValue": 10.0,
+            "step": 1.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "mur",
+            "label": "Core μ_r",
+            "unit": "",
+            "min": 1.0,
+            "max": 200.0,
+            "defaultValue": 10.0,
+            "step": 1.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m04_l02_q1",
+          "type": "NUMERIC",
+          "prompt": "What is H (in A/m) inside a 500-turn solenoid of length 0.25 m carrying 1.5 A?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 3000.0,
+          "numericUnit": "A/m",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$H = NI/\\ell = (500\\times 1.5)/0.25 = 3000\\text{ A/m}$."
+        },
+        {
+          "id": "phys_m04_l02_q2",
+          "type": "PREDICT",
+          "prompt": "If you double the length of a solenoid while keeping total turns N and current I fixed, the internal field B:",
+          "options": [
+            "Doubles",
+            "Halves",
+            "Quadruples",
+            "Stays unchanged"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Turn density $N/\\ell$ is cut in half, halving $H$ and $B$."
+        },
+        {
+          "id": "phys_m04_l02_q3",
+          "type": "MCQ",
+          "prompt": "What physical unit measures magnetic field intensity H?",
+          "options": [
+            "Tesla (T)",
+            "Weber (Wb)",
+            "Amperes per meter (A/m)",
+            "Henry (H)"
+          ],
+          "correctIndex": 2,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Ampère's law directly yields $H = NI/\\ell$ in A/m."
+        }
+      ]
+    },
+    {
+      "id": "phys_m04_l03",
+      "moduleId": "phys_m04",
+      "moduleNumber": 4,
+      "orderInModule": 3,
+      "globalNumber": 33,
+      "title": "Magnetic Flux & Faraday's Law",
+      "summary": "Why changing magnetic flux—not static field strength—generates voltage ($\\mathcal{E} = -N\\,d\\Phi_B/dt$).",
+      "durationMinutes": 9,
+      "objectives": [
+        "Calculate magnetic flux $\\Phi_B = B A \\cos\\theta$ in webers (Wb).",
+        "Apply Faraday's law $\\mathcal{E} = -N\\,d\\Phi_B/dt$ to static and rotating coils.",
+        "Explain why induced EMF peaks when flux crosses zero rather than when flux peaks."
+      ],
+      "physicalExplanation": [
+        "Magnetic **flux** $\\Phi_B$ counts how much magnetic field passes perpendicularly through a loop area: $\\Phi_B = \\vec{B}\\cdot\\vec{A} = B A \\cos\\theta$, measured in webers ($1\\text{ Wb} = 1\\text{ T}\\cdot\\text{m}^2$).",
+        "Michael Faraday discovered that a stationary magnet sitting inside a coil generates **zero volts**. Voltage (EMF) appears **only while flux changes**—by changing field strength $B$, area $A$, or angle $\\theta$: $\\mathcal{E} = -N\\frac{d\\Phi_B}{dt}$.",
+        "In a rotating AC generator, $\\Phi(t) = BA\\sin(\\omega t)$, so its derivative is $\\mathcal{E}(t) = -NBA\\omega\\cos(\\omega t)$. Notice EMF peaks at the instant flux passes through zero because that is when flux is changing fastest—and doubling rotation speed doubles *both* peak voltage and frequency!"
+      ],
+      "assumptions": [
+        "Assumes spatially uniform field across the coil face.",
+        "In power transformers, angle and area are fixed while AC current continuously sweeps $B(t)$."
+      ],
+      "realWorldExamples": [
+        "Electrical generators convert turbine rotation directly into AC sine-wave voltage via Faraday's law.",
+        "Wireless Qi phone chargers couple high-frequency changing flux between planar transmitter and receiver coils."
+      ],
+      "formulas": [
+        {
+          "title": "Magnetic Flux",
+          "latex": "$$\\Phi_B = B A \\cos\\theta$$",
+          "explanation": "Field passing perpendicularly through loop area $A$.",
+          "variables": [
+            {
+              "symbol": "\\Phi_B",
+              "meaning": "Magnetic flux",
+              "unit": "Wb (T·m²)"
+            },
+            {
+              "symbol": "\\theta",
+              "meaning": "Angle between $\\vec{B}$ and area normal",
+              "unit": "rad"
+            }
+          ],
+          "derivation": [
+            "Max flux occurs at $\\theta = 0^\\circ$; zero flux when field skims parallel ($\\theta = 90^\\circ$)."
+          ]
+        },
+        {
+          "title": "Faraday's Law of Induction",
+          "latex": "$$\\mathcal{E} = -N\\frac{d\\Phi_B}{dt}$$",
+          "explanation": "Induced voltage equals turns times the negative rate of flux change.",
+          "variables": [
+            {
+              "symbol": "\\mathcal{E}",
+              "meaning": "Induced EMF",
+              "unit": "V"
+            },
+            {
+              "symbol": "N",
+              "meaning": "Number of coil turns",
+              "unit": "—"
+            }
+          ],
+          "derivation": [
+            "For rotating coil $\\Phi = BA\\sin(\\omega t)$: $\\mathcal{E}_{\\text{peak}} = N B A \\omega$."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Generator Peak EMF",
+        "problem": "A $100$-turn coil ($A = 25\\text{ cm}^2$) spins at $5\\text{ Hz}$ in $B = 0.20\\text{ T}$. Find $\\Phi_{\\text{peak}}$ and $\\mathcal{E}_{\\text{peak}}$.",
+        "steps": [
+          "Peak flux: $\\Phi_{\\text{peak}} = 0.20 \\times 0.0025 = 0.50\\text{ mWb}$.",
+          "$\\omega = 2\\pi \\times 5 = 31.42\\text{ rad/s}$.",
+          "$\\mathcal{E}_{\\text{peak}} = 100 \\times 31.42 \\times 0.0005 = 1.57\\text{ V}$."
+        ],
+        "result": "Φ_peak = 0.50 mWb, ε_peak ≈ 1.57 V",
+        "interpretation": "Spinning the coil at 10 Hz doubles peak output to 3.14 V!"
+      },
+      "misconceptions": [
+        "Misconception: Stronger static magnet always produces higher steady voltage in a still coil. Correction: $d\\Phi_B/dt = 0$ produces strictly zero voltage.",
+        "Misconception: Induced EMF peaks at maximum magnetic flux. Correction: EMF is the *slope* of flux, peaking when flux crosses zero."
+      ],
+      "takeaways": [
+        "Magnetic flux is $\\Phi_B = BA\\cos\\theta$ (webers).",
+        "Faraday's law induces EMF proportional to $-N\\,d\\Phi_B/dt$.",
+        "Generators create sinusoidal AC voltage proportional to speed $\\omega$."
+      ],
+      "demo": {
+        "demoId": "model_faraday_flux",
+        "mode": "CONCEPTUAL_MODEL",
+        "title": "Faraday Induction Demo",
+        "caption": "Press Play to rotate the coil through field B and watch induced ε(t) peak when flux Φ(t) crosses zero!",
+        "assumptionNote": "Uniform rotating coil in a homogeneous static magnetic field B.",
+        "params": [
+          {
+            "key": "n",
+            "label": "Turns N",
+            "unit": "",
+            "min": 10.0,
+            "max": 300.0,
+            "defaultValue": 100.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "b_mt",
+            "label": "Field B",
+            "unit": "mT",
+            "min": 10.0,
+            "max": 500.0,
+            "defaultValue": 200.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "area_cm2",
+            "label": "Area A",
+            "unit": "cm²",
+            "min": 5.0,
+            "max": 100.0,
+            "defaultValue": 25.0,
+            "step": 5.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "freq_hz",
+            "label": "Rotation f",
+            "unit": "Hz",
+            "min": 1.0,
+            "max": 20.0,
+            "defaultValue": 5.0,
+            "step": 1.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m04_l03_q1",
+          "type": "NUMERIC",
+          "prompt": "If flux through a 200-turn coil drops from 4 mWb to 1 mWb in 0.05 s, find induced EMF magnitude (in V).",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 12.0,
+          "numericUnit": "V",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$|\\mathcal{E}| = 200 \\times (0.003 / 0.05) = 12.0\\text{ V}$."
+        },
+        {
+          "id": "phys_m04_l03_q2",
+          "type": "PREDICT",
+          "prompt": "For a coil spinning at constant speed in a uniform magnetic field, induced voltage is largest when magnetic flux through the coil is:",
+          "options": [
+            "At its positive peak",
+            "Crossing zero (changing fastest)",
+            "At its negative peak",
+            "Constant"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "The derivative of $\\sin(\\omega t)$ is $\\cos(\\omega t)$, which peaks when $\\sin = 0$."
+        },
+        {
+          "id": "phys_m04_l03_q3",
+          "type": "MCQ",
+          "prompt": "Doubling the rotation speed of an ideal permanent-magnet generator will:",
+          "options": [
+            "Halve output voltage",
+            "Leave voltage fixed",
+            "Double both peak voltage and frequency",
+            "Eliminate frequency"
+          ],
+          "correctIndex": 2,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Since $\\mathcal{E}_{\\text{peak}} = NBA\\omega$ and $\\omega = 2\\pi f$, both double."
+        }
+      ]
+    },
+    {
+      "id": "phys_m04_l04",
+      "moduleId": "phys_m04",
+      "moduleNumber": 4,
+      "orderInModule": 4,
+      "globalNumber": 34,
+      "title": "Lenz's Law & Eddy Currents",
+      "summary": "The physical meaning of the minus sign: conservation of energy, opposing induced currents, and eddy losses.",
+      "durationMinutes": 8,
+      "objectives": [
+        "State Lenz's law and explain why the minus sign is demanded by energy conservation.",
+        "Predict induced current direction when a magnet approaches or leaves a loop.",
+        "Explain why transformers laminate iron cores to break up eddy currents."
+      ],
+      "physicalExplanation": [
+        "The minus sign in $\\mathcal{E} = -N\\,d\\Phi_B/dt$ is **Lenz's law**: any induced current flows in the direction whose own magnetic field **opposes the change in flux** that produced it. If it reinforced the change instead, a tiny nudge would run away forever, creating free energy out of nothing!",
+        "When you push a north magnet pole toward a closed copper ring, the ring generates a north pole facing you—pushing back. Your mechanical work pushing against that repulsion supplies the exact electrical energy dissipated in the ring.",
+        "Solid conductive cores inside AC transformers experience unwanted swirling loops called **eddy currents**. Slicing cores into insulated thin **laminations** forces tiny high-resistance paths, slashing $I^2R$ eddy-current waste heat."
+      ],
+      "assumptions": [
+        "Lenz's law opposes the *change* in flux, never the static flux itself.",
+        "At high MHz switching frequencies, even laminated steel has too much loss, so engineers switch to insulating ferrite ceramics."
+      ],
+      "realWorldExamples": [
+        "Drop a strong neodymium magnet down a copper pipe: eddy currents brake its fall dramatically without touching the wall.",
+        "Induction cooktops deliberately induce intense eddy currents inside ferromagnetic pans to heat food directly."
+      ],
+      "formulas": [
+        {
+          "title": "Lenz Energy Principle",
+          "latex": "$$\\mathcal{E} = -N\\frac{d\\Phi_B}{dt}$$",
+          "explanation": "Negative sign guarantees induced fields oppose flux change, conserving energy.",
+          "variables": [
+            {
+              "symbol": "\\mathcal{E}",
+              "meaning": "Induced EMF",
+              "unit": "V"
+            }
+          ],
+          "derivation": [
+            "Mechanical work pushing against magnetic repulsion equals electrical heat $\\int I^2R\\,dt$."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Why Eddy Loss Drops with Laminations",
+        "problem": "If slicing a solid core into $n = 10$ insulated laminations cuts effective eddy current per loop roughly as $1/n$, how dramatically does total eddy loss drop?",
+        "steps": [
+          "Eddy power scales inversely with the square of lamination count: $P_{\\text{eddy}} \\propto t_{\\text{lam}}^2$.",
+          "Reducing thickness by $10\\times$ slashes total eddy-current heat loss by $10^2 = 100\\times$!"
+        ],
+        "result": "≈ 100× reduction in eddy loss",
+        "interpretation": "That is why 50/60 Hz mains transformers use stacks of paper-thin varnished silicon-steel sheets."
+      },
+      "misconceptions": [
+        "Misconception: Induced current always fights the magnetic field itself. Correction: If flux is *decreasing*, Lenz's law induces a field in the *same* direction to try to sustain it.",
+        "Misconception: Eddy currents are always bad. Correction: Roller coasters and e-bikes use eddy currents for silent, wear-free magnetic braking."
+      ],
+      "takeaways": [
+        "Lenz's minus sign enforces conservation of energy by opposing *changes* in flux.",
+        "Solid metal cores suffer heavy eddy-current heating under AC flux.",
+        "Thin insulated laminations or ferrites suppress eddy losses dramatically."
+      ],
+      "demo": {
+        "demoId": "model_faraday_flux",
+        "mode": "CONCEPTUAL_MODEL",
+        "title": "Opposing Flux Demonstration",
+        "caption": "Watch ε(t) stay 90° shifted opposite the change in Φ(t)—expressing Lenz's minus sign.",
+        "assumptionNote": "Idealized lossless single-loop flux derivative model.",
+        "params": [
+          {
+            "key": "n",
+            "label": "Turns N",
+            "unit": "",
+            "min": 10.0,
+            "max": 300.0,
+            "defaultValue": 100.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "b_mt",
+            "label": "Field B",
+            "unit": "mT",
+            "min": 10.0,
+            "max": 500.0,
+            "defaultValue": 200.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "area_cm2",
+            "label": "Area A",
+            "unit": "cm²",
+            "min": 5.0,
+            "max": 100.0,
+            "defaultValue": 25.0,
+            "step": 5.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "freq_hz",
+            "label": "Rotation f",
+            "unit": "Hz",
+            "min": 1.0,
+            "max": 20.0,
+            "defaultValue": 5.0,
+            "step": 1.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m04_l04_q1",
+          "type": "MCQ",
+          "prompt": "Which fundamental law would be violated if Faraday's law had a PLUS sign instead of a minus sign?",
+          "options": [
+            "Conservation of energy",
+            "Conservation of charge",
+            "Ohm's law",
+            "Ideal gas law"
+          ],
+          "correctIndex": 0,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Self-reinforcing flux would generate unlimited energy from an infinitesimal motion."
+        },
+        {
+          "id": "phys_m04_l04_q2",
+          "type": "PREDICT",
+          "prompt": "If a magnet's north pole is pulled AWAY from a closed wire loop, the induced current acts to:",
+          "options": [
+            "Repel the magnet further away",
+            "Attract the magnet back by creating a facing south pole",
+            "Stop all electrons",
+            "Reverse gravity"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Flux is dropping, so the loop generates a field trying to *hold* the flux constant."
+        },
+        {
+          "id": "phys_m04_l04_q3",
+          "type": "MCQ",
+          "prompt": "Why are 50/60 Hz iron transformer cores built from thin stacked laminations?",
+          "options": [
+            "To make them cheaper to bend",
+            "To break up circular eddy currents and cut heat loss",
+            "To lower magnetic permeability",
+            "To boost DC resistance of copper windings"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Insulated thin plates raise resistance along eddy paths, slashing $I^2R$ core loss."
+        }
+      ]
+    },
+    {
+      "id": "phys_m04_l05",
+      "moduleId": "phys_m04",
+      "moduleNumber": 4,
+      "orderInModule": 5,
+      "globalNumber": 35,
+      "title": "Self-Inductance & Inductor V–I Law",
+      "summary": "Magnetic inertia: why $v = L\\,di/dt$, opposing sudden current jumps, and why opening an inductive switch sparks.",
+      "durationMinutes": 8,
+      "objectives": [
+        "Define self-inductance $L = N\\Phi_B/I$ in henries (H) and geometry $L = \\mu N^2 A/\\ell$.",
+        "Apply $v_L = L\\,di/dt$ to explain why inductor current cannot jump instantaneously.",
+        "Predict high-voltage flyback spikes when interrupting current through a coil."
+      ],
+      "physicalExplanation": [
+        "When current changes inside a coil, its own changing magnetic flux cuts its own turns, inducing a counter-EMF that opposes the change. **Self-inductance** $L$ measures how strongly a geometry links flux per ampere: $L = N\\Phi_B/I = \\mu_0\\mu_r N^2 A/\\ell$ (note the **$N^2$** scaling!).",
+        "Combining with Faraday's law yields the inductor circuit law: $v_L(t) = L\\frac{di}{dt}$. It is the exact dual of a capacitor ($i = C\\,dv/dt$): inductor **current** cannot jump instantaneously under finite voltage, and at steady DC ($di/dt = 0$) an ideal inductor acts like a **short circuit**.",
+        "Try opening a switch carrying current through a relay coil: $di/dt$ becomes hugely negative in microseconds, generating hundreds of volts ($v = L\\,di/dt$) that arc across switch contacts or kill MOSFETs unless clamped by a **flyback diode**."
+      ],
+      "assumptions": [
+        "Real inductors always have copper winding resistance $R_w$ and inter-winding capacitance $C_p$.",
+        "Magnetic core saturation reduces $L$ steeply when current exceeds rated $I_{\\text{sat}}$."
+      ],
+      "realWorldExamples": [
+        "Every relay and solenoid coil pairs with an antiparallel flyback diode to circulate current safely at turn-off.",
+        "Buck/boost DC-DC converters store and release energy inside inductors thousands of times per second."
+      ],
+      "formulas": [
+        {
+          "title": "Inductor V–I Law",
+          "latex": "$$v_L(t) = L\\frac{di(t)}{dt}$$",
+          "explanation": "Voltage developed across an inductor equals inductance times rate of current change.",
+          "variables": [
+            {
+              "symbol": "v_L",
+              "meaning": "Inductor voltage",
+              "unit": "V"
+            },
+            {
+              "symbol": "L",
+              "meaning": "Inductance",
+              "unit": "H (V·s/A)"
+            },
+            {
+              "symbol": "di/dt",
+              "meaning": "Current slew rate",
+              "unit": "A/s"
+            }
+          ],
+          "derivation": [
+            "From $\\Phi = LI/N$, Faraday's law gives $v = N\\,d\\Phi/dt = L\\,di/dt$ (passive sign convention)."
+          ]
+        },
+        {
+          "title": "Solenoid Inductance",
+          "latex": "$$L = \\mu_0 \\mu_r \\frac{N^2 A}{\\ell}$$",
+          "explanation": "Notice inductance scales as the **square** of turns $N$.",
+          "variables": [
+            {
+              "symbol": "A",
+              "meaning": "Cross-sectional area",
+              "unit": "m²"
+            },
+            {
+              "symbol": "\\ell",
+              "meaning": "Magnetic path length",
+              "unit": "m"
+            }
+          ],
+          "derivation": [
+            "Flux scales with $N$, and total flux linkage $N\\Phi$ multiplies by $N$ again."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Flyback Voltage When a Switch Opens",
+        "problem": "A $10\\text{ mH}$ relay coil carrying $0.5\\text{ A}$ is interrupted in $20\\text{ µs}$ without a diode. Estimate the induced spike magnitude.",
+        "steps": [
+          "Current rate: $|di/dt| = 0.5 / 20\\times 10^{-6} = 25{,}000\\text{ A/s}$.",
+          "Spike: $|v_L| = 0.010 \\times 25{,}000 = 250\\text{ V}$!"
+        ],
+        "result": "|v_L| ≈ 250 V from a tiny 12 V coil!",
+        "interpretation": "Adding a $0.7\\text{ V}$ flyback diode clamps the peak safely near $12.7\\text{ V}$."
+      },
+      "misconceptions": [
+        "Misconception: Doubling turns doubles inductance. Correction: $L \\propto N^2$, so doubling turns **quadruples** inductance.",
+        "Misconception: An ideal inductor blocks DC forever. Correction: Steady DC has $di/dt = 0$, so an ideal inductor acts like a short circuit (zero volts)."
+      ],
+      "takeaways": [
+        "Inductors oppose rapid changes in current via $v_L = L\\,di/dt$.",
+        "Inductance scales with $N^2$ and core permeability $\\mu_r$.",
+        "Always protect switches driving coils against destructive $L\\,di/dt$ flyback spikes."
+      ],
+      "demo": {
+        "demoId": "sim_rl_transient",
+        "mode": "LIVE_SIMULATOR",
+        "title": "Live RL Step Response",
+        "caption": "Change inductance L and resistance R to watch current I_L resist instant jumps while V_L starts at full step V.",
+        "assumptionNote": "Real transient simulation via VoltLab's MNA solver with series resistance.",
+        "params": [
+          {
+            "key": "v",
+            "label": "Step V",
+            "unit": "V",
+            "min": 1.0,
+            "max": 20.0,
+            "defaultValue": 10.0,
+            "step": 0.5,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "r",
+            "label": "Resistance R",
+            "unit": "Ω",
+            "min": 20.0,
+            "max": 500.0,
+            "defaultValue": 100.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "l_mh",
+            "label": "Inductance L",
+            "unit": "mH",
+            "min": 5.0,
+            "max": 500.0,
+            "defaultValue": 50.0,
+            "step": 5.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m04_l05_q1",
+          "type": "NUMERIC",
+          "prompt": "What voltage (in V) appears across a 50 mH inductor when current ramps at 80 A/s?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 4.0,
+          "numericUnit": "V",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$v_L = 0.050 \\times 80 = 4.0\\text{ V}$."
+        },
+        {
+          "id": "phys_m04_l05_q2",
+          "type": "PREDICT",
+          "prompt": "If you double the number of turns on the same core length and area, inductance L becomes:",
+          "options": [
+            "2×",
+            "4×",
+            "1/2×",
+            "8×"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$L \\propto N^2$, so $2^2 = 4\\times$."
+        },
+        {
+          "id": "phys_m04_l05_q3",
+          "type": "MCQ",
+          "prompt": "At steady-state DC (constant current), an ideal inductor behaves as:",
+          "options": [
+            "An open circuit",
+            "A short circuit",
+            "A diode",
+            "A capacitor"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "With constant $I$, $di/dt = 0 \\implies v_L = 0$ (ideal wire)."
+        }
+      ]
+    },
+    {
+      "id": "phys_m04_l06",
+      "moduleId": "phys_m04",
+      "moduleNumber": 4,
+      "orderInModule": 6,
+      "globalNumber": 36,
+      "title": "Energy Stored in Inductors",
+      "summary": "Why $U = \\tfrac{1}{2}LI^2$, magnetic field energy density, and why air gaps store the bulk of inductor energy.",
+      "durationMinutes": 8,
+      "objectives": [
+        "Derive $U = \\tfrac{1}{2}LI^2$ by integrating instantaneous power $v i = L i\\,di/dt$.",
+        "Compute magnetic field energy density $u_B = B^2/(2\\mu_0\\mu_r)$.",
+        "Explain why gapped ferrite cores store more energy before saturating."
+      ],
+      "physicalExplanation": [
+        "Establishing current $I$ against an inductor's back-EMF requires doing work: $U = \\int_0^t L i \\frac{di}{d\\tau}\\,d\\tau = \\tfrac{1}{2}LI^2$. It is the exact magnetic dual of capacitor energy $\\tfrac{1}{2}CV^2$, with current playing the role of voltage.",
+        "That energy resides physically inside the **magnetic field** with density $u_B = \\frac{B^2}{2\\mu_0\\mu_r}\\text{ (J/m}^3\\text{)}$. Notice $\\mu_r$ sits in the *denominator*! For the same flux density $B$, air ($\\mu_r = 1$) stores thousands of times **more** energy per cubic meter than solid ferrite ($\\mu_r = 2000$).",
+        "That surprising physics explains why high-energy power inductors intentionally cut a tiny **air gap** into their core—raising saturation current so the gap safely holds nearly all the stored magnetic energy."
+      ],
+      "assumptions": [
+        "Formula assumes constant $L$ (no core saturation).",
+        "Above $I_{\\text{sat}}$, incremental $L$ collapses rapidly and energy growth flattens."
+      ],
+      "realWorldExamples": [
+        "Car ignition coils store tens of millijoules in $L$ and release it instantly as a 20 kV spark plug arc.",
+        "MRI superconducting magnets store megajoules of magnetic energy inside massive persistent currents."
+      ],
+      "formulas": [
+        {
+          "title": "Inductor Stored Energy",
+          "latex": "$$U = \\frac{1}{2}LI^2$$",
+          "explanation": "Energy stored inside an inductor carrying current $I$.",
+          "variables": [
+            {
+              "symbol": "U",
+              "meaning": "Stored magnetic energy",
+              "unit": "J"
+            },
+            {
+              "symbol": "L",
+              "meaning": "Inductance",
+              "unit": "H"
+            },
+            {
+              "symbol": "I",
+              "meaning": "Current",
+              "unit": "A"
+            }
+          ],
+          "derivation": [
+            "Integrate $P = L i (di/dt)$ from $0$ to $I$."
+          ]
+        },
+        {
+          "title": "Magnetic Energy Density",
+          "latex": "$$u_B = \\frac{B^2}{2\\mu_0\\mu_r}$$",
+          "explanation": "Energy stored per cubic meter of magnetic field.",
+          "variables": [
+            {
+              "symbol": "u_B",
+              "meaning": "Energy density",
+              "unit": "J/m³"
+            }
+          ],
+          "derivation": [
+            "Smaller $\\mu_r$ inside an air gap concentrates energy density without saturating ferrite."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Energy in a 100 mH Power Choke",
+        "problem": "A $100\\text{ mH}$ inductor carries $2.0\\text{ A}$. Find its stored energy and what happens if current doubles to $4.0\\text{ A}$.",
+        "steps": [
+          "At $2.0\\text{ A}$: $U = 0.5 \\times 0.100 \\times 2^2 = 0.20\\text{ J}$.",
+          "At $4.0\\text{ A}$: $U = 0.5 \\times 0.100 \\times 4^2 = 0.80\\text{ J}$ ($4\\times$ higher)."
+        ],
+        "result": "0.20 J at 2 A; 0.80 J at 4 A",
+        "interpretation": "Quadratic energy scaling means high-current inductors can pack serious stored energy."
+      },
+      "misconceptions": [
+        "Misconception: Adding an air gap ruins an inductor completely. Correction: It reduces $L$ slightly but drastically raises energy-storage capacity before saturation.",
+        "Misconception: Energy vanishes instantly when power is cut. Correction: Stored $\\tfrac{1}{2}LI^2$ forces current to keep flowing—through a diode, load, or destructive spark."
+      ],
+      "takeaways": [
+        "Inductors store magnetic field energy $U = \\tfrac{1}{2}LI^2$.",
+        "Energy density $u_B = B^2/(2\\mu)$ explains why air gaps dominate energy storage in gapped cores.",
+        "Doubling current quadruples stored magnetic energy."
+      ],
+      "demo": {
+        "demoId": "model_magnetic_field",
+        "mode": "CONCEPTUAL_MODEL",
+        "title": "Magnetic Energy Density Lab",
+        "caption": "Increase current I and watch magnetic energy U_B rise quadratically (4× energy at 2× current).",
+        "assumptionNote": "Linear core permeability assumption below magnetic saturation.",
+        "params": [
+          {
+            "key": "i",
+            "label": "Current I",
+            "unit": "A",
+            "min": 0.2,
+            "max": 10.0,
+            "defaultValue": 2.0,
+            "step": 0.2,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "turns",
+            "label": "Turns N",
+            "unit": "",
+            "min": 20.0,
+            "max": 500.0,
+            "defaultValue": 200.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "len_cm",
+            "label": "Length ℓ",
+            "unit": "cm",
+            "min": 2.0,
+            "max": 30.0,
+            "defaultValue": 10.0,
+            "step": 1.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "mur",
+            "label": "Core μ_r",
+            "unit": "",
+            "min": 1.0,
+            "max": 200.0,
+            "defaultValue": 10.0,
+            "step": 1.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m04_l06_q1",
+          "type": "NUMERIC",
+          "prompt": "How many millijoules are stored in a 20 mH inductor carrying 3.0 A?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 90.0,
+          "numericUnit": "mJ",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$U = 0.5 \\times 0.020 \\times 9 = 0.090\\text{ J} = 90\\text{ mJ}$."
+        },
+        {
+          "id": "phys_m04_l06_q2",
+          "type": "PREDICT",
+          "prompt": "If current through an ideal inductor triples, its stored energy becomes:",
+          "options": [
+            "3×",
+            "6×",
+            "9×",
+            "1/3×"
+          ],
+          "correctIndex": 2,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Since $U \\propto I^2$, $3^2 = 9\\times$."
+        },
+        {
+          "id": "phys_m04_l06_q3",
+          "type": "MCQ",
+          "prompt": "Why do high-current power supply inductors often include a deliberate tiny air gap in their ferrite core?",
+          "options": [
+            "To save glue",
+            "To prevent core saturation and store energy safely in the air gap",
+            "To stop magnetic fields completely",
+            "To boost copper resistance"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Because $u_B = B^2/(2\\mu)$, air holds vastly higher energy density per unit $B$ than ferrite."
+        }
+      ]
+    },
+    {
+      "id": "phys_m04_l07",
+      "moduleId": "phys_m04",
+      "moduleNumber": 4,
+      "orderInModule": 7,
+      "globalNumber": 37,
+      "title": "Mutual Inductance & Magnetic Coupling",
+      "summary": "How two coils share flux ($M = k\\sqrt{L_1 L_2}$), dot convention, and energy transfer without wires.",
+      "durationMinutes": 8,
+      "objectives": [
+        "Define mutual inductance $M = k\\sqrt{L_1 L_2}$ and coupling coefficient $k$.",
+        "Apply the dot convention to determine induced polarity across coupled windings.",
+        "Contrast tightly coupled iron-core coils ($k \\approx 0.99$) with loose air-core links ($k \\approx 0.1–0.5$)."
+      ],
+      "physicalExplanation": [
+        "When two coils sit close enough that magnetic flux generated by coil 1 threads coil 2, a changing current $di_1/dt$ induces a voltage across coil 2: $v_2 = M\\frac{di_1}{dt}$. That symmetry works equally in reverse ($M_{12} = M_{21} = M$).",
+        "The **coupling coefficient** $k \\in [0, 1]$ measures what fraction of flux links both coils: $M = k\\sqrt{L_1 L_2}$. Iron-core transformers approach $k \\approx 0.99$, while wireless phone chargers with air gaps operate loosely around $k \\approx 0.2–0.6$ using resonance to stay efficient.",
+        "In schematics, **polarity dots** indicate terminals that rise positive simultaneously when flux links them—essential for wiring center-tapped or multi-winding transformers correctly."
+      ],
+      "assumptions": [
+        "Unwanted mutual inductance between adjacent PCB traces creates electromagnetic **crosstalk**.",
+        "Leakage inductance $(1-k)L$ acts as an uncoupled series choke causing voltage spikes during switching."
+      ],
+      "realWorldExamples": [
+        "RFID cards harvest power and transmit IDs across air via weak mutual coupling at 13.56 MHz.",
+        "Clamp ammeters snap a hinged core around a wire, turning the single conductor into a 1-turn primary."
+      ],
+      "formulas": [
+        {
+          "title": "Mutual Inductance",
+          "latex": "$$M = k\\sqrt{L_1 L_2}, \\qquad v_2 = M\\frac{di_1}{dt}$$",
+          "explanation": "Couples changing current in coil 1 to induced voltage in coil 2.",
+          "variables": [
+            {
+              "symbol": "M",
+              "meaning": "Mutual inductance",
+              "unit": "H"
+            },
+            {
+              "symbol": "k",
+              "meaning": "Coupling coefficient ($0\\le k\\le 1$)",
+              "unit": "—"
+            }
+          ],
+          "derivation": [
+            "$k = 1$ represents zero leakage flux (ideal transformer)."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Coupled Coils Voltage Transfer",
+        "problem": "Coils $L_1 = 4\\text{ mH}$ and $L_2 = 9\\text{ mH}$ couple with $k = 0.8$. Find $M$ and $v_2$ when $di_1/dt = 500\\text{ A/s}$.",
+        "steps": [
+          "$\\sqrt{4\\times 9} = 6\\text{ mH}$, so $M = 0.8 \\times 6 = 4.8\\text{ mH}$.",
+          "$v_2 = 4.8\\times 10^{-3} \\times 500 = 2.4\\text{ V}$."
+        ],
+        "result": "M = 4.8 mH, v₂ = 2.4 V",
+        "interpretation": "Even with $k=0.8$, 20% of primary flux acts as uncoupled leakage inductance."
+      },
+      "misconceptions": [
+        "Misconception: Mutual inductance transfers steady DC power across coils. Correction: Only *changing* current ($di/dt \\ne 0$) induces voltage in the secondary.",
+        "Misconception: Coupling $k$ can exceed 1. Correction: A coil cannot share more than 100% of its total magnetic flux ($0 \\le k \\le 1$)."
+      ],
+      "takeaways": [
+        "Mutual inductance $M = k\\sqrt{L_1 L_2}$ enables wireless magnetic energy transfer.",
+        "Induced secondary voltage requires changing primary current ($v_2 = M\\,di_1/dt$).",
+        "Polarity dots track winding phase orientation."
+      ],
+      "demo": {
+        "demoId": "model_faraday_flux",
+        "mode": "CONCEPTUAL_MODEL",
+        "title": "Flux Linkage Model",
+        "caption": "Observe how changing magnetic flux creates induced voltage across a coupled secondary winding.",
+        "assumptionNote": "Ideal linear coupling coefficient model ($0 \\le k \\le 1$).",
+        "params": [
+          {
+            "key": "n",
+            "label": "Turns N",
+            "unit": "",
+            "min": 10.0,
+            "max": 300.0,
+            "defaultValue": 100.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "b_mt",
+            "label": "Field B",
+            "unit": "mT",
+            "min": 10.0,
+            "max": 500.0,
+            "defaultValue": 200.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "area_cm2",
+            "label": "Area A",
+            "unit": "cm²",
+            "min": 5.0,
+            "max": 100.0,
+            "defaultValue": 25.0,
+            "step": 5.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "freq_hz",
+            "label": "Rotation f",
+            "unit": "Hz",
+            "min": 1.0,
+            "max": 20.0,
+            "defaultValue": 5.0,
+            "step": 1.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m04_l07_q1",
+          "type": "NUMERIC",
+          "prompt": "Two coils (L₁ = 16 mH, L₂ = 25 mH) have coupling k = 0.5. Find M (in mH).",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 10.0,
+          "numericUnit": "mH",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$M = 0.5 \\times \\sqrt{16\\times 25} = 0.5 \\times 20 = 10.0\\text{ mH}$."
+        },
+        {
+          "id": "phys_m04_l07_q2",
+          "type": "MCQ",
+          "prompt": "What happens across the secondary of a coupled coil pair if a steady 5 A DC current flows continuously in the primary?",
+          "options": [
+            "Constant 5 V",
+            "Zero induced voltage",
+            "Infinite voltage",
+            "Reverse DC current"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "With steady DC, $di_1/dt = 0$, so $v_2 = 0$."
+        },
+        {
+          "id": "phys_m04_l07_q3",
+          "type": "MCQ",
+          "prompt": "What is the theoretical maximum value of magnetic coupling coefficient k?",
+          "options": [
+            "0.5",
+            "1.0",
+            "2.0",
+            "π"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "100% shared flux corresponds to $k = 1.0$."
+        }
+      ]
+    },
+    {
+      "id": "phys_m04_l08",
+      "moduleId": "phys_m04",
+      "moduleNumber": 4,
+      "orderInModule": 8,
+      "globalNumber": 38,
+      "title": "Transformer Physics & Impedance Reflection",
+      "summary": "Turns ratio voltage/current scaling, galvanic isolation, and how transformers reflect load impedance by $n^2$.",
+      "durationMinutes": 9,
+      "objectives": [
+        "Derive $V_2/V_1 = N_2/N_1$ and $I_1/I_2 = N_2/N_1$ from shared core flux and energy conservation.",
+        "Calculate reflected impedance $Z_{\\text{in}} = (N_1/N_2)^2 Z_L$.",
+        "Explain why real transformers fail if connected to steady DC."
+      ],
+      "physicalExplanation": [
+        "Two windings sharing one high-permeability iron core experience the exact same rate of flux change $d\\Phi/dt$. By Faraday's law, voltage per turn is identical on both sides, giving $V_2/V_1 = N_2/N_1$. Conservation of power ($V_1 I_1 \\approx V_2 I_2$) forces currents to scale inversely: stepping voltage **up** steps current **down**.",
+        "A remarkably powerful consequence is **impedance reflection**: looking into the primary of an ideal transformer with turns ratio $a = N_1/N_2$, a secondary load $Z_L$ appears scaled by **$a^2$** ($Z_{\\text{in}} = a^2 Z_L$).",
+        "Never connect an AC mains transformer winding directly to a DC battery: with no changing flux to generate back-EMF, only tiny copper wire resistance limits current, rapidly overheating the coil."
+      ],
+      "assumptions": [
+        "Ideal model ignores winding resistance, magnetizing current, core hysteresis, and leakage inductance.",
+        "Real center-tapped transformers split the secondary into two equal halves referenced to a midpoint."
+      ],
+      "realWorldExamples": [
+        "Power grids step voltage up to hundreds of kV to slash current and $I^2R$ line loss, then step down near homes.",
+        "Audio tube amplifiers use output transformers to match high-impedance tubes (kΩ) to low-impedance speakers (8 Ω)."
+      ],
+      "formulas": [
+        {
+          "title": "Ideal Transformer Ratios",
+          "latex": "$$\\frac{V_1}{V_2} = \\frac{N_1}{N_2} = \\frac{I_2}{I_1} = a$$",
+          "explanation": "Voltage, turns, and inverse current ratios in an ideal transformer.",
+          "variables": [
+            {
+              "symbol": "a",
+              "meaning": "Turns ratio $N_1/N_2$",
+              "unit": "—"
+            },
+            {
+              "symbol": "N_1, N_2",
+              "meaning": "Primary and secondary turns",
+              "unit": "—"
+            }
+          ],
+          "derivation": [
+            "Power balance $V_1 I_1 = V_2 I_2$ yields inverse current scaling."
+          ]
+        },
+        {
+          "title": "Impedance Reflection",
+          "latex": "$$Z_{\\text{in}} = \\left(\\frac{N_1}{N_2}\\right)^2 Z_L$$",
+          "explanation": "Load impedance as seen looking into the primary terminals.",
+          "variables": [
+            {
+              "symbol": "Z_{\\text{in}}",
+              "meaning": "Reflected primary impedance",
+              "unit": "Ω"
+            },
+            {
+              "symbol": "Z_L",
+              "meaning": "Secondary load impedance",
+              "unit": "Ω"
+            }
+          ],
+          "derivation": [
+            "Substitute $V_1 = a V_2$ and $I_1 = I_2/a$ into $V_1/I_1 = a^2 (V_2/I_2)$."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Matching an 8 Ω Speaker to a 3.2 kΩ Stage",
+        "problem": "Find the turns ratio $a = N_1/N_2$ needed to reflect an $8\\text{ Ω}$ speaker as $3200\\text{ Ω}$ at the primary.",
+        "steps": [
+          "$a^2 = Z_{\\text{in}} / Z_L = 3200 / 8 = 400$.",
+          "$a = \\sqrt{400} = 20$ (20:1 step-down transformer)."
+        ],
+        "result": "Turns ratio N₁ : N₂ = 20 : 1",
+        "interpretation": "The 20:1 transformer delivers power efficiently without massive voltage mismatch."
+      },
+      "misconceptions": [
+        "Misconception: Transformers create extra power when stepping voltage up. Correction: Output power can never exceed input power ($P_{\\text{out}} \\le P_{\\text{in}}$); higher voltage means lower current.",
+        "Misconception: Transformers work cleanly on pure DC batteries. Correction: Without AC flux variation, there is no back-EMF and the primary behaves like a near-short wire."
+      ],
+      "takeaways": [
+        "Shared core flux enforces $V_1/V_2 = N_1/N_2$ and $I_1/I_2 = N_2/N_1$.",
+        "Transformers reflect impedance by the *square* of the turns ratio ($a^2$).",
+        "They also provide vital galvanic isolation between primary and secondary circuits."
+      ],
+      "demo": {
+        "demoId": "model_magnetic_field",
+        "mode": "CONCEPTUAL_MODEL",
+        "title": "Core Flux Scaling Concept",
+        "caption": "Compare primary turns N and flux B to visualize how shared core flux couples primary and secondary.",
+        "assumptionNote": "Ideal lossless transformer model ($k = 1$, zero winding resistance, zero core loss).",
+        "params": [
+          {
+            "key": "i",
+            "label": "Current I",
+            "unit": "A",
+            "min": 0.2,
+            "max": 10.0,
+            "defaultValue": 2.0,
+            "step": 0.2,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "turns",
+            "label": "Turns N",
+            "unit": "",
+            "min": 20.0,
+            "max": 500.0,
+            "defaultValue": 200.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "len_cm",
+            "label": "Length ℓ",
+            "unit": "cm",
+            "min": 2.0,
+            "max": 30.0,
+            "defaultValue": 10.0,
+            "step": 1.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "mur",
+            "label": "Core μ_r",
+            "unit": "",
+            "min": 1.0,
+            "max": 200.0,
+            "defaultValue": 10.0,
+            "step": 1.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m04_l08_q1",
+          "type": "NUMERIC",
+          "prompt": "An ideal 10:1 step-down transformer receives 120 V AC on its primary. What is the secondary voltage (in V)?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 12.0,
+          "numericUnit": "V",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$V_2 = 120 / 10 = 12.0\\text{ V}$."
+        },
+        {
+          "id": "phys_m04_l08_q2",
+          "type": "NUMERIC",
+          "prompt": "If that same 10:1 step-down transformer drives a 4 Ω load, what reflected impedance (in Ω) does the primary see?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 400.0,
+          "numericUnit": "Ω",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$Z_{\\text{in}} = 10^2 \\times 4 = 400\\text{ Ω}$."
+        },
+        {
+          "id": "phys_m04_l08_q3",
+          "type": "MCQ",
+          "prompt": "Why do transformers require AC rather than steady DC?",
+          "options": [
+            "DC destroys copper insulation",
+            "Faraday induction requires changing magnetic flux $d\\Phi/dt$ to induce secondary voltage and primary back-EMF",
+            "Iron blocks DC electrons",
+            "DC reverses turns ratio"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Steady DC gives zero $d\\Phi/dt$, zero secondary output, and excessive primary current."
+        }
+      ]
+    },
+    {
+      "id": "phys_m04_l09",
+      "moduleId": "phys_m04",
+      "moduleNumber": 4,
+      "orderInModule": 9,
+      "globalNumber": 39,
+      "title": "Core Saturation, Hysteresis & Inductive Reactance",
+      "summary": "Why magnetic cores flatten out ($B$–$H$ curve), hysteresis heat loss, and $X_L = 2\\pi f L$.",
+      "durationMinutes": 9,
+      "objectives": [
+        "Calculate inductive reactance $X_L = 2\\pi f L$ and phase lag ($90^\\circ$ behind voltage).",
+        "Explain magnetic hysteresis loops and why enclosed loop area equals energy lost per cycle.",
+        "Recognize saturation symptoms in switching inductors and power transformers."
+      ],
+      "physicalExplanation": [
+        "Driven by a sinusoidal voltage, an ideal inductor produces $i(t) = -\\frac{V_m}{\\omega L}\\cos(\\omega t)$: current **lags voltage by $90^\\circ$** and shrinks as frequency climbs. Its AC opposition is **inductive reactance** $X_L = 2\\pi f L$—the exact mirror of capacitive reactance $1/(2\\pi f C)$.",
+        "Inside ferromagnetic cores, real $B$–$H$ curves are nonlinear and double-valued (**hysteresis**): domains resist snapping back when field reverses. Every AC cycle traces a closed loop whose enclosed area equals energy wasted as heat per cubic meter.",
+        "If peak current drives $H$ too far, all domains align (**saturation**): permeability plunges toward $\\mu_0$, inductance collapses, and current spikes violently—a classic cause of blown switching transistors."
+      ],
+      "assumptions": [
+        "Linear $X_L = \\omega L$ holds only below core saturation.",
+        "Core selection trades permeability, saturation flux $B_{\\text{sat}}$, and high-frequency hysteresis loss."
+      ],
+      "realWorldExamples": [
+        "Low-frequency transformers use high-$B_{\\text{sat}}$ silicon steel (~1.6 T), while MHz converters use low-loss MnZn/NiZn ferrites (~0.3–0.4 T).",
+        "Ferrite beads suppress GHz noise by turning intentionally lossy (high $R_{\\text{ac}}$) at RF while passing DC smoothly."
+      ],
+      "formulas": [
+        {
+          "title": "Inductive Reactance",
+          "latex": "$$X_L = 2\\pi f L = \\omega L$$",
+          "explanation": "Frequency-dependent AC opposition of an ideal inductor.",
+          "variables": [
+            {
+              "symbol": "X_L",
+              "meaning": "Inductive reactance",
+              "unit": "Ω"
+            },
+            {
+              "symbol": "f",
+              "meaning": "Frequency",
+              "unit": "Hz"
+            },
+            {
+              "symbol": "L",
+              "meaning": "Inductance",
+              "unit": "H"
+            }
+          ],
+          "derivation": [
+            "High frequency makes $X_L$ large (blocks fast noise); DC gives $X_L = 0$ (passes DC)."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Reactance of a 10 mH Inductor",
+        "problem": "Find $X_L$ of a $10\\text{ mH}$ inductor at $60\\text{ Hz}$ and at $6\\text{ kHz}$.",
+        "steps": [
+          "At $60\\text{ Hz}$: $X_L = 2\\pi \\times 60 \\times 0.010 \\approx 3.77\\text{ Ω}$.",
+          "At $6\\text{ kHz}$ ($100\\times$ higher): $X_L \\approx 377\\text{ Ω}$."
+        ],
+        "result": "X_L(60 Hz) ≈ 3.77 Ω, X_L(6 kHz) ≈ 377 Ω",
+        "interpretation": "Notice $X_L$ passes low frequencies freely while choking high frequencies."
+      },
+      "misconceptions": [
+        "Misconception: An inductor's current rating only reflects copper heating. Correction: Saturation rating ($I_{\\text{sat}}$) limits magnetic flux separately from thermal current ($I_{\\text{rms}}$).",
+        "Misconception: Hysteresis only matters at GHz. Correction: Even 50/60 Hz mains transformers hum and warm continuously from hysteresis and eddy losses."
+      ],
+      "takeaways": [
+        "Inductive reactance grows linearly with frequency: $X_L = 2\\pi f L$, current lags voltage by $90^\\circ$.",
+        "Hysteresis loop area represents core energy lost as heat every AC cycle.",
+        "Exceeding $B_{\\text{sat}}$ collapses inductance abruptly."
+      ],
+      "demo": {
+        "demoId": "sim_ac_power_factor",
+        "mode": "LIVE_SIMULATOR",
+        "title": "Inductive Reactance AC Demo",
+        "caption": "Increase X_L relative to R to see current lag further behind voltage and reactive power Q grow.",
+        "assumptionNote": "Linear AC phasor solver; core saturation is explained conceptually outside linear AC mode.",
+        "params": [
+          {
+            "key": "vrms",
+            "label": "RMS Voltage V",
+            "unit": "V",
+            "min": 5.0,
+            "max": 48.0,
+            "defaultValue": 12.0,
+            "step": 1.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "r",
+            "label": "Resistance R",
+            "unit": "Ω",
+            "min": 10.0,
+            "max": 200.0,
+            "defaultValue": 50.0,
+            "step": 5.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "x",
+            "label": "Reactance X_L",
+            "unit": "Ω",
+            "min": 0.0,
+            "max": 200.0,
+            "defaultValue": 50.0,
+            "step": 5.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "freq_hz",
+            "label": "Frequency f",
+            "unit": "Hz",
+            "min": 20.0,
+            "max": 400.0,
+            "defaultValue": 60.0,
+            "step": 5.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m04_l09_q1",
+          "type": "NUMERIC",
+          "prompt": "Compute X_L (in Ω) of a 50 mH inductor at 100 Hz (round to 1 decimal).",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 31.4,
+          "numericUnit": "Ω",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$X_L = 2\\pi \\times 100 \\times 0.050 = 31.4\\text{ Ω}$."
+        },
+        {
+          "id": "phys_m04_l09_q2",
+          "type": "MCQ",
+          "prompt": "In an ideal inductor driven by AC sine voltage, current:",
+          "options": [
+            "Leads voltage by 90°",
+            "Lags voltage by 90°",
+            "Stays in phase",
+            "Is strictly zero"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Remember ELI the ICE man: in $L$, voltage (E) leads current (I) by 90°."
+        },
+        {
+          "id": "phys_m04_l09_q3",
+          "type": "PREDICT",
+          "prompt": "What happens immediately when a switching power inductor enters magnetic core saturation?",
+          "options": [
+            "Inductance jumps 10×",
+            "Inductance collapses sharply and current spikes upward",
+            "Resistance drops to zero",
+            "Frequency halves"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Once all domains align, $dB/dH \\to \\mu_0$, collapsing $L$ and losing current-limiting slope."
+        }
+      ]
+    },
+    {
+      "id": "phys_m04_l10",
+      "moduleId": "phys_m04",
+      "moduleNumber": 4,
+      "orderInModule": 10,
+      "globalNumber": 40,
+      "title": "Non-Ideal Inductors & Real-World Applications",
+      "summary": "DCR, parasitic winding capacitance, self-resonance, shielding, and practical inductor selection.",
+      "durationMinutes": 8,
+      "objectives": [
+        "Identify DCR, inter-winding capacitance $C_p$, core loss, and $I_{\\text{sat}}$ on an inductor datasheet.",
+        "Explain why an inductor turns *capacitive* above its self-resonant frequency.",
+        "Choose shielded vs unshielded inductors to prevent EMI coupling."
+      ],
+      "physicalExplanation": [
+        "A real inductor contains copper winding resistance (**DCR**), parasitic turn-to-turn capacitance ($C_p$), and core loss. Unlike a capacitor (which starts capacitive and turns inductive past SRF), an inductor starts inductive—impedance rises with $2\\pi f L$—hits an impedance **peak** at its parallel self-resonant frequency $f_{\\text{SRF}} = 1/(2\\pi\\sqrt{LC_p})$, and turns **capacitive** above SRF!",
+        "Unshielded drum-core inductors radiate open magnetic loops that easily couple switching noise into nearby analog traces. Closed-path shielded inductors contain flux inside an outer magnetic jacket.",
+        "Comparing both reactive components side by side completes Modules 3 & 4: capacitors store energy in electric fields ($v$ continuous, block DC, $X_C \\propto 1/f$), while inductors store energy in magnetic fields ($i$ continuous, pass DC, $X_L \\propto f$)."
+      ],
+      "assumptions": [
+        "Exact high-frequency inductor impedance requires distributed multi-winding models beyond simple $L \\parallel C_p$.",
+        "Skin and proximity effects raise AC winding resistance sharply above tens of kHz."
+      ],
+      "realWorldExamples": [
+        "DC-DC buck converters pair low-DCR shielded power inductors with high-$I_{\\text{sat}}$ cores.",
+        "RF chokes are operated safely *below* their SRF so parasitic capacitance doesn't bypass high-frequency signals."
+      ],
+      "formulas": [
+        {
+          "title": "Inductor Self-Resonant Frequency",
+          "latex": "$$f_{\\text{SRF}} = \\frac{1}{2\\pi\\sqrt{L C_p}}$$",
+          "explanation": "Frequency where winding capacitance $C_p$ resonates in parallel with $L$ (impedance peak).",
+          "variables": [
+            {
+              "symbol": "C_p",
+              "meaning": "Parasitic inter-winding capacitance",
+              "unit": "F"
+            },
+            {
+              "symbol": "L",
+              "meaning": "Inductance",
+              "unit": "H"
+            }
+          ],
+          "derivation": [
+            "Above $f_{\\text{SRF}}$, impedance drops and the inductor acts like a capacitor."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Power Choke Copper Loss",
+        "problem": "A buck inductor has $\\text{DCR} = 0.08\\text{ Ω}$ and carries $2.5\\text{ A}$ DC. Find DC voltage drop and copper heat loss.",
+        "steps": [
+          "Drop: $V_{\\text{DCR}} = 2.5 \\times 0.08 = 0.20\\text{ V}$.",
+          "Copper loss: $P = 2.5^2 \\times 0.08 = 0.50\\text{ W}$."
+        ],
+        "result": "V_DCR = 0.20 V, P_cu = 0.50 W",
+        "interpretation": "Even 80 milliohms costs half a watt of heat—always check both $I_{\\text{rms}}$ and $I_{\\text{sat}}$."
+      },
+      "misconceptions": [
+        "Misconception: Higher inductance always blocks higher frequencies better. Correction: More turns increase winding capacitance $C_p$, lowering SRF so GHz noise leaks right across $C_p$.",
+        "Misconception: Duality means capacitors and inductors are interchangeable. Correction: They behave as mathematical duals ($v \\leftrightarrow i$, $C \\leftrightarrow L$, open $\\leftrightarrow$ short at DC)."
+      ],
+      "takeaways": [
+        "Real inductors include DCR, $C_p$, core losses, and magnetic saturation limit $I_{\\text{sat}}$.",
+        "Above SRF, an inductor behaves like a capacitor due to winding capacitance.",
+        "Capacitors and inductors form exact physical duals storing energy in $\\vec{E}$ and $\\vec{B}$ fields."
+      ],
+      "demo": {
+        "demoId": "sim_ac_rlc_resonance",
+        "mode": "LIVE_SIMULATOR",
+        "title": "Inductor Self-Resonance Analog",
+        "caption": "Observe how parallel winding capacitance turns an inductor capacitive above its SRF.",
+        "assumptionNote": "Conceptual RLC resonance illustrating inductor impedance turning downward past SRF.",
+        "params": [
+          {
+            "key": "r",
+            "label": "Resistance R",
+            "unit": "Ω",
+            "min": 5.0,
+            "max": 300.0,
+            "defaultValue": 50.0,
+            "step": 5.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "l_mh",
+            "label": "Inductance L",
+            "unit": "mH",
+            "min": 1.0,
+            "max": 100.0,
+            "defaultValue": 10.0,
+            "step": 1.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "c_uf",
+            "label": "Capacitance C",
+            "unit": "µF",
+            "min": 0.1,
+            "max": 10.0,
+            "defaultValue": 1.0,
+            "step": 0.1,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "freq_hz",
+            "label": "Frequency f",
+            "unit": "Hz",
+            "min": 200.0,
+            "max": 6000.0,
+            "defaultValue": 1590.0,
+            "step": 50.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m04_l10_q1",
+          "type": "MCQ",
+          "prompt": "Above its self-resonant frequency (SRF), a real wire-wound inductor acts primarily like:",
+          "options": [
+            "An ideal short",
+            "A capacitor (due to inter-winding capacitance)",
+            "A diode",
+            "An open DC source"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Parasitic capacitance between adjacent turns creates a lower-impedance AC bypass path at high frequency."
+        },
+        {
+          "id": "phys_m04_l10_q2",
+          "type": "NUMERIC",
+          "prompt": "What is the copper heat loss (in W) in a 10 µH inductor with DCR = 0.12 Ω carrying 2.0 A?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 0.48,
+          "numericUnit": "W",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$P = I^2 \\cdot \\text{DCR} = 4.0 \\times 0.12 = 0.48\\text{ W}$."
+        },
+        {
+          "id": "phys_m04_l10_q3",
+          "type": "MCQ",
+          "prompt": "Which parameter pair best captures the electromagnetic duality between C and L?",
+          "options": [
+            "$v$ continuous in C ↔ $i$ continuous in L",
+            "Blocks AC in C ↔ blocks DC in L",
+            "Heat loss in C ↔ zero loss in L",
+            "Same unit (farads)"
+          ],
+          "correctIndex": 0,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$i = C\\,dv/dt$ mirrors $v = L\\,di/dt$ identically."
+        }
+      ]
+    }
+  ]
+}

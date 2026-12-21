@@ -25,6 +25,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Code
@@ -40,6 +42,7 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -55,8 +58,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -67,7 +76,7 @@ import com.example.ui.theme.adaptiveAccentFor
 import com.example.ui.theme.contrastingContentColor
 import com.example.ui.theme.hsvToColor
 import com.example.ui.theme.parseHexRgb
-import com.example.ui.theme.toHexRgb
+import com.example.ui.theme.toHexArgb
 import com.example.ui.theme.toHsv
 import kotlin.math.PI
 import kotlin.math.atan2
@@ -95,27 +104,42 @@ fun VoltLabColorWheelDialog(
 ) {
   val tokens = VoltLabThemeTokens.current
   val strings = LocalStrings.current
+  val focusManager = LocalFocusManager.current
+  val keyboardController = LocalSoftwareKeyboardController.current
 
   val initialHsv = remember(initialColor) { initialColor.toHsv() }
   var hue by remember(initialColor) { mutableFloatStateOf(initialHsv.first) }
   var saturation by remember(initialColor) { mutableFloatStateOf(initialHsv.second.coerceIn(0f, 1f)) }
   var value by remember(initialColor) { mutableFloatStateOf(initialHsv.third.coerceIn(0f, 1f)) }
+  var exactHexColor by remember(initialColor) { mutableStateOf<Color?>(initialColor) }
 
   var showHexEditor by remember(initialColor) { mutableStateOf(false) }
-  var hexDraft by remember(initialColor) { mutableStateOf(initialColor.toHexRgb()) }
+  var hexDraft by remember(initialColor) { mutableStateOf(initialColor.toHexArgb()) }
   var hexInvalid by remember(initialColor) { mutableStateOf(false) }
 
-  val selectedRawColor = remember(hue, saturation, value) { hsvToColor(hue, saturation, value) }
+  val selectedRawColor =
+    remember(exactHexColor, hue, saturation, value) {
+      exactHexColor ?: hsvToColor(hue, saturation, value)
+    }
   val resolvedPreview = remember(selectedRawColor, tokens.isLight) { selectedRawColor.adaptiveAccentFor(tokens.isLight) }
   val selectedArgb = remember(selectedRawColor) { selectedRawColor.toArgb().toLong() and 0xFFFFFFFFL }
 
   fun syncHexFromHsv() {
-    hexDraft = hsvToColor(hue, saturation, value).toHexRgb()
+    exactHexColor = null
+    hexDraft = hsvToColor(hue, saturation, value).toHexArgb()
     hexInvalid = false
   }
 
+  fun dismissKeyboard() {
+    focusManager.clearFocus()
+    keyboardController?.hide()
+  }
+
   Dialog(
-    onDismissRequest = onDismissRequest,
+    onDismissRequest = {
+      dismissKeyboard()
+      onDismissRequest()
+    },
     properties = DialogProperties(usePlatformDefaultWidth = false),
   ) {
     Surface(
@@ -134,7 +158,11 @@ fun VoltLabColorWheelDialog(
           verticalAlignment = Alignment.CenterVertically,
           horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-          Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+          Row(
+            modifier = Modifier.weight(1f),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+          ) {
             Box(
               modifier =
                 Modifier
@@ -146,21 +174,49 @@ fun VoltLabColorWheelDialog(
             ) {
               Icon(Icons.Rounded.Palette, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
             }
-            Column {
-              Text(strings["color_wheel_title"], style = MaterialTheme.typography.titleMedium, color = tokens.textPrimary)
-              Text(strings["color_wheel_subtitle"], style = MaterialTheme.typography.labelSmall, color = tokens.textSecondary)
+            Column(modifier = Modifier.weight(1f)) {
+              Text(
+                text = strings["color_wheel_title"],
+                style = MaterialTheme.typography.titleMedium,
+                color = tokens.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+              )
+              Text(
+                text = strings["color_wheel_subtitle"],
+                style = MaterialTheme.typography.labelSmall,
+                color = tokens.textSecondary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+              )
             }
           }
+          Spacer(Modifier.width(8.dp))
           OutlinedButton(
-            onClick = { showHexEditor = !showHexEditor },
+            onClick = {
+              val nextOpen = !showHexEditor
+              if (nextOpen && hexInvalid) {
+                hexDraft = selectedRawColor.toHexArgb()
+                hexInvalid = false
+              }
+              if (!nextOpen) {
+                dismissKeyboard()
+              }
+              showHexEditor = nextOpen
+            },
             border = BorderStroke(1.dp, if (showHexEditor) MaterialTheme.colorScheme.primary else tokens.borderSubtle),
             shape = RoundedCornerShape(8.dp),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-            modifier = Modifier.heightIn(min = 34.dp).testTag("color_wheel_hex_toggle"),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+            modifier = Modifier.minimumInteractiveComponentSize().heightIn(min = 40.dp).testTag("color_wheel_hex_toggle"),
           ) {
-            Icon(Icons.Rounded.Code, contentDescription = null, modifier = Modifier.size(14.dp))
+            Icon(Icons.Rounded.Code, contentDescription = null, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(4.dp))
-            Text(strings["color_wheel_hex_label"], style = MaterialTheme.typography.labelMedium)
+            Text(
+              text = strings["color_wheel_hex_label"],
+              style = MaterialTheme.typography.labelMedium,
+              maxLines = 1,
+              softWrap = false,
+            )
           }
         }
 
@@ -178,6 +234,7 @@ fun VoltLabColorWheelDialog(
                 .clip(CircleShape)
                 .pointerInput(Unit) {
                   detectTapGestures { pos ->
+                    dismissKeyboard()
                     val cx = size.width / 2f
                     val cy = size.height / 2f
                     val radius = minOf(cx, cy).coerceAtLeast(1f)
@@ -193,6 +250,7 @@ fun VoltLabColorWheelDialog(
                 .pointerInput(Unit) {
                   detectDragGestures { change, _ ->
                     change.consume()
+                    dismissKeyboard()
                     val pos = change.position
                     val cx = size.width / 2f
                     val cy = size.height / 2f
@@ -296,27 +354,59 @@ fun VoltLabColorWheelDialog(
           )
         }
 
-        // Optional Advanced Hex Input
+        // Manual Hex Input (supports #RGB, #RRGGBB, #AARRGGBB with optional # and upper/lower case)
         AnimatedVisibility(visible = showHexEditor) {
           OutlinedTextField(
             value = hexDraft,
             onValueChange = { raw ->
-              val clean = raw.take(7)
-              hexDraft = clean
-              val parsed = parseHexRgb(clean)
-              if (parsed != null) {
-                hexInvalid = false
-                val hsv = parsed.toHsv()
-                hue = hsv.first
-                saturation = hsv.second.coerceIn(0f, 1f)
-                value = hsv.third.coerceIn(0f, 1f)
-              } else {
-                hexInvalid = true
+              val sanitized = raw.replace("\n", "").replace("\r", "")
+              if (sanitized.length <= 16) {
+                hexDraft = sanitized
+                val parsed = parseHexRgb(sanitized)
+                if (parsed != null) {
+                  hexInvalid = false
+                  exactHexColor = parsed
+                  val hsv = parsed.toHsv()
+                  hue = hsv.first
+                  saturation = hsv.second.coerceIn(0f, 1f)
+                  value = hsv.third.coerceIn(0f, 1f)
+                } else {
+                  hexInvalid = true
+                }
               }
             },
             isError = hexInvalid,
             label = { Text(strings["color_wheel_hex_label"]) },
-            placeholder = { Text("#FFFFFF") },
+            placeholder = { Text("#RRGGBB") },
+            supportingText = {
+              Text(
+                text =
+                  if (hexInvalid) strings["color_wheel_hex_invalid"]
+                  else strings["color_wheel_hex_hint"],
+                style = MaterialTheme.typography.labelSmall,
+                color = if (hexInvalid) MaterialTheme.colorScheme.error else tokens.textSecondary,
+                modifier = Modifier.testTag("color_wheel_hex_supporting"),
+              )
+            },
+            keyboardOptions =
+              KeyboardOptions(
+                capitalization = KeyboardCapitalization.Characters,
+                autoCorrectEnabled = false,
+                keyboardType = KeyboardType.Ascii,
+                imeAction = ImeAction.Done,
+              ),
+            keyboardActions =
+              KeyboardActions(
+                onDone = {
+                  val parsed = parseHexRgb(hexDraft)
+                  if (parsed != null) {
+                    hexDraft = parsed.toHexArgb()
+                    hexInvalid = false
+                    exactHexColor = parsed
+                  }
+                  dismissKeyboard()
+                },
+              ),
             singleLine = true,
             shape = RoundedCornerShape(10.dp),
             modifier = Modifier.fillMaxWidth().testTag("color_wheel_hex_input"),
@@ -345,7 +435,12 @@ fun VoltLabColorWheelDialog(
           )
           Column(modifier = Modifier.weight(1f)) {
             Text(strings["color_wheel_preview"], style = MaterialTheme.typography.labelMedium, color = tokens.textPrimary)
-            Text(selectedRawColor.toHexRgb(), style = TabularMonoMedium, color = tokens.textSecondary)
+            Text(
+              text = selectedRawColor.toHexArgb(),
+              style = TabularMonoMedium,
+              color = tokens.textSecondary,
+              modifier = Modifier.testTag("color_wheel_preview_hex"),
+            )
           }
           Surface(
             color = resolvedPreview,
@@ -366,20 +461,29 @@ fun VoltLabColorWheelDialog(
           horizontalArrangement = Arrangement.End,
           verticalAlignment = Alignment.CenterVertically,
         ) {
-          TextButton(onClick = onDismissRequest) {
+          TextButton(
+            onClick = {
+              dismissKeyboard()
+              onDismissRequest()
+            },
+            modifier = Modifier.heightIn(min = 48.dp),
+          ) {
             Text(strings["common_cancel"])
           }
           Spacer(Modifier.width(8.dp))
           Button(
             enabled = !(showHexEditor && hexInvalid),
-            onClick = { onConfirmColor(selectedArgb) },
+            onClick = {
+              dismissKeyboard()
+              onConfirmColor(selectedArgb)
+            },
             colors =
               ButtonDefaults.buttonColors(
                 containerColor = resolvedPreview,
                 contentColor = resolvedPreview.contrastingContentColor(),
               ),
             shape = RoundedCornerShape(10.dp),
-            modifier = Modifier.heightIn(min = 42.dp).testTag("color_wheel_confirm_btn"),
+            modifier = Modifier.heightIn(min = 48.dp).testTag("color_wheel_confirm_btn"),
           ) {
             Text(strings["settings_apply_accent"])
           }

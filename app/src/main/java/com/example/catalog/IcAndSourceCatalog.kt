@@ -778,5 +778,235 @@ object IcAndSourceCatalog {
             practicalExample = "Set 50 Hz and 7.5% duty between 0 V and 5 V to center a Servo Motor at 90°.",
           ),
       ),
+      ComponentDefinition(
+        typeId = "vcvs",
+        name = "VCVS (Voltage-Controlled V-Source)",
+        defaultPrefix = "E",
+        category = ComponentCategory.SOURCES,
+        summary = "Four-terminal SPICE E-element voltage amplifier: Vout = gain · (V+IN - V-IN).",
+        fidelity = SimulationFidelity.FULL_ELECTRICAL,
+        widthUnits = 4f,
+        heightUnits = 4f,
+        pins =
+          listOf(
+            PinDefinition("ctrl_p", "+IN", -2f, -1f),
+            PinDefinition("ctrl_n", "-IN", -2f, 1f),
+            PinDefinition("out_p", "+OUT", 2f, -1f),
+            PinDefinition("out_n", "-OUT", 2f, 1f),
+          ),
+        params =
+          listOf(
+            ParamDefinition("gain", "Voltage Gain (E)", ParamType.DOUBLE, "2.0", "V/V", -1e4, 1e4),
+            ParamDefinition("rOut", "Output Resistance", ParamType.DOUBLE, "0.01", "Ω", 0.0, 1e4),
+          ),
+        educationalInfo =
+          EducationalInfo(
+            purpose = "Models ideal linear voltage amplification, isolation buffers, and transformer/op-amp macromodels.",
+            operatingPrinciple = "Senses differential input voltage (V+IN - V-IN) with zero loading current and enforces V+OUT - V-OUT = gain · Vin.",
+            characteristics = listOf("Exact MNA branch constraint in DC, AC & Transient", "Bidirectional SPICE 'E' element export/import"),
+            applications = listOf("Ideal amplifier blocks", "Differential-to-single-ended conversion", "Linear control loops"),
+            advantagesAndLimitations = "Unbounded output unless external supply/clamping is added.",
+            equations = listOf(FormulaEntry("VCVS Transfer", "V_{\\text{out}} = A_v \\cdot (V_{+IN} - V_{-IN})", "Linear voltage-controlled voltage gain.")),
+            practicalExample = "Apply 2 V between +IN and -IN with gain = 3 to produce 6 V across +OUT and -OUT.",
+          ),
+      ),
+      ComponentDefinition(
+        typeId = "vccs",
+        name = "VCCS (Voltage-Controlled I-Source)",
+        defaultPrefix = "G",
+        category = ComponentCategory.SOURCES,
+        summary = "Four-terminal SPICE G-element transconductance source: Iout = gm · (V+IN - V-IN).",
+        fidelity = SimulationFidelity.FULL_ELECTRICAL,
+        widthUnits = 4f,
+        heightUnits = 4f,
+        pins =
+          listOf(
+            PinDefinition("ctrl_p", "+IN", -2f, -1f),
+            PinDefinition("ctrl_n", "-IN", -2f, 1f),
+            PinDefinition("out_p", "+OUT", 2f, -1f),
+            PinDefinition("out_n", "-OUT", 2f, 1f),
+          ),
+        params =
+          listOf(
+            ParamDefinition("transconductance", "Transconductance (gm)", ParamType.DOUBLE, "0.01", "S", -100.0, 100.0),
+            ParamDefinition("rOut", "Shunt Output R", ParamType.DOUBLE, "1e6", "Ω", 10.0, 1e9),
+          ),
+        educationalInfo =
+          EducationalInfo(
+            purpose = "Models operational transconductance amplifiers (OTAs), gyrators, and small-signal transistor gain stages.",
+            operatingPrinciple = "Injects current Iout = gm · (V+IN - V-IN) entering +OUT and returning via -OUT.",
+            characteristics = listOf("Pure conductance MNA stamp in DC, AC & Transient", "Bidirectional SPICE 'G' element export/import"),
+            applications = listOf("OTA active filters", "Voltage-to-current transmitters (4–20 mA)", "Small-signal FET/BJT models"),
+            advantagesAndLimitations = "High output compliance; requires load path between +OUT and -OUT.",
+            equations = listOf(FormulaEntry("Transconductance Law", "I_{\\text{out}} = g_m \\cdot (V_{+IN} - V_{-IN})", "Output current proportional to input voltage.")),
+            practicalExample = "With gm = 10 mS and +2 V input across a 1 kΩ load, Vload = (0.01 × 2) × 1000 = 20 V.",
+          ),
+      ),
+      ComponentDefinition(
+        typeId = "ccvs",
+        name = "CCVS (Current-Controlled V-Source)",
+        defaultPrefix = "H",
+        category = ComponentCategory.SOURCES,
+        summary = "Four-terminal SPICE H-element transresistance source: Vout = Rm · Isense.",
+        fidelity = SimulationFidelity.FULL_ELECTRICAL,
+        widthUnits = 4f,
+        heightUnits = 4f,
+        pins =
+          listOf(
+            PinDefinition("ctrl_p", "+IS", -2f, -1f),
+            PinDefinition("ctrl_n", "-IS", -2f, 1f),
+            PinDefinition("out_p", "+OUT", 2f, -1f),
+            PinDefinition("out_n", "-OUT", 2f, 1f),
+          ),
+        params =
+          listOf(
+            ParamDefinition("transresistance", "Transresistance (Rm)", ParamType.DOUBLE, "1000.0", "Ω", -1e6, 1e6),
+            ParamDefinition("rSense", "Sense Resistance", ParamType.DOUBLE, "0.01", "Ω", 0.0, 100.0),
+            ParamDefinition("rOut", "Output Resistance", ParamType.DOUBLE, "0.01", "Ω", 0.0, 1e4),
+          ),
+        educationalInfo =
+          EducationalInfo(
+            purpose = "Converts a sensed input branch current into a proportional output voltage.",
+            operatingPrinciple = "Measures current flowing from +IS to -IS and drives V+OUT - V-OUT = Rm · Isense.",
+            characteristics = listOf("Exact current-sensing + voltage branch equations", "Bidirectional SPICE 'H' element export/import"),
+            applications = listOf("Transimpedance amplifiers", "Current-sense isolated monitors", "H-parameter network models"),
+            advantagesAndLimitations = "Input sense branch must carry closed loop current.",
+            equations = listOf(FormulaEntry("Transresistance Law", "V_{\\text{out}} = R_m \\cdot I_{\\text{sense}}", "Rm has units of Volts per Amp (Ω).")),
+            practicalExample = "Pass 5 mA through +IS→-IS with Rm = 1 kΩ to output 5.0 V across +OUT and -OUT.",
+          ),
+      ),
+      ComponentDefinition(
+        typeId = "cccs",
+        name = "CCCS (Current-Controlled I-Source)",
+        defaultPrefix = "F",
+        category = ComponentCategory.SOURCES,
+        summary = "Four-terminal SPICE F-element current amplifier: Iout = gain · Isense.",
+        fidelity = SimulationFidelity.FULL_ELECTRICAL,
+        widthUnits = 4f,
+        heightUnits = 4f,
+        pins =
+          listOf(
+            PinDefinition("ctrl_p", "+IS", -2f, -1f),
+            PinDefinition("ctrl_n", "-IS", -2f, 1f),
+            PinDefinition("out_p", "+OUT", 2f, -1f),
+            PinDefinition("out_n", "-OUT", 2f, 1f),
+          ),
+        params =
+          listOf(
+            ParamDefinition("gain", "Current Gain (β)", ParamType.DOUBLE, "50.0", "A/A", -1e4, 1e4),
+            ParamDefinition("rSense", "Sense Resistance", ParamType.DOUBLE, "0.01", "Ω", 0.0, 100.0),
+            ParamDefinition("rOut", "Shunt Output R", ParamType.DOUBLE, "1e6", "Ω", 10.0, 1e9),
+          ),
+        educationalInfo =
+          EducationalInfo(
+            purpose = "Models current mirrors, current conveyors, and linear bipolar current amplification.",
+            operatingPrinciple = "Measures branch current Isense entering +IS and mirrors/amplifies gain · Isense across +OUT and -OUT.",
+            characteristics = listOf("Low-impedance current-sense input", "Bidirectional SPICE 'F' element export/import"),
+            applications = listOf("Current mirrors & multipliers", "Idealized BJT gain blocks", "Norton feedback networks"),
+            advantagesAndLimitations = "Output load must provide a current return path.",
+            equations = listOf(FormulaEntry("Current Transfer", "I_{\\text{out}} = \\beta \\cdot I_{\\text{sense}}", "Linear current gain.")),
+            practicalExample = "Force 1 mA into +IS→-IS with β = 10 to drive 10 mA through an output load resistor.",
+          ),
+      ),
+      ComponentDefinition(
+        typeId = "vreg_7905",
+        name = "Negative Regulator (7905)",
+        defaultPrefix = "REG",
+        category = ComponentCategory.INTEGRATED_CIRCUITS,
+        summary = "Fixed negative linear voltage regulator (LM79xx series) supplying a clean negative rail relative to GND.",
+        fidelity = SimulationFidelity.FULL_ELECTRICAL,
+        widthUnits = 4f,
+        heightUnits = 3f,
+        pins =
+          listOf(
+            PinDefinition("vin", "IN (-)", -2f, 0f),
+            PinDefinition("gnd", "GND", 0f, 2f, isGround = true),
+            PinDefinition("vout", "OUT (-)", 2f, 0f),
+          ),
+        params =
+          listOf(
+            ParamDefinition("vOut", "Regulated |-V|", ParamType.DOUBLE, "5.0", "V", 1.2, 24.0),
+            ParamDefinition("dropout", "Dropout Voltage", ParamType.DOUBLE, "1.8", "V", 0.1, 4.0),
+          ),
+        educationalInfo =
+          EducationalInfo(
+            purpose = "Produces a regulated negative voltage rail (-5 V, -12 V, -15 V) from a more negative unregulated input.",
+            operatingPrinciple = "Regulates Vout - Vgnd = -|Vreg| whenever Vin is at least (|Vreg| + Vdropout) below GND.",
+            characteristics = listOf("Complement to LM78xx for ± split rails", "Low output ripple & short-circuit protection"),
+            applications = listOf("Bipolar ±5 V / ±12 V op-amp rails", "Audio preamplifiers", "Center-tapped bridge supplies"),
+            advantagesAndLimitations = "Requires Vin ≤ -(Vout + Vdropout); note 7905 physical TO-220 pinout differs from 7805.",
+            equations = listOf(FormulaEntry("Negative Output", "V_{\\text{out}} = -V_{\\text{reg}} \\quad (V_{\\text{in}} \\le -V_{\\text{reg}} - V_{\\text{do}})", "Linear dissipation P = (|Vin| - |Vout|)·I.")),
+            practicalExample = "Apply -9 V to IN and 0 V to GND to regulate a steady -5.0 V output for inverting op-amps.",
+          ),
+      ),
+      ComponentDefinition(
+        typeId = "tl431",
+        name = "TL431 Shunt Reference",
+        defaultPrefix = "VR",
+        category = ComponentCategory.INTEGRATED_CIRCUITS,
+        summary = "Programmable 2.5 V–36 V precision shunt voltage reference regulating REF at 2.495 V.",
+        fidelity = SimulationFidelity.FULL_ELECTRICAL,
+        widthUnits = 4f,
+        heightUnits = 4f,
+        pins =
+          listOf(
+            PinDefinition("ref", "REF", -2f, 0f),
+            PinDefinition("cathode", "K", 1f, -2f),
+            PinDefinition("anode", "A", 1f, 2f),
+          ),
+        params =
+          listOf(
+            ParamDefinition("vRef", "Reference Vref", ParamType.DOUBLE, "2.495", "V", 1.2, 5.0),
+            ParamDefinition("rClamp", "Dynamic Impedance", ParamType.DOUBLE, "0.5", "Ω", 0.05, 20.0),
+          ),
+        educationalInfo =
+          EducationalInfo(
+            purpose = "Precision adjustable Zener-style shunt reference used in SMPS feedback loops and Precision 2.5 V+ regulators.",
+            operatingPrinciple = "Acts as an internal 2.495 V bandgap error amplifier driving an open-collector shunt between Cathode (K) and Anode (A).",
+            characteristics = listOf("Sharp 2.495 V turn-on knee", "Zero-cross & resistor-divider programmable to 36 V", "1–100 mA shunt sink capacity"),
+            applications = listOf("Precision shunt regulators", "Isolated optocoupler SMPS feedback", "Overvoltage crowbar monitors"),
+            advantagesAndLimitations = "Much tighter temperature stability and sharper knee than Zener diodes; requires series bias resistor.",
+            equations = listOf(FormulaEntry("Programmed Cathode Voltage", "V_{KA} \\approx V_{\\text{ref}} \\left(1 + \\frac{R_1}{R_2}\\right)", "Tie REF directly to K for 2.495 V.")),
+            practicalExample = "Wire REF to K and pull up K to +9 V via 1 kΩ to regulate ~2.50 V across the shunt.",
+          ),
+      ),
+      ComponentDefinition(
+        typeId = "ina_amp",
+        name = "Instrumentation Amp (INA128)",
+        defaultPrefix = "INA",
+        category = ComponentCategory.INTEGRATED_CIRCUITS,
+        summary = "Three-op-amp precision differential instrumentation amplifier with single-resistor gain RG = 50 kΩ / (G - 1).",
+        fidelity = SimulationFidelity.FULL_ELECTRICAL,
+        widthUnits = 6f,
+        heightUnits = 5f,
+        pins =
+          listOf(
+            PinDefinition("in_p", "+IN", -3f, -1f),
+            PinDefinition("in_n", "-IN", -3f, 1f),
+            PinDefinition("rg1", "RG1", -2f, 2f),
+            PinDefinition("rg2", "RG2", 2f, 2f),
+            PinDefinition("vcc", "V+", 0f, -2f, isPositivePower = true),
+            PinDefinition("vee", "V-", 0f, 2f),
+            PinDefinition("ref", "REF", 2f, -2f),
+            PinDefinition("out", "OUT", 3f, 0f),
+          ),
+        params =
+          listOf(
+            ParamDefinition("gain", "Fallback Gain (RG open)", ParamType.DOUBLE, "10.0", "V/V", 1.0, 10000.0),
+            ParamDefinition("rGainScale", "Gain Scale Constant", ParamType.DOUBLE, "50000.0", "Ω", 1000.0, 200000.0),
+            ParamDefinition("vSatPos", "Default V+ Rail", ParamType.DOUBLE, "12.0", "V", 2.0, 36.0),
+            ParamDefinition("vSatNeg", "Default V- Rail", ParamType.DOUBLE, "-12.0", "V", -36.0, 0.0),
+          ),
+        educationalInfo =
+          EducationalInfo(
+            purpose = "Amplifies tiny millivolt differential signals (strain gauges, Wheatstone bridges, shunts) with huge CMRR.",
+            operatingPrinciple = "Reads an external gain resistor between RG1 and RG2 to compute G = 1 + 50 kΩ/RG (or uses fallback Gain if RG left open), outputting Vout = Vref + G·(V+IN - V-IN).",
+            characteristics = listOf("High differential input impedance (>1 GΩ)", "Single-resistor gain programming (1–10,000×)", "Level-shifted output around REF pin"),
+            applications = listOf("Wheatstone bridge load cells", "High-side current shunt sensing", "ECG / biopotential front ends"),
+            advantagesAndLimitations = "High common-mode rejection without matched external bridge resistors.",
+            equations = listOf(FormulaEntry("Gain & Output", "G = 1 + \\frac{50\\,\\text{k}\\Omega}{R_G}, \\quad V_{\\text{out}} = V_{\\text{REF}} + G(V_{+IN} - V_{-IN})", "Unity gain when RG1/RG2 open with fallback disabled.")),
+            practicalExample = "Wire 1 kΩ between RG1 and RG2 for G = 51×, REF to GND, and amplify a 20 mV bridge differential to 1.02 V.",
+          ),
+      ),
     )
 }

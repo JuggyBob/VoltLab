@@ -4,6 +4,7 @@ import android.view.HapticFeedbackConstants
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -32,6 +33,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -66,6 +68,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -111,6 +114,8 @@ import com.example.ui.components.PropertyInspectorSheet
 import com.example.ui.components.QuickValueEditDialog
 import com.example.ui.components.VoltLabBulletRow
 import com.example.ui.components.VoltLabDialog
+import com.example.ui.components.VoltLabFilterChip
+import com.example.ui.components.VoltLabMotion
 import com.example.ui.components.VoltLabFormulaCard
 import com.example.ui.components.VoltLabPanelCard
 import com.example.ui.components.VoltLabRichMathText
@@ -347,7 +352,13 @@ fun GuidedLessonScreen(
       }
     }
 
-    when (activeTab) {
+    AnimatedContent(
+      targetState = activeTab,
+      transitionSpec = VoltLabMotion.tabTransform(tokens.animationsEnabled),
+      label = "lesson_tab_content",
+      modifier = Modifier.weight(1f).fillMaxWidth(),
+    ) { tab ->
+    when (tab) {
       LessonTab.GUIDE -> {
         Column(modifier = Modifier.fillMaxSize()) {
           // Collapsible Step Progress + Instruction + Unified Transport Bar
@@ -393,33 +404,42 @@ fun GuidedLessonScreen(
                           done -> SuccessGreenColor
                           else -> tokens.textSecondary
                         }
-                      Surface(
-                        onClick = { updateStep(idx) },
-                        shape = RoundedCornerShape(10.dp),
-                        color = pillColor,
-                        border = BorderStroke(if (active) 1.5.dp else 1.dp, pillBorder),
-                        modifier = Modifier.size(36.dp).testTag("lesson_step_pill_${step.stepNumber}"),
+                      Box(
+                        modifier =
+                          Modifier
+                            .minimumInteractiveComponentSize()
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable { updateStep(idx) }
+                            .testTag("lesson_step_pill_${step.stepNumber}"),
+                        contentAlignment = Alignment.Center,
                       ) {
-                        Box(
-                          modifier = Modifier.fillMaxSize(),
-                          contentAlignment = Alignment.Center,
+                        Surface(
+                          shape = RoundedCornerShape(10.dp),
+                          color = pillColor,
+                          border = BorderStroke(if (active) 1.5.dp else 1.dp, pillBorder),
+                          modifier = Modifier.size(36.dp),
                         ) {
-                          if (done) {
-                            Icon(
-                              imageVector = Icons.Rounded.Check,
-                              contentDescription = null,
-                              tint = pillText,
-                              modifier = Modifier.align(Alignment.TopEnd).padding(3.dp).size(9.dp),
+                          Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center,
+                          ) {
+                            if (done) {
+                              Icon(
+                                imageVector = Icons.Rounded.Check,
+                                contentDescription = null,
+                                tint = pillText,
+                                modifier = Modifier.align(Alignment.TopEnd).padding(3.dp).size(9.dp),
+                              )
+                            }
+                            Text(
+                              text = "${step.stepNumber}",
+                              style = MaterialTheme.typography.labelLarge.copy(
+                                fontWeight = if (active) FontWeight.Bold else FontWeight.SemiBold,
+                              ),
+                              color = pillText,
+                              textAlign = TextAlign.Center,
                             )
                           }
-                          Text(
-                            text = "${step.stepNumber}",
-                            style = MaterialTheme.typography.labelLarge.copy(
-                              fontWeight = if (active) FontWeight.Bold else FontWeight.SemiBold,
-                            ),
-                            color = pillText,
-                            textAlign = TextAlign.Center,
-                          )
                         }
                       }
                     }
@@ -441,28 +461,42 @@ fun GuidedLessonScreen(
                   color = tokens.textSecondary,
                 )
 
-                Surface(
-                  onClick = { guideExpanded = !guideExpanded },
-                  shape = RoundedCornerShape(10.dp),
-                  color = tokens.surfaceMuted,
-                  border = BorderStroke(1.dp, tokens.borderSubtle),
-                  modifier = Modifier.size(36.dp).testTag("lesson_guide_toggle_btn"),
+                Box(
+                  modifier =
+                    Modifier
+                      .minimumInteractiveComponentSize()
+                      .clip(RoundedCornerShape(10.dp))
+                      .clickable { guideExpanded = !guideExpanded }
+                      .testTag("lesson_guide_toggle_btn"),
+                  contentAlignment = Alignment.Center,
                 ) {
-                  Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Icon(
-                      imageVector = if (guideExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
-                      contentDescription = if (guideExpanded) strings["lesson_guide_collapse"] else strings["lesson_guide_expand"],
-                      tint = tokens.textSecondary,
-                      modifier = Modifier.size(20.dp),
-                    )
+                  Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = tokens.surfaceMuted,
+                    border = BorderStroke(1.dp, tokens.borderSubtle),
+                    modifier = Modifier.size(36.dp),
+                  ) {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                      Icon(
+                        imageVector = if (guideExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                        contentDescription = if (guideExpanded) strings["lesson_guide_collapse"] else strings["lesson_guide_expand"],
+                        tint = tokens.textSecondary,
+                        modifier = Modifier.size(20.dp),
+                      )
+                    }
                   }
                 }
               }
 
               AnimatedVisibility(visible = guideExpanded) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                  val guideProgress by animateFloatAsState(
+                    targetValue = ((stepIndex + 1).toFloat() / locLesson.steps.size.coerceAtLeast(1)).coerceIn(0f, 1f),
+                    animationSpec = VoltLabMotion.spec(tokens.animationsEnabled, 240),
+                    label = "lesson_guide_progress",
+                  )
                   LinearProgressIndicator(
-                    progress = { ((stepIndex + 1).toFloat() / locLesson.steps.size.coerceAtLeast(1)).coerceIn(0f, 1f) },
+                    progress = { guideProgress },
                     modifier = Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)),
                     color = MaterialTheme.colorScheme.primary,
                     trackColor = tokens.surfaceMuted,
@@ -515,8 +549,8 @@ fun GuidedLessonScreen(
                       OutlinedButton(
                         onClick = { updateStep(stepIndex - 1) },
                         shape = RoundedCornerShape(9.dp),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
-                        modifier = Modifier.height(38.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                        modifier = Modifier.heightIn(min = 48.dp),
                       ) {
                         Text(
                           text = strings["lesson_prev"],
@@ -531,8 +565,8 @@ fun GuidedLessonScreen(
                       OutlinedButton(
                         onClick = { updateStep(stepIndex + 1) },
                         shape = RoundedCornerShape(9.dp),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
-                        modifier = Modifier.height(38.dp).testTag("lesson_next_step_btn"),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("lesson_next_step_btn"),
                       ) {
                         Text(
                           text = strings["lesson_next_step"],
@@ -548,8 +582,8 @@ fun GuidedLessonScreen(
                       OutlinedButton(
                         onClick = { activeTab = LessonTab.QUIZ },
                         shape = RoundedCornerShape(9.dp),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
-                        modifier = Modifier.height(38.dp).testTag("lesson_goto_quiz_btn"),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("lesson_goto_quiz_btn"),
                       ) {
                         Text(
                           text = strings["lesson_take_quiz"],
@@ -572,8 +606,8 @@ fun GuidedLessonScreen(
                           else runDiscardAction("toggle_starter")
                         },
                         shape = RoundedCornerShape(9.dp),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
-                        modifier = Modifier.height(38.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                        modifier = Modifier.heightIn(min = 48.dp),
                       ) {
                         Text(
                           text = if (usingStarter) strings["lesson_solution"] else strings["lesson_starter"],
@@ -649,6 +683,7 @@ fun GuidedLessonScreen(
                   style = MaterialTheme.typography.labelLarge,
                   maxLines = 1,
                   softWrap = false,
+                  overflow = TextOverflow.Ellipsis,
                 )
               }
 
@@ -697,6 +732,7 @@ fun GuidedLessonScreen(
                     },
                   style = MaterialTheme.typography.labelLarge,
                   maxLines = 1,
+                  overflow = TextOverflow.Ellipsis,
                 )
               }
 
@@ -711,7 +747,7 @@ fun GuidedLessonScreen(
                 ) {
                   Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
                   Spacer(Modifier.width(5.dp))
-                  Text(strings["lesson_btn_value"], style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                  Text(strings["lesson_btn_value"], style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
               }
 
@@ -984,6 +1020,7 @@ fun GuidedLessonScreen(
       }
 
       LessonTab.FULL_CANVAS -> {}
+    }
     }
   }
 
@@ -1334,8 +1371,13 @@ private fun LessonQuizTabContent(
         )
       }
 
+      val quizProgress by animateFloatAsState(
+        targetValue = ((safeIdx + 1).toFloat() / questions.size.coerceAtLeast(1)).coerceIn(0f, 1f),
+        animationSpec = VoltLabMotion.spec(tokens.animationsEnabled, 240),
+        label = "lesson_quiz_progress",
+      )
       LinearProgressIndicator(
-        progress = { ((safeIdx + 1).toFloat() / questions.size.coerceAtLeast(1)).coerceIn(0f, 1f) },
+        progress = { quizProgress },
         modifier = Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(3.dp)),
         color = MaterialTheme.colorScheme.primary,
         trackColor = tokens.surfaceMuted,
@@ -1344,14 +1386,15 @@ private fun LessonQuizTabContent(
       // Quick Jump Question Indicator Pills
       Row(
         modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(0.dp),
+        verticalAlignment = Alignment.CenterVertically,
       ) {
         questions.forEachIndexed { idx, item ->
           val isCurrent = idx == safeIdx
           val isAnswered = item.id in selectedQuizAnswers
           Surface(
             onClick = { onSelectIndex(idx) },
-            shape = RoundedCornerShape(7.dp),
+            shape = RoundedCornerShape(10.dp),
             color =
               when {
                 isCurrent -> MaterialTheme.colorScheme.primary
@@ -1360,25 +1403,53 @@ private fun LessonQuizTabContent(
               },
             border =
               BorderStroke(
-                1.dp,
-                when {
-                  isCurrent -> MaterialTheme.colorScheme.primary
-                  isAnswered -> MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
-                  else -> tokens.borderSubtle
-                },
+                width = if (isCurrent || isAnswered) 1.5.dp else 1.dp,
+                color =
+                  when {
+                    isCurrent -> MaterialTheme.colorScheme.primary
+                    isAnswered -> MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+                    else -> tokens.borderSubtle
+                  },
               ),
+            modifier =
+              Modifier
+                .minimumInteractiveComponentSize()
+                .widthIn(min = 42.dp)
+                .height(42.dp)
+                .testTag("quiz_pill_${idx + 1}"),
           ) {
-            Text(
-              text = strings.format("lesson_quiz_pill", idx + 1),
-              style = MaterialTheme.typography.labelSmall,
-              color =
-                when {
-                  isCurrent -> MaterialTheme.colorScheme.onPrimary
-                  isAnswered -> MaterialTheme.colorScheme.primary
-                  else -> tokens.textSecondary
-                },
-              modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-            )
+            Box(
+              modifier = Modifier.padding(horizontal = 10.dp),
+              contentAlignment = Alignment.Center,
+            ) {
+              Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
+              ) {
+                Text(
+                  text = strings.format("lesson_quiz_pill", idx + 1),
+                  style = MaterialTheme.typography.labelMedium,
+                  fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
+                  color =
+                    when {
+                      isCurrent -> MaterialTheme.colorScheme.onPrimary
+                      isAnswered -> MaterialTheme.colorScheme.primary
+                      else -> tokens.textSecondary
+                    },
+                  maxLines = 1,
+                  softWrap = false,
+                )
+                if (isAnswered && !isCurrent) {
+                  Box(
+                    modifier =
+                      Modifier
+                        .size(5.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primary),
+                  )
+                }
+              }
+            }
           }
         }
       }

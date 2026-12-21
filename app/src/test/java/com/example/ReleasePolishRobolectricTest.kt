@@ -66,7 +66,7 @@ class ReleasePolishRobolectricTest {
         enRaw.ui.entries.keys,
         raw.ui.entries.keys,
       )
-      assertEquals(149, raw.components.values.sumOf { it.educationalInfo.equations.size })
+      assertEquals(172, raw.components.values.sumOf { it.educationalInfo.equations.size })
       assertEquals(61, raw.lessons.values.sumOf { it.equations.size })
       raw.components.values.flatMap { it.educationalInfo.equations }.forEach { eq ->
         val formula = eq.formula

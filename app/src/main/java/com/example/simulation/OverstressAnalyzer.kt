@@ -16,6 +16,24 @@ enum class StressLevel(val label: String) {
   UNKNOWN("Rating Unknown"),
 }
 
+enum class ThermalStatus {
+  UNKNOWN,
+  NORMAL,
+  WARM,
+  OVERHEATING,
+  THERMAL_RUNAWAY_RISK,
+}
+
+data class ThermalAssessment(
+  val status: ThermalStatus,
+  val ambientTempC: Double,
+  val estimatedTempC: Double?,
+  val maxTempC: Double?,
+  val thermalResistanceCPerW: Double?,
+  val isEstimated: Boolean = true,
+  val explanation: String = "",
+)
+
 data class StressMetricCheck(
   val dimensionLabel: String,
   val measuredValue: Double,
@@ -40,6 +58,7 @@ data class ComponentStressReport(
   val rmsCurrentAmps: Double,
   val polarityReversed: Boolean = false,
   val ratingSource: String = "",
+  val thermal: ThermalAssessment? = null,
 )
 
 data class CircuitOverstressSummary(
@@ -66,10 +85,11 @@ object OverstressAnalyzer {
 
     val labelCounts = expanded.flatProject.components.groupingBy { it.label }.eachCount()
 
+    val ambientTempC = project.simulationSettings.ambientTempC.takeIf { it.isFinite() } ?: 25.0
     for (comp in expanded.flatProject.components) {
       if (comp.typeId in setOf("ground", "junction", "test_point")) continue
       val isUniqueLabel = (labelCounts[comp.label] ?: 0) == 1
-      val rep = evaluateSingle(comp, snapshot, isUniqueLabel)
+      val rep = evaluateSingle(comp, snapshot, isUniqueLabel, ambientTempC)
       val topId = expanded.virtualToTopParentId[comp.id] ?: comp.id
       val existing = reports[topId]
       val repRank = severityRank(rep.overallStatus)
@@ -141,6 +161,7 @@ object OverstressAnalyzer {
     comp: PlacedComponent,
     snapshot: SimulationSnapshot,
     isUniqueLabel: Boolean,
+    ambientTempC: Double,
   ): ComponentStressReport {
     val st = snapshot.componentStates[comp.id]
     val pInstRaw = st?.powerWatts ?: 0.0
@@ -370,12 +391,12 @@ object OverstressAnalyzer {
       val vMax = rating.maxVoltageVolts
       val vPeakAcross =
         when (comp.typeId) {
-          "vreg_7805", "vreg_lm317" -> {
+          "vreg_7805", "vreg_7905", "vreg_lm317" -> {
             val vin = snapshot.pinStates[comp.id to "vin"]?.voltage ?: 0.0
-            val ref = snapshot.pinStates[comp.id to (if (comp.typeId == "vreg_7805") "gnd" else "vout")]?.voltage ?: 0.0
+            val ref = snapshot.pinStates[comp.id to (if (comp.typeId == "vreg_lm317") "vout" else "gnd")]?.voltage ?: 0.0
             abs(vin - ref)
           }
-          "opamp" -> {
+          "opamp", "ina_amp" -> {
             val vcc = snapshot.pinStates[comp.id to "vcc"]?.voltage
             val vee = snapshot.pinStates[comp.id to "vee"]?.voltage
             if (vcc != null && vee != null) abs(vcc - vee) else abs(vDrop)
@@ -390,15 +411,26 @@ object OverstressAnalyzer {
             val gnd = snapshot.pinStates[comp.id to "gnd"]?.voltage ?: 0.0
             if (vcc != null) abs(vcc - gnd) else abs(vDrop)
           }
-          "npn_bjt", "pnp_bjt" -> {
+          "tl431" -> {
+            val vk = snapshot.pinStates[comp.id to "cathode"]?.voltage ?: 0.0
+            val va = snapshot.pinStates[comp.id to "anode"]?.voltage ?: 0.0
+            abs(vk - va)
+          }
+          "npn_bjt", "pnp_bjt", "darlington_npn", "phototransistor" -> {
             val vc = snapshot.pinStates[comp.id to "c"]?.voltage ?: 0.0
             val ve = snapshot.pinStates[comp.id to "e"]?.voltage ?: 0.0
             abs(vc - ve)
           }
-          "nmos", "pmos" -> {
+          "nmos", "pmos", "pjfet" -> {
             val vd = snapshot.pinStates[comp.id to "d"]?.voltage ?: 0.0
             val vs = snapshot.pinStates[comp.id to "s"]?.voltage ?: 0.0
             abs(vd - vs)
+          }
+          "rgb_led" -> {
+            val vk = snapshot.pinStates[comp.id to "cathode"]?.voltage ?: 0.0
+            listOf("r", "g", "b").maxOfOrNull { pin ->
+              abs((snapshot.pinStates[comp.id to pin]?.voltage ?: vk) - vk)
+            } ?: abs(vDrop)
           }
           else -> abs(vDrop)
         }
@@ -407,7 +439,7 @@ object OverstressAnalyzer {
         StressMetricCheck(
           dimensionLabel =
             when (comp.typeId) {
-              "opamp", "comparator", "timer_555" -> "Supply Voltage"
+              "opamp", "ina_amp", "comparator", "timer_555" -> "Supply Voltage"
               else -> "Voltage Rating"
             },
           measuredValue = vPeakAcross,
@@ -466,6 +498,65 @@ object OverstressAnalyzer {
 
     val worstStatus = checks.maxByOrNull { severityRank(it.status) }?.status ?: StressLevel.UNKNOWN
     val maxRatio = checks.mapNotNull { it.ratio }.maxOrNull()
+    val rTheta = rating.thermalResistanceCPerW
+    val maxTempC = rating.maxJunctionTempC
+    val thermal =
+      if (rTheta != null && maxTempC != null && pInst.isFinite()) {
+        val estTj = ambientTempC + pInst * rTheta
+        val runawayRisk =
+          (comp.typeId in setOf("npn_bjt", "pnp_bjt", "darlington_npn", "vreg_7805", "vreg_7905", "vreg_lm317") && estTj >= maxTempC * 0.92) ||
+            (comp.typeId == "capacitor_electrolytic" && reversed) ||
+            (comp.typeId in setOf("npn_bjt", "pnp_bjt", "darlington_npn") && rating.maxPowerWatts != null && pPeak > rating.maxPowerWatts * 1.1)
+        val tStatus =
+          when {
+            runawayRisk -> ThermalStatus.THERMAL_RUNAWAY_RISK
+            estTj >= maxTempC -> ThermalStatus.OVERHEATING
+            estTj >= ambientTempC + (maxTempC - ambientTempC) * 0.65 -> ThermalStatus.WARM
+            else -> ThermalStatus.NORMAL
+          }
+        val desc =
+          when (tStatus) {
+            ThermalStatus.THERMAL_RUNAWAY_RISK ->
+              "Est. Tj ≈ ${estTj.toInt()} °C (${rating.thermalBasis}). Potential thermal runaway: rising junction temp can increase current/loss."
+            ThermalStatus.OVERHEATING ->
+              "Est. Tj ≈ ${estTj.toInt()} °C exceeds ${maxTempC.toInt()} °C nominal limit (${rating.thermalBasis})."
+            ThermalStatus.WARM ->
+              "Est. Tj ≈ ${estTj.toInt()} °C approaching ${maxTempC.toInt()} °C limit (${rating.thermalBasis})."
+            ThermalStatus.NORMAL ->
+              "Est. Tj ≈ ${estTj.toInt()} °C (steady-state estimate; ${rating.thermalBasis})."
+            ThermalStatus.UNKNOWN -> ""
+          }
+        ThermalAssessment(
+          status = tStatus,
+          ambientTempC = ambientTempC,
+          estimatedTempC = estTj,
+          maxTempC = maxTempC,
+          thermalResistanceCPerW = rTheta,
+          isEstimated = true,
+          explanation = desc,
+        )
+      } else if (comp.typeId == "capacitor_electrolytic" && reversed) {
+        ThermalAssessment(
+          status = ThermalStatus.THERMAL_RUNAWAY_RISK,
+          ambientTempC = ambientTempC,
+          estimatedTempC = null,
+          maxTempC = null,
+          thermalResistanceCPerW = null,
+          isEstimated = false,
+          explanation = "Reverse bias on polarized electrolytic capacitor risks internal heating and venting (no temperature model available).",
+        )
+      } else {
+        ThermalAssessment(
+          status = ThermalStatus.UNKNOWN,
+          ambientTempC = ambientTempC,
+          estimatedTempC = null,
+          maxTempC = null,
+          thermalResistanceCPerW = null,
+          isEstimated = false,
+          explanation = "No package thermal resistance (RθJA) model is defined for this device type.",
+        )
+      }
+
     return ComponentStressReport(
       componentId = comp.id,
       componentLabel = comp.label,
@@ -480,6 +571,7 @@ object OverstressAnalyzer {
       rmsCurrentAmps = iRms,
       polarityReversed = reversed,
       ratingSource = rating.ratingSource,
+      thermal = thermal,
     )
   }
 

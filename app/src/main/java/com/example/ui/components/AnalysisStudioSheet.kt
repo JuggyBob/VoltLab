@@ -1,5 +1,8 @@
 package com.example.ui.components
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -7,11 +10,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -25,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -188,6 +194,7 @@ fun AnalysisStudioContent(
       modifier
         .fillMaxWidth()
         .verticalScroll(rememberScrollState())
+        .animateContentSize(VoltLabMotion.spec(tokens.animationsEnabled, 180))
         .padding(horizontal = 16.dp, vertical = 6.dp),
     verticalArrangement = Arrangement.spacedBy(12.dp),
   ) {
@@ -210,12 +217,29 @@ fun AnalysisStudioContent(
         }
       }
 
-      when (activeTab) {
+      AnimatedContent(
+        targetState = activeTab,
+        transitionSpec = VoltLabMotion.tabTransform(tokens.animationsEnabled),
+        label = "analysis_studio_tab",
+      ) { tab ->
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+      when (tab) {
         AnalysisStudioTab.DC_OP -> {
-          Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text(strings["studio_dc_header"], style = MaterialTheme.typography.labelSmall, color = tokens.textSecondary)
-            Button(onClick = onRunDcOp, shape = RoundedCornerShape(8.dp), modifier = Modifier.testTag("studio_run_dc_btn")) {
-              Text(strings["studio_dc_btn"], style = MaterialTheme.typography.labelMedium)
+          Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+              text = strings["studio_dc_header"],
+              style = MaterialTheme.typography.labelSmall,
+              color = tokens.textSecondary,
+              maxLines = 2,
+              overflow = TextOverflow.Ellipsis,
+              modifier = Modifier.weight(1f),
+            )
+            Button(
+              onClick = onRunDcOp,
+              shape = RoundedCornerShape(8.dp),
+              modifier = Modifier.heightIn(min = 48.dp).testTag("studio_run_dc_btn"),
+            ) {
+              Text(strings["studio_dc_btn"], style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
           }
 
@@ -230,8 +254,15 @@ fun AnalysisStudioContent(
                   val lbl =
                     project.netLabels[netId.toString()]?.let { strings.format("studio_net_label_named", it, netId) }
                       ?: if (netId == 0) strings["studio_net_gnd"] else strings.format("studio_net_generic", netId)
-                  Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(lbl, style = MaterialTheme.typography.bodySmall, color = tokens.textPrimary)
+                  Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                      text = lbl,
+                      style = MaterialTheme.typography.bodySmall,
+                      color = tokens.textPrimary,
+                      maxLines = 1,
+                      overflow = TextOverflow.Ellipsis,
+                      modifier = Modifier.weight(1f),
+                    )
                     Text(UnitFormatter.formatSI(v, "V", 3), style = TabularMonoMedium, color = if (v >= 0) PositiveRailColor else NegativeRailColor)
                   }
                 }
@@ -249,11 +280,19 @@ fun AnalysisStudioContent(
                     modifier =
                       Modifier
                         .fillMaxWidth()
+                        .heightIn(min = 48.dp)
                         .clickable { onHighlightComponent(comp.id) }
                         .padding(vertical = 4.dp),
                   ) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                      Text("${comp.label} ($partTypeName)", style = MaterialTheme.typography.labelLarge, color = tokens.textPrimary)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                      Text(
+                        text = "${comp.label} ($partTypeName)",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = tokens.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                      )
                       Text(
                         text = if ((st?.powerWatts ?: 0.0) < -1e-6) strings.format("studio_comp_sup", UnitFormatter.formatSI(abs(st?.powerWatts ?: 0.0), "W", 2)) else UnitFormatter.formatSI(st?.powerWatts ?: 0.0, "W", 2),
                         style = TabularMonoMedium,
@@ -287,8 +326,8 @@ fun AnalysisStudioContent(
             mutableStateOf(project.simulationSettings.timeStepSec.toString())
           }
           Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(value = durText, onValueChange = { durText = it }, label = { Text(strings["studio_trans_dur"]) }, singleLine = true, modifier = Modifier.weight(1f))
-            OutlinedTextField(value = dtText, onValueChange = { dtText = it }, label = { Text(strings["studio_trans_dt"]) }, singleLine = true, modifier = Modifier.weight(1f))
+            OutlinedTextField(value = durText, onValueChange = { durText = it }, label = { Text(strings["studio_trans_dur"], maxLines = 1, overflow = TextOverflow.Ellipsis) }, singleLine = true, modifier = Modifier.weight(1f))
+            OutlinedTextField(value = dtText, onValueChange = { dtText = it }, label = { Text(strings["studio_trans_dt"], maxLines = 1, overflow = TextOverflow.Ellipsis) }, singleLine = true, modifier = Modifier.weight(1f))
           }
           Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
@@ -401,10 +440,22 @@ fun AnalysisStudioContent(
           var ptsText by remember(project.id, project.simulationSettings) {
             mutableStateOf(project.simulationSettings.acPointsPerDecade.toString())
           }
-          Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(value = fStartText, onValueChange = { fStartText = it }, label = { Text(strings["studio_ac_start"]) }, singleLine = true, modifier = Modifier.weight(1f))
-            OutlinedTextField(value = fStopText, onValueChange = { fStopText = it }, label = { Text(strings["studio_ac_stop"]) }, singleLine = true, modifier = Modifier.weight(1f))
-            OutlinedTextField(value = ptsText, onValueChange = { ptsText = it }, label = { Text(strings["studio_ac_ppd"]) }, singleLine = true, modifier = Modifier.weight(0.8f))
+          BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            if (maxWidth < 370.dp) {
+              Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                  OutlinedTextField(value = fStartText, onValueChange = { fStartText = it }, label = { Text(strings["studio_ac_start"], maxLines = 1, overflow = TextOverflow.Ellipsis) }, singleLine = true, modifier = Modifier.weight(1f))
+                  OutlinedTextField(value = fStopText, onValueChange = { fStopText = it }, label = { Text(strings["studio_ac_stop"], maxLines = 1, overflow = TextOverflow.Ellipsis) }, singleLine = true, modifier = Modifier.weight(1f))
+                }
+                OutlinedTextField(value = ptsText, onValueChange = { ptsText = it }, label = { Text(strings["studio_ac_ppd"], maxLines = 1, overflow = TextOverflow.Ellipsis) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+              }
+            } else {
+              Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(value = fStartText, onValueChange = { fStartText = it }, label = { Text(strings["studio_ac_start"], maxLines = 1, overflow = TextOverflow.Ellipsis) }, singleLine = true, modifier = Modifier.weight(1f))
+                OutlinedTextField(value = fStopText, onValueChange = { fStopText = it }, label = { Text(strings["studio_ac_stop"], maxLines = 1, overflow = TextOverflow.Ellipsis) }, singleLine = true, modifier = Modifier.weight(1f))
+                OutlinedTextField(value = ptsText, onValueChange = { ptsText = it }, label = { Text(strings["studio_ac_ppd"], maxLines = 1, overflow = TextOverflow.Ellipsis) }, singleLine = true, modifier = Modifier.weight(0.85f))
+              }
+            }
           }
           Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
@@ -567,10 +618,22 @@ fun AnalysisStudioContent(
                 VoltLabFilterChip(selected = i == selIdx, label = "${c.label}.${param.key}", onClick = { selIdx = i })
               }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-              OutlinedTextField(value = startText, onValueChange = { startText = it }, label = { Text(strings["studio_sweep_start"]) }, singleLine = true, modifier = Modifier.weight(1f))
-              OutlinedTextField(value = stopText, onValueChange = { stopText = it }, label = { Text(strings["studio_sweep_stop"]) }, singleLine = true, modifier = Modifier.weight(1f))
-              OutlinedTextField(value = stepsText, onValueChange = { stepsText = it }, label = { Text(strings["studio_sweep_steps"]) }, singleLine = true, modifier = Modifier.weight(0.7f))
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+              if (maxWidth < 370.dp) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                  Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(value = startText, onValueChange = { startText = it }, label = { Text(strings["studio_sweep_start"], maxLines = 1, overflow = TextOverflow.Ellipsis) }, singleLine = true, modifier = Modifier.weight(1f))
+                    OutlinedTextField(value = stopText, onValueChange = { stopText = it }, label = { Text(strings["studio_sweep_stop"], maxLines = 1, overflow = TextOverflow.Ellipsis) }, singleLine = true, modifier = Modifier.weight(1f))
+                  }
+                  OutlinedTextField(value = stepsText, onValueChange = { stepsText = it }, label = { Text(strings["studio_sweep_steps"], maxLines = 1, overflow = TextOverflow.Ellipsis) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                }
+              } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                  OutlinedTextField(value = startText, onValueChange = { startText = it }, label = { Text(strings["studio_sweep_start"], maxLines = 1, overflow = TextOverflow.Ellipsis) }, singleLine = true, modifier = Modifier.weight(1f))
+                  OutlinedTextField(value = stopText, onValueChange = { stopText = it }, label = { Text(strings["studio_sweep_stop"], maxLines = 1, overflow = TextOverflow.Ellipsis) }, singleLine = true, modifier = Modifier.weight(1f))
+                  OutlinedTextField(value = stepsText, onValueChange = { stepsText = it }, label = { Text(strings["studio_sweep_steps"], maxLines = 1, overflow = TextOverflow.Ellipsis) }, singleLine = true, modifier = Modifier.weight(0.8f))
+                }
+              }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
               VoltLabFilterChip(selected = !logScale, label = strings["studio_sweep_linear"], onClick = { logScale = false })
@@ -646,9 +709,9 @@ fun AnalysisStudioContent(
                 Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                   Text(strings.format("studio_sweep_table", parameterSweepLabel), style = MaterialTheme.typography.labelSmall, color = tokens.textSecondary)
                   parameterSweepPoints.take(15).forEach { pt ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                      Text(UnitFormatter.formatSI(pt.paramValue, "", 2), style = TabularMonoMedium, color = tokens.textPrimary)
-                      Text("Vout=${UnitFormatter.formatSI(pt.outputVoltage, "V", 2)}  I=${UnitFormatter.formatSI(pt.outputCurrent, "A", 2)}", style = MaterialTheme.typography.labelSmall, color = Channel1Color)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                      Text(UnitFormatter.formatSI(pt.paramValue, "", 2), style = TabularMonoMedium, color = tokens.textPrimary, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                      Text("Vout=${UnitFormatter.formatSI(pt.outputVoltage, "V", 2)}  I=${UnitFormatter.formatSI(pt.outputCurrent, "A", 2)}", style = MaterialTheme.typography.labelSmall, color = Channel1Color, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                   }
                 }
@@ -729,25 +792,26 @@ fun AnalysisStudioContent(
                   }
                 }
               }
-              Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(
-                  value = seedText,
-                  onValueChange = { txt ->
-                    seedText = txt
-                    txt.toLongOrNull()?.let { sd -> onUpdateMonteCarloConfig { it.copy(seed = sd) } }
-                  },
-                  label = { Text(strings["mc_seed_label"]) },
-                  singleLine = true,
-                  modifier = Modifier.weight(1f),
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                  listOf<Double?>(null, 1.0, 5.0, 10.0).forEach { pct ->
-                    VoltLabFilterChip(
-                      selected = monteCarloConfig.globalToleranceOverridePercent == pct,
-                      label = if (pct == null) strings["mc_tol_part"] else "±${pct.toInt()}%",
-                      onClick = { onUpdateMonteCarloConfig { it.copy(globalToleranceOverridePercent = pct) } },
-                    )
-                  }
+              OutlinedTextField(
+                value = seedText,
+                onValueChange = { txt ->
+                  seedText = txt
+                  txt.toLongOrNull()?.let { sd -> onUpdateMonteCarloConfig { it.copy(seed = sd) } }
+                },
+                label = { Text(strings["mc_seed_label"], maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+              )
+              Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+              ) {
+                listOf<Double?>(null, 1.0, 5.0, 10.0).forEach { pct ->
+                  VoltLabFilterChip(
+                    selected = monteCarloConfig.globalToleranceOverridePercent == pct,
+                    label = if (pct == null) strings["mc_tol_part"] else "±${pct.toInt()}%",
+                    onClick = { onUpdateMonteCarloConfig { it.copy(globalToleranceOverridePercent = pct) } },
+                  )
                 }
               }
               if (tolerableComps.isNotEmpty()) {
@@ -930,8 +994,8 @@ fun AnalysisStudioContent(
                     containerColor = tokens.surfaceMuted,
                   ) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                      Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text(rep.componentLabel, style = MaterialTheme.typography.titleSmall, color = tokens.textPrimary)
+                      Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(rep.componentLabel, style = MaterialTheme.typography.titleSmall, color = tokens.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                         Text(
                           text = when (rep.overallStatus) {
                             StressLevel.EXCEEDING -> "! ${strings["stress_exceeding"]}"
@@ -941,6 +1005,7 @@ fun AnalysisStudioContent(
                           },
                           style = MaterialTheme.typography.labelMedium,
                           color = accent,
+                          maxLines = 1,
                         )
                       }
                       rep.checks.forEach { chk ->
@@ -951,8 +1016,13 @@ fun AnalysisStudioContent(
                           color = tokens.textSecondary,
                         )
                         chk.ratio?.let { r ->
+                          val animRatio by animateFloatAsState(
+                            targetValue = r.toFloat().coerceIn(0f, 1f),
+                            animationSpec = VoltLabMotion.spec(tokens.animationsEnabled, 260),
+                            label = "overstress_ratio_${rep.componentId}_${chk.dimensionLabel}",
+                          )
                           LinearProgressIndicator(
-                            progress = { r.toFloat().coerceIn(0f, 1f) },
+                            progress = { animRatio },
                             color = accent,
                             modifier = Modifier.fillMaxWidth(),
                           )
@@ -1046,6 +1116,8 @@ fun AnalysisStudioContent(
               }
             }
           }
+        }
+      }
         }
       }
 

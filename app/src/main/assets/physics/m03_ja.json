@@ -1,0 +1,1763 @@
+{
+  "language": "ja",
+  "moduleId": "phys_m03",
+  "moduleNumber": 3,
+  "lessons": [
+    {
+      "id": "phys_m03_l01",
+      "moduleId": "phys_m03",
+      "moduleNumber": 3,
+      "orderInModule": 1,
+      "globalNumber": 21,
+      "title": "導体間の電界と電荷蓄積",
+      "summary": "Why separated conductors hold equal and opposite charge, surface charge density, and field confinement.",
+      "durationMinutes": 8,
+      "objectives": [
+        "Explain why excess charge resides on the surface of electrostatic conductors.",
+        "Relate surface charge density σ = Q/A to electric field E = σ/(ε₀ε_r) between plates.",
+        "Distinguish stored energy from net charge (net charge of a capacitor is always zero)."
+      ],
+      "physicalExplanation": [
+        "When a voltage source connects across two insulated metal plates, electrons move out of one plate and accumulate on the other until the opposing electric field between them balances the source voltage. Because charge is conserved, the two plates always carry equal and opposite charges ($+Q$ and $-Q$): total *net* charge remains zero.",
+        "Inside an ideal static conductor, free charges rearrange to keep the interior electric field strictly zero. All excess charge rests on the facing inner surfaces, creating a remarkably uniform electric field $E = V/d$ confined mostly between the plates.",
+        "By Gauss's law, the surface charge density $\\sigma = Q/A$ fixes the field strength: $E = \\sigma/(\\varepsilon_0\\varepsilon_r)$. Bringing plates closer raises the field for the same charge, letting more charge accumulate for a given voltage."
+      ],
+      "assumptions": [
+        "Uniform field holds when plate width is much larger than gap distance $d$.",
+        "Real capacitors exhibit slight outward fringing fields at plate edges."
+      ],
+      "realWorldExamples": [
+        "Touchscreen glass electrodes form tiny fringing-field capacitors whose capacitance shifts when a finger approaches.",
+        "High-voltage lab spheres use smooth large-radius surfaces to avoid concentrating charge and arcing."
+      ],
+      "formulas": [
+        {
+          "title": "Gauss's Law Between Parallel Plates",
+          "latex": "$$E = \\frac{\\sigma}{\\varepsilon_0 \\varepsilon_r} = \\frac{Q}{\\varepsilon_0 \\varepsilon_r A}$$",
+          "explanation": "Uniform electric field inside a parallel-plate gap filled with dielectric $\\varepsilon_r$.",
+          "variables": [
+            {
+              "symbol": "E",
+              "meaning": "Electric field",
+              "unit": "V/m"
+            },
+            {
+              "symbol": "\\sigma",
+              "meaning": "Surface charge density",
+              "unit": "C/m²"
+            },
+            {
+              "symbol": "\\varepsilon_0",
+              "meaning": "Vacuum permittivity",
+              "unit": "F/m"
+            },
+            {
+              "symbol": "\\varepsilon_r",
+              "meaning": "Relative permittivity",
+              "unit": "—"
+            }
+          ],
+          "derivation": [
+            "Apply Gauss's law over a pillbox cutting one inner plate face: $\\Phi_E = EA = Q/\\varepsilon$."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Surface Charge Density on a 100 cm² Plate",
+        "problem": "A $12\\text{ V}$ supply charges a parallel-plate capacitor ($A=100\\text{ cm}^2$, $d=1.0\\text{ mm}$, $\\varepsilon_r=4.0$). Find $C$, $Q$, and $E$.",
+        "steps": [
+          "Convert: $A = 0.01\\text{ m}^2$, $d = 0.001\\text{ m}$.",
+          "Capacitance: $C = \\varepsilon_0 \\varepsilon_r A / d = 354.2\\text{ pF}$.",
+          "Charge: $Q = C V = 4.25\\text{ nC}$; Field: $E = 12 / 0.001 = 12\\text{ kV/m}$."
+        ],
+        "result": "C = 354.2 pF, Q = 4.25 nC, E = 12 kV/m",
+        "interpretation": "Notice the capacitor stores zero *net* charge—it separates $+Q$ and $-Q$."
+      },
+      "misconceptions": [
+        "Misconception: A charged capacitor stores net extra electrons overall. Correction: Electrons leave one plate and enter the other, keeping total charge zero.",
+        "Misconception: Electric fields pass freely through solid static metal. Correction: Mobile charges cancel static interior fields completely (Faraday shielding)."
+      ],
+      "takeaways": [
+        "Capacitors store separated equal and opposite charges $+Q$ and $-Q$.",
+        "Static excess charge stays on conductor surfaces; interior $\\vec{E} = 0$.",
+        "Uniform gap field obeys $E = V/d = Q/(\\varepsilon A)$."
+      ],
+      "demo": {
+        "demoId": "model_capacitor_field",
+        "mode": "CONCEPTUAL_MODEL",
+        "title": "導体間の電界と電荷蓄積",
+        "caption": "Vary voltage V, plate area A, and gap d to see electric field E and stored charge Q update.",
+        "assumptionNote": "Ideal parallel-plate model ignores fringing fields outside the plate edges.",
+        "params": [
+          {
+            "key": "v",
+            "label": "電圧 V",
+            "unit": "V",
+            "min": 1.0,
+            "max": 50.0,
+            "defaultValue": 12.0,
+            "step": 1.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "area_cm2",
+            "label": "面積 A",
+            "unit": "cm²",
+            "min": 10.0,
+            "max": 500.0,
+            "defaultValue": 100.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "d_mm",
+            "label": "間隔 d",
+            "unit": "mm",
+            "min": 0.2,
+            "max": 5.0,
+            "defaultValue": 1.0,
+            "step": 0.1,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "er",
+            "label": "比誘電率 ε_r",
+            "unit": "",
+            "min": 1.0,
+            "max": 12.0,
+            "defaultValue": 4.0,
+            "step": 0.5,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m03_l01_q1",
+          "type": "MCQ",
+          "prompt": "What is the NET total electric charge on a fully charged 100 µF capacitor holding 1 mC on its positive plate?",
+          "options": [
+            "+2 mC",
+            "+1 mC",
+            "0 C",
+            "-1 mC"
+          ],
+          "correctIndex": 2,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "One plate holds $+1\\text{ mC}$ and the other holds $-1\\text{ mC}$; their sum is zero."
+        },
+        {
+          "id": "phys_m03_l01_q2",
+          "type": "NUMERIC",
+          "prompt": "What is the electric field (in V/m) between two plates 0.5 mm apart charged to 25 V?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 50000.0,
+          "numericUnit": "V/m",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$E = 25 / 0.0005 = 50{,}000\\text{ V/m}$."
+        },
+        {
+          "id": "phys_m03_l01_q3",
+          "type": "FORMULA",
+          "prompt": "Which law directly links enclosed charge to the electric flux exiting a closed surface?",
+          "options": [
+            "Ampère's law",
+            "Gauss's law",
+            "Ohm's law",
+            "Lenz's law"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Gauss's law relates electric flux $\\oint \\vec{E}\\cdot d\\vec{A} = Q_{\\text{enc}}/\\varepsilon_0$."
+        }
+      ]
+    },
+    {
+      "id": "phys_m03_l02",
+      "moduleId": "phys_m03",
+      "moduleNumber": 3,
+      "orderInModule": 2,
+      "globalNumber": 22,
+      "title": "静電容量と誘電体の物理",
+      "summary": "Why $C = Q/V$ depends purely on geometry and dielectric polarization—never on applied voltage (in linear dielectrics).",
+      "durationMinutes": 8,
+      "objectives": [
+        "Define capacitance $C = Q/V$ in farads and calculate parallel-plate geometry.",
+        "Explain physically how dielectric dipole alignment lowers internal electric field and raises $C$.",
+        "Describe dielectric breakdown strength and why real capacitors carry voltage ratings."
+      ],
+      "physicalExplanation": [
+        "Capacitance measures how much charge separation a geometry achieves per volt: $C = Q/V$ ($1\\text{ F} = 1\\text{ C/V}$). Placing an insulating **dielectric** (plastic film, ceramic, oxide) between the plates boosts capacitance by a factor $\\varepsilon_r$—the relative permittivity.",
+        "Physically, the external electric field stretches and aligns microscopic dipoles inside the dielectric. Bound positive surface charge appears near the negative plate and vice versa, partially **canceling** the field inside the gap. For a fixed charge $Q$, lower $E$ means lower voltage $V$, so $C = Q/V$ rises by $\\varepsilon_r$.",
+        "Every dielectric has a maximum safe field—its **dielectric strength** (e.g., $\\sim 3\\text{ kV/mm}$ for air, $\\sim 200\\text{ kV/mm}$ for Mylar). Exceeding it rips electrons free from molecules, causing permanent arcing or puncture."
+      ],
+      "assumptions": [
+        "Class-II MLCC ceramics (X7R, Y5V) lose substantial effective capacitance under high DC bias because ferroelectric domains saturate.",
+        "Electrolytic capacitors achieve huge $C$ by growing an ultra-thin nanometer-scale oxide layer ($d \\to$ tiny) and etching foil for vast surface area $A$."
+      ],
+      "realWorldExamples": [
+        "Aluminum electrolytic capacitors pack thousands of microfarads into thumb-sized cans via ultra-thin $\\text{Al}_2\\text{O}_3$ dielectric.",
+        "Air-gap variable capacitors tune analog radios by changing overlapping plate area $A$."
+      ],
+      "formulas": [
+        {
+          "title": "Parallel-Plate Capacitance",
+          "latex": "$$C = \\varepsilon_0 \\varepsilon_r \\frac{A}{d}$$",
+          "explanation": "Capacitance determined purely by area, plate spacing, and dielectric permittivity.",
+          "variables": [
+            {
+              "symbol": "C",
+              "meaning": "Capacitance",
+              "unit": "F"
+            },
+            {
+              "symbol": "A",
+              "meaning": "Overlapping plate area",
+              "unit": "m²"
+            },
+            {
+              "symbol": "d",
+              "meaning": "Dielectric thickness",
+              "unit": "m"
+            }
+          ],
+          "derivation": [
+            "Combine $E = Q/(\\varepsilon A)$ with $V = Ed$ to get $V = Qd/(\\varepsilon A)$, so $C = Q/V = \\varepsilon A/d$."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Effect of Halving Spacing and Adding Glass",
+        "problem": "An air capacitor ($\\varepsilon_r = 1$) has $C_0 = 50\\text{ pF}$. If plate spacing is halved and glass ($\\varepsilon_r = 6$) fills the gap, what is $C$?",
+        "steps": [
+          "Halving $d$ doubles capacitance: $2 \\times 50 = 100\\text{ pF}$.",
+          "Inserting glass multiplies by $\\varepsilon_r = 6$: $6 \\times 100 = 600\\text{ pF}$."
+        ],
+        "result": "C = 600 pF (12× increase)",
+        "interpretation": "Higher $\\varepsilon_r$ and thinner $d$ both dramatically increase charge storage per volt."
+      },
+      "misconceptions": [
+        "Misconception: A capacitor's capacitance increases when you apply more voltage. Correction: In ideal linear capacitors $C$ is fixed; $Q$ increases proportionally with $V$.",
+        "Misconception: Dielectrics only prevent plates from touching. Correction: They actively polarize to raise $C$ and usually resist much higher fields than air."
+      ],
+      "takeaways": [
+        "Capacitance $C = Q/V$ scales as $\\varepsilon_0\\varepsilon_r A/d$.",
+        "Dielectric polarization weakens the internal field, raising capacitance by $\\varepsilon_r$.",
+        "Voltage ratings protect the thin dielectric from electrical breakdown."
+      ],
+      "demo": {
+        "demoId": "model_capacitor_field",
+        "mode": "CONCEPTUAL_MODEL",
+        "title": "静電容量と誘電体の物理",
+        "caption": "Increase relative permittivity ε_r from 1 (air) to 12 to watch capacitance C and charge Q multiply directly.",
+        "assumptionNote": "Linear isotropic dielectric model; excludes voltage-dependent derating seen in Class-II ceramics.",
+        "params": [
+          {
+            "key": "v",
+            "label": "電圧 V",
+            "unit": "V",
+            "min": 1.0,
+            "max": 50.0,
+            "defaultValue": 12.0,
+            "step": 1.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "area_cm2",
+            "label": "面積 A",
+            "unit": "cm²",
+            "min": 10.0,
+            "max": 500.0,
+            "defaultValue": 100.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "d_mm",
+            "label": "間隔 d",
+            "unit": "mm",
+            "min": 0.2,
+            "max": 5.0,
+            "defaultValue": 1.0,
+            "step": 0.1,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "er",
+            "label": "比誘電率 ε_r",
+            "unit": "",
+            "min": 1.0,
+            "max": 12.0,
+            "defaultValue": 4.0,
+            "step": 0.5,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m03_l02_q1",
+          "type": "NUMERIC",
+          "prompt": "How many millicoulombs of charge sit on a 220 µF capacitor charged to 10 V?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 2.2,
+          "numericUnit": "mC",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$Q = CV = 220\\times 10^{-6} \\times 10 = 2.2\\times 10^{-3}\\text{ C} = 2.2\\text{ mC}$."
+        },
+        {
+          "id": "phys_m03_l02_q2",
+          "type": "PREDICT",
+          "prompt": "Inserting a dielectric with ε_r = 5 into an isolated charged capacitor (fixed Q) causes its voltage to:",
+          "options": [
+            "Increase 5×",
+            "Drop to 1/5",
+            "Stay identical",
+            "Drop to zero"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Polarization cancels part of the internal field; $V = Q/C$ shrinks by $5\\times$."
+        },
+        {
+          "id": "phys_m03_l02_q3",
+          "type": "MCQ",
+          "prompt": "Which design change produces the LARGEST capacitance increase?",
+          "options": [
+            "Halving plate area A",
+            "Doubling gap d",
+            "Halving gap d AND doubling area A",
+            "Raising source voltage"
+          ],
+          "correctIndex": 2,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$C \\propto A/d$ increases by $2/(1/2) = 4\\times$."
+        }
+      ]
+    },
+    {
+      "id": "phys_m03_l03",
+      "moduleId": "phys_m03",
+      "moduleNumber": 3,
+      "orderInModule": 3,
+      "globalNumber": 23,
+      "title": "コンデンサの電流–電圧特性",
+      "summary": "Why $i = C\\,dv/dt$: instantaneous charge rate, why ideal capacitors resist sudden voltage jumps, and DC blocking.",
+      "durationMinutes": 8,
+      "objectives": [
+        "Derive $i(t) = C\\,dv/dt$ from $q = Cv$ and $i = dq/dt$.",
+        "Explain why capacitor voltage cannot jump instantaneously with finite current.",
+        "Predict steady-state DC open-circuit behavior ($dv/dt = 0 \\implies i = 0$)."
+      ],
+      "physicalExplanation": [
+        "Differentiating $q(t) = C v(t)$ with respect to time gives the fundamental circuit law of a capacitor: $i(t) = C\\frac{dv}{dt}$. Notice that current is proportional to the **rate of change** of voltage—not the voltage value itself.",
+        "This explains two hallmark behaviors: at DC steady state, voltage stops changing ($dv/dt = 0$), so an ideal capacitor conducts **zero current** (behaving like an open circuit). Conversely, changing voltage instantaneously ($dv/dt \\to \\infty$) would demand infinite current, so real capacitor voltage is always continuous.",
+        "In integral form, $v(t) = v(t_0) + \\frac{1}{C}\\int_{t_0}^{t} i(\\tau)\\,d\\tau$: a capacitor physically integrates current over time, turning its voltage into a memory of accumulated charge."
+      ],
+      "assumptions": [
+        "Assumes constant $C$ and finite series resistance limiting peak inrush current.",
+        "Connecting a charged ideal capacitor directly across an ideal wire creates an undefined $i \\to \\infty$ surge in theory (limited by ESR and inductance in reality)."
+      ],
+      "realWorldExamples": [
+        "AC coupling capacitors block unwanted DC bias while passing changing audio waveforms effortlessly.",
+        "Linear ramp generators feed a constant current source $I$ into a capacitor so voltage rises at a constant slope $I/C$."
+      ],
+      "formulas": [
+        {
+          "title": "Capacitor V–I Law",
+          "latex": "$$i(t) = C\\frac{dv(t)}{dt}$$",
+          "explanation": "Current entering a capacitor is proportional to how rapidly its voltage changes.",
+          "variables": [
+            {
+              "symbol": "i(t)",
+              "meaning": "Instantaneous current",
+              "unit": "A"
+            },
+            {
+              "symbol": "C",
+              "meaning": "Capacitance",
+              "unit": "F"
+            },
+            {
+              "symbol": "dv/dt",
+              "meaning": "Voltage slew rate",
+              "unit": "V/s"
+            }
+          ],
+          "derivation": [
+            "From $q = Cv$, differentiate both sides assuming constant $C$."
+          ]
+        },
+        {
+          "title": "Integral Form",
+          "latex": "$$v(t) = v(t_0) + \\frac{1}{C}\\int_{t_0}^t i(\\tau)\\,d\\tau$$",
+          "explanation": "Current accumulation builds capacitor voltage smoothly over time.",
+          "variables": [
+            {
+              "symbol": "v(t_0)",
+              "meaning": "Initial voltage at $t_0$",
+              "unit": "V"
+            }
+          ],
+          "derivation": [
+            "Constant charging current $I$ creates a linear voltage ramp $\\Delta v = (I/C)\\Delta t$."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Charging Ramp Rate",
+        "problem": "A constant current of $2.0\\text{ mA}$ charges a $100\\text{ µF}$ capacitor starting from $0\\text{ V}$. What is the voltage after $0.25\\text{ s}$?",
+        "steps": [
+          "Slew rate: $dv/dt = I/C = 0.002 / 100\\times 10^{-6} = 20\\text{ V/s}$.",
+          "Voltage after $0.25\\text{ s}$: $V = 20 \\times 0.25 = 5.0\\text{ V}$."
+        ],
+        "result": "V = 5.0 V (slope = 20 V/s)",
+        "interpretation": "Because current is steady, capacitor voltage climbs in a perfectly straight line."
+      },
+      "misconceptions": [
+        "Misconception: Electrons physically jump across the insulator inside a capacitor. Correction: Current flows in the external wires charging opposite plates; inside the gap, a changing electric field forms Maxwell's displacement current.",
+        "Misconception: Higher capacitor voltage always means higher capacitor current. Correction: Current depends strictly on *slope* $dv/dt$; a capacitor at 100 V steady DC carries 0 A."
+      ],
+      "takeaways": [
+        "Capacitor current obeys $i = C\\,dv/dt$.",
+        "Voltage across a capacitor cannot change instantaneously under finite current.",
+        "At steady DC, an ideal capacitor behaves like an open circuit."
+      ],
+      "demo": {
+        "demoId": "sim_rc_transient",
+        "mode": "LIVE_SIMULATOR",
+        "title": "コンデンサの電流–電圧特性",
+        "caption": "Observe how capacitor voltage V_C rises smoothly while charging current V_R/R decays toward zero.",
+        "assumptionNote": "Real transient simulation using VoltLab's MNA solver with an ideal linear capacitor.",
+        "params": [
+          {
+            "key": "v",
+            "label": "電圧 V",
+            "unit": "V",
+            "min": 1.0,
+            "max": 20.0,
+            "defaultValue": 5.0,
+            "step": 0.5,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "r",
+            "label": "抵抗 R",
+            "unit": "Ω",
+            "min": 100.0,
+            "max": 10000.0,
+            "defaultValue": 1000.0,
+            "step": 100.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "c_uf",
+            "label": "静電容量 C",
+            "unit": "µF",
+            "min": 1.0,
+            "max": 100.0,
+            "defaultValue": 10.0,
+            "step": 1.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m03_l03_q1",
+          "type": "NUMERIC",
+          "prompt": "What current (in mA) flows into a 10 µF capacitor if its voltage rises at 500 V/s?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 5.0,
+          "numericUnit": "mA",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$i = C\\,dv/dt = 10\\times 10^{-6} \\times 500 = 0.005\\text{ A} = 5.0\\text{ mA}$."
+        },
+        {
+          "id": "phys_m03_l03_q2",
+          "type": "MCQ",
+          "prompt": "At steady-state DC (constant voltage), an ideal capacitor behaves as:",
+          "options": [
+            "A short circuit",
+            "An open circuit",
+            "A 1 Ω resistor",
+            "A battery"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "With constant voltage, $dv/dt = 0$, so $i = 0$."
+        },
+        {
+          "id": "phys_m03_l03_q3",
+          "type": "PREDICT",
+          "prompt": "Which input waveform produces a constant square-wave current when applied directly across an ideal capacitor?",
+          "options": [
+            "DC step",
+            "Triangle wave (constant slopes)",
+            "Constant zero",
+            "Pure sine wave"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "The derivative of linear up/down triangle ramps is a positive/negative constant square wave."
+        }
+      ]
+    },
+    {
+      "id": "phys_m03_l04",
+      "moduleId": "phys_m03",
+      "moduleNumber": 3,
+      "orderInModule": 4,
+      "globalNumber": 24,
+      "title": "コンデンサに蓄えられるエネルギー",
+      "summary": "Why $U = \\tfrac{1}{2}CV^2$ has a factor of ½, energy density in the electric field, and supercapacitor comparisons.",
+      "durationMinutes": 8,
+      "objectives": [
+        "Derive $U = \\tfrac{1}{2}CV^2$ by integrating incremental charging work $v\\,dq$.",
+        "Interpret electric field energy density $u_E = \\tfrac{1}{2}\\varepsilon E^2$.",
+        "Explain why charging a capacitor from a constant voltage through any resistor always loses 50% as heat."
+      ],
+      "physicalExplanation": [
+        "Moving the very first bit of charge onto an uncharged capacitor requires zero work, while moving the last bit requires pushing against the full voltage $V$. Averaging from $0$ to $V$ gives the factor of $\\tfrac{1}{2}$: total stored energy is $U = \\tfrac{1}{2}QV = \\tfrac{1}{2}CV^2$.",
+        "Where is this energy physically stored? **Inside the electric field** between the plates, with volume density $u_E = \\tfrac{1}{2}\\varepsilon_0\\varepsilon_r E^2\\text{ (J/m}^3\\text{)}$. That is why maximizing breakdown field $E$ drives compact energy storage.",
+        "Remarkably, when charging an empty capacitor to voltage $V$ from a constant DC supply through a resistor $R$, the supply delivers $Q V = C V^2$ of energy—yet the capacitor stores only $\\tfrac{1}{2}CV^2$. Exactly **half** turns into heat in $R$, independent of $R$'s value!"
+      ],
+      "assumptions": [
+        "The 50% charging loss applies specifically to charging from a *constant* voltage source through resistance; switching/inductive chargers recover nearly all energy.",
+        "Linear dielectric assumption holds when $\\varepsilon$ is independent of $E$."
+      ],
+      "realWorldExamples": [
+        "Camera flashes charge a small electrolytic capacitor slowly from AA cells and dump its stored energy in milliseconds for a brilliant pulse.",
+        "Supercapacitors reach tens of farads using nanoscale double-layer spacing, bridging capacitors and batteries for regenerative braking."
+      ],
+      "formulas": [
+        {
+          "title": "Capacitor Stored Energy",
+          "latex": "$$U = \\frac{1}{2}CV^2 = \\frac{Q^2}{2C} = \\frac{1}{2}QV$$",
+          "explanation": "Total electrostatic potential energy held inside a charged capacitor.",
+          "variables": [
+            {
+              "symbol": "U",
+              "meaning": "Stored energy",
+              "unit": "J"
+            },
+            {
+              "symbol": "C",
+              "meaning": "Capacitance",
+              "unit": "F"
+            },
+            {
+              "symbol": "V",
+              "meaning": "Voltage",
+              "unit": "V"
+            }
+          ],
+          "derivation": [
+            "$U = \\int_0^Q v\\,dq = \\int_0^Q (q/C)\\,dq = Q^2/(2C) = \\tfrac{1}{2}CV^2$."
+          ]
+        },
+        {
+          "title": "Electric Field Energy Density",
+          "latex": "$$u_E = \\frac{1}{2}\\varepsilon_0 \\varepsilon_r E^2$$",
+          "explanation": "Energy stored per cubic meter of electric field.",
+          "variables": [
+            {
+              "symbol": "u_E",
+              "meaning": "Energy density",
+              "unit": "J/m³"
+            }
+          ],
+          "derivation": [
+            "Divide $\\tfrac{1}{2}(\\varepsilon A/d)(Ed)^2$ by plate volume $A\\cdot d$."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Energy in a 470 µF Power Supply Filter Cap",
+        "problem": "A $470\\text{ µF}$ capacitor is charged to $25\\text{ V}$. Find its stored energy and the heat wasted if charged directly from a $25\\text{ V}$ supply via a resistor.",
+        "steps": [
+          "Energy: $U = 0.5 \\times 470\\times 10^{-6} \\times 25^2 = 0.1469\\text{ J}$.",
+          "Supply work: $CV^2 = 0.2938\\text{ J}$, so resistor heat $= 0.1469\\text{ J}$ (50%)."
+        ],
+        "result": "U = 146.9 mJ (plus 146.9 mJ lost as heat)",
+        "interpretation": "Changing $R$ changes *how fast* heat is released, not the total joules lost."
+      },
+      "misconceptions": [
+        "Misconception: A bigger series resistor wastes more total energy when charging a capacitor. Correction: Total heat is always $\\tfrac{1}{2}CV^2$, regardless of $R$.",
+        "Misconception: Discharging a capacitor by shorting it makes energy vanish safely. Correction: It dumps $\\tfrac{1}{2}CV^2$ violently into the spark and tiny wire resistance."
+      ],
+      "takeaways": [
+        "Stored energy grows quadratically with voltage: $U = \\tfrac{1}{2}CV^2$.",
+        "Energy resides physically in the electric field ($u_E = \\tfrac{1}{2}\\varepsilon E^2$).",
+        "Constant-voltage RC charging always dissipates exactly half of supply energy as heat."
+      ],
+      "demo": {
+        "demoId": "model_capacitor_field",
+        "mode": "CONCEPTUAL_MODEL",
+        "title": "コンデンサに蓄えられるエネルギー",
+        "caption": "Increase voltage V to see stored energy U climb quadratically (4× energy at 2× voltage).",
+        "assumptionNote": "Ideal linear dielectric energy model; neglects leakage loss over long storage times.",
+        "params": [
+          {
+            "key": "v",
+            "label": "電圧 V",
+            "unit": "V",
+            "min": 1.0,
+            "max": 50.0,
+            "defaultValue": 12.0,
+            "step": 1.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "area_cm2",
+            "label": "面積 A",
+            "unit": "cm²",
+            "min": 10.0,
+            "max": 500.0,
+            "defaultValue": 100.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "d_mm",
+            "label": "間隔 d",
+            "unit": "mm",
+            "min": 0.2,
+            "max": 5.0,
+            "defaultValue": 1.0,
+            "step": 0.1,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "er",
+            "label": "比誘電率 ε_r",
+            "unit": "",
+            "min": 1.0,
+            "max": 12.0,
+            "defaultValue": 4.0,
+            "step": 0.5,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m03_l04_q1",
+          "type": "NUMERIC",
+          "prompt": "How many millijoules are stored in a 100 µF capacitor charged to 20 V?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 20.0,
+          "numericUnit": "mJ",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$U = 0.5 \\times 100\\times 10^{-6} \\times 400 = 0.020\\text{ J} = 20\\text{ mJ}$."
+        },
+        {
+          "id": "phys_m03_l04_q2",
+          "type": "PREDICT",
+          "prompt": "When you double the voltage across a capacitor, its stored energy becomes:",
+          "options": [
+            "2×",
+            "4×",
+            "1/2×",
+            "Unchanged"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Because $U \\propto V^2$, doubling $V$ quadruples stored energy."
+        },
+        {
+          "id": "phys_m03_l04_q3",
+          "type": "MCQ",
+          "prompt": "How much total energy is dissipated as heat in R when charging an empty 10 µF cap to 10 V from a 10 V DC battery through a resistor?",
+          "options": [
+            "0.25 mJ",
+            "0.50 mJ",
+            "1.0 mJ",
+            "Depends on R"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Resistor heat always equals $\\tfrac{1}{2}CV^2 = 0.5 \\times 10\\text{ µF} \\times 100 = 0.50\\text{ mJ}$, independent of $R$."
+        }
+      ]
+    },
+    {
+      "id": "phys_m03_l05",
+      "moduleId": "phys_m03",
+      "moduleNumber": 3,
+      "orderInModule": 5,
+      "globalNumber": 25,
+      "title": "コンデンサの直列・並列",
+      "summary": "Why parallel capacitors add directly (more plate area) while series capacitors combine reciprocally (thicker gap).",
+      "durationMinutes": 8,
+      "objectives": [
+        "Compute $C_{\\text{eq}}$ for parallel and series combinations.",
+        "Explain both rules physically through plate area $A$ and gap spacing $d$.",
+        "Explain why series capacitors need voltage-balancing resistors in real high-voltage banks."
+      ],
+      "physicalExplanation": [
+        "Wiring capacitors in **parallel** connects all positive plates together and all negative plates together—effectively merging them into one capacitor with *summed* plate area $A_{\\text{tot}}$. Thus capacitance adds directly: $C_{\\text{eq}} = C_1 + C_2 + \\dots$.",
+        "Wiring capacitors in **series** places one effective gap after another—physically equivalent to *increasing* plate separation $d$. Thus capacitance shrinks reciprocally, just like parallel resistors: $1/C_{\\text{eq}} = \\sum 1/C_i$. The **smaller** capacitor bears the **larger** fraction of total voltage ($V_i = Q/C_i$).",
+        "In real series supercapacitor or high-voltage banks, tiny differences in leakage current slowly unbalance voltages across capacitors. Engineers add high-value parallel bleeder resistors to force equal steady-state voltage sharing."
+      ],
+      "assumptions": [
+        "Assumes zero initial mismatch charge on series capacitors.",
+        "High-voltage ceramic caps in series still require matched leakage or balancing resistors."
+      ],
+      "realWorldExamples": [
+        "Power supply rails place several low-ESR capacitors in parallel to increase bulk capacitance while cutting total ESR.",
+        "2.7 V supercapacitors are stacked in series with active balancing circuits to build 12 V or 48 V energy modules."
+      ],
+      "formulas": [
+        {
+          "title": "Parallel & Series Capacitance",
+          "latex": "$$C_{\\text{par}} = \\sum C_i, \\qquad \\frac{1}{C_{\\text{ser}}} = \\sum \\frac{1}{C_i}$$",
+          "explanation": "Exact dual of resistor combination rules.",
+          "variables": [
+            {
+              "symbol": "C_{\\text{par}}",
+              "meaning": "Parallel equivalent",
+              "unit": "F"
+            },
+            {
+              "symbol": "C_{\\text{ser}}",
+              "meaning": "Series equivalent",
+              "unit": "F"
+            }
+          ],
+          "derivation": [
+            "Parallel shares $V$ ($Q=Q_1+Q_2$); series shares $Q$ ($V=V_1+V_2$)."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Series Capacitors Share Voltage Inversely",
+        "problem": "A $10\\text{ µF}$ and a $30\\text{ µF}$ capacitor sit in series across $12\\text{ V}$. Find $C_{\\text{eq}}$ and the voltage across each.",
+        "steps": [
+          "$C_{\\text{eq}} = (10 \\times 30)/(10 + 30) = 7.5\\text{ µF}$.",
+          "Shared charge: $Q = C_{\\text{eq}} V = 7.5\\text{ µF} \\times 12 = 90\\text{ µC}$.",
+          "Voltages: $V_{10} = 90/10 = 9.0\\text{ V}$, $V_{30} = 90/30 = 3.0\\text{ V}$."
+        ],
+        "result": "C_eq = 7.5 µF, V_10µF = 9.0 V, V_30µF = 3.0 V",
+        "interpretation": "Never assume two unequal series caps split voltage equally—the smaller cap can exceed its voltage rating!"
+      },
+      "misconceptions": [
+        "Misconception: Series capacitors add like series resistors. Correction: Capacitance rules are the exact opposite of resistance rules.",
+        "Misconception: Bigger series capacitor gets more voltage. Correction: With equal charge $Q$, $V = Q/C$ puts the *larger* voltage on the *smaller* capacitor."
+      ],
+      "takeaways": [
+        "Parallel capacitors add directly ($C_{\\text{eq}} = \\sum C_i$); series add reciprocally.",
+        "Series capacitors share equal charge $Q$, so the smaller capacitance takes the higher voltage.",
+        "Real series stacks need balancing resistors to counter unequal leakage currents."
+      ],
+      "demo": {
+        "demoId": "model_capacitor_field",
+        "mode": "CONCEPTUAL_MODEL",
+        "title": "コンデンサの直列・並列",
+        "caption": "Visualize doubling area A (parallel) vs doubling spacing d (series) on capacitance C.",
+        "assumptionNote": "Ideal equal-dielectric capacitors with balanced initial voltages.",
+        "params": [
+          {
+            "key": "v",
+            "label": "電圧 V",
+            "unit": "V",
+            "min": 1.0,
+            "max": 50.0,
+            "defaultValue": 12.0,
+            "step": 1.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "area_cm2",
+            "label": "面積 A",
+            "unit": "cm²",
+            "min": 10.0,
+            "max": 500.0,
+            "defaultValue": 100.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "d_mm",
+            "label": "間隔 d",
+            "unit": "mm",
+            "min": 0.2,
+            "max": 5.0,
+            "defaultValue": 1.0,
+            "step": 0.1,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "er",
+            "label": "比誘電率 ε_r",
+            "unit": "",
+            "min": 1.0,
+            "max": 12.0,
+            "defaultValue": 4.0,
+            "step": 0.5,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m03_l05_q1",
+          "type": "NUMERIC",
+          "prompt": "What is the equivalent capacitance (in µF) of 12 µF and 6 µF connected in series?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 4.0,
+          "numericUnit": "µF",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$C_{\\text{eq}} = (12\\times 6)/(12+6) = 4.0\\text{ µF}$."
+        },
+        {
+          "id": "phys_m03_l05_q2",
+          "type": "NUMERIC",
+          "prompt": "Three capacitors (4.7 µF, 10 µF, 22 µF) are in parallel. Find C_eq (in µF).",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 36.7,
+          "numericUnit": "µF",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$C_{\\text{eq}} = 4.7 + 10 + 22 = 36.7\\text{ µF}$."
+        },
+        {
+          "id": "phys_m03_l05_q3",
+          "type": "PREDICT",
+          "prompt": "Two capacitors (2 µF and 8 µF) sit in series across 20 V. Which holds the higher voltage?",
+          "options": [
+            "8 µF (16 V)",
+            "2 µF (16 V)",
+            "Both hold 10 V",
+            "2 µF (4 V)"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Same charge $Q = 1.6\\text{ µF}\\cdot 20 = 32\\text{ µC}$, so $V_{2\\mu F} = 32/2 = 16\\text{ V}$."
+        }
+      ]
+    },
+    {
+      "id": "phys_m03_l06",
+      "moduleId": "phys_m03",
+      "moduleNumber": 3,
+      "orderInModule": 6,
+      "globalNumber": 26,
+      "title": "有極性とコンデンサの種類",
+      "summary": "Film, ceramic, electrolytic, tantalum, and supercapacitors: how dielectric chemistry shapes real behavior.",
+      "durationMinutes": 7,
+      "objectives": [
+        "Distinguish polarized (electrolytic, tantalum) from non-polarized (film, ceramic) capacitors.",
+        "Explain why reverse-biasing an electrolytic capacitor ruins its oxide dielectric.",
+        "Match capacitor families to decoupling, timing, audio, and bulk filtering tasks."
+      ],
+      "physicalExplanation": [
+        "No single capacitor excels at every job. **C0G/NP0 ceramic** caps offer ultra-stable, low-loss capacitance for RF and precision filters. **X7R ceramic** packs high density for decoupling but shifts under DC bias and temperature. **Film** (polypropylene/polyester) caps handle high voltage and audio cleanly with ultra-low distortion.",
+        "**Aluminum electrolytic** and **tantalum** capacitors achieve massive volumetric density by using an electrochemically grown nanometer oxide layer. Because that oxide stays intact only under forward electric polarity, applying **reverse voltage** strips the oxide, creates a short circuit, generates gas, and can vent or burst the can.",
+        "Knowing dielectric physics prevents subtle failures like noisy piezoelectric \"singing\" in MLCC caps or premature dry-out in hot electrolytics."
+      ],
+      "assumptions": [
+        "Electrolytic lifetime roughly halves for every +10 °C rise above rated temperature (Arrhenius evaporation law).",
+        "Class-II ceramics exhibit piezoelectric microphonics when mechanical vibrations hit the PCB."
+      ],
+      "realWorldExamples": [
+        "Switching power supplies combine bulk electrolytic (low frequency) with ceramic MLCCs (fast spikes) right at IC pins.",
+        "Audio crossover networks prefer non-polarized film capacitors for low distortion."
+      ],
+      "formulas": [
+        {
+          "title": "Arrhenius Lifetime Rule (Approx.)",
+          "latex": "$$L(T) \\approx L_0 \\cdot 2^{(T_{\\max} - T)/10}$$",
+          "explanation": "Rule-of-thumb electrolytic lifetime scaling with operating temperature $T$.",
+          "variables": [
+            {
+              "symbol": "L(T)",
+              "meaning": "Expected operating hours",
+              "unit": "h"
+            },
+            {
+              "symbol": "T_{\\max}",
+              "meaning": "Rated max temperature (e.g., 105 °C)",
+              "unit": "°C"
+            }
+          ],
+          "derivation": [
+            "Every 10 °C cooler operation roughly doubles electrolytic service life."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Electrolytic Capacitor Thermal Lifetime",
+        "problem": "A capacitor is rated for $2000\\text{ h}$ at $105\\text{ °C}$. Estimate its lifetime running steadily at $65\\text{ °C}$.",
+        "steps": [
+          "Temperature margin: $105 - 65 = 40\\text{ °C} = 4$ decades of $10\\text{ °C}$.",
+          "Multiplier: $2^4 = 16\\times$.",
+          "Estimated life: $2000 \\times 16 = 32{,}000\\text{ h}$ (~3.65 years)."
+        ],
+        "result": "≈ 32,000 hours",
+        "interpretation": "Keeping electrolytics away from hot regulators dramatically boosts product reliability."
+      },
+      "misconceptions": [
+        "Misconception: Electrolytic capacitors can be wired either way on AC signals. Correction: Reverse voltage destroys the oxide barrier unless biased with sufficient DC offset.",
+        "Misconception: A 10 µF ceramic and 10 µF film capacitor behave identically. Correction: Class-II ceramics can lose over 50% of their capacitance near their rated DC voltage."
+      ],
+      "takeaways": [
+        "Polarized capacitors must never experience sustained reverse bias.",
+        "Match dielectric type (C0G, X7R, film, electrolytic) to frequency, voltage, and stability needs.",
+        "Every 10 °C drop roughly doubles electrolytic capacitor lifetime."
+      ],
+      "demo": {
+        "demoId": "model_capacitor_field",
+        "mode": "CONCEPTUAL_MODEL",
+        "title": "有極性とコンデンサの種類",
+        "caption": "Adjust ε_r and gap d to compare air, film, ceramic, and electrolytic geometries conceptually.",
+        "assumptionNote": "Conceptual scaling illustration; ignores AC dissipation factor and DC bias curves.",
+        "params": [
+          {
+            "key": "v",
+            "label": "電圧 V",
+            "unit": "V",
+            "min": 1.0,
+            "max": 50.0,
+            "defaultValue": 12.0,
+            "step": 1.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "area_cm2",
+            "label": "面積 A",
+            "unit": "cm²",
+            "min": 10.0,
+            "max": 500.0,
+            "defaultValue": 100.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "d_mm",
+            "label": "間隔 d",
+            "unit": "mm",
+            "min": 0.2,
+            "max": 5.0,
+            "defaultValue": 1.0,
+            "step": 0.1,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "er",
+            "label": "比誘電率 ε_r",
+            "unit": "",
+            "min": 1.0,
+            "max": 12.0,
+            "defaultValue": 4.0,
+            "step": 0.5,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m03_l06_q1",
+          "type": "MCQ",
+          "prompt": "Which capacitor type is strictly polarized and damaged by sustained reverse voltage?",
+          "options": [
+            "Polypropylene film",
+            "C0G ceramic",
+            "Aluminum electrolytic",
+            "Air variable capacitor"
+          ],
+          "correctIndex": 2,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Electrolytics rely on unidirectional electrochemical oxide formation."
+        },
+        {
+          "id": "phys_m03_l06_q2",
+          "type": "NUMERIC",
+          "prompt": "An electrolytic rated 1000 h at 105 °C runs at 85 °C. Estimate its lifetime (in hours).",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 4000.0,
+          "numericUnit": "h",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "20 °C cooler = $2^2 = 4\\times$ life: $1000 \\times 4 = 4000\\text{ h}$."
+        },
+        {
+          "id": "phys_m03_l06_q3",
+          "type": "MCQ",
+          "prompt": "Which dielectric is best for ultra-stable precision filters and low temperature drift?",
+          "options": [
+            "Y5V ceramic",
+            "C0G/NP0 ceramic",
+            "Wet aluminum electrolytic",
+            "Supercapacitor"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "C0G/NP0 ceramics have near-zero temperature and DC-bias coefficients."
+        }
+      ]
+    },
+    {
+      "id": "phys_m03_l07",
+      "moduleId": "phys_m03",
+      "moduleNumber": 3,
+      "orderInModule": 7,
+      "globalNumber": 27,
+      "title": "非理想コンデンサ：ESR・ESL・漏れ電流",
+      "summary": "Why real capacitors look like an RLC circuit, self-resonant frequency, and decoupling strategy.",
+      "durationMinutes": 9,
+      "objectives": [
+        "Draw the real capacitor equivalent model: ideal $C$ with series ESR, ESL, and parallel leakage $R_p$.",
+        "Explain why a capacitor turns *inductive* above its self-resonant frequency (SRF).",
+        "Interpret ripple-current self-heating $P = I_{\\text{rms}}^2 \\cdot \\text{ESR}$."
+      ],
+      "physicalExplanation": [
+        "Real capacitors are never pure capacitance. Leads, foil resistance, and electrolyte conductivity introduce **ESR** (equivalent series resistance); loop geometry adds **ESL** (equivalent series inductance); and imperfect dielectric insulation allows tiny **leakage current** ($R_p$).",
+        "As frequency climbs, capacitive reactance $X_C = 1/(\\omega C)$ drops while inductive reactance $X_L = \\omega\\cdot\\text{ESL}$ rises. At the **self-resonant frequency** $f_{\\text{SRF}} = 1/(2\\pi\\sqrt{\\text{ESL}\\cdot C})$, they cancel and impedance bottoms out at ESR. **Above SRF, the capacitor behaves like an inductor!**",
+        "In switching power supplies, high AC ripple current heats the capacitor via $P = I_{\\text{rms}}^2 \\cdot \\text{ESR}$—making low-ESR selection critical."
+      ],
+      "assumptions": [
+        "PCB trace inductance adds directly to ESL—placing decoupling caps right beside IC power pins is essential.",
+        "Dielectric absorption ('soakage') causes a slow partial voltage rebound after briefly shorting a discharged capacitor."
+      ],
+      "realWorldExamples": [
+        "Modern CPUs place dozens of tiny 0.1 µF and 1 µF MLCCs right under the socket so their high SRF stays capacitive past hundreds of MHz.",
+        "High-voltage oscilloscope labs bleed capacitors through safe resistors because soakage can regenerate painful voltage."
+      ],
+      "formulas": [
+        {
+          "title": "Self-Resonant Frequency",
+          "latex": "$$f_{\\text{SRF}} = \\frac{1}{2\\pi\\sqrt{\\text{ESL}\\cdot C}}$$",
+          "explanation": "Frequency where a real capacitor's impedance hits its minimum (equal to ESR).",
+          "variables": [
+            {
+              "symbol": "f_{\\text{SRF}}",
+              "meaning": "Self-resonant frequency",
+              "unit": "Hz"
+            },
+            {
+              "symbol": "\\text{ESL}",
+              "meaning": "Equivalent series inductance",
+              "unit": "H"
+            },
+            {
+              "symbol": "C",
+              "meaning": "Capacitance",
+              "unit": "F"
+            }
+          ],
+          "derivation": [
+            "Set $X_L = X_C$: $\\omega\\cdot\\text{ESL} = 1/(\\omega C)$, solve for $f = \\omega/(2\\pi)$."
+          ]
+        },
+        {
+          "title": "ESR Ripple Heating",
+          "latex": "$$P_{\\text{ESR}} = I_{\\text{rms}}^2 \\cdot \\text{ESR}$$",
+          "explanation": "Internal heat produced by AC ripple current.",
+          "variables": [
+            {
+              "symbol": "P_{\\text{ESR}}",
+              "meaning": "Heat power",
+              "unit": "W"
+            },
+            {
+              "symbol": "\\text{ESR}",
+              "meaning": "Series resistance",
+              "unit": "Ω"
+            }
+          ],
+          "derivation": [
+            "Excessive ripple accelerates electrolytic dry-out and failure."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "SRF of a 100 nF Decoupling Cap",
+        "problem": "A $100\\text{ nF}$ SMD capacitor with mounting vias has $\\text{ESL} = 2.0\\text{ nH}$. Find its SRF.",
+        "steps": [
+          "$\\text{ESL}\\cdot C = 2.0\\times 10^{-9} \\times 1.0\\times 10^{-7} = 2.0\\times 10^{-16}$.",
+          "$\\sqrt{2\\times 10^{-16}} = 1.414\\times 10^{-8}$.",
+          "$f_{\\text{SRF}} = 1/(2\\pi \\times 1.414\\times 10^{-8}) \\approx 11.25\\text{ MHz}$."
+        ],
+        "result": "f_SRF ≈ 11.25 MHz",
+        "interpretation": "Above ~11 MHz, this capacitor stops acting like a low-impedance short—smaller 1 nF caps handle higher MHz bands!"
+      },
+      "misconceptions": [
+        "Misconception: A bigger capacitance always decouples high-frequency noise better. Correction: Large caps have higher ESL and turn inductive at lower frequencies.",
+        "Misconception: Leakage is negligible in all capacitors. Correction: Electrolytics and supercapacitors leak microamps to milliamps, draining coin-cell backups."
+      ],
+      "takeaways": [
+        "Every real capacitor behaves like a series RLC network with parallel leakage.",
+        "Above SRF, ESL dominates and the capacitor behaves inductively.",
+        "Minimize via/trace loop area to keep decoupling effective at MHz–GHz speeds."
+      ],
+      "demo": {
+        "demoId": "sim_ac_rlc_resonance",
+        "mode": "LIVE_SIMULATOR",
+        "title": "非理想コンデンサ：ESR・ESL・漏れ電流",
+        "caption": "See how internal inductance ESL and capacitance C create a minimum impedance dip at self-resonance f₀.",
+        "assumptionNote": "Series RLC model matching first-order capacitor parasitic behavior.",
+        "params": [
+          {
+            "key": "r",
+            "label": "抵抗 R",
+            "unit": "Ω",
+            "min": 5.0,
+            "max": 300.0,
+            "defaultValue": 50.0,
+            "step": 5.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "l_mh",
+            "label": "インダクタンス L",
+            "unit": "mH",
+            "min": 1.0,
+            "max": 100.0,
+            "defaultValue": 10.0,
+            "step": 1.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "c_uf",
+            "label": "静電容量 C",
+            "unit": "µF",
+            "min": 0.1,
+            "max": 10.0,
+            "defaultValue": 1.0,
+            "step": 0.1,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "freq_hz",
+            "label": "周波数 f",
+            "unit": "Hz",
+            "min": 200.0,
+            "max": 6000.0,
+            "defaultValue": 1590.0,
+            "step": 50.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m03_l07_q1",
+          "type": "MCQ",
+          "prompt": "How does a real capacitor behave at frequencies far ABOVE its self-resonant frequency (SRF)?",
+          "options": [
+            "Like an ideal capacitor",
+            "Like an inductor",
+            "Like an open circuit",
+            "Like a diode"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Since $X_L = \\omega\\cdot\\text{ESL}$ grows linearly with frequency, inductance dominates above SRF."
+        },
+        {
+          "id": "phys_m03_l07_q2",
+          "type": "NUMERIC",
+          "prompt": "A capacitor with ESR = 0.25 Ω carries 2.0 A RMS ripple current. Find its heat loss (in W).",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 1.0,
+          "numericUnit": "W",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$P = I^2 \\cdot \\text{ESR} = 4.0 \\times 0.25 = 1.0\\text{ W}$."
+        },
+        {
+          "id": "phys_m03_l07_q3",
+          "type": "MCQ",
+          "prompt": "Why do designers parallel a 10 µF bulk cap with a tiny 0.1 µF ceramic cap near IC pins?",
+          "options": [
+            "To double voltage rating",
+            "To combine low-frequency bulk energy with high-SRF fast spike bypassing",
+            "To cancel DC bias",
+            "Because ceramics cannot handle 5 V"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Each capacitor covers the frequency band where its impedance stays lowest."
+        }
+      ]
+    },
+    {
+      "id": "phys_m03_l08",
+      "moduleId": "phys_m03",
+      "moduleNumber": 3,
+      "orderInModule": 8,
+      "globalNumber": 28,
+      "title": "変位電流とマクスウェルの洞察",
+      "summary": "How a changing electric field completes Ampère's law inside a capacitor gap and enables electromagnetic waves.",
+      "durationMinutes": 9,
+      "objectives": [
+        "State Maxwell's displacement current $I_d = \\varepsilon_0\\,d\\Phi_E/dt$.",
+        "Verify numerically that $I_d$ inside a capacitor gap equals conduction current $I$ in the wires.",
+        "Explain why displacement current makes electromagnetic wave propagation possible."
+      ],
+      "physicalExplanation": [
+        "When AC flows into a capacitor, charges pile up on one plate and drain off the other, yet **zero electrons cross the insulating gap**. Early Ampère's law broke down if you drew a surface passing *between* the plates! James Clerk Maxwell resolved the paradox by realizing a **changing electric field** creates a magnetic field just like moving charges do.",
+        "He defined **displacement current** $I_d = \\varepsilon_0 \\frac{d\\Phi_E}{dt}$. Inside a parallel-plate capacitor, $\\Phi_E = EA = Q/\\varepsilon_0$, so $I_d = dQ/dt = I_{\\text{cond}}$: the magnetic field around the gap matches the magnetic field around the wire seamlessly!",
+        "This single extra term unified electricity and magnetism: changing $\\vec{E}$ makes $\\vec{B}$, and changing $\\vec{B}$ makes $\\vec{E}$ (Faraday)—producing self-sustaining **electromagnetic waves** traveling at $c = 1/\\sqrt{\\mu_0\\varepsilon_0}$."
+      ],
+      "assumptions": [
+        "No physical charges cross the vacuum gap—'displacement current' names the field-rate term $\\varepsilon_0\\partial\\vec{E}/\\partial t$.",
+        "At low frequencies in copper wire, conduction current $\\sigma E$ dwarfs displacement current by $>10^{16}$."
+      ],
+      "realWorldExamples": [
+        "Radio waves, Wi-Fi, and light exist solely because displacement current allows $\\vec{E}$ and $\\vec{B}$ to sustain each other through empty space.",
+        "Capacitive isolation barriers transmit high-speed digital data across kV boundaries without galvanic wire contact."
+      ],
+      "formulas": [
+        {
+          "title": "Displacement Current",
+          "latex": "$$I_d = \\varepsilon_0 \\frac{d\\Phi_E}{dt} = C\\frac{dv}{dt}$$",
+          "explanation": "Field-based continuity current across an insulating capacitor gap.",
+          "variables": [
+            {
+              "symbol": "I_d",
+              "meaning": "Displacement current",
+              "unit": "A"
+            },
+            {
+              "symbol": "\\Phi_E",
+              "meaning": "Electric flux $E\\cdot A$",
+              "unit": "V·m"
+            }
+          ],
+          "derivation": [
+            "Since $E = v/d$, $\\varepsilon A \\frac{d}{dt}(v/d) = (\\varepsilon A/d)\\frac{dv}{dt} = C\\frac{dv}{dt}$."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Matching Conduction & Displacement Current",
+        "problem": "A $10\\text{ nF}$ parallel-plate cap experiences a voltage ramp of $dv/dt = 200\\text{ V/ms}$. Find $I_d$ inside the gap.",
+        "steps": [
+          "Convert slope: $dv/dt = 200 / 0.001 = 2.0\\times 10^5\\text{ V/s}$.",
+          "Displacement current: $I_d = C\\,dv/dt = 10\\times 10^{-9} \\times 2\\times 10^5 = 2.0\\text{ mA}$."
+        ],
+        "result": "I_d = 2.0 mA (identical to wire current)",
+        "interpretation": "Ampère–Maxwell's law remains strictly continuous everywhere around the loop."
+      },
+      "misconceptions": [
+        "Misconception: Displacement current means electrons leap through vacuum. Correction: It is a changing electric field producing a magnetic field.",
+        "Misconception: AC breaks through a capacitor dielectric like a spark. Correction: Current continues via alternating charging/discharging and changing electric flux."
+      ],
+      "takeaways": [
+        "Displacement current $I_d = \\varepsilon_0 d\\Phi_E/dt$ completes Ampère's law across capacitor gaps.",
+        "Inside a capacitor, $I_d$ equals the wire conduction current $C\\,dv/dt$.",
+        "Maxwell's term predicted electromagnetic waves traveling at $c = 1/\\sqrt{\\mu_0\\varepsilon_0}$."
+      ],
+      "demo": {
+        "demoId": "model_capacitor_field",
+        "mode": "CONCEPTUAL_MODEL",
+        "title": "変位電流とマクスウェルの洞察",
+        "caption": "Sweep voltage V to see how changing E = V/d creates electric flux Φ_E through the insulating gap.",
+        "assumptionNote": "Conceptual Maxwell displacement-current explanation inside a parallel-plate gap.",
+        "params": [
+          {
+            "key": "v",
+            "label": "電圧 V",
+            "unit": "V",
+            "min": 1.0,
+            "max": 50.0,
+            "defaultValue": 12.0,
+            "step": 1.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "area_cm2",
+            "label": "面積 A",
+            "unit": "cm²",
+            "min": 10.0,
+            "max": 500.0,
+            "defaultValue": 100.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "d_mm",
+            "label": "間隔 d",
+            "unit": "mm",
+            "min": 0.2,
+            "max": 5.0,
+            "defaultValue": 1.0,
+            "step": 0.1,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "er",
+            "label": "比誘電率 ε_r",
+            "unit": "",
+            "min": 1.0,
+            "max": 12.0,
+            "defaultValue": 4.0,
+            "step": 0.5,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m03_l08_q1",
+          "type": "MCQ",
+          "prompt": "What physical phenomenon produces Maxwell's displacement current inside a vacuum capacitor gap?",
+          "options": [
+            "Free electrons tunneling rapidly",
+            "A time-varying electric flux $d\\Phi_E/dt$",
+            "Magnetic monopoles",
+            "Nuclear decay"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Changing electric fields generate magnetic fields directly, keeping Ampère's law consistent."
+        },
+        {
+          "id": "phys_m03_l08_q2",
+          "type": "NUMERIC",
+          "prompt": "What is the displacement current (in mA) inside a 50 nF capacitor when voltage rises at 100,000 V/s?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 5.0,
+          "numericUnit": "mA",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$I_d = C\\,dv/dt = 50\\times 10^{-9} \\times 10^5 = 5.0\\text{ mA}$."
+        },
+        {
+          "id": "phys_m03_l08_q3",
+          "type": "FORMULA",
+          "prompt": "Which fundamental speed emerges directly from combining $\\varepsilon_0$ and $\\mu_0$ in Maxwell's equations?",
+          "options": [
+            "Speed of sound",
+            "Drift velocity of copper",
+            "Speed of light $c = 1/\\sqrt{\\mu_0\\varepsilon_0}$",
+            "Thermal electron speed"
+          ],
+          "correctIndex": 2,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$1/\\sqrt{\\mu_0\\varepsilon_0} \\approx 2.998\\times 10^8\\text{ m/s}$, matching the measured speed of light."
+        }
+      ]
+    },
+    {
+      "id": "phys_m03_l09",
+      "moduleId": "phys_m03",
+      "moduleNumber": 3,
+      "orderInModule": 9,
+      "globalNumber": 29,
+      "title": "容量性リアクタンスとAC結合",
+      "summary": "Why capacitors pass high frequencies easily ($X_C = 1/2\\pi fC$) and how to size coupling capacitors.",
+      "durationMinutes": 9,
+      "objectives": [
+        "Calculate capacitive reactance $X_C = 1/(2\\pi f C)$.",
+        "Explain physically why higher frequency allows larger AC current for the same peak voltage.",
+        "Choose a coupling capacitor so $X_C \\ll R_{\\text{load}}$ at the lowest signal frequency."
+      ],
+      "physicalExplanation": [
+        "When a sinusoidal voltage $v(t) = V_m \\sin(\\omega t)$ drives a capacitor, its derivative is $i(t) = \\omega C V_m \\cos(\\omega t)$. Notice two profound consequences: current **leads voltage by $90^\\circ$**, and peak current scales directly with angular frequency $\\omega = 2\\pi f$.",
+        "The ratio of peak voltage to peak current defines **capacitive reactance**: $X_C = 1/(\\omega C) = 1/(2\\pi f C)$, measured in ohms. Unlike resistance, ideal reactance dissipates **zero average power**—it merely stores energy on one quarter-cycle and returns it on the next.",
+        "Engineers size AC-coupling capacitors by placing $X_C \\le 0.1 R_{\\text{load}}$ at the lowest frequency of interest, letting audio or sensor signals pass cleanly while blocking steady DC offset ($f = 0 \\implies X_C = \\infty$)."
+      ],
+      "assumptions": [
+        "Applies to steady-state sinusoidal AC excitation.",
+        "Real capacitors have a floor impedance equal to ESR at high frequencies."
+      ],
+      "realWorldExamples": [
+        "Audio amplifier inputs use coupling caps to block DC offset from damaging speakers while passing 20 Hz–20 kHz music.",
+        "Power-line capacitive droppers limit AC current without heat, though they offer zero galvanic isolation."
+      ],
+      "formulas": [
+        {
+          "title": "Capacitive Reactance",
+          "latex": "$$X_C = \\frac{1}{2\\pi f C} = \\frac{1}{\\omega C}$$",
+          "explanation": "Frequency-dependent AC opposition of an ideal capacitor.",
+          "variables": [
+            {
+              "symbol": "X_C",
+              "meaning": "Capacitive reactance",
+              "unit": "Ω"
+            },
+            {
+              "symbol": "f",
+              "meaning": "Frequency",
+              "unit": "Hz"
+            },
+            {
+              "symbol": "C",
+              "meaning": "Capacitance",
+              "unit": "F"
+            }
+          ],
+          "derivation": [
+            "Since $i(t) = \\omega C V_m \\cos(\\omega t)$, $V_m / I_m = 1/(\\omega C)$."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Reactance of 1 µF at Audio vs DC",
+        "problem": "Compute $X_C$ of a $1.0\\text{ µF}$ capacitor at $50\\text{ Hz}$ and at $5\\text{ kHz}$.",
+        "steps": [
+          "At $50\\text{ Hz}$: $X_C = 1/(2\\pi\\cdot 50\\cdot 10^{-6}) \\approx 3183\\text{ Ω}$.",
+          "At $5\\text{ kHz}$ ($100\\times$ higher): $X_C \\approx 31.83\\text{ Ω}$ ($100\\times$ lower!)."
+        ],
+        "result": "X_C(50 Hz) ≈ 3.18 kΩ, X_C(5 kHz) ≈ 31.8 Ω",
+        "interpretation": "A capacitor acts like a frequency-controlled valve that opens wider as frequency climbs."
+      },
+      "misconceptions": [
+        "Misconception: Reactance dissipates heat like resistance. Correction: An ideal capacitor absorbs zero average real power—energy bounces back and forth.",
+        "Misconception: Doubling frequency doubles $X_C$. Correction: $X_C$ is *inversely* proportional to frequency, so doubling $f$ halves $X_C$."
+      ],
+      "takeaways": [
+        "Capacitive reactance obeys $X_C = 1/(2\\pi f C)$.",
+        "In an ideal capacitor, current leads voltage by $90^\\circ$.",
+        "For coupling, pick $C$ large enough that $X_C \\ll R_{\\text{load}}$ at the lowest desired frequency."
+      ],
+      "demo": {
+        "demoId": "sim_ac_rc_filter",
+        "mode": "LIVE_SIMULATOR",
+        "title": "容量性リアクタンスとAC結合",
+        "caption": "Sweep frequency f across cutoff f_c to observe how capacitive reactance X_C drops as 1/f.",
+        "assumptionNote": "Real AC phasor solver analyzing R and C impedance across frequency.",
+        "params": [
+          {
+            "key": "r",
+            "label": "抵抗 R",
+            "unit": "Ω",
+            "min": 100.0,
+            "max": 10000.0,
+            "defaultValue": 1000.0,
+            "step": 100.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "c_nf",
+            "label": "静電容量 C",
+            "unit": "nF",
+            "min": 10.0,
+            "max": 1000.0,
+            "defaultValue": 159.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "freq_hz",
+            "label": "周波数 f",
+            "unit": "Hz",
+            "min": 50.0,
+            "max": 20000.0,
+            "defaultValue": 1000.0,
+            "step": 50.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m03_l09_q1",
+          "type": "NUMERIC",
+          "prompt": "Compute X_C (in Ω) of a 159 nF capacitor at 1000 Hz.",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 1001.0,
+          "numericUnit": "Ω",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$X_C = 1/(2\\pi \\times 1000 \\times 159\\times 10^{-9}) \\approx 1001\\text{ Ω}$."
+        },
+        {
+          "id": "phys_m03_l09_q2",
+          "type": "PREDICT",
+          "prompt": "If you double the signal frequency applied to a capacitor while keeping amplitude fixed, its reactance X_C:",
+          "options": [
+            "Doubles",
+            "Halves",
+            "Quadruples",
+            "Stays unchanged"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$X_C \\propto 1/f$, so doubling $f$ cuts $X_C$ in half."
+        },
+        {
+          "id": "phys_m03_l09_q3",
+          "type": "MCQ",
+          "prompt": "What is the phase relationship between voltage and current in an ideal capacitor?",
+          "options": [
+            "In phase (0°)",
+            "Current leads voltage by 90°",
+            "Voltage leads current by 90°",
+            "180° out of phase"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Current peaks when voltage rises fastest—90° before voltage peaks."
+        }
+      ]
+    },
+    {
+      "id": "phys_m03_l10",
+      "moduleId": "phys_m03",
+      "moduleNumber": 3,
+      "orderInModule": 10,
+      "globalNumber": 30,
+      "title": "デカップリング・バイパス・静電容量センサ",
+      "summary": "Why every digital IC needs local bypass capacitors and how MEMS/touch sensors measure tiny pF changes.",
+      "durationMinutes": 8,
+      "objectives": [
+        "Explain why digital switching edges demand local decoupling capacitors.",
+        "Contrast bulk energy storage capacitors with high-frequency bypass capacitors.",
+        "Calculate how picofarad shifts detect touch, pressure, or acceleration."
+      ],
+      "physicalExplanation": [
+        "Every time a CMOS logic gate flips state, it draws a sharp nanosecond current spike. Because PCB power traces have parasitic inductance, the supply rail momentarily droops ($\\Delta V = L\\,dI/dt$)—causing glitches, EMI radiation, and logic errors. Placing a **decoupling capacitor** right beside the IC pins supplies that fast spike locally from stored charge $\\Delta Q = C\\Delta V$.",
+        "Capacitive sensing exploits the exact same $C = \\varepsilon A/d$ geometry equation in reverse: tiny shifts in gap $d$ (accelerometers, pressure sensors) or permittivity $\\varepsilon$ (humidity, capacitive touchscreens) change capacitance by femtofarads to picofarads, easily measured with high-frequency AC bridges.",
+        "Understanding both energy-reservoir behavior and geometric sensitivity turns capacitors into one of the most versatile tools in electronics."
+      ],
+      "assumptions": [
+        "Decoupling relies on keeping the loop from IC VCC pin → capacitor → IC GND pin as tiny as possible.",
+        "Parasitic trace capacitance (~1–5 pF/cm) sets a noise floor for femtofarad sensors."
+      ],
+      "realWorldExamples": [
+        "Microcontrollers typically require a 100 nF ceramic decoupling capacitor within millimeters of every VCC/GND pin pair.",
+        "Smartphone screens track dozens of simultaneous finger positions by scanning mutual capacitance grids."
+      ],
+      "formulas": [
+        {
+          "title": "Charge Reservoir Droop",
+          "latex": "$$\\Delta V = \\frac{I \\cdot \\Delta t}{C}$$",
+          "explanation": "Maximum supply voltage droop when a capacitor supplies pulse current $I$ for duration $\\Delta t$.",
+          "variables": [
+            {
+              "symbol": "\\Delta V",
+              "meaning": "Voltage droop",
+              "unit": "V"
+            },
+            {
+              "symbol": "I",
+              "meaning": "Pulse current",
+              "unit": "A"
+            },
+            {
+              "symbol": "\\Delta t",
+              "meaning": "Pulse duration",
+              "unit": "s"
+            }
+          ],
+          "derivation": [
+            "Rearrange $I = C\\,\\Delta V/\\Delta t$ to size $C$ for an allowed ripple budget."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Sizing a Local Bypass Capacitor",
+        "problem": "An IC draws a $50\\text{ mA}$ spike lasting $20\\text{ ns}$. What minimum capacitance limits droop to $10\\text{ mV}$?",
+        "steps": [
+          "Charge needed: $\\Delta Q = 0.050 \\times 20\\times 10^{-9} = 1.0\\text{ nC}$.",
+          "Capacitance: $C = \\Delta Q / \\Delta V = 1.0\\times 10^{-9} / 0.010 = 100\\text{ nF}$."
+        ],
+        "result": "C_min = 100 nF",
+        "interpretation": "That is the exact physical reason 0.1 µF (100 nF) appears beside almost every digital IC!"
+      },
+      "misconceptions": [
+        "Misconception: One big capacitor near the power connector replaces small caps at each chip. Correction: Trace inductance blocks fast ns current spikes from traveling across the board.",
+        "Misconception: Touchscreens sense skin conductivity directly like a resistor. Correction: Projected capacitive screens measure tiny fringing-field capacitance changes right through insulating glass."
+      ],
+      "takeaways": [
+        "Local decoupling caps supply sharp switching spikes so rails stay steady ($\\Delta V = I\\Delta t/C$).",
+        "Tiny geometric changes in $A$, $d$, or $\\varepsilon_r$ turn capacitors into precision sensors.",
+        "Keep bypass loops short to minimize trace inductance."
+      ],
+      "demo": {
+        "demoId": "sim_rc_transient",
+        "mode": "LIVE_SIMULATOR",
+        "title": "デカップリング・バイパス・静電容量センサ",
+        "caption": "Adjust R and C to watch how a larger local capacitor resists sudden voltage droop during fast steps.",
+        "assumptionNote": "Transient RC step model illustrating charge-reservoir buffering.",
+        "params": [
+          {
+            "key": "v",
+            "label": "電圧 V",
+            "unit": "V",
+            "min": 1.0,
+            "max": 20.0,
+            "defaultValue": 5.0,
+            "step": 0.5,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "r",
+            "label": "抵抗 R",
+            "unit": "Ω",
+            "min": 100.0,
+            "max": 10000.0,
+            "defaultValue": 1000.0,
+            "step": 100.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "c_uf",
+            "label": "静電容量 C",
+            "unit": "µF",
+            "min": 1.0,
+            "max": 100.0,
+            "defaultValue": 10.0,
+            "step": 1.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m03_l10_q1",
+          "type": "NUMERIC",
+          "prompt": "How much capacitance (in nF) limits voltage droop to 50 mV during a 100 mA pulse lasting 25 ns?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 50.0,
+          "numericUnit": "nF",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$C = I\\Delta t / \\Delta V = (0.10 \\times 25\\times 10^{-9})/0.05 = 50\\text{ nF}$."
+        },
+        {
+          "id": "phys_m03_l10_q2",
+          "type": "MCQ",
+          "prompt": "Why must a decoupling capacitor be placed physically close to the IC's VCC and GND pins?",
+          "options": [
+            "To keep the board tidy",
+            "To minimize trace inductance so fast spikes reach the chip instantly",
+            "To make it warmer",
+            "To block DC power"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Trace inductance creates $L\\,dI/dt$ glitches if the loop area is large."
+        },
+        {
+          "id": "phys_m03_l10_q3",
+          "type": "MCQ",
+          "prompt": "In a MEMS accelerometer, acceleration shifts which parameter of a microscopic silicon capacitor?",
+          "options": [
+            "Elementary charge $e$",
+            "Plate gap $d$ (changing capacitance $C$)",
+            "DC rail voltage directly",
+            "Speed of light"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Proof mass motion changes gap spacing $d$, producing a measurable $\\Delta C$."
+        }
+      ]
+    }
+  ]
+}

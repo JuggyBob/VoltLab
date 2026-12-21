@@ -11,5 +11,5 @@ Briefly describe the changes introduced in this pull request.
 - [ ] `./gradlew :app:testDebugUnitTest` passes locally
 - [ ] `./gradlew :app:lintDebug` passes without new warnings/errors
 - [ ] UI changes verified across Light, Dark, and AMOLED themes (including modal bottom-sheet spacing and consistent header sizing)
-- [ ] New strings maintain 1,703+ key and placeholder parity across all 8 `ui_*.json` localization bundles (if applicable)
+- [ ] New strings maintain 2,026+ key and placeholder parity across all 8 `ui_*.json` localization bundles (if applicable)
 - [ ] Screenshots attached (for visible UI changes)

@@ -489,5 +489,134 @@ object SemiconductorCatalog {
             practicalExample = "10 mA through LED+ / LED- enables up to 10 mA through the isolated phototransistor.",
           ),
       ),
+      ComponentDefinition(
+        typeId = "varactor_diode",
+        name = "Varactor Diode",
+        defaultPrefix = "VD",
+        category = ComponentCategory.SEMICONDUCTORS,
+        summary = "Voltage-controlled variable-capacitance PN junction diode for RF tuning and VCOs.",
+        fidelity = SimulationFidelity.FULL_ELECTRICAL,
+        pins = diodePins,
+        params =
+          listOf(
+            ParamDefinition("capacitanceZero", "Zero-Bias C0", ParamType.DOUBLE, "30e-12", "F", 1e-12, 1e-9),
+            ParamDefinition("junctionPotential", "Built-In Vj", ParamType.DOUBLE, "0.7", "V", 0.3, 1.2),
+            ParamDefinition("gradingCoeff", "Grading Coeff m", ParamType.DOUBLE, "0.5", "", 0.3, 2.0),
+          ),
+        educationalInfo =
+          EducationalInfo(
+            purpose = "Acts as a voltage-variable capacitor when reverse-biased for electronic frequency tuning.",
+            operatingPrinciple = "Increasing reverse bias widens the PN depletion region, reducing junction capacitance Cj(VR) monotonically.",
+            characteristics = listOf("Tunable capacitance C0 / (1 + VR/Vj)^m", "Requires reverse DC bias for tuning", "Responds in both Transient and AC Sweep"),
+            applications = listOf("Voltage-Controlled Oscillators (VCO)", "PLL RF tuners", "Frequency-agile bandpass filters"),
+            advantagesAndLimitations = "No moving mechanical parts; nonlinear capacitance distorts large AC swings.",
+            equations = listOf(FormulaEntry("Junction Capacitance", "C_j(V_R) = \\frac{C_0}{(1 + V_R / V_j)^m}", "Inverse dependence on reverse bias VR.")),
+            practicalExample = "Reverse-bias K higher than A by 4 V to shrink a 30 pF varactor down toward ~11.6 pF in an LC tank.",
+          ),
+      ),
+      ComponentDefinition(
+        typeId = "pjfet",
+        name = "P-Channel JFET",
+        defaultPrefix = "J",
+        category = ComponentCategory.SEMICONDUCTORS,
+        summary = "Depletion-mode P-channel junction FET conducting maximally at Vgs = 0 V and pinching off when Gate rises above Source.",
+        fidelity = SimulationFidelity.FULL_ELECTRICAL,
+        pins = mosfetPins,
+        params =
+          listOf(
+            ParamDefinition("idss", "IDSS", ParamType.DOUBLE, "0.008", "A", 1e-4, 1.0),
+            ParamDefinition("vp", "Pinch-Off |Vp|", ParamType.DOUBLE, "2.5", "V", 0.5, 12.0),
+          ),
+        educationalInfo =
+          EducationalInfo(
+            purpose = "Complementary high-impedance analog switch, preamplifier, or current source.",
+            operatingPrinciple = "A P-type conducting channel stays normally ON at Vgs = 0 V; positive Vgs (+1..+Vp above Source) pinches off current.",
+            characteristics = listOf("Normally ON at Vgs = 0 V", "High input impedance (>10 MΩ)", "Low-noise Shockley square-law transfer"),
+            applications = listOf("Complementary JFET buffers", "Analog muting switches", "Negative-rail constant-current sinks"),
+            advantagesAndLimitations = "Ultra-low flicker noise; narrow Vp spread requires source bias resistor.",
+            equations = listOf(FormulaEntry("Shockley Law", "I_D = I_{\\text{DSS}} \\left(1 - \\frac{V_{\\text{GS}}}{V_P}\\right)^2", "Pinches off for Vgs ≥ +Vp.")),
+            practicalExample = "Short Gate to Source (Vgs = 0 V) to source steady IDSS across a load.",
+          ),
+      ),
+      ComponentDefinition(
+        typeId = "darlington_npn",
+        name = "NPN Darlington Pair",
+        defaultPrefix = "Q",
+        category = ComponentCategory.SEMICONDUCTORS,
+        summary = "Cascaded dual-NPN compound power transistor (TIP120 class) with huge β ≈ 10,000 and ~1.35 V Vbe.",
+        fidelity = SimulationFidelity.FULL_ELECTRICAL,
+        pins = bjtPins,
+        params =
+          listOf(
+            ParamDefinition("beta", "Composite Gain β", ParamType.DOUBLE, "10000", "A/A", 500.0, 1e5),
+            ParamDefinition("vbeOn", "Vbe Turn-On", ParamType.DOUBLE, "1.35", "V", 0.9, 2.2),
+          ),
+        educationalInfo =
+          EducationalInfo(
+            purpose = "Drives heavy relays, lamps, solenoids, and motors directly from microamp-level logic outputs.",
+            operatingPrinciple = "First transistor's emitter feeds the second transistor's base, multiplying current gain (β ≈ β1·β2) while doubling base-emitter turn-on drop to ~1.35 V.",
+            characteristics = listOf("Ultra-high DC current gain (~1,000–20,000)", "Dual Vbe turn-on drop (~1.35 V)", "Higher Vce(sat) (~0.8–1.2 V) than single BJT"),
+            applications = listOf("Solenoid & relay drivers", "Linear power pass stages", "High-current motor switching"),
+            advantagesAndLimitations = "Minimal base drive current needed; slower turn-off and higher saturation drop than MOSFETs.",
+            equations = listOf(FormulaEntry("Composite Gain", "\\beta_{\\text{total}} = \\beta_1 \\cdot \\beta_2 + \\beta_1 + \\beta_2", "Two cascaded base-emitter junctions.")),
+            practicalExample = "Just 0.1 mA into Base switches up to 1 A through the Collector-Emitter load path.",
+          ),
+      ),
+      ComponentDefinition(
+        typeId = "phototransistor",
+        name = "Phototransistor (NPN)",
+        defaultPrefix = "PT",
+        category = ComponentCategory.SEMICONDUCTORS,
+        summary = "Light-sensitive NPN BJT whose collector current scales proportionally with incident illuminance (lux).",
+        fidelity = SimulationFidelity.FULL_ELECTRICAL,
+        pins = bjtPins,
+        params =
+          listOf(
+            ParamDefinition("lux", "Illuminance", ParamType.DOUBLE, "500.0", "lx", 0.0, 50000.0),
+            ParamDefinition("sensitivity", "Photo Sensitivity", ParamType.DOUBLE, "1.5e-5", "A/lx", 1e-7, 1e-3),
+            ParamDefinition("beta", "Electrical β", ParamType.DOUBLE, "120.0", "", 10.0, 1000.0),
+          ),
+        educationalInfo =
+          EducationalInfo(
+            purpose = "Converts ambient light or IR pulses directly into amplified collector-emitter current.",
+            operatingPrinciple = "Photons absorbed in the collector-base junction generate base photocurrent, which is then amplified by transistor gain β.",
+            characteristics = listOf("Much higher sensitivity than a bare photodiode", "Base pin optional (leave open or bias for sensitivity tuning)"),
+            applications = listOf("Optical interrupters & shaft encoders", "IR remote receivers", "Twilight light sensors"),
+            advantagesAndLimitations = "High sensitivity without external op-amp; slower switching speed than PIN photodiodes.",
+            equations = listOf(FormulaEntry("Photocurrent Output", "I_C \\approx S \\cdot E_v + \\beta \\cdot I_B", "Collector current increases linearly with lux Ev.")),
+            practicalExample = "Connect Collector to +5 V via 1 kΩ, Emitter to GND, and vary Illuminance between 0 and 1000 lx.",
+          ),
+      ),
+      ComponentDefinition(
+        typeId = "solar_cell",
+        name = "Solar Photovoltaic Cell",
+        defaultPrefix = "PV",
+        category = ComponentCategory.SEMICONDUCTORS,
+        summary = "Illuminated photovoltaic cell modeled as a light-driven current source in parallel with a PN junction diode.",
+        fidelity = SimulationFidelity.FULL_ELECTRICAL,
+        widthUnits = 4f,
+        heightUnits = 4f,
+        pins =
+          listOf(
+            PinDefinition("pos", "+", 0f, -2f, isPositivePower = true),
+            PinDefinition("neg", "-", 0f, 2f),
+          ),
+        params =
+          listOf(
+            ParamDefinition("voc", "Open-Circuit Voc", ParamType.DOUBLE, "5.0", "V", 0.4, 60.0),
+            ParamDefinition("isc", "Short-Circuit Isc", ParamType.DOUBLE, "0.2", "A", 0.001, 20.0),
+            ParamDefinition("irradiance", "Irradiance (Suns)", ParamType.DOUBLE, "1.0", "sun", 0.0, 1.5),
+          ),
+        educationalInfo =
+          EducationalInfo(
+            purpose = "Harvests optical energy into electrical DC voltage and current with a realistic solar I–V curve.",
+            operatingPrinciple = "Sunlight generates photocurrent Iph = Isc × irradiance; an internal forward diode limits open-circuit voltage to Voc.",
+            characteristics = listOf("True nonlinear I–V curve from Isc to Voc", "Supports open-circuit, MPP load, and short-circuit regimes"),
+            applications = listOf("Solar battery chargers", "MPPT converter testing", "Off-grid sensor harvesting"),
+            advantagesAndLimitations = "Zero fuel renewable energy; output voltage droops sharply above maximum power point current.",
+            equations = listOf(FormulaEntry("PV Cell Equation", "I = I_{\\text{ph}} - I_s \\left(e^{V / (n V_T)} - 1\\right)", "Norton current source shunted by PN diode.")),
+            practicalExample = "Sweep a load resistor across a 5 V / 200 mA solar panel to find its maximum power point near ~35 Ω.",
+          ),
+      ),
     )
 }

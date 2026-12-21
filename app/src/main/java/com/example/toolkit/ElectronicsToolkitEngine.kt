@@ -300,8 +300,9 @@ object ElectronicsToolkitEngine {
         }
         voltage != null && power != null -> {
           if (abs(voltage) < 1e-15) return OhmsLawResult(0.0, 0.0, 0.0, power, false, "Voltage cannot be 0 V when solving from V and P.")
+          if (abs(power) < 1e-18) return OhmsLawResult(voltage, 0.0, Double.POSITIVE_INFINITY, 0.0, false, "Power cannot be 0 W when solving R = V² / P.")
           val i = power / voltage
-          val r = abs((voltage * voltage) / power.takeIf { abs(it) > 1e-18 }!!)
+          val r = abs((voltage * voltage) / power)
           OhmsLawResult(voltage, i, r, power, valid = true)
         }
         current != null && power != null -> {

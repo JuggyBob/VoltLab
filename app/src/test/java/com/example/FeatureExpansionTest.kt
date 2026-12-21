@@ -461,14 +461,191 @@ class FeatureExpansionTest {
   // --- Feature I (QR Generator JVM check) ---
 
   @Test
-  fun `qr code generator builds valid square matrix and rejects oversized text cleanly`() {
+  fun `qr code generator builds valid square matrix up to v40 and covers max share uri length`() {
     val matrix = QrCodeGenerator.encode("voltlab://circuit?v=2&d=ABC123TEST")
     assertNotNull(matrix)
     assertEquals(matrix!!.size, matrix.modules.size)
     assertTrue(matrix.size >= 21)
 
-    val huge = "A".repeat(4000)
-    assertNull(QrCodeGenerator.encode(huge))
+    // Regression: 1227-char payload (Series RLC Resonance) previously returned null because table stopped at V20
+    val rlc1227 = QrCodeGenerator.encode("voltlab://circuit?v=2&d=" + "A".repeat(1227 - 24))
+    assertNotNull("1227-char payload must generate a valid QR matrix", rlc1227)
+    assertEquals(25, rlc1227!!.version)
+    assertEquals(117, rlc1227.size)
+
+    // Full CircuitShareCodec.MAX_QR_URI_CHARS (2200) must always encode cleanly
+    val maxShare = QrCodeGenerator.encode("A".repeat(2200))
+    assertNotNull("2200-char payload must generate a valid QR matrix", maxShare)
+    assertEquals(35, maxShare!!.version)
+    assertEquals(157, maxShare.size)
+
+    // Version 32 alignment pattern quirk (step 26: 6, 34, 60, 86, 112, 138) -> center at (34, 60) is dark
+    val v32 = QrCodeGenerator.encode("A".repeat(1900))
+    assertNotNull(v32)
+    assertEquals(32, v32!!.version)
+    assertEquals(145, v32.size)
+    assertTrue("V32 alignment center (34,60) must be dark", v32.get(34, 60))
+    assertFalse("V32 alignment inner ring (34,61) must be light", v32.get(34, 61))
+    assertTrue("V32 alignment outer ring (34,62) must be dark", v32.get(34, 62))
+
+    // Version 40-L exact byte boundary: 2953 succeeds, 2954 returns null
+    val v40Max = QrCodeGenerator.encode("A".repeat(2953))
+    assertNotNull(v40Max)
+    assertEquals(40, v40Max!!.version)
+    assertEquals(177, v40Max.size)
+    assertNull(QrCodeGenerator.encode("A".repeat(2954)))
+  }
+
+  @Test
+  fun `qr generator applies penalty rule 3 and automatic utf8 eci header`() {
+    // Rule 3: compare two 11x11 grids with 50/50 checkerboard background except row 5
+    // Grid A has 10111010000 (triggers Rule 3 for both left/right quiet zones); Grid B permutes the same 5 dark bits with no finder-like pattern
+    val size = 11
+    val gridA = Array(size) { r -> BooleanArray(size) { c -> (r + c) % 2 == 0 } }
+    val gridB = Array(size) { r -> BooleanArray(size) { c -> (r + c) % 2 == 0 } }
+    val finderRow = booleanArrayOf(true, false, true, true, true, false, true, false, false, false, false)
+    val safeRow = booleanArrayOf(false, true, true, false, true, false, false, true, true, false, false)
+    gridA[5] = finderRow
+    gridB[5] = safeRow
+    val delta = QrCodeGenerator.penaltyScore(gridA, size) - QrCodeGenerator.penaltyScore(gridB, size)
+    assertTrue("Rule 3 must penalize finder-like row sharply (got delta=$delta)", delta >= 40)
+
+    // Non-ASCII UTF-8 (Cyrillic, Japanese, Emoji) encodes cleanly with ECI #26 overhead accounted for:
+    // 16 UTF-8 bytes fits V1-L (19*8 - 24 = 128 bits = 16 bytes), 17 UTF-8 bytes bumps to V2-L
+    val utf8_16Bytes = "A".repeat(14) + "é" // 14 + 2 = 16 UTF-8 bytes
+    val utf8_17Bytes = "A".repeat(15) + "é" // 15 + 2 = 17 UTF-8 bytes
+    val qr16 = QrCodeGenerator.encode(utf8_16Bytes)
+    val qr17 = QrCodeGenerator.encode(utf8_17Bytes)
+    val ascii17 = QrCodeGenerator.encode("A".repeat(17))
+    assertNotNull(qr16)
+    assertNotNull(qr17)
+    assertNotNull(ascii17)
+    assertEquals("16-byte UTF-8 with ECI should fit V1-L", 1, qr16!!.version)
+    assertEquals("17-byte UTF-8 with ECI must bump to V2-L", 2, qr17!!.version)
+    assertEquals("17-byte ASCII without ECI still fits V1-L", 1, ascii17!!.version)
+
+    assertNotNull(QrCodeGenerator.encode("Привет мир • 回路テスト • ⚡🔧"))
+  }
+
+  @Test
+  fun `qr matrices match iso 18004 format copies dark module version info and decode round trip`() {
+    val validFormatsL = intArrayOf(0x77C4, 0x72F3, 0x7DAA, 0x789D, 0x662F, 0x6318, 0x6C41, 0x6976)
+    val payloads =
+      listOf(
+        "HELLO",
+        "voltlab://circuit?v=2&d=ABC123TEST",
+        "Привет мир • 回路テスト • ⚡🔧",
+        "voltlab://circuit?v=2&d=" + "A".repeat(1227 - 24), // V25-L (Series RLC length)
+        "B".repeat(1900), // V32-L (alignment quirk)
+        "C".repeat(2200), // V35-L (MAX_QR_URI_CHARS)
+        "D".repeat(2953), // V40-L (max byte capacity)
+      )
+
+    for (text in payloads) {
+      val qr = QrCodeGenerator.encode(text)!!
+      val s = qr.size
+      // 1. Mandatory always-dark module at (row = size - 8, col = 8)
+      assertTrue("Dark module at (${s - 8}, 8) must be true for V${qr.version}", qr.get(s - 8, 8))
+
+      // 2. Read BOTH copies of 15-bit format info per ISO/IEC 18004 Figure 25
+      var fmt1 = 0
+      for (i in 0..5) if (qr.get(i, 8)) fmt1 = fmt1 or (1 shl i)
+      if (qr.get(7, 8)) fmt1 = fmt1 or (1 shl 6)
+      if (qr.get(8, 8)) fmt1 = fmt1 or (1 shl 7)
+      if (qr.get(8, 7)) fmt1 = fmt1 or (1 shl 8)
+      for (i in 9..14) if (qr.get(8, 14 - i)) fmt1 = fmt1 or (1 shl i)
+
+      var fmt2 = 0
+      for (i in 0..7) if (qr.get(8, s - 1 - i)) fmt2 = fmt2 or (1 shl i)
+      for (i in 8..14) if (qr.get(s - 15 + i, 8)) fmt2 = fmt2 or (1 shl i)
+
+      assertEquals("Format copies 1 and 2 must match bit-for-bit for V${qr.version}", fmt1, fmt2)
+      val mask = validFormatsL.indexOf(fmt1)
+      assertTrue("Format bits 0x${fmt1.toString(16)} must be a valid ECC-L format word (V${qr.version})", mask in 0..7)
+
+      // 3. Verify BOTH version info blocks (V >= 7) match BCH(18,6)
+      if (qr.version >= 7) {
+        var v1 = 0
+        var v2 = 0
+        for (i in 0 until 18) {
+          val a = s - 11 + (i % 3)
+          val b = i / 3
+          if (qr.get(b, a)) v1 = v1 or (1 shl i)
+          if (qr.get(a, b)) v2 = v2 or (1 shl i)
+        }
+        assertEquals("Version info copies must match for V${qr.version}", v1, v2)
+        assertEquals("Version payload bits must equal version", qr.version, v1 ushr 12)
+      }
+
+      // 4. Verify finder pattern centers & timing patterns are intact
+      assertTrue(qr.get(3, 3) && qr.get(3, s - 4) && qr.get(s - 4, 3))
+      assertFalse(qr.get(7, 7) || qr.get(7, s - 8) || qr.get(s - 8, 7))
+      for (i in 8 until s - 8 step 2) {
+        assertTrue("Timing pattern row 6 col $i must be dark (V${qr.version})", qr.get(6, i))
+        assertTrue("Timing pattern row $i col 6 must be dark (V${qr.version})", qr.get(i, 6))
+      }
+
+      // 5. For V1 (single block, no interleaving needed), unmask & decode full bit stream back to exact text
+      if (qr.version == 1) {
+        val fn = Array(s) { BooleanArray(s) }
+        for (r0c0 in listOf(0 to 0, 0 to s - 7, s - 7 to 0)) {
+          for (dr in -1..7) for (dc in -1..7) {
+            val r = r0c0.first + dr; val c = r0c0.second + dc
+            if (r in 0 until s && c in 0 until s) fn[r][c] = true
+          }
+        }
+        for (i in 8 until s - 8) { fn[6][i] = true; fn[i][6] = true }
+        fn[s - 8][8] = true
+        for (i in 0..8) { fn[8][i] = true; fn[i][8] = true }
+        for (i in s - 8 until s) { fn[8][i] = true; fn[i][8] = true }
+
+        val bits = ArrayList<Int>()
+        var up = true
+        var right = s - 1
+        while (right >= 1) {
+          if (right == 6) right--
+          for (step in 0 until s) {
+            val r = if (up) s - 1 - step else step
+            for (dc in 0..1) {
+              val c = right - dc
+              if (!fn[r][c]) {
+                val m =
+                  when (mask) {
+                    0 -> (r + c) % 2 == 0
+                    1 -> r % 2 == 0
+                    2 -> c % 3 == 0
+                    3 -> (r + c) % 3 == 0
+                    4 -> (r / 2 + c / 3) % 2 == 0
+                    5 -> (r * c) % 2 + (r * c) % 3 == 0
+                    6 -> ((r * c) % 2 + (r * c) % 3) % 2 == 0
+                    else -> ((r + c) % 2 + (r * c) % 3) % 2 == 0
+                  }
+                bits.add(if (qr.get(r, c) xor m) 1 else 0)
+              }
+            }
+          }
+          up = !up
+          right -= 2
+        }
+        fun readBits(pos: Int, count: Int): Int {
+          var v = 0
+          for (k in 0 until count) v = (v shl 1) or bits[pos + k]
+          return v
+        }
+        var p = 0
+        val mode0 = readBits(p, 4); p += 4
+        if (mode0 == 0b0111) {
+          val eci = readBits(p, 8); p += 8
+          assertEquals("ECI designator must be 26 (UTF-8)", 26, eci)
+          assertEquals("Byte mode must follow ECI", 0b0100, readBits(p, 4)); p += 4
+        } else {
+          assertEquals("Expected Byte mode 0100", 0b0100, mode0)
+        }
+        val len = readBits(p, 8); p += 8
+        val out = ByteArray(len) { readBits(p + it * 8, 8).toByte() }
+        assertEquals(text, String(out, Charsets.UTF_8))
+      }
+    }
   }
 
   // --- VoltLab AI Tools Integration (Features A–G) ---

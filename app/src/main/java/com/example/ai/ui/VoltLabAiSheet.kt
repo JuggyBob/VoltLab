@@ -290,20 +290,69 @@ fun VoltLabAiContent(
                 )
               }
 
-              Column(modifier = Modifier.weight(1f)) {
-                Text(
-                  text = if (tutorContext != null) strings["custom_lab_tutor_title"] else strings["ai_title"],
-                  style = MaterialTheme.typography.titleMedium,
-                  color = tokens.textPrimary,
-                  maxLines = 1,
-                )
-                Text(
-                  text = "${uiState.projectName.ifBlank { project.name }} • ${uiState.activeProviderName} · ${uiState.activeModelId.ifBlank { "—" }}",
-                  style = MaterialTheme.typography.labelSmall,
-                  color = tokens.textSecondary,
-                  maxLines = 1,
-                  overflow = TextOverflow.Ellipsis,
-                )
+              val activeThread =
+                remember(uiState.threads, uiState.activeThreadId) {
+                  uiState.threads.firstOrNull { it.id == uiState.activeThreadId }
+                }
+              val headerTitle =
+                if (tutorContext != null) {
+                  strings["custom_lab_tutor_title"]
+                } else {
+                  activeThread?.title?.takeIf { it.isNotBlank() } ?: strings["ai_title"]
+                }
+              var showFullTitlePopup by remember { mutableStateOf(false) }
+
+              Box(modifier = Modifier.weight(1f)) {
+                Column(
+                  modifier =
+                    Modifier
+                      .fillMaxWidth()
+                      .clip(RoundedCornerShape(8.dp))
+                      .clickable(enabled = headerTitle.isNotBlank()) { showFullTitlePopup = true }
+                      .padding(horizontal = 2.dp, vertical = 2.dp),
+                ) {
+                  Text(
+                    text = headerTitle,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = tokens.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.testTag("ai_header_thread_title"),
+                  )
+                  Text(
+                    text = "${uiState.projectName.ifBlank { project.name }} • ${uiState.activeProviderName} · ${uiState.activeModelId.ifBlank { "—" }}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = tokens.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                  )
+                }
+                DropdownMenu(
+                  expanded = showFullTitlePopup,
+                  onDismissRequest = { showFullTitlePopup = false },
+                  containerColor = tokens.surfaceElevated,
+                ) {
+                  Column(
+                    modifier = Modifier.widthIn(min = 200.dp, max = 300.dp).padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                  ) {
+                    Text(
+                      text = strings["ai_header_full_title_label"],
+                      style = MaterialTheme.typography.labelSmall,
+                      color = MaterialTheme.colorScheme.primary,
+                    )
+                    Text(
+                      text = headerTitle,
+                      style = MaterialTheme.typography.titleSmall,
+                      color = tokens.textPrimary,
+                    )
+                    Text(
+                      text = "${uiState.projectName.ifBlank { project.name }} • ${uiState.activeProviderName} · ${uiState.activeModelId.ifBlank { "—" }}",
+                      style = MaterialTheme.typography.labelSmall,
+                      color = tokens.textSecondary,
+                    )
+                  }
+                }
               }
 
               Box {
@@ -334,6 +383,7 @@ fun VoltLabAiContent(
                             color = if (isActive) MaterialTheme.colorScheme.primary else tokens.textPrimary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.widthIn(max = 260.dp),
                           )
                         },
                         trailingIcon = {
@@ -342,7 +392,7 @@ fun VoltLabAiContent(
                               showHistoryMenu = false
                               pendingDeleteThread = thread
                             },
-                            modifier = Modifier.size(36.dp),
+                            modifier = Modifier.size(48.dp),
                           ) {
                             Icon(
                               Icons.Rounded.DeleteOutline,
@@ -533,10 +583,10 @@ fun VoltLabAiContent(
                 style = MaterialTheme.typography.bodySmall,
                 color = tokens.textSecondary,
               )
-              Spacer(Modifier.height(18.dp))
+              Spacer(Modifier.height(if (tutorContext != null) 12.dp else 16.dp))
               FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
                 modifier = Modifier.fillMaxWidth(),
               ) {
                 suggestedPrompts.forEachIndexed { idx, promptText ->
@@ -544,7 +594,7 @@ fun VoltLabAiContent(
                     onClick = {
                       aiViewModel.sendMessage(promptText, effectiveSettings, activeLanguage.nativeName, strings = strings)
                     },
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(9.dp),
                     color = tokens.surfaceCard,
                     border = BorderStroke(1.dp, tokens.borderSubtle),
                     modifier = Modifier.testTag("ai_suggested_prompt_$idx"),
@@ -553,7 +603,7 @@ fun VoltLabAiContent(
                       text = promptText,
                       style = MaterialTheme.typography.bodySmall,
                       color = tokens.textPrimary,
-                      modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                      modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
                     )
                   }
                 }

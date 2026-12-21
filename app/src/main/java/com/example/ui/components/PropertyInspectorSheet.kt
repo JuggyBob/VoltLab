@@ -1,5 +1,7 @@
 package com.example.ui.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -15,12 +17,18 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.AccountTree
+import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material.icons.rounded.Thermostat
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
@@ -47,12 +55,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.i18n.LocalLocalizedCatalog
 import com.example.i18n.LocalStrings
 import com.example.model.ComponentDefinition
 import com.example.model.ComponentRuntimeState
 import com.example.model.ComponentToleranceSpec
+import com.example.model.EngineeringValueHelper
 import com.example.model.HierarchicalSubcircuitDef
 import com.example.model.ParamType
 import com.example.model.PlacedComponent
@@ -61,6 +72,7 @@ import com.example.model.UnitFormatter
 import com.example.simulation.ComponentStressReport
 import com.example.simulation.ComponentToleranceEngine
 import com.example.simulation.StressLevel
+import com.example.simulation.ThermalStatus
 import com.example.toolkit.ESeries
 import com.example.toolkit.ElectronicsToolkitEngine
 import com.example.ui.theme.ErrorRedColor
@@ -95,6 +107,8 @@ fun PropertyInspectorSheet(
   toleranceSpec: ComponentToleranceSpec? = null,
   onUpdateTolerance: ((ComponentToleranceSpec?) -> Unit)? = null,
   onEnterSubcircuit: (() -> Unit)? = null,
+  onSaveSubcircuitToLibrary: (() -> Unit)? = null,
+  onCopySubcircuit: (() -> Unit)? = null,
   existingLabels: Set<String> = emptySet(),
 ) {
   VoltLabBottomSheet(onDismissRequest = onDismiss) {
@@ -111,6 +125,8 @@ fun PropertyInspectorSheet(
       toleranceSpec = toleranceSpec,
       onUpdateTolerance = onUpdateTolerance,
       onEnterSubcircuit = onEnterSubcircuit,
+      onSaveSubcircuitToLibrary = onSaveSubcircuitToLibrary,
+      onCopySubcircuit = onCopySubcircuit,
       existingLabels = existingLabels,
     )
   }
@@ -127,6 +143,8 @@ fun PropertyInspectorContent(
   toleranceSpec: ComponentToleranceSpec? = null,
   onUpdateTolerance: ((ComponentToleranceSpec?) -> Unit)? = null,
   onEnterSubcircuit: (() -> Unit)? = null,
+  onSaveSubcircuitToLibrary: (() -> Unit)? = null,
+  onCopySubcircuit: (() -> Unit)? = null,
   existingLabels: Set<String> = emptySet(),
   modifier: Modifier = Modifier,
 ) {
@@ -157,13 +175,16 @@ fun PropertyInspectorContent(
   val isLabelDuplicate = trimmedLabel.isNotEmpty() && existingLabels.any { it.equals(trimmedLabel, ignoreCase = true) }
   val allValid = validation.values.all { it.isValid } && !isLabelBlank && !isLabelDuplicate
 
+  val haptic = rememberVoltLabHaptic()
   Column(
     modifier =
       modifier
         .fillMaxWidth()
+        .imePadding()
         .verticalScroll(rememberScrollState())
-        .padding(horizontal = 18.dp, vertical = 6.dp),
-    verticalArrangement = Arrangement.spacedBy(12.dp),
+        .padding(horizontal = 16.dp, vertical = 4.dp)
+        .animateContentSize(VoltLabMotion.spec(tokens.animationsEnabled, 180)),
+    verticalArrangement = Arrangement.spacedBy(7.dp),
   ) {
     Row(
       modifier = Modifier.fillMaxWidth(),
@@ -181,14 +202,95 @@ fun PropertyInspectorContent(
       )
     }
 
-    if (component.typeId == HierarchicalSubcircuitDef.TYPE_ID && onEnterSubcircuit != null) {
-      OutlinedButton(
-        onClick = onEnterSubcircuit,
-        modifier = Modifier.fillMaxWidth().testTag("inspector_enter_subcircuit_btn"),
+    if (component.typeId == HierarchicalSubcircuitDef.TYPE_ID && (onEnterSubcircuit != null || onSaveSubcircuitToLibrary != null || onCopySubcircuit != null)) {
+      Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (onEnterSubcircuit != null) {
+          OutlinedButton(
+            onClick = onEnterSubcircuit,
+            shape = RoundedCornerShape(9.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("inspector_enter_subcircuit_btn"),
+          ) {
+            Icon(Icons.Rounded.AccountTree, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(strings["sub_enter_btn"])
+          }
+        }
+        if (onSaveSubcircuitToLibrary != null || onCopySubcircuit != null) {
+          Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (onSaveSubcircuitToLibrary != null) {
+              OutlinedButton(
+                onClick = onSaveSubcircuitToLibrary,
+                shape = RoundedCornerShape(9.dp),
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("inspector_save_sub_lib_btn"),
+              ) {
+                Icon(Icons.Rounded.BookmarkAdd, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(4.dp))
+                Text(strings["sublib_save_btn"], maxLines = 1)
+              }
+            }
+            if (onCopySubcircuit != null) {
+              OutlinedButton(
+                onClick = onCopySubcircuit,
+                shape = RoundedCornerShape(9.dp),
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("inspector_copy_sub_btn"),
+              ) {
+                Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(4.dp))
+                Text(strings["sublib_copy_btn"], maxLines = 1)
+              }
+            }
+          }
+        }
+      }
+    }
+
+    // One-tap Reset / Replace card for tripped breakers and blown fuses
+    val isProtectionTripped =
+      component.typeId in setOf("fuse", "circuit_breaker") && (runtimeState?.blown == true || editedParams["blown"].equals("true", true))
+    AnimatedVisibility(
+      visible = isProtectionTripped,
+      enter = VoltLabMotion.expandEnter(tokens.animationsEnabled, 180),
+      exit = VoltLabMotion.shrinkExit(tokens.animationsEnabled, 140),
+    ) {
+      val isFuse = component.typeId == "fuse"
+      Surface(
+        shape = RoundedCornerShape(10.dp),
+        color = ErrorRedColor.copy(alpha = 0.12f),
+        border = BorderStroke(1.dp, ErrorRedColor.copy(alpha = 0.55f)),
+        modifier = Modifier.fillMaxWidth().testTag("inspector_tripped_banner"),
       ) {
-        Icon(Icons.Rounded.AccountTree, contentDescription = null, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(8.dp))
-        Text(strings["sub_enter_btn"])
+        Row(
+          modifier = Modifier.padding(10.dp),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+          VoltLabPulseDot(color = ErrorRedColor, active = isProtectionTripped, size = 10.dp)
+          Column(modifier = Modifier.weight(1f)) {
+            Text(
+              text = if (isFuse) strings["fail_fuse_blown_title"] else strings["fail_breaker_tripped_title"],
+              style = MaterialTheme.typography.labelLarge,
+              color = ErrorRedColor,
+            )
+            Text(
+              text = if (isFuse) strings["fail_fuse_blown_sub"] else strings["fail_breaker_tripped_sub"],
+              style = MaterialTheme.typography.labelSmall,
+              color = tokens.textSecondary,
+            )
+          }
+          Button(
+            onClick = {
+              haptic.confirm()
+              editedParams["blown"] = "false"
+              onSave(label.trim(), annotation.trim(), editedParams.toMap())
+            },
+            shape = RoundedCornerShape(9.dp),
+            modifier = Modifier.heightIn(min = 48.dp).testTag("inspector_reset_protection_btn"),
+          ) {
+            Icon(Icons.Rounded.RestartAlt, contentDescription = null, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(4.dp))
+            Text(if (isFuse) strings["fail_replace_fuse"] else strings["fail_reset_breaker"])
+          }
+        }
       }
     }
 
@@ -252,9 +354,9 @@ fun PropertyInspectorContent(
           overstressReport.checks.forEach { chk ->
             val ratio = chk.ratio
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-              Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(chk.dimensionLabel, style = MaterialTheme.typography.labelSmall, color = tokens.textPrimary)
-                Text(chk.explanation, style = MaterialTheme.typography.labelSmall, color = tokens.textSecondary)
+              Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(chk.dimensionLabel, style = MaterialTheme.typography.labelSmall, color = tokens.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                Text(chk.explanation, style = MaterialTheme.typography.labelSmall, color = tokens.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
               }
               if (ratio != null) {
                 LinearProgressIndicator(
@@ -268,6 +370,46 @@ fun PropertyInspectorContent(
                   trackColor = tokens.borderSubtle,
                   modifier = Modifier.fillMaxWidth().height(4.dp),
                 )
+              }
+            }
+          }
+          overstressReport.thermal?.let { th ->
+            if (th.status != ThermalStatus.UNKNOWN || th.explanation.isNotBlank()) {
+              val thColor =
+                when (th.status) {
+                  ThermalStatus.THERMAL_RUNAWAY_RISK -> ErrorRedColor
+                  ThermalStatus.OVERHEATING -> ErrorRedColor
+                  ThermalStatus.WARM -> WarningAmberColor
+                  ThermalStatus.NORMAL -> SuccessGreenColor
+                  ThermalStatus.UNKNOWN -> tokens.textSecondary
+                }
+              HorizontalDivider(color = tokens.borderSubtle.copy(alpha = 0.6f))
+              Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+              ) {
+                Icon(Icons.Rounded.Thermostat, contentDescription = null, tint = thColor, modifier = Modifier.size(15.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                  val headerTxt =
+                    when (th.status) {
+                      ThermalStatus.THERMAL_RUNAWAY_RISK -> strings["thermal_runaway_label"]
+                      ThermalStatus.OVERHEATING -> strings["thermal_overheating_label"]
+                      ThermalStatus.WARM -> strings["thermal_warm_label"]
+                      ThermalStatus.NORMAL -> strings["thermal_normal_label"]
+                      ThermalStatus.UNKNOWN -> strings["thermal_unknown_label"]
+                    }
+                  Text(
+                    text = if (th.estimatedTempC != null) "$headerTxt • ~${th.estimatedTempC.toInt()} °C" else headerTxt,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = thColor,
+                  )
+                  Text(
+                    text = th.explanation,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = tokens.textSecondary,
+                  )
+                }
               }
             }
           }
@@ -296,7 +438,59 @@ fun PropertyInspectorContent(
       modifier = Modifier.fillMaxWidth().testTag("inspector_label_input"),
     )
 
-    definition.params.forEach { param ->
+    val params = definition.params
+    var pIdx = 0
+    while (pIdx < params.size) {
+      val param = params[pIdx]
+      val nextParam = params.getOrNull(pIdx + 1)
+      val canPairWithNext =
+        (param.type == ParamType.DOUBLE || param.type == ParamType.INT) &&
+          param.key != "wiperPos" &&
+          param.key != "resistance" &&
+          nextParam != null &&
+          (nextParam.type == ParamType.DOUBLE || nextParam.type == ParamType.INT) &&
+          nextParam.key != "wiperPos" &&
+          nextParam.key != "resistance" &&
+          catalog.paramHelper(definition.typeId, param).isBlank() &&
+          catalog.paramHelper(definition.typeId, nextParam).isBlank() &&
+          validation[param.key]?.errorMessage == null &&
+          validation[nextParam.key]?.errorMessage == null
+
+      if (canPairWithNext && nextParam != null) {
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+          verticalAlignment = Alignment.Top,
+        ) {
+          listOf(param, nextParam).forEach { item ->
+            val currentVal = editedParams[item.key] ?: item.defaultValue
+            val valResult = validation[item.key]
+            val itemLabel = catalog.paramLabel(definition.typeId, item)
+            OutlinedTextField(
+              value = currentVal,
+              onValueChange = { editedParams[item.key] = it },
+              label = { Text(itemLabel, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+              suffix =
+                if (item.unit.isNotBlank()) {
+                  { Text(item.unit, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary) }
+                } else null,
+              supportingText =
+                valResult?.errorMessage?.let { err -> { Text(err, color = MaterialTheme.colorScheme.error) } },
+              isError = valResult?.isValid == false,
+              singleLine = true,
+              keyboardOptions =
+                KeyboardOptions(
+                  keyboardType = if (item.type == ParamType.INT) KeyboardType.Number else KeyboardType.Decimal,
+                ),
+              shape = RoundedCornerShape(10.dp),
+              modifier = Modifier.weight(1f).testTag("param_${item.key}"),
+            )
+          }
+        }
+        pIdx += 2
+        continue
+      }
+
       val currentVal = editedParams[param.key] ?: param.defaultValue
       val valResult = validation[param.key]
       val paramLabel = catalog.paramLabel(definition.typeId, param)
@@ -305,11 +499,11 @@ fun PropertyInspectorContent(
         ParamType.BOOLEAN -> {
           VoltLabPanelCard(cornerRadius = 10.dp, containerColor = tokens.surfaceMuted) {
             Row(
-              modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+              modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
               verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.SpaceBetween,
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-              Text(paramLabel, style = MaterialTheme.typography.bodyMedium, color = tokens.textPrimary)
+              Text(paramLabel, style = MaterialTheme.typography.bodyMedium, color = tokens.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
               Switch(
                 checked = currentVal.equals("true", ignoreCase = true),
                 onCheckedChange = { editedParams[param.key] = it.toString() },
@@ -318,11 +512,11 @@ fun PropertyInspectorContent(
           }
         }
         ParamType.CHOICE -> {
-          Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(paramLabel, style = MaterialTheme.typography.labelLarge, color = tokens.textSecondary)
+          Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(paramLabel, style = MaterialTheme.typography.labelMedium, color = tokens.textSecondary)
             Row(
               modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-              horizontalArrangement = Arrangement.spacedBy(8.dp),
+              horizontalArrangement = Arrangement.spacedBy(6.dp),
               verticalAlignment = Alignment.CenterVertically,
             ) {
               param.choices.forEach { choice ->
@@ -339,9 +533,9 @@ fun PropertyInspectorContent(
           if (param.key == "wiperPos") {
             val floatVal = currentVal.replace(',', '.').toFloatOrNull()?.coerceIn(0.01f, 0.99f) ?: 0.5f
             VoltLabPanelCard(cornerRadius = 10.dp, containerColor = tokens.surfaceMuted) {
-              Column(modifier = Modifier.padding(12.dp)) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                  Text(paramLabel, style = MaterialTheme.typography.labelLarge, color = tokens.textPrimary)
+              Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                  Text(paramLabel, style = MaterialTheme.typography.labelMedium, color = tokens.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                   Text("${(floatVal * 100).roundToInt()}%", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                 }
                 Slider(
@@ -352,17 +546,27 @@ fun PropertyInspectorContent(
               }
             }
           } else {
+            val errMsg = valResult?.errorMessage
             OutlinedTextField(
               value = currentVal,
               onValueChange = { editedParams[param.key] = it },
-              label = { Text(if (param.unit.isNotBlank()) "$paramLabel (${param.unit})" else paramLabel) },
-              supportingText = {
-                val err = valResult?.errorMessage
-                if (err != null) Text(err, color = MaterialTheme.colorScheme.error)
-                else if (paramHelper.isNotBlank()) Text(paramHelper, color = tokens.textSecondary)
-              },
+              label = { Text(paramLabel, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+              suffix =
+                if (param.unit.isNotBlank()) {
+                  { Text(param.unit, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary) }
+                } else null,
+              supportingText =
+                when {
+                  errMsg != null -> ({ Text(errMsg, color = MaterialTheme.colorScheme.error) })
+                  paramHelper.isNotBlank() -> ({ Text(paramHelper, color = tokens.textSecondary) })
+                  else -> null
+                },
               isError = valResult?.isValid == false,
               singleLine = true,
+              keyboardOptions =
+                KeyboardOptions(
+                  keyboardType = if (param.type == ParamType.INT) KeyboardType.Number else KeyboardType.Decimal,
+                ),
               shape = RoundedCornerShape(10.dp),
               modifier = Modifier.fillMaxWidth().testTag("param_${param.key}"),
             )
@@ -378,12 +582,12 @@ fun PropertyInspectorContent(
                   VoltLabFilterChip(
                     selected = kotlin.math.abs(parsedOhms - e12.nearestValue) / e12.nearestValue < 0.005,
                     label = "E12 ${UnitFormatter.formatSI(e12.nearestValue, "Ω", 1)}",
-                    onClick = { editedParams[param.key] = UnitFormatter.formatNumber(e12.nearestValue, 4) },
+                    onClick = { editedParams[param.key] = EngineeringValueHelper.formatPlainNumber(e12.nearestValue) },
                   )
                   VoltLabFilterChip(
                     selected = kotlin.math.abs(parsedOhms - e24.nearestValue) / e24.nearestValue < 0.005,
                     label = "E24 ${UnitFormatter.formatSI(e24.nearestValue, "Ω", 1)}",
-                    onClick = { editedParams[param.key] = UnitFormatter.formatNumber(e24.nearestValue, 4) },
+                    onClick = { editedParams[param.key] = EngineeringValueHelper.formatPlainNumber(e24.nearestValue) },
                   )
                 }
               }
@@ -391,6 +595,7 @@ fun PropertyInspectorContent(
           }
         }
       }
+      pIdx++
     }
 
     val tolInfo = remember(component.id, component.typeId) { ComponentToleranceEngine.tolerableParamFor(component) }
@@ -408,8 +613,8 @@ fun PropertyInspectorContent(
       val currentDist = stagedTolDist
       VoltLabPanelCard(cornerRadius = 10.dp, containerColor = tokens.surfaceMuted) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-          Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text(strings["tol_section_hdr"], style = MaterialTheme.typography.labelLarge, color = tokens.textPrimary)
+          Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(strings["tol_section_hdr"], style = MaterialTheme.typography.labelLarge, color = tokens.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             Text("±${UnitFormatter.formatNumber(currentPct, 1)}%", style = TabularMonoMedium, color = MaterialTheme.colorScheme.primary)
           }
           Row(
@@ -468,7 +673,7 @@ fun PropertyInspectorContent(
       },
       enabled = allValid,
       shape = RoundedCornerShape(10.dp),
-      modifier = Modifier.fillMaxWidth().heightIn(min = 46.dp).testTag("apply_properties_button"),
+      modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("apply_properties_button"),
     ) {
       Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(18.dp))
       Spacer(Modifier.width(6.dp))

@@ -336,10 +336,10 @@ class CustomLabEngineTest {
     val v1Db = FrameworkSQLiteOpenHelperFactory().create(helperConfig)
     v1Db.writableDatabase.close()
 
-    // Reopen through Room v2 with MIGRATION_1_2
+    // Reopen through Room v3 with MIGRATION_1_2 + MIGRATION_2_3
     val v2Db =
       Room.databaseBuilder(context, VoltLabDatabase::class.java, dbName)
-        .addMigrations(VoltLabDatabase.MIGRATION_1_2)
+        .addMigrations(VoltLabDatabase.MIGRATION_1_2, VoltLabDatabase.MIGRATION_2_3)
         .allowMainThreadQueries()
         .build()
     try {

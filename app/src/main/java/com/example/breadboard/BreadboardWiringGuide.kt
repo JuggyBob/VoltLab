@@ -43,9 +43,18 @@ data class BreadboardWiringGuidePlan(
 
 object BreadboardWiringGuide {
   private val polarizedTypes =
-    setOf("led", "diode", "rectifier_diode", "schottky_diode", "zener_diode", "capacitor_electrolytic", "battery", "battery_pack", "dc_voltage_source", "buzzer")
+    setOf(
+      "led", "rgb_led", "diode", "rectifier_diode", "schottky_diode", "zener_diode",
+      "varactor_diode", "tvs_diode", "capacitor_electrolytic", "battery", "battery_pack",
+      "dc_voltage_source", "solar_cell", "buzzer",
+    )
   private val icOrMultiPinTypes =
-    setOf("timer_555", "opamp", "comparator", "vreg_7805", "vreg_lm317", "npn_bjt", "pnp_bjt", "nmos", "pmos", "igbt", "jfet_n", "optocoupler")
+    setOf(
+      "timer_555", "opamp", "comparator", "ina_amp", "vreg_7805", "vreg_7905", "vreg_lm317", "tl431",
+      "npn_bjt", "pnp_bjt", "darlington_npn", "phototransistor", "nmos", "pmos", "igbt", "jfet_n", "pjfet",
+      "optocoupler", "transformer_ct", "dip_switch_4", "rotary_switch", "ssr_relay", "rgb_led",
+      "vcvs", "vccs", "ccvs", "cccs",
+    )
 
   fun generate(
     project: CircuitProject,
@@ -108,9 +117,15 @@ object BreadboardWiringGuide {
         }
       val orientHint =
         when (comp.typeId) {
-          "timer_555", "opamp", "comparator" -> "Straddle the center isolation trench (rows E & F) with the Pin-1 notch pointing left."
-          "npn_bjt", "pnp_bjt", "nmos", "pmos" -> "Check the flat face / datasheet pinout before seating pins (${pinList.joinToString(", ")})."
+          "timer_555", "opamp", "comparator", "ina_amp", "dip_switch_4" ->
+            "Straddle the center isolation trench (rows E & F) with Pin-1 / switch-1 oriented consistently."
+          "npn_bjt", "pnp_bjt", "nmos", "pmos", "pjfet", "darlington_npn", "phototransistor" ->
+            "Check the flat face / datasheet pinout before seating pins (${pinList.joinToString(", ")})."
           "vreg_7805", "vreg_lm317" -> "Verify IN / GND / OUT orientation on the physical TO-220 package."
+          "vreg_7905" -> "Caution: 7905 pinout (GND / IN / OUT) differs from 7805! Verify negative rail polarity."
+          "tl431" -> "Confirm REF, Anode (A), and Cathode (K) pin order on the TO-92 flat face."
+          "rgb_led" -> "Identify the longest lead as Common Cathode (K-) and wire separate series resistors to R+, G+, B+."
+          "ssr_relay" -> "Keep +CTRL/-CTRL low-voltage pins clear of LOAD1/LOAD2 across the center trench."
           else -> "Confirm pin orientation before pressing leads fully into the sockets."
         }
       steps +=
@@ -143,7 +158,10 @@ object BreadboardWiringGuide {
         when (comp.typeId) {
           "led" -> "Match the longer leg (Anode) and flat plastic rim (Cathode) accurately — reversed LEDs will not light."
           "capacitor_electrolytic" -> "Match the negative stripe (−) carefully; reverse voltage on electrolytic capacitors can damage them."
-          "diode", "rectifier_diode", "schottky_diode", "zener_diode" -> "Match the printed cathode band to the Cathode hole."
+          "diode", "rectifier_diode", "schottky_diode", "zener_diode", "varactor_diode" ->
+            "Match the printed cathode band to the Cathode hole."
+          "tvs_diode" -> "Check whether the TVS diode is unidirectional (band marks cathode) or bidirectional."
+          "solar_cell" -> "Observe + and − PV cell lead polarity before connecting to chargers or loads."
           else -> "Observe + and − polarity markings before seating leads."
         }
       steps +=

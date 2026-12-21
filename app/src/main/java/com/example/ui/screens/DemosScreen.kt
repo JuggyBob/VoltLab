@@ -249,11 +249,16 @@ private fun DemoCard(
       Button(
         onClick = onOpen,
         shape = RoundedCornerShape(9.dp),
-        modifier = Modifier.fillMaxWidth().heightIn(min = 42.dp).testTag("open_demo_${demo.id}"),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("open_demo_${demo.id}"),
       ) {
         Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(6.dp))
-        Text(strings["demos_open_run"], style = MaterialTheme.typography.labelLarge)
+        Text(
+          text = strings["demos_open_run"],
+          style = MaterialTheme.typography.labelLarge,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+        )
       }
     }
   }

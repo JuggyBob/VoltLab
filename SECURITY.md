@@ -14,3 +14,8 @@ VoltLab checks `https://api.github.com/repos/JuggyBob/VoltLab/releases/latest` o
 - Matching application `packageName`
 - Monotonic version progression (blocks downgrades)
 - Signing certificate SHA-256 fingerprint match against the currently installed application
+
+## Audio Input Privacy & Permissions
+
+VoltLab requests `RECORD_AUDIO` only as an optional runtime permission when you explicitly open the **Live Audio** mode in the Oscilloscope or FFT Analyzer. Captured audio samples are processed solely in memory on the device for waveform and spectrum visualization — they are never recorded to disk or transmitted to any server or AI provider.
+

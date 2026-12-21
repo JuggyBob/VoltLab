@@ -110,7 +110,7 @@ import com.example.ui.theme.VoltLabThemeTokens
 import com.example.ui.theme.WarningAmberColor
 import com.example.ui.theme.adaptiveAccentFor
 import com.example.ui.theme.contrastingContentColor
-import com.example.ui.theme.toHexRgb
+import com.example.ui.theme.toHexArgb
 import com.example.update.UpdateCheckResult
 import com.example.update.VoltLabLinks
 import com.example.update.openExternalUrlSafely
@@ -224,7 +224,7 @@ internal fun AppearanceSettingsSubscreen(
           }
           Text(
             text =
-              if (preferences.customAccentHex != null) rawAccentColor.toHexRgb()
+              if (preferences.customAccentHex != null) rawAccentColor.toHexArgb()
               else strings.accentPresetName(activePreset.id, activePreset.name),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.primary,
@@ -255,37 +255,39 @@ internal fun AppearanceSettingsSubscreen(
             Box(
               modifier =
                 Modifier
-                  .size(44.dp)
+                  .size(48.dp)
                   .clip(CircleShape)
                   .clickable { showColorWheel = true }
                   .testTag("accent_custom_wheel_btn"),
               contentAlignment = Alignment.Center,
             ) {
-              Canvas(modifier = Modifier.fillMaxSize()) {
-                drawCircle(brush = rainbowBrush)
-                drawCircle(
-                  color = tokens.surfaceCard,
-                  radius = size.minDimension * 0.30f,
-                )
-                if (isCustom) {
+              Box(modifier = Modifier.size(44.dp).clip(CircleShape), contentAlignment = Alignment.Center) {
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                  drawCircle(brush = rainbowBrush)
                   drawCircle(
-                    color = rawAccentColor,
-                    radius = size.minDimension * 0.24f,
+                    color = tokens.surfaceCard,
+                    radius = size.minDimension * 0.30f,
+                  )
+                  if (isCustom) {
+                    drawCircle(
+                      color = rawAccentColor,
+                      radius = size.minDimension * 0.24f,
+                    )
+                  }
+                  drawCircle(
+                    color = if (isCustom) tokens.textPrimary else tokens.borderStrong,
+                    radius = size.minDimension / 2f - 1.dp.toPx(),
+                    style = Stroke(width = if (isCustom) 2.5.dp.toPx() else 1.dp.toPx()),
                   )
                 }
-                drawCircle(
-                  color = if (isCustom) tokens.textPrimary else tokens.borderStrong,
-                  radius = size.minDimension / 2f - 1.dp.toPx(),
-                  style = Stroke(width = if (isCustom) 2.5.dp.toPx() else 1.dp.toPx()),
-                )
-              }
-              if (!isCustom) {
-                Icon(
-                  Icons.Rounded.Palette,
-                  contentDescription = strings["color_wheel_open_btn"],
-                  tint = tokens.textPrimary,
-                  modifier = Modifier.size(16.dp),
-                )
+                if (!isCustom) {
+                  Icon(
+                    Icons.Rounded.Palette,
+                    contentDescription = strings["color_wheel_open_btn"],
+                    tint = tokens.textPrimary,
+                    modifier = Modifier.size(16.dp),
+                  )
+                }
               }
             }
           }
@@ -302,25 +304,33 @@ internal fun AppearanceSettingsSubscreen(
             Box(
               modifier =
                 Modifier
-                  .size(44.dp)
+                  .size(48.dp)
                   .clip(CircleShape)
-                  .background(displaySwatch)
-                  .border(
-                    width = if (selected) 2.5.dp else 1.2.dp,
-                    color = if (selected) tokens.textPrimary else tokens.borderStrong,
-                    shape = CircleShape,
-                  )
                   .clickable { onSelectPreset(preset.id) }
                   .testTag("accent_preset_${preset.id}"),
               contentAlignment = Alignment.Center,
             ) {
-              if (selected) {
-                Icon(
-                  Icons.Rounded.Check,
-                  contentDescription = strings.accentPresetName(preset.id, preset.name),
-                  tint = displaySwatch.contrastingContentColor(),
-                  modifier = Modifier.size(19.dp),
-                )
+              Box(
+                modifier =
+                  Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(displaySwatch)
+                    .border(
+                      width = if (selected) 2.5.dp else 1.2.dp,
+                      color = if (selected) tokens.textPrimary else tokens.borderStrong,
+                      shape = CircleShape,
+                    ),
+                contentAlignment = Alignment.Center,
+              ) {
+                if (selected) {
+                  Icon(
+                    Icons.Rounded.Check,
+                    contentDescription = strings.accentPresetName(preset.id, preset.name),
+                    tint = displaySwatch.contrastingContentColor(),
+                    modifier = Modifier.size(19.dp),
+                  )
+                }
               }
             }
           }
@@ -353,7 +363,7 @@ internal fun AppearanceSettingsSubscreen(
             Text(
               strings.format(
                 "color_wheel_active_hex",
-                if (preferences.customAccentHex != null) rawAccentColor.toHexRgb() else MaterialTheme.colorScheme.primary.toHexRgb(),
+                if (preferences.customAccentHex != null) rawAccentColor.toHexArgb() else MaterialTheme.colorScheme.primary.toHexArgb(),
               ),
               style = MaterialTheme.typography.labelSmall,
               color = tokens.textSecondary,
@@ -738,19 +748,22 @@ internal fun ProjectManagementSettingsSubscreen(
               modifier =
                 Modifier
                   .fillMaxWidth()
-                  .heightIn(min = 46.dp)
+                  .heightIn(min = 48.dp)
                   .background(if (selected) tokens.accentSoftFill else Color.Transparent)
                   .clickable {
                     onUpdatePrefs { it.copy(defaultProjectSort = sortOpt.name) }
                   }
                   .padding(horizontal = 12.dp, vertical = 10.dp),
-              horizontalArrangement = Arrangement.SpaceBetween,
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
               verticalAlignment = Alignment.CenterVertically,
             ) {
               Text(
                 text = strings.projectSortLabel(sortOpt.name),
                 style = MaterialTheme.typography.bodyMedium,
                 color = if (selected) MaterialTheme.colorScheme.primary else tokens.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
               )
               if (selected) {
                 Icon(Icons.Rounded.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
@@ -836,21 +849,21 @@ internal fun LearningSettingsSubscreen(
           onClick = onReplayOnboarding,
           shape = RoundedCornerShape(9.dp),
           border = BorderStroke(1.dp, tokens.borderSubtle),
-          modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).testTag("settings_replay_onboarding_btn"),
+          modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("settings_replay_onboarding_btn"),
         ) {
           Icon(Icons.Rounded.Info, contentDescription = null, modifier = Modifier.size(18.dp))
           Spacer(Modifier.width(6.dp))
-          Text(strings["settings_replay_onboarding"])
+          Text(strings["settings_replay_onboarding"], maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         OutlinedButton(
           onClick = { confirmReset = true },
           shape = RoundedCornerShape(9.dp),
           border = BorderStroke(1.dp, ErrorRedColor.copy(alpha = 0.45f)),
-          modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
+          modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
         ) {
           Icon(Icons.Rounded.RestartAlt, contentDescription = null, tint = ErrorRedColor, modifier = Modifier.size(18.dp))
           Spacer(Modifier.width(6.dp))
-          Text(strings["settings_learn_reset"], color = ErrorRedColor)
+          Text(strings["settings_learn_reset"], color = ErrorRedColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
       }
     }
@@ -909,31 +922,31 @@ internal fun StorageSettingsSubscreen(
           onClick = onExportBackup,
           enabled = projects.isNotEmpty(),
           shape = RoundedCornerShape(9.dp),
-          modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
+          modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
         ) {
           Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(18.dp))
           Spacer(Modifier.width(6.dp))
-          Text(strings["settings_stor_export"])
+          Text(strings["settings_stor_export"], maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         OutlinedButton(
           onClick = onRestoreStarters,
           shape = RoundedCornerShape(9.dp),
           border = BorderStroke(1.dp, tokens.borderSubtle),
-          modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
+          modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
         ) {
           Icon(Icons.Rounded.Restore, contentDescription = null, modifier = Modifier.size(18.dp))
           Spacer(Modifier.width(6.dp))
-          Text(strings["settings_stor_restore"])
+          Text(strings["settings_stor_restore"], maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         OutlinedButton(
           onClick = { showClearConfirm = true },
           shape = RoundedCornerShape(9.dp),
           border = BorderStroke(1.dp, ErrorRedColor.copy(alpha = 0.45f)),
-          modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
+          modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
         ) {
           Icon(Icons.Rounded.DeleteForever, contentDescription = null, tint = ErrorRedColor, modifier = Modifier.size(18.dp))
           Spacer(Modifier.width(6.dp))
-          Text(strings["settings_stor_clear"], color = ErrorRedColor)
+          Text(strings["settings_stor_clear"], color = ErrorRedColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
       }
     }
@@ -1157,11 +1170,11 @@ internal fun AboutSettingsSubscreen(
           onClick = onReplayOnboarding,
           shape = RoundedCornerShape(9.dp),
           border = BorderStroke(1.dp, tokens.borderSubtle),
-          modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).testTag("about_replay_onboarding_btn"),
+          modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("about_replay_onboarding_btn"),
         ) {
           Icon(Icons.Rounded.Restore, contentDescription = null, modifier = Modifier.size(18.dp))
           Spacer(Modifier.width(6.dp))
-          Text(strings["settings_revisit_tour"])
+          Text(strings["settings_revisit_tour"], maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
       }
     }
@@ -1180,7 +1193,7 @@ internal fun AboutSettingsSubscreen(
           onClick = onCheckForUpdates,
           enabled = !isCheckingForUpdate,
           shape = RoundedCornerShape(9.dp),
-          modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).testTag("about_check_updates_btn"),
+          modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("about_check_updates_btn"),
         ) {
           if (isCheckingForUpdate) {
             CircularProgressIndicator(
@@ -1189,11 +1202,11 @@ internal fun AboutSettingsSubscreen(
               color = MaterialTheme.colorScheme.onPrimary,
             )
             Spacer(Modifier.width(8.dp))
-            Text(strings["update_checking_btn"])
+            Text(strings["update_checking_btn"], maxLines = 1, overflow = TextOverflow.Ellipsis)
           } else {
             Icon(Icons.Rounded.SystemUpdate, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
-            Text(strings["update_check_btn"])
+            Text(strings["update_check_btn"], maxLines = 1, overflow = TextOverflow.Ellipsis)
           }
         }
 

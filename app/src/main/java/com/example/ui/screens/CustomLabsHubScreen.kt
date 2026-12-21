@@ -594,6 +594,7 @@ fun CustomLabsHubScreen(
                   color = tokens.textPrimary,
                   maxLines = 1,
                   softWrap = false,
+                  overflow = TextOverflow.Ellipsis,
                 )
               }
             }
@@ -784,6 +785,7 @@ fun CustomLabsHubScreen(
                 style = MaterialTheme.typography.labelSmall,
                 color = tokens.textSecondary,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
               )
             }
             Text(
@@ -791,6 +793,7 @@ fun CustomLabsHubScreen(
               style = MaterialTheme.typography.labelMedium,
               color = MaterialTheme.colorScheme.primary,
               maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
             )
             Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = tokens.textSecondary)
           }

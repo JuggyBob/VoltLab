@@ -1,0 +1,1711 @@
+{
+  "language": "de",
+  "moduleId": "phys_m02",
+  "moduleNumber": 2,
+  "lessons": [
+    {
+      "id": "phys_m02_l01",
+      "moduleId": "phys_m02",
+      "moduleNumber": 2,
+      "orderInModule": 1,
+      "globalNumber": 11,
+      "title": "Kirchhoffsche Knotenregel (KCL)",
+      "summary": "Charge conservation at electrical nodes: why total current entering always equals total current leaving.",
+      "durationMinutes": 8,
+      "objectives": [
+        "State KCL as the algebraic sum of currents at any node equaling zero.",
+        "Derive KCL from conservation of electric charge in steady-state nodes.",
+        "Apply KCL to solve unknown branch currents in multi-path circuits."
+      ],
+      "physicalExplanation": [
+        "A node is a region of ideal conductor linking two or more component terminals at the same electric potential. Because a wire junction has negligible capacitance to accumulate net charge over time, every coulomb per second entering the node must simultaneously leave it.",
+        "This gives Kirchhoff's Current Law (KCL): $\\sum I_{\\text{in}} = \\sum I_{\\text{out}}$, or equivalently $\\sum I_k = 0$ with signed directions. Even better, KCL applies to *supernodes*—any closed imaginary surface drawn around an entire subcircuit must also have zero net current crossing it.",
+        "VoltLab's Modified Nodal Analysis (MNA) solver literally writes one KCL equation for every non-ground node in your schematic, turning circuit physics into a solvable linear matrix system."
+      ],
+      "assumptions": [
+        "Holds strictly in the lumped-matter regime where node self-capacitance does not store displacement current.",
+        "At microwave frequencies or during fast ESD spikes, parasitic capacitance adds an $I_C = C\\,dV/dt$ branch into the node balance."
+      ],
+      "realWorldExamples": [
+        "Ground-fault circuit interrupters (GFCIs) apply supernode KCL: if live and neutral currents differ by more than ~5 mA, current is leaking elsewhere and the breaker trips.",
+        "Busbar distribution panels split main feeder current cleanly across branch breakers obeying KCL."
+      ],
+      "formulas": [
+        {
+          "title": "Kirchhoff's Current Law",
+          "latex": "$$\\sum_{k=1}^N I_k = 0 \\iff \\sum I_{\\text{in}} = \\sum I_{\\text{out}}$$",
+          "explanation": "Algebraic sum of signed currents meeting at a node is zero.",
+          "variables": [
+            {
+              "symbol": "I_k",
+              "meaning": "Current in branch k (signed + in, - out)",
+              "unit": "A"
+            },
+            {
+              "symbol": "N",
+              "meaning": "Number of branches attached to node",
+              "unit": "—"
+            }
+          ],
+          "derivation": [
+            "Continuity equation $\\nabla\\cdot\\vec{J} = -\\partial\\rho/\\partial t$; with $\\partial\\rho/\\partial t = 0$, net flux vanishes."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Three-Branch Node Balance",
+        "problem": "At a junction, $I_1 = 2.4\\text{ A}$ and $I_2 = 1.1\\text{ A}$ flow in, while $I_3 = 1.9\\text{ A}$ and $I_4$ flow out. Find $I_4$.",
+        "steps": [
+          "Total entering: $I_{\\text{in}} = 2.4 + 1.1 = 3.5\\text{ A}$.",
+          "Balance: $3.5 = 1.9 + I_4 \\Rightarrow I_4 = 1.6\\text{ A}$."
+        ],
+        "result": "I₄ = 1.6 A leaving the node",
+        "interpretation": "If solving ever yields a negative value, the true current simply flows opposite to the assumed arrow."
+      },
+      "misconceptions": [
+        "Misconception: Current splits equally at every junction regardless of resistance. Correction: Current splits inversely with branch resistance, while their *sum* matches KCL.",
+        "Misconception: KCL fails if an inductor or capacitor connects to the node. Correction: KCL still holds instantaneously when summing the actual branch currents (including $i_C$ and $i_L$)."
+      ],
+      "takeaways": [
+        "KCL directly expresses local conservation of electric charge.",
+        "Sum of currents entering any node or closed supernode equals the sum leaving.",
+        "KCL equations form the mathematical backbone of nodal analysis and VoltLab's MNA solver."
+      ],
+      "demo": {
+        "demoId": "sim_parallel_resistors",
+        "mode": "LIVE_SIMULATOR",
+        "title": "Kirchhoffsche Knotenregel (KCL)",
+        "caption": "Adjust branch resistances R₁ and R₂ to verify live that I_tot = I₁ + I₂ at the split node.",
+        "assumptionNote": "Lumped-element DC MNA solution assuming zero charge storage at ideal wire junctions.",
+        "params": [
+          {
+            "key": "v",
+            "label": "Spannung V",
+            "unit": "V",
+            "min": 1.0,
+            "max": 24.0,
+            "defaultValue": 12.0,
+            "step": 0.5,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "r1",
+            "label": "Widerstand R₁",
+            "unit": "Ω",
+            "min": 100.0,
+            "max": 10000.0,
+            "defaultValue": 1000.0,
+            "step": 100.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "r2",
+            "label": "Widerstand R₂",
+            "unit": "Ω",
+            "min": 100.0,
+            "max": 10000.0,
+            "defaultValue": 2000.0,
+            "step": 100.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m02_l01_q1",
+          "type": "NUMERIC",
+          "prompt": "At a node, 3.2 A and 0.8 A enter, while 2.5 A exits along one wire. How many amperes exit the remaining wire?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 1.5,
+          "numericUnit": "A",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$I_{\\text{out}} = (3.2 + 0.8) - 2.5 = 1.5\\text{ A}$."
+        },
+        {
+          "id": "phys_m02_l01_q2",
+          "type": "MCQ",
+          "prompt": "Which fundamental conservation law underpins Kirchhoff's Current Law?",
+          "options": [
+            "Conservation of momentum",
+            "Conservation of charge",
+            "Conservation of magnetic flux",
+            "Ideal gas law"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "No net charge accumulates at an ideal node in the lumped-element model."
+        },
+        {
+          "id": "phys_m02_l01_q3",
+          "type": "PREDICT",
+          "prompt": "How does a GFCI safety outlet detect a leakage fault?",
+          "options": [
+            "By measuring power factor",
+            "By checking whether live and neutral currents fail to cancel ($\\sum I \\ne 0$)",
+            "By timing line frequency",
+            "By checking wire temperature"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "If live ≠ neutral, some current is leaking outside the intended return path (supernode KCL)."
+        }
+      ]
+    },
+    {
+      "id": "phys_m02_l02",
+      "moduleId": "phys_m02",
+      "moduleNumber": 2,
+      "orderInModule": 2,
+      "globalNumber": 12,
+      "title": "Kirchhoffsche Maschenregel (KVL)",
+      "summary": "Energy conservation around closed loops: signed rises and drops always sum to zero.",
+      "durationMinutes": 8,
+      "objectives": [
+        "State KVL as the signed sum of potential rises and drops around any closed loop equaling zero.",
+        "Connect KVL to energy conservation and the conservative nature of electrostatic fields.",
+        "Write loop equations consistently with passive sign conventions."
+      ],
+      "physicalExplanation": [
+        "Walking around a closed hiking trail and returning to your exact starting elevation guarantees zero net altitude change—no matter how steep the climbs or descents. Electric potential behaves identically in a conservative field: carrying a test charge around any closed circuit loop returns it to its original potential energy.",
+        "Therefore Kirchhoff's Voltage Law (KVL) states that $\\sum V_k = 0$ around every closed loop. Voltage *rises* (typically through sources) must exactly balance voltage *drops* (across resistors, diodes, and loads).",
+        "KVL holds even for paths containing open gaps—measuring across an open switch in a single loop still gives the full source voltage because zero current drops zero volts across series resistors."
+      ],
+      "assumptions": [
+        "Requires quasi-static circuits where Faraday's induced EMF $\\oint \\vec{E}\\cdot d\\vec{\\ell} = -d\\Phi_B/dt \\approx 0$.",
+        "At high frequencies or inside transformers, changing magnetic flux makes loop potential non-zero."
+      ],
+      "realWorldExamples": [
+        "An open wall switch in a 12 V DC lamp circuit still drops the entire 12 V across its open contacts.",
+        "Battery pack balancing circuits track individual series cell voltages whose sum equals the pack terminal voltage."
+      ],
+      "formulas": [
+        {
+          "title": "Kirchhoff's Voltage Law",
+          "latex": "$$\\sum_{k=1}^M V_k = 0$$",
+          "explanation": "Algebraic sum of voltage rises and drops around any closed loop equals zero.",
+          "variables": [
+            {
+              "symbol": "V_k",
+              "meaning": "Signed voltage across element k",
+              "unit": "V"
+            },
+            {
+              "symbol": "M",
+              "meaning": "Elements in the closed loop",
+              "unit": "—"
+            }
+          ],
+          "derivation": [
+            "From Maxwell–Faraday law $\\oint \\vec{E}\\cdot d\\vec{\\ell} = -d\\Phi_B/dt$; setting $d\\Phi_B/dt \\approx 0$ yields KVL."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Unknown Drop in a Series LED Loop",
+        "problem": "A 9.0 V battery powers a series resistor dropping 6.8 V and a single LED. Find the LED voltage drop.",
+        "steps": [
+          "Write KVL clockwise: $+9.0 - 6.8 - V_{\\text{LED}} = 0$.",
+          "Solve: $V_{\\text{LED}} = 9.0 - 6.8 = 2.2\\text{ V}$."
+        ],
+        "result": "V_LED = 2.2 V (typical green/amber LED)",
+        "interpretation": "KVL reveals unknown component voltages directly without needing the current value."
+      },
+      "misconceptions": [
+        "Misconception: KVL requires current to be flowing in the loop. Correction: KVL holds even around open-circuit loops—you simply include the voltage across the open gap.",
+        "Misconception: KVL always works inside an AC transformer coil loop. Correction: Changing magnetic flux violates $\\oint \\vec{E}\\cdot d\\vec{\\ell} = 0$ inside the loop itself."
+      ],
+      "takeaways": [
+        "KVL is energy conservation applied per unit charge around a closed path.",
+        "Voltage rises and drops around any closed quasi-static loop always cancel to zero.",
+        "Open-gap voltages must be included when walking a loop with an open switch."
+      ],
+      "demo": {
+        "demoId": "sim_series_resistors",
+        "mode": "LIVE_SIMULATOR",
+        "title": "Kirchhoffsche Maschenregel (KVL)",
+        "caption": "Adjust V, R₁, and R₂ to confirm live that V_R1 + V_R2 always equals the supply voltage V.",
+        "assumptionNote": "Valid when negligible time-varying magnetic flux threads the loop (conservative electric field).",
+        "params": [
+          {
+            "key": "v",
+            "label": "Spannung V",
+            "unit": "V",
+            "min": 1.0,
+            "max": 24.0,
+            "defaultValue": 12.0,
+            "step": 0.5,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "r1",
+            "label": "Widerstand R₁",
+            "unit": "Ω",
+            "min": 100.0,
+            "max": 10000.0,
+            "defaultValue": 1000.0,
+            "step": 100.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "r2",
+            "label": "Widerstand R₂",
+            "unit": "Ω",
+            "min": 100.0,
+            "max": 10000.0,
+            "defaultValue": 2000.0,
+            "step": 100.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m02_l02_q1",
+          "type": "NUMERIC",
+          "prompt": "In a single closed loop with a 15 V source, R₁ drops 4.5 V and R₂ drops 6.0 V. What voltage drops across R₃ (in V)?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 4.5,
+          "numericUnit": "V",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$V_3 = 15 - 4.5 - 6.0 = 4.5\\text{ V}$."
+        },
+        {
+          "id": "phys_m02_l02_q2",
+          "type": "MCQ",
+          "prompt": "Which fundamental physics law justifies KVL in DC circuits?",
+          "options": [
+            "Conservation of energy (conservative electric field)",
+            "Conservation of charge",
+            "Hooke's law",
+            "Coulomb friction"
+          ],
+          "correctIndex": 0,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "A conservative field does zero net work around any closed path."
+        },
+        {
+          "id": "phys_m02_l02_q3",
+          "type": "PREDICT",
+          "prompt": "When does the simple form $\\sum V = 0$ around a physical wire loop break down?",
+          "options": [
+            "When resistors are unequal",
+            "When a strong time-varying magnetic flux threads the loop",
+            "When voltage is below 1 V",
+            "When using copper wires"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Faraday's law adds an induced EMF equal to $-d\\Phi_B/dt$ around the loop."
+        }
+      ]
+    },
+    {
+      "id": "phys_m02_l03",
+      "moduleId": "phys_m02",
+      "moduleNumber": 2,
+      "orderInModule": 3,
+      "globalNumber": 13,
+      "title": "Reihenschaltung & Ersatzwiderstand",
+      "summary": "Shared current, additive resistance, proportional voltage drops, and single-point failure behavior.",
+      "durationMinutes": 8,
+      "objectives": [
+        "Derive $R_{\\text{eq}} = \\sum R_i$ using KVL and shared loop current.",
+        "Predict how changing one resistor affects current and every other voltage drop.",
+        "Explain why series strings distribute power proportionally to resistance."
+      ],
+      "physicalExplanation": [
+        "Components wired end-to-end along a single unbranched path form a **series circuit**. Because there are no side branches for charge to escape, KCL forces the exact same current $I$ to pass through every single element in the string.",
+        "Summing the individual voltage drops via KVL gives $V = I R_1 + I R_2 + \\dots = I (R_1 + R_2 + \\dots)$, so series resistances simply add—physically equivalent to making one longer resistive path. Consequently, total resistance is always **greater** than the largest single resistor.",
+        "Because current is identical everywhere, voltage drop and dissipated power scale directly with each component's resistance: $V_i \\propto R_i$ and $P_i \\propto R_i$. One open-circuit failure anywhere breaks the loop and drops current to zero everywhere."
+      ],
+      "assumptions": [
+        "Assumes ideal connecting wires and steady DC or purely resistive loads.",
+        "Real batteries in series also add their internal resistances ($r_{\\text{tot}} = \\sum r_i$), lowering high-current efficiency."
+      ],
+      "realWorldExamples": [
+        "A 12 V automotive string of two identical 6 V lamps shares 6 V each only while both bulbs have identical resistance.",
+        "High-voltage test probes stack multiple precision resistors in series to share voltage stress and avoid arcing."
+      ],
+      "formulas": [
+        {
+          "title": "Series Equivalent Resistance",
+          "latex": "$$R_{\\text{eq}} = R_1 + R_2 + \\dots + R_n$$",
+          "explanation": "Total resistance of $n$ resistors connected sequentially along one path.",
+          "variables": [
+            {
+              "symbol": "R_{\\text{eq}}",
+              "meaning": "Equivalent series resistance",
+              "unit": "Ω"
+            }
+          ],
+          "derivation": [
+            "$V = V_1 + V_2 = I R_1 + I R_2 = I(R_1 + R_2) \\Rightarrow R_{\\text{eq}} = R_1 + R_2$."
+          ]
+        },
+        {
+          "title": "Proportional Power Share",
+          "latex": "$$\\frac{P_1}{P_2} = \\frac{R_1}{R_2}$$",
+          "explanation": "Since $I$ is identical in both resistors, power divides directly with resistance.",
+          "variables": [
+            {
+              "symbol": "P_1, P_2",
+              "meaning": "Dissipated powers",
+              "unit": "W"
+            }
+          ],
+          "derivation": [
+            "Cancel common $I^2$ in $(I^2R_1)/(I^2R_2)$."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Three Series Resistors on 18 V",
+        "problem": "Resistors $R_1 = 200\\text{ Ω}$, $R_2 = 400\\text{ Ω}$, and $R_3 = 300\\text{ Ω}$ connect in series across 18 V. Find $R_{\\text{eq}}$, $I$, and $V_2$.",
+        "steps": [
+          "$R_{\\text{eq}} = 200 + 400 + 300 = 900\\text{ Ω}$.",
+          "$I = 18 / 900 = 0.020\\text{ A} = 20\\text{ mA}$.",
+          "$V_2 = 0.020 \\times 400 = 8.0\\text{ V}$."
+        ],
+        "result": "R_eq = 900 Ω, I = 20 mA, V₂ = 8.0 V",
+        "interpretation": "Check KVL: $V_1=4\\text{ V}$, $V_2=8\\text{ V}$, $V_3=6\\text{ V}$; sum $= 18\\text{ V}$."
+      },
+      "misconceptions": [
+        "Misconception: Current shrinks as it passes each resistor in series. Correction: Every resistor receives the exact same current.",
+        "Misconception: A small resistor limits current less, so adding it decreases total resistance. Correction: Adding *any* positive series resistance always increases $R_{\\text{eq}}$."
+      ],
+      "takeaways": [
+        "Series components share the exact same current $I$.",
+        "Equivalent resistance adds linearly: $R_{\\text{eq}} = \\sum R_i$.",
+        "The largest resistor takes both the largest voltage drop and the most power."
+      ],
+      "demo": {
+        "demoId": "sim_series_resistors",
+        "mode": "LIVE_SIMULATOR",
+        "title": "Reihenschaltung & Ersatzwiderstand",
+        "caption": "Move R₁ and R₂ sliders to see R_eq = R₁ + R₂ and how the larger resistor takes the larger share of voltage.",
+        "assumptionNote": "Ideal linear resistors and zero-resistance interconnecting traces.",
+        "params": [
+          {
+            "key": "v",
+            "label": "Spannung V",
+            "unit": "V",
+            "min": 1.0,
+            "max": 24.0,
+            "defaultValue": 12.0,
+            "step": 0.5,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "r1",
+            "label": "Widerstand R₁",
+            "unit": "Ω",
+            "min": 100.0,
+            "max": 10000.0,
+            "defaultValue": 1000.0,
+            "step": 100.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "r2",
+            "label": "Widerstand R₂",
+            "unit": "Ω",
+            "min": 100.0,
+            "max": 10000.0,
+            "defaultValue": 2000.0,
+            "step": 100.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m02_l03_q1",
+          "type": "NUMERIC",
+          "prompt": "What is the equivalent resistance (in Ω) of 150 Ω, 350 Ω, and 500 Ω in series?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 1000.0,
+          "numericUnit": "Ω",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$R_{\\text{eq}} = 150 + 350 + 500 = 1000\\text{ Ω}$."
+        },
+        {
+          "id": "phys_m02_l03_q2",
+          "type": "PREDICT",
+          "prompt": "In a series string of 1 kΩ and 9 kΩ across 10 V, which resistor dissipates more heat?",
+          "options": [
+            "1 kΩ (9× more)",
+            "9 kΩ (9× more)",
+            "Both dissipate equal power",
+            "Depends on order"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "With equal current $I$, $P = I^2 R$ is 9× larger in the 9 kΩ resistor."
+        },
+        {
+          "id": "phys_m02_l03_q3",
+          "type": "NUMERIC",
+          "prompt": "Two resistors (1 kΩ and 2 kΩ) are in series across 12 V. What is the voltage across the 2 kΩ resistor (in V)?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 8.0,
+          "numericUnit": "V",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$V_2 = 12 \\times \\frac{2}{1+2} = 8.0\\text{ V}$."
+        }
+      ]
+    },
+    {
+      "id": "phys_m02_l04",
+      "moduleId": "phys_m02",
+      "moduleNumber": 2,
+      "orderInModule": 4,
+      "globalNumber": 14,
+      "title": "Parallelschaltung & Ersatzleitwert",
+      "summary": "Shared voltage, additive conductance, why R_eq is smaller than the smallest branch, and current division.",
+      "durationMinutes": 8,
+      "objectives": [
+        "Derive $1/R_{\\text{eq}} = \\sum 1/R_i$ from KCL and shared node voltage.",
+        "Explain physically why adding a parallel branch lowers total resistance.",
+        "Apply the two-branch product-over-sum formula and current divider rule."
+      ],
+      "physicalExplanation": [
+        "Components wired between the exact same pair of nodes are in **parallel**: they experience the exact same voltage drop $V$ directly. Physically, each new parallel branch creates an extra independent lane for charge to travel across the potential difference.",
+        "By KCL, total current sums all branch currents: $I = V/R_1 + V/R_2 + \\dots = V(G_1 + G_2 + \\dots)$. Conductances *add*, meaning total resistance drops below even the smallest individual resistor in the network.",
+        "Notice the power implication: adding another appliance to a household parallel wall outlet does **not** alter the voltage seen by other appliances, but it raises total feeder current—which is why circuit breakers exist to prevent wire overheating."
+      ],
+      "assumptions": [
+        "Assumes supply voltage stays constant (ideal source or low source impedance).",
+        "Connecting too many parallel loads on a weak source triggers voltage sag via $I r_s$."
+      ],
+      "realWorldExamples": [
+        "Two 100 Ω resistors in parallel halve resistance to 50 Ω while doubling total power rating.",
+        "Parallel LED strips keep uniform brightness only when each branch has its own current-limiting resistor."
+      ],
+      "formulas": [
+        {
+          "title": "Parallel Conductance & Resistance",
+          "latex": "$$\\frac{1}{R_{\\text{eq}}} = \\frac{1}{R_1} + \\frac{1}{R_2} + \\dots \\quad (G_{\\text{eq}} = \\sum G_i)$$",
+          "explanation": "Reciprocal sum formula for $n$ parallel resistors.",
+          "variables": [
+            {
+              "symbol": "R_{\\text{eq}}",
+              "meaning": "Equivalent parallel resistance",
+              "unit": "Ω"
+            },
+            {
+              "symbol": "G_i",
+              "meaning": "Branch conductance $1/R_i$",
+              "unit": "S"
+            }
+          ],
+          "derivation": [
+            "For two resistors, cross-multiplying yields $R_{\\text{eq}} = \\frac{R_1 R_2}{R_1 + R_2}$."
+          ]
+        },
+        {
+          "title": "Two-Branch Current Divider",
+          "latex": "$$I_1 = I_{\\text{tot}}\\frac{R_2}{R_1 + R_2}$$",
+          "explanation": "Fraction of total current taking branch 1 (note the opposite resistor $R_2$ in the numerator).",
+          "variables": [
+            {
+              "symbol": "I_1",
+              "meaning": "Current in branch 1",
+              "unit": "A"
+            },
+            {
+              "symbol": "I_{\\text{tot}}",
+              "meaning": "Total entering current",
+              "unit": "A"
+            }
+          ],
+          "derivation": [
+            "Since $V = I_1 R_1 = I_{\\text{tot}} R_{\\text{eq}}$, substitute $R_{\\text{eq}} = R_1 R_2/(R_1+R_2)$."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Parallel 1 kΩ and 2 kΩ on 12 V",
+        "problem": "Compute $R_{\\text{eq}}$, branch currents, and total current for $1\\text{ kΩ} \\parallel 2\\text{ kΩ}$ on a $12\\text{ V}$ supply.",
+        "steps": [
+          "$R_\\text{eq} = (1000\\times 2000)/(1000+2000) = 666.7\\text{ Ω}$.",
+          "$I_1 = 12/1000 = 12\\text{ mA}$, $I_2 = 12/2000 = 6\\text{ mA}$.",
+          "$I_{\\text{tot}} = 12 + 6 = 18\\text{ mA}$ (matches $12/666.7 = 18\\text{ mA}$)."
+        ],
+        "result": "R_eq = 666.7 Ω, I₁ = 12 mA, I₂ = 6 mA, I_tot = 18 mA",
+        "interpretation": "The smaller resistor carries twice the current and dissipates twice the power."
+      },
+      "misconceptions": [
+        "Misconception: Adding a resistor in parallel always increases total resistance. Correction: Adding a parallel path lowers total resistance by providing an extra route for current.",
+        "Misconception: The current divider puts $R_1$ in the numerator for $I_1$. Correction: Smaller resistance gets *more* current, so the opposite resistor $R_2$ sits in the numerator."
+      ],
+      "takeaways": [
+        "Parallel branches share the exact same voltage $V$.",
+        "Conductances add directly: $G_{\\text{eq}} = \\sum G_i$, so $R_{\\text{eq}} < \\min(R_i)$.",
+        "Total current rises as more parallel loads connect, even though individual branch voltages stay unchanged."
+      ],
+      "demo": {
+        "demoId": "sim_parallel_resistors",
+        "mode": "LIVE_SIMULATOR",
+        "title": "Parallelschaltung & Ersatzleitwert",
+        "caption": "Adjust R₁ and R₂ to see total current climb and verify R_eq is always smaller than both resistors.",
+        "assumptionNote": "Ideal linear resistors and zero-resistance bus rails.",
+        "params": [
+          {
+            "key": "v",
+            "label": "Spannung V",
+            "unit": "V",
+            "min": 1.0,
+            "max": 24.0,
+            "defaultValue": 12.0,
+            "step": 0.5,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "r1",
+            "label": "Widerstand R₁",
+            "unit": "Ω",
+            "min": 100.0,
+            "max": 10000.0,
+            "defaultValue": 1000.0,
+            "step": 100.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "r2",
+            "label": "Widerstand R₂",
+            "unit": "Ω",
+            "min": 100.0,
+            "max": 10000.0,
+            "defaultValue": 2000.0,
+            "step": 100.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m02_l04_q1",
+          "type": "NUMERIC",
+          "prompt": "What is the equivalent resistance (in Ω) of 300 Ω and 600 Ω in parallel?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 200.0,
+          "numericUnit": "Ω",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$R_{\\text{eq}} = (300\\times 600)/(300+600) = 200\\text{ Ω}$."
+        },
+        {
+          "id": "phys_m02_l04_q2",
+          "type": "PREDICT",
+          "prompt": "What happens to total current drawn from a constant 12 V supply when you add a third resistor in parallel?",
+          "options": [
+            "Total current decreases",
+            "Total current stays the same",
+            "Total current increases",
+            "Voltage drops to 4 V"
+          ],
+          "correctIndex": 2,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Adding a parallel path raises total conductance $G_{\\text{eq}}$, raising $I = V G_{\\text{eq}}$."
+        },
+        {
+          "id": "phys_m02_l04_q3",
+          "type": "NUMERIC",
+          "prompt": "Two parallel resistors (100 Ω and 400 Ω) share 5.0 A total current. How much current (in A) flows through the 100 Ω branch?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 4.0,
+          "numericUnit": "A",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$I_1 = 5.0 \\times \\frac{400}{100+400} = 4.0\\text{ A}$."
+        }
+      ]
+    },
+    {
+      "id": "phys_m02_l05",
+      "moduleId": "phys_m02",
+      "moduleNumber": 2,
+      "orderInModule": 5,
+      "globalNumber": 15,
+      "title": "Spannungsteiler & Belastungseffekt",
+      "summary": "Unloaded ratio math, why real loads pull divider voltage down, and designing stiff dividers.",
+      "durationMinutes": 9,
+      "objectives": [
+        "Derive the unloaded voltage divider formula $V_{\\text{out}} = V_{\\text{in}} R_2/(R_1+R_2)$.",
+        "Compute loaded output voltage using $R_2 \\parallel R_L$ and explain sag physically.",
+        "Apply the 10:1 stiffness rule to keep loading error below ~5–10%."
+      ],
+      "physicalExplanation": [
+        "Two resistors in series divide an input voltage cleanly in proportion to their resistances: $V_{\\text{out}} = V_{\\text{in}}\\frac{R_2}{R_1+R_2}$. This ratio holds strictly only when **zero current** leaves the midpoint node.",
+        "The moment you connect a real load $R_L$ (like a microcontroller input, sensor, or buzzer), $R_L$ sits directly in **parallel** with $R_2$. Because $R_2 \\parallel R_L$ is smaller than $R_2$, the lower leg resistance shrinks—pulling the midpoint voltage downward. This is the **loading effect**.",
+        "From a Thevenin view, the divider behaves like a weak source with internal resistance $R_{\\text{th}} = R_1 \\parallel R_2$. Designing a divider with $R_L \\ge 10 R_{\\text{th}}$ keeps sag small; otherwise, insert a unity-gain op-amp buffer to isolate the load."
+      ],
+      "assumptions": [
+        "Pure resistive dividers waste continuous quiescent power ($V_{\\text{in}}^2/(R_1+R_2)$) and should never regulate high-current power rails.",
+        "At high frequencies, parasitic load capacitance forms an unintended RC low-pass filter with $R_{\\text{th}}$."
+      ],
+      "realWorldExamples": [
+        "Scaling a 5 V sensor signal down to a 3.3 V ADC input works accurately because ADC input resistance is huge compared to divider resistors.",
+        "Trying to power a 5 V motor from a 10 V divider fails completely because the motor's low resistance collapses the output voltage."
+      ],
+      "formulas": [
+        {
+          "title": "Unloaded Voltage Divider",
+          "latex": "$$V_{\\text{out}} = V_{\\text{in}}\\frac{R_2}{R_1 + R_2}$$",
+          "explanation": "Ideal open-circuit midpoint voltage.",
+          "variables": [
+            {
+              "symbol": "V_{\\text{out}}",
+              "meaning": "Unloaded divider output",
+              "unit": "V"
+            },
+            {
+              "symbol": "R_1, R_2",
+              "meaning": "Upper and lower resistances",
+              "unit": "Ω"
+            }
+          ],
+          "derivation": [
+            "$I = V_{\\text{in}}/(R_1+R_2)$, then $V_{\\text{out}} = I R_2$."
+          ]
+        },
+        {
+          "title": "Loaded Output",
+          "latex": "$$V_{\\text{load}} = V_{\\text{in}}\\frac{R_2 \\parallel R_L}{R_1 + (R_2 \\parallel R_L)}$$",
+          "explanation": "Actual voltage when load $R_L$ draws current from the divider tap.",
+          "variables": [
+            {
+              "symbol": "R_L",
+              "meaning": "Connected load resistance",
+              "unit": "Ω"
+            }
+          ],
+          "derivation": [
+            "Replace $R_2$ by the parallel combination $R_2 R_L / (R_2 + R_L)$."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Severe Loading of a 1 kΩ / 1 kΩ Divider",
+        "problem": "A $10\\text{ V}$ divider uses $R_1 = R_2 = 1\\text{ kΩ}$. Compare unloaded output with output loaded by $R_L = 1\\text{ kΩ}$.",
+        "steps": [
+          "Unloaded: $V_{\\text{out}} = 10 \\times 1000/2000 = 5.00\\text{ V}$.",
+          "Parallel lower leg: $R_2 \\parallel R_L = 1000 \\parallel 1000 = 500\\text{ Ω}$.",
+          "Loaded: $V_\\text{load} = 10 \\times 500/(1000+500) = 3.33\\text{ V}$ (33.3% sag!)."
+        ],
+        "result": "Unloaded = 5.00 V, Loaded = 3.33 V",
+        "interpretation": "Connecting a load equal to R₂ collapses the output by one-third."
+      },
+      "misconceptions": [
+        "Misconception: Voltage dividers act like constant-voltage power supplies. Correction: They are signal attenuators; any meaningful load current sags their output.",
+        "Misconception: Using MΩ resistors is always better to save power. Correction: High $R_{\\text{th}}$ makes the node vulnerable to loading, leakage, and noise pickup."
+      ],
+      "takeaways": [
+        "Unloaded divider ratio is $R_2/(R_1+R_2)$.",
+        "Any connected load $R_L$ sits in parallel with $R_2$ and lowers output voltage.",
+        "Keep $R_L \\ge 10 (R_1 \\parallel R_2)$ or buffer the tap with an op-amp."
+      ],
+      "demo": {
+        "demoId": "sim_voltage_divider_load",
+        "mode": "LIVE_SIMULATOR",
+        "title": "Spannungsteiler & Belastungseffekt",
+        "caption": "Shrink load R_L toward R₂ and watch V_load sag far below the ideal unloaded voltage V_th.",
+        "assumptionNote": "Real DC MNA solve with R_L in parallel with bottom resistor R₂.",
+        "params": [
+          {
+            "key": "v",
+            "label": "Spannung V",
+            "unit": "V",
+            "min": 1.0,
+            "max": 24.0,
+            "defaultValue": 10.0,
+            "step": 0.5,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "r1",
+            "label": "Widerstand R₁",
+            "unit": "Ω",
+            "min": 100.0,
+            "max": 10000.0,
+            "defaultValue": 1000.0,
+            "step": 100.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "r2",
+            "label": "Widerstand R₂",
+            "unit": "Ω",
+            "min": 100.0,
+            "max": 10000.0,
+            "defaultValue": 1000.0,
+            "step": 100.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "rl",
+            "label": "Last R_L",
+            "unit": "Ω",
+            "min": 100.0,
+            "max": 50000.0,
+            "defaultValue": 10000.0,
+            "step": 100.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m02_l05_q1",
+          "type": "NUMERIC",
+          "prompt": "What is the unloaded output (in V) of a 12 V divider with R₁ = 3 kΩ (top) and R₂ = 1 kΩ (bottom)?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 3.0,
+          "numericUnit": "V",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$V_{\\text{out}} = 12 \\times 1/(3+1) = 3.0\\text{ V}$."
+        },
+        {
+          "id": "phys_m02_l05_q2",
+          "type": "NUMERIC",
+          "prompt": "A 10 V divider (R₁ = 1 kΩ, R₂ = 1 kΩ) is loaded by R_L = 1 kΩ. What is V_load (in V)?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 3.33,
+          "numericUnit": "V",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$R_2 \\parallel R_L = 500\\text{ Ω}$, so $V = 10\\times 500/1500 = 3.33\\text{ V}$."
+        },
+        {
+          "id": "phys_m02_l05_q3",
+          "type": "MCQ",
+          "prompt": "What is the best solution if a sensor divider must feed a low-impedance load accurately?",
+          "options": [
+            "Remove R₂ completely",
+            "Insert a unity-gain op-amp voltage buffer",
+            "Double V_in blindly",
+            "Add a fuse in series"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "An op-amp buffer presents very high input impedance to the divider and low output impedance to the load."
+        }
+      ]
+    },
+    {
+      "id": "phys_m02_l06",
+      "moduleId": "phys_m02",
+      "moduleNumber": 2,
+      "orderInModule": 6,
+      "globalNumber": 16,
+      "title": "Stromteiler & Messshunts",
+      "summary": "Conductance-weighted splitting across parallel paths and designing low-burden current shunts.",
+      "durationMinutes": 8,
+      "objectives": [
+        "Apply the general conductance form of the current divider $I_k = I_{\\text{tot}} G_k / \\sum G_i$.",
+        "Explain why an ammeter shunt needs very low resistance to avoid disturbing the circuit.",
+        "Calculate shunt resistance and power rating for measuring high currents."
+      ],
+      "physicalExplanation": [
+        "Just as series circuits divide *voltage* in proportion to resistance, parallel circuits divide *current* in proportion to **conductance** ($G = 1/R$): $I_k = I_{\\text{tot}}\\frac{G_k}{G_{\\text{tot}}}$. Writing it with conductance works effortlessly for any number of parallel branches.",
+        "Engineers exploit this deliberately in **current shunts**: placing a tiny precision resistor (e.g., $0.05\\text{ Ω}$) in parallel with a sensitive meter movement diverts 99% of the current through the shunt while allowing the meter to read total current linearly with tiny insertion loss.",
+        "Even modern digital multimeters use an internal low-value shunt resistor and measure the tiny millivolt drop across it via Ohm's law ($I = V_{\\text{shunt}}/R_{\\text{shunt}}$)."
+      ],
+      "assumptions": [
+        "Shunt heating shifts resistance slightly unless low-TCR alloys (like Manganin) and Kelvin 4-wire sensing are used.",
+        "Never connect an ammeter across a voltage source—its near-zero shunt resistance acts as a direct short circuit."
+      ],
+      "realWorldExamples": [
+        "Battery management systems use $1\\text{ mΩ}$ SMD shunts to measure EV charging currents with minimal waste heat.",
+        "Analog panel meters swap external shunts to scale from 1 A to 100 A full scale."
+      ],
+      "formulas": [
+        {
+          "title": "General Current Divider",
+          "latex": "$$I_k = I_{\\text{tot}}\\frac{G_k}{\\sum_{j=1}^n G_j}$$",
+          "explanation": "Fraction of total current flowing into branch $k$.",
+          "variables": [
+            {
+              "symbol": "I_k",
+              "meaning": "Branch k current",
+              "unit": "A"
+            },
+            {
+              "symbol": "G_k",
+              "meaning": "Branch conductance $1/R_k$",
+              "unit": "S"
+            }
+          ],
+          "derivation": [
+            "Since $V = I_{\\text{tot}}/G_{\\text{tot}}$ is shared across all branches, $I_k = V G_k$."
+          ]
+        },
+        {
+          "title": "Shunt Power Loss",
+          "latex": "$$P_{\\text{shunt}} = I^2 R_{\\text{shunt}}$$",
+          "explanation": "Heat generated inside a measurement shunt.",
+          "variables": [
+            {
+              "symbol": "R_{\\text{shunt}}",
+              "meaning": "Shunt resistance",
+              "unit": "Ω"
+            }
+          ],
+          "derivation": [
+            "Keep $R_{\\text{shunt}}$ small enough to limit both burden voltage ($IR$) and heat ($I^2R$)."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Sizing a 10 A Current Shunt",
+        "problem": "Design a shunt that outputs $50\\text{ mV}$ at $10\\text{ A}$ full-scale current, and compute its power dissipation.",
+        "steps": [
+          "Resistance: $R_{\\text{shunt}} = 0.050\\text{ V} / 10\\text{ A} = 0.005\\text{ Ω} = 5\\text{ mΩ}$.",
+          "Power: $P = I^2 R = 10^2 \\times 0.005 = 0.50\\text{ W}$."
+        ],
+        "result": "R_shunt = 5 mΩ, P = 0.50 W",
+        "interpretation": "A 1 W or 2 W Manganin Kelvin shunt keeps drift tiny at full load."
+      },
+      "misconceptions": [
+        "Misconception: Current takes only the path of least resistance. Correction: Current splits across **every** conducting path in proportion to each path's conductance.",
+        "Misconception: Ammeters should have high resistance like voltmeters. Correction: Ammeters need ultra-low resistance so adding them in series doesn't reduce circuit current."
+      ],
+      "takeaways": [
+        "Current divides across parallel branches proportionally to conductance $G_k = 1/R_k$.",
+        "Even a high-resistance parallel branch carries some nonzero fraction of current.",
+        "Kelvin-sensed precision shunts measure large currents with millivolt burden loss."
+      ],
+      "demo": {
+        "demoId": "sim_parallel_resistors",
+        "mode": "LIVE_SIMULATOR",
+        "title": "Stromteiler & Messshunts",
+        "caption": "Make R₁ much smaller than R₂ to see almost all current divert into the low-resistance shunt path.",
+        "assumptionNote": "Ideal linear resistors solved with DC MNA.",
+        "params": [
+          {
+            "key": "v",
+            "label": "Spannung V",
+            "unit": "V",
+            "min": 1.0,
+            "max": 24.0,
+            "defaultValue": 12.0,
+            "step": 0.5,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "r1",
+            "label": "Widerstand R₁",
+            "unit": "Ω",
+            "min": 100.0,
+            "max": 10000.0,
+            "defaultValue": 1000.0,
+            "step": 100.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "r2",
+            "label": "Widerstand R₂",
+            "unit": "Ω",
+            "min": 100.0,
+            "max": 10000.0,
+            "defaultValue": 2000.0,
+            "step": 100.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m02_l06_q1",
+          "type": "NUMERIC",
+          "prompt": "What shunt resistance (in mΩ) produces a 100 mV drop at 20 A?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 5.0,
+          "numericUnit": "mΩ",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$R = 0.100/20 = 0.005\\text{ Ω} = 5\\text{ mΩ}$."
+        },
+        {
+          "id": "phys_m02_l06_q2",
+          "type": "PREDICT",
+          "prompt": "If 10 Ω and 90 Ω sit in parallel across a 1.0 A current source, what flows through the 90 Ω branch?",
+          "options": [
+            "Zero (current takes only the 10 Ω path)",
+            "0.10 A",
+            "0.50 A",
+            "0.90 A"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Current splits proportionally to conductance: $I_{90} = 1.0 \\times 10/(10+90) = 0.10\\text{ A}$."
+        },
+        {
+          "id": "phys_m02_l06_q3",
+          "type": "MCQ",
+          "prompt": "Why must you never wire an ammeter directly in parallel with a battery?",
+          "options": [
+            "Its internal resistance is too high",
+            "Its ultra-low shunt creates a short circuit drawing damaging fault current",
+            "It reverses battery polarity",
+            "It blocks DC"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Ammeters belong in *series* with a load."
+        }
+      ]
+    },
+    {
+      "id": "phys_m02_l07",
+      "moduleId": "phys_m02",
+      "moduleNumber": 2,
+      "orderInModule": 7,
+      "globalNumber": 17,
+      "title": "Knoten- & Maschenanalyse",
+      "summary": "Systematic KCL/KVL equation methods for multi-loop networks—and how VoltLab solves circuits numerically.",
+      "durationMinutes": 10,
+      "objectives": [
+        "Set up nodal KCL equations in terms of unknown node voltages relative to ground.",
+        "Distinguish nodal analysis (KCL, node voltages) from mesh analysis (KVL, loop currents).",
+        "Recognize why Modified Nodal Analysis (MNA) powers SPICE-class simulators."
+      ],
+      "physicalExplanation": [
+        "Simple series/parallel reduction fails on bridge networks like a Wheatstone bridge or multi-source grids. Systematic methods solve *any* linear network mechanically: **Nodal Analysis** picks a reference node ($0\\text{ V}$), assigns a voltage variable $V_k$ to every other node, and writes KCL at each node.",
+        "**Mesh Analysis** works dually on planar circuits: assign circulating loop currents $I_m$ to each interior window and write KVL around every loop. Whichever method creates fewer unknowns is faster by hand.",
+        "Software simulators (including SPICE and VoltLab) rely on **Modified Nodal Analysis (MNA)** because it extends nodal KCL smoothly to ideal voltage sources and inductors by adding branch-current rows to a matrix equation $A\\mathbf{x} = \\mathbf{b}$."
+      ],
+      "assumptions": [
+        "Pure mesh analysis applies strictly to planar circuits (drawings without crossing wires).",
+        "Non-linear elements (diodes, BJTs) require iterating the linear MNA solve via Newton–Raphson linearization."
+      ],
+      "realWorldExamples": [
+        "Wheatstone strain-gauge bridges cannot be reduced to pure series/parallel and are solved cleanly with two nodal equations.",
+        "Power-grid load-flow solvers handle thousands of buses using sparse nodal admittance matrices."
+      ],
+      "formulas": [
+        {
+          "title": "Matrix Form of Nodal / MNA",
+          "latex": "$$\\mathbf{G}\\mathbf{v} = \\mathbf{i}_s$$",
+          "explanation": "Conductance matrix multiplying unknown node voltages equals injected source currents.",
+          "variables": [
+            {
+              "symbol": "\\mathbf{G}",
+              "meaning": "Nodal conductance matrix",
+              "unit": "S"
+            },
+            {
+              "symbol": "\\mathbf{v}",
+              "meaning": "Vector of node voltages",
+              "unit": "V"
+            },
+            {
+              "symbol": "\\mathbf{i}_s",
+              "meaning": "Vector of net injected currents",
+              "unit": "A"
+            }
+          ],
+          "derivation": [
+            "Diagonal entry $G_{ii}$ sums conductances attached to node $i$; off-diagonal $G_{ij} = -G_{ij,\\text{branch}}$."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Solving a Two-Resistor Node with Two Sources",
+        "problem": "Node A connects to a $10\\text{ V}$ source through $2\\text{ Ω}$, a $4\\text{ V}$ source through $4\\text{ Ω}$, and ground through $4\\text{ Ω}$. Find $V_A$.",
+        "steps": [
+          "Write KCL leaving node A: $\\frac{V_A-10}{2} + \\frac{V_A-4}{4} + \\frac{V_A}{4} = 0$.",
+          "Multiply by 4: $2(V_A-10) + (V_A-4) + V_A = 0 \\Rightarrow 4V_A = 24$.",
+          "Solve: $V_A = 6.0\\text{ V}$."
+        ],
+        "result": "V_A = 6.0 V",
+        "interpretation": "Verify KCL: $(10-6)/2 = 2\\text{ A}$ in; $(6-4)/4 = 0.5\\text{ A}$ and $6/4 = 1.5\\text{ A}$ out; $2 = 2$!"
+      },
+      "misconceptions": [
+        "Misconception: Node voltages represent absolute physical potential in the universe. Correction: Every node voltage is measured relative to the chosen ground reference.",
+        "Misconception: Mesh currents physically flow separately in shared branches. Correction: The actual current in a shared branch is the algebraic *difference* of the two adjacent mesh currents."
+      ],
+      "takeaways": [
+        "Nodal analysis solves KCL for node voltages; mesh analysis solves KVL for loop currents.",
+        "Choose the method with fewer unknown equations when solving by hand.",
+        "VoltLab uses Modified Nodal Analysis (MNA) to support arbitrary sources and nonlinear parts."
+      ],
+      "demo": {
+        "demoId": "sim_voltage_divider_load",
+        "mode": "LIVE_SIMULATOR",
+        "title": "Knoten- & Maschenanalyse",
+        "caption": "Adjust all four parameters and see how the node voltage updates automatically from the KCL matrix.",
+        "assumptionNote": "VoltLab solves circuits via Modified Nodal Analysis (MNA) using Gaussian elimination.",
+        "params": [
+          {
+            "key": "v",
+            "label": "Spannung V",
+            "unit": "V",
+            "min": 1.0,
+            "max": 24.0,
+            "defaultValue": 10.0,
+            "step": 0.5,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "r1",
+            "label": "Widerstand R₁",
+            "unit": "Ω",
+            "min": 100.0,
+            "max": 10000.0,
+            "defaultValue": 1000.0,
+            "step": 100.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "r2",
+            "label": "Widerstand R₂",
+            "unit": "Ω",
+            "min": 100.0,
+            "max": 10000.0,
+            "defaultValue": 1000.0,
+            "step": 100.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "rl",
+            "label": "Last R_L",
+            "unit": "Ω",
+            "min": 100.0,
+            "max": 50000.0,
+            "defaultValue": 10000.0,
+            "step": 100.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m02_l07_q1",
+          "type": "NUMERIC",
+          "prompt": "Solve the KCL equation (V - 12)/4 + V/4 = 0 for node voltage V (in V).",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 6.0,
+          "numericUnit": "V",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Multiply by 4: $V - 12 + V = 0 \\Rightarrow 2V = 12 \\Rightarrow V = 6.0\\text{ V}$."
+        },
+        {
+          "id": "phys_m02_l07_q2",
+          "type": "MCQ",
+          "prompt": "Why do circuit simulators like VoltLab prefer Modified Nodal Analysis (MNA) over pure mesh analysis?",
+          "options": [
+            "MNA works for non-planar circuits and easily adds voltage sources and nonlinear devices",
+            "Mesh analysis gives wrong answers for resistors",
+            "MNA skips KCL completely",
+            "Mesh analysis only works in AC"
+          ],
+          "correctIndex": 0,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "MNA handles arbitrary topologies including 3D/non-planar graphs systematically."
+        },
+        {
+          "id": "phys_m02_l07_q3",
+          "type": "FORMULA",
+          "prompt": "In nodal analysis, if node A has conductances 2 S to ground and 3 S to node B, what is the diagonal matrix entry G_AA?",
+          "options": [
+            "1 S",
+            "2 S",
+            "3 S",
+            "5 S"
+          ],
+          "correctIndex": 3,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "The diagonal entry sums *all* conductances connected directly to node A: $2+3=5\\text{ S}$."
+        }
+      ]
+    },
+    {
+      "id": "phys_m02_l08",
+      "moduleId": "phys_m02",
+      "moduleNumber": 2,
+      "orderInModule": 8,
+      "globalNumber": 18,
+      "title": "Überlagerungssatz (Superposition)",
+      "summary": "Decomposing multi-source linear circuits one source at a time—and why power never superposes.",
+      "durationMinutes": 8,
+      "objectives": [
+        "Apply superposition by zeroing independent voltage sources (short) and current sources (open).",
+        "Explain why dependent sources must remain active during superposition.",
+        "Warn why total power cannot be summed from individual source powers."
+      ],
+      "physicalExplanation": [
+        "In any circuit composed solely of linear elements (resistors, capacitors, inductors, linear dependent sources), the principle of superposition holds: the total voltage or current caused by multiple independent sources equals the algebraic sum of the responses caused by **each independent source acting alone**.",
+        "To deactivate (zero) an independent voltage source, set $V=0$ by replacing it with an ideal **short circuit**. To deactivate an independent current source, set $I=0$ by replacing it with an **open circuit**. Dependent sources must stay untouched because they couple to internal circuit variables.",
+        "Crucial limitation: **power does not superpose!** Because $P = I^2R = (I_1 + I_2)^2 R = I_1^2R + I_2^2R + 2I_1I_2R$, the cross-term makes summing individual powers wrong. Always superpose voltages or currents first, then compute power at the very end."
+      ],
+      "assumptions": [
+        "Strictly limited to linear networks; never apply to circuits containing active diodes or saturated transistors.",
+        "Only independent sources are zeroed—never remove dependent controlled sources."
+      ],
+      "realWorldExamples": [
+        "DC-bias + AC-signal analysis separates amplifier circuits into a DC bias solution plus a superimposed small-signal AC solution.",
+        "Audio mixers sum multiple independent voltage channels linearly onto a shared summing node."
+      ],
+      "formulas": [
+        {
+          "title": "Linear Superposition",
+          "latex": "$$I_{\\text{tot}} = I^{(1)} + I^{(2)} + \\dots + I^{(k)}$$",
+          "explanation": "Total branch current equals sum of contributions with each independent source active alone.",
+          "variables": [
+            {
+              "symbol": "I^{(j)}",
+              "meaning": "Branch current with only source j active",
+              "unit": "A"
+            }
+          ],
+          "derivation": [
+            "Deactivate voltage sources as shorts ($0\\text{ V}$) and current sources as opens ($0\\text{ A}$)."
+          ]
+        },
+        {
+          "title": "Why Power Fails Superposition",
+          "latex": "$$P_{\\text{tot}} = (I_1 + I_2)^2 R \\ne I_1^2 R + I_2^2 R$$",
+          "explanation": "Cross-term $2 I_1 I_2 R$ prevents adding individual powers directly.",
+          "variables": [
+            {
+              "symbol": "2I_1I_2R",
+              "meaning": "Nonlinear cross-power term",
+              "unit": "W"
+            }
+          ],
+          "derivation": [
+            "Always find net voltage/current first, then evaluate $P = V^2/R$ or $I^2R$."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Two Opposing Currents in a Resistor",
+        "problem": "Source 1 alone sends $+3\\text{ A}$ right through a $10\\text{ Ω}$ resistor. Source 2 alone sends $-1\\text{ A}$ (left). Find total current and true power.",
+        "steps": [
+          "Superpose current: $I_{\\text{tot}} = 3 + (-1) = +2\\text{ A}$.",
+          "True power: $P = 2^2 \\times 10 = 40\\text{ W}$ (note: $P_1+P_2 = 90+10 = 100\\text{ W}$ would be completely wrong!)."
+        ],
+        "result": "I_tot = 2 A, P_tot = 40 W",
+        "interpretation": "Superposing powers directly overestimates dissipation by 60 W!"
+      },
+      "misconceptions": [
+        "Misconception: Power from each source can be added directly. Correction: Quadratic power ($I^2R$) contains a cross-term; compute total $I$ or $V$ first.",
+        "Misconception: Turning off a voltage source means disconnecting it (open circuit). Correction: Zeroing $V$ means replacing it with a wire (short circuit)."
+      ],
+      "takeaways": [
+        "Deactivate voltage sources with shorts and current sources with opens.",
+        "Superposition works for voltage and current in linear circuits only.",
+        "Never superpose power—compute power last from total current or voltage."
+      ],
+      "demo": {
+        "demoId": "sim_series_resistors",
+        "mode": "LIVE_SIMULATOR",
+        "title": "Überlagerungssatz (Superposition)",
+        "caption": "Vary supply voltage V to confirm current and branch voltages scale strictly linearly.",
+        "assumptionNote": "Valid only for linear circuits; fails directly for diodes, BJTs, and quadratic power.",
+        "params": [
+          {
+            "key": "v",
+            "label": "Spannung V",
+            "unit": "V",
+            "min": 1.0,
+            "max": 24.0,
+            "defaultValue": 12.0,
+            "step": 0.5,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "r1",
+            "label": "Widerstand R₁",
+            "unit": "Ω",
+            "min": 100.0,
+            "max": 10000.0,
+            "defaultValue": 1000.0,
+            "step": 100.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "r2",
+            "label": "Widerstand R₂",
+            "unit": "Ω",
+            "min": 100.0,
+            "max": 10000.0,
+            "defaultValue": 2000.0,
+            "step": 100.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m02_l08_q1",
+          "type": "MCQ",
+          "prompt": "When applying superposition, how do you deactivate an independent current source?",
+          "options": [
+            "Replace with a short circuit",
+            "Replace with an open circuit",
+            "Replace with a 1 Ω resistor",
+            "Leave it unchanged"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Setting $I = 0$ corresponds to zero current flow—an open circuit."
+        },
+        {
+          "id": "phys_m02_l08_q2",
+          "type": "NUMERIC",
+          "prompt": "Source A alone creates +4 A through a 5 Ω resistor; Source B alone creates -2 A. Find the TRUE total power (in W).",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 20.0,
+          "numericUnit": "W",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Net current is $4 - 2 = 2\\text{ A}$, so $P = 2^2 \\times 5 = 20\\text{ W}$."
+        },
+        {
+          "id": "phys_m02_l08_q3",
+          "type": "MCQ",
+          "prompt": "Which circuit allows valid superposition of currents?",
+          "options": [
+            "Resistors + ideal sources + diode bridge",
+            "Resistors + linear dependent source + DC/AC sources",
+            "Saturating op-amp + resistors",
+            "Varistor + battery"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Linear elements obey superposition; diodes and saturation introduce nonlinearity."
+        }
+      ]
+    },
+    {
+      "id": "phys_m02_l09",
+      "moduleId": "phys_m02",
+      "moduleNumber": 2,
+      "orderInModule": 9,
+      "globalNumber": 19,
+      "title": "Thévenin- & Norton-Theorem",
+      "summary": "Collapsing any linear two-terminal network into a single source and equivalent resistance.",
+      "durationMinutes": 9,
+      "objectives": [
+        "Calculate $V_{\\text{th}}$, $R_{\\text{th}}$, and Norton current $I_N = V_{\\text{th}}/R_{\\text{th}}$.",
+        "Convert freely between Thevenin and Norton source models.",
+        "Explain why internal power loss differs between original and equivalent circuits."
+      ],
+      "physicalExplanation": [
+        "Any complex linear network viewed through two external terminals behaves identically to a single ideal voltage source $V_{\\text{th}}$ in series with a resistance $R_{\\text{th}}$ (**Thevenin's theorem**)—or equivalently a current source $I_N = V_{\\text{th}}/R_{\\text{th}}$ in parallel with $R_N = R_{\\text{th}}$ (**Norton's theorem**).",
+        "To find $V_{\\text{th}}$, measure the open-circuit voltage across the terminals. To find $R_{\\text{th}}$ (for independent sources), zero all sources and compute the resistance looking back into the port. Alternatively, $R_{\\text{th}} = V_{\\text{oc}}/I_{\\text{sc}}$.",
+        "Remember the physical caveat: Thevenin equivalence predicts **external terminal behavior** identically for every load $R_L$, but internal wasted power inside the equivalent box does *not* necessarily equal heat dissipated inside the original network."
+      ],
+      "assumptions": [
+        "External equivalence holds for linear time-invariant circuits (and phasor impedances in AC).",
+        "When dependent sources are present, find $R_{\\text{th}}$ via $V_{\\text{oc}}/I_{\\text{sc}}$ or a test source."
+      ],
+      "realWorldExamples": [
+        "Testing a wall socket or battery under two known loads reveals its hidden Thevenin source impedance $R_{\\text{th}}$.",
+        "RF antennas and photodiode receivers often switch cleanly between Norton ($I_N \\parallel R_N$) and Thevenin forms."
+      ],
+      "formulas": [
+        {
+          "title": "Thevenin–Norton Transformation",
+          "latex": "$$I_N = \\frac{V_{\\text{th}}}{R_{\\text{th}}}, \\qquad R_N = R_{\\text{th}}$$",
+          "explanation": "Direct duality linking series voltage source and parallel current source equivalents.",
+          "variables": [
+            {
+              "symbol": "V_{\\text{th}}",
+              "meaning": "Open-circuit voltage",
+              "unit": "V"
+            },
+            {
+              "symbol": "I_N",
+              "meaning": "Short-circuit current",
+              "unit": "A"
+            },
+            {
+              "symbol": "R_{\\text{th}}",
+              "meaning": "Port equivalent resistance",
+              "unit": "Ω"
+            }
+          ],
+          "derivation": [
+            "Open-circuit Norton voltage is $I_N R_N = V_{\\text{th}}$; short-circuit Thevenin current is $V_{\\text{th}}/R_{\\text{th}} = I_N$."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Thevenin & Norton Model of a Divider",
+        "problem": "A $12\\text{ V}$ supply feeds $R_1 = 3\\text{ kΩ}$ (top) and $R_2 = 6\\text{ kΩ}$ (bottom). Find $V_{\\text{th}}$, $R_{\\text{th}}$, and $I_N$.",
+        "steps": [
+          "Open-circuit: $V_\\text{th} = 12 \\times 6/(3+6) = 8.0\\text{ V}$.",
+          "Zero supply (short to ground): $R_\\text{th} = 3\\text{ kΩ} \\parallel 6\\text{ kΩ} = 2.0\\text{ kΩ}$.",
+          "Norton current: $I_N = 8.0\\text{ V} / 2.0\\text{ kΩ} = 4.0\\text{ mA}$."
+        ],
+        "result": "V_th = 8.0 V, R_th = 2.0 kΩ, I_N = 4.0 mA",
+        "interpretation": "Now any load $R_L$ can be analyzed as a trivial two-resistor loop!"
+      },
+      "misconceptions": [
+        "Misconception: An open-circuit divider consumes the same power as its Thevenin equivalent. Correction: An unloaded Thevenin source draws zero current and wastes zero power, whereas a real divider continuously bleeds current through $R_1+R_2$.",
+        "Misconception: Shorting terminals physically is always safe for finding $I_N$. Correction: Never short real power supplies—measure voltage sag across two safe loads instead."
+      ],
+      "takeaways": [
+        "Every linear two-terminal port reduces to $V_{\\text{th}}$ in series with $R_{\\text{th}}$ (or $I_N \\parallel R_{\\text{th}}$).",
+        "External $V$–$I$ curves match identically; internal losses do not.",
+        "Thevenin makes load-variation analysis effortless."
+      ],
+      "demo": {
+        "demoId": "sim_voltage_divider_load",
+        "mode": "LIVE_SIMULATOR",
+        "title": "Thévenin- & Norton-Theorem",
+        "caption": "Compare V_th and R_th directly against V_load as R_L changes across the divider output.",
+        "assumptionNote": "Valid for linear two-terminal networks; source equivalence matches terminal behavior, not internal dissipation.",
+        "params": [
+          {
+            "key": "v",
+            "label": "Spannung V",
+            "unit": "V",
+            "min": 1.0,
+            "max": 24.0,
+            "defaultValue": 10.0,
+            "step": 0.5,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "r1",
+            "label": "Widerstand R₁",
+            "unit": "Ω",
+            "min": 100.0,
+            "max": 10000.0,
+            "defaultValue": 1000.0,
+            "step": 100.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "r2",
+            "label": "Widerstand R₂",
+            "unit": "Ω",
+            "min": 100.0,
+            "max": 10000.0,
+            "defaultValue": 1000.0,
+            "step": 100.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "rl",
+            "label": "Last R_L",
+            "unit": "Ω",
+            "min": 100.0,
+            "max": 50000.0,
+            "defaultValue": 10000.0,
+            "step": 100.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m02_l09_q1",
+          "type": "NUMERIC",
+          "prompt": "Find R_th (in Ω) of a divider with R₁ = 600 Ω and R₂ = 300 Ω powered by an ideal DC source.",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 200.0,
+          "numericUnit": "Ω",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Zeroing the voltage source puts R₁ and R₂ in parallel: $600 \\parallel 300 = 200\\text{ Ω}$."
+        },
+        {
+          "id": "phys_m02_l09_q2",
+          "type": "NUMERIC",
+          "prompt": "If V_th = 10 V and R_th = 250 Ω, what is the Norton current I_N (in mA)?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 40.0,
+          "numericUnit": "mA",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$I_N = 10 / 250 = 0.040\\text{ A} = 40\\text{ mA}$."
+        },
+        {
+          "id": "phys_m02_l09_q3",
+          "type": "MCQ",
+          "prompt": "Which statement is true about a circuit and its Thevenin equivalent?",
+          "options": [
+            "They dissipate identical internal heat even with no load",
+            "They present identical terminal voltage and current to any connected external load",
+            "Thevenin only works at 60 Hz",
+            "They require the same number of resistors"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Thevenin preserves exact port $V$–$I$ behavior, not internal topology or no-load dissipation."
+        }
+      ]
+    },
+    {
+      "id": "phys_m02_l10",
+      "moduleId": "phys_m02",
+      "moduleNumber": 2,
+      "orderInModule": 10,
+      "globalNumber": 20,
+      "title": "Leistungsanpassung & Wirkungsgrad",
+      "summary": "Why $R_L = R_s$ maximizes load power at only 50% efficiency—and why power grids never match impedance.",
+      "durationMinutes": 9,
+      "objectives": [
+        "Derive $R_L = R_{\\text{th}}$ for peak load power by differentiating $P_L(R_L)$.",
+        "Compute maximum available power $P_{\\max} = V_{\\text{th}}^2/(4 R_{\\text{th}})$.",
+        "Contrast maximum power transfer (50% efficiency) with high-efficiency power delivery ($R_L \\gg R_s$)."
+      ],
+      "physicalExplanation": [
+        "Given a fixed real source with voltage $V_{\\text{th}}$ and internal resistance $R_s$, what load resistance $R_L$ extracts the most power? If $R_L$ is too small, current is high but load voltage collapses; if $R_L$ is too large, voltage is high but current shrinks toward zero. Setting $dP_L/dR_L = 0$ reveals the peak occurs precisely at the matched load $R_L = R_s$.",
+        "At that peak, half the source voltage drops internally and half across the load—meaning efficiency is **exactly 50%**. Half the energy heats the source itself!",
+        "Therefore engineers match impedances only when extracting tiny precious signals (antennas, microphones, RF links). For power utilities, audio amplifiers, and battery supplies, we keep $R_s \\ll R_L$ so efficiency approaches 95–99% instead of wasting half our energy as heat."
+      ],
+      "assumptions": [
+        "Assumes source resistance $R_s$ is fixed and you are varying $R_L$. (If $R_L$ is fixed, making $R_s$ as small as possible *always* yields more power.)",
+        "In AC networks with reactance, maximum power requires complex conjugate matching $Z_L = Z_s^*$."
+      ],
+      "realWorldExamples": [
+        "50 Ω coaxial RF systems match transmitter, cable, and antenna to maximize signal power transfer and prevent reflections.",
+        "Home electrical grids keep source impedance near milliohms so wall outlets achieve >95% transmission efficiency."
+      ],
+      "formulas": [
+        {
+          "title": "Maximum Power Transfer Condition",
+          "latex": "$$R_L = R_s \\implies P_{\\max} = \\frac{V_{\\text{th}}^2}{4 R_s}$$",
+          "explanation": "Load resistance matching source resistance delivers maximum possible power to the load.",
+          "variables": [
+            {
+              "symbol": "P_{\\max}",
+              "meaning": "Maximum load power",
+              "unit": "W"
+            },
+            {
+              "symbol": "R_s",
+              "meaning": "Source Thevenin resistance",
+              "unit": "Ω"
+            }
+          ],
+          "derivation": [
+            "$P_L = \\frac{V_{\\text{th}}^2 R_L}{(R_s+R_L)^2}$.",
+            "Differentiate: $\\frac{dP_L}{dR_L} = V_{\\text{th}}^2 \\frac{(R_s+R_L) - 2R_L}{(R_s+R_L)^3} = 0 \\implies R_L = R_s$."
+          ]
+        },
+        {
+          "title": "Transfer Efficiency",
+          "latex": "$$\\eta = \\frac{R_L}{R_s + R_L}$$",
+          "explanation": "Fraction of total source power delivered usefully to the load.",
+          "variables": [
+            {
+              "symbol": "\\eta",
+              "meaning": "Efficiency (0–100%)",
+              "unit": "—"
+            }
+          ],
+          "derivation": [
+            "At $R_L = R_s$, $\\eta = 0.50$ (50%). As $R_L \\gg R_s$, $\\eta \\to 100\\%$."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Matched Load vs High-Efficiency Load",
+        "problem": "A $12\\text{ V}$ source with $R_s = 100\\text{ Ω}$ feeds $R_L$. Find $P_{\\max}$ at $R_L = 100\\text{ Ω}$ and compare efficiency with $R_L = 900\\text{ Ω}$.",
+        "steps": [
+          "Matched ($R_L = 100\\text{ Ω}$): $P_\\text{max} = 12^2 / (4\\times 100) = 0.36\\text{ W}$, $\\eta = 50\\%$.",
+          "Light load ($R_L = 900\\text{ Ω}$): $I = 12/1000 = 12\\text{ mA}$, $P_L = 0.012^2 \\times 900 = 0.130\\text{ W}$, $\\eta = 90\\%$."
+        ],
+        "result": "P_max = 0.36 W at 50%; R_L=900 Ω delivers 0.130 W at 90%",
+        "interpretation": "Power systems happily accept lower peak power relative to $V^2/4R_s$ to gain dramatically higher efficiency."
+      },
+      "misconceptions": [
+        "Misconception: Maximum power transfer means maximum efficiency. Correction: It yields only 50% efficiency—half the power is lost as heat in the source.",
+        "Misconception: To deliver more power to a fixed 8 Ω speaker, add a 7 Ω resistor inside the amp to match it. Correction: Adding source resistance *reduces* load power; matching helps only when choosing $R_L$ for a *fixed* $R_s$."
+      ],
+      "takeaways": [
+        "For a fixed $R_s$, load power peaks at $R_L = R_s$ with $P_{\\max} = V_{\\text{th}}^2/(4R_s)$.",
+        "Efficiency at maximum power transfer is exactly 50%.",
+        "Signal systems match impedance; power systems minimize $R_s$ for high efficiency."
+      ],
+      "demo": {
+        "demoId": "sim_max_power_transfer",
+        "mode": "LIVE_SIMULATOR",
+        "title": "Leistungsanpassung & Wirkungsgrad",
+        "caption": "Sweep R_L across R_s to watch P_load peak right at R_L/R_s = 1.0 while efficiency η sits at 50%.",
+        "assumptionNote": "DC resistive source model solved with VoltLab MNA; AC conjugate matching appears in Modules 6–7.",
+        "params": [
+          {
+            "key": "v",
+            "label": "Spannung V",
+            "unit": "V",
+            "min": 1.0,
+            "max": 24.0,
+            "defaultValue": 12.0,
+            "step": 0.5,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "rs",
+            "label": "Quelle R_s",
+            "unit": "Ω",
+            "min": 10.0,
+            "max": 1000.0,
+            "defaultValue": 100.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "rl",
+            "label": "Last R_L",
+            "unit": "Ω",
+            "min": 10.0,
+            "max": 1000.0,
+            "defaultValue": 100.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m02_l10_q1",
+          "type": "NUMERIC",
+          "prompt": "A 20 V Thevenin source has R_s = 50 Ω. What is the maximum power (in W) it can deliver to a matched load?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 2.0,
+          "numericUnit": "W",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$P_{\\max} = 20^2 / (4\\times 50) = 400/200 = 2.0\\text{ W}$."
+        },
+        {
+          "id": "phys_m02_l10_q2",
+          "type": "MCQ",
+          "prompt": "What is the electrical efficiency at maximum power transfer ($R_L = R_s$)?",
+          "options": [
+            "25%",
+            "50%",
+            "75%",
+            "100%"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Equal resistance drops equal power inside the source and load: $R_L/(R_s+R_L) = 0.5$."
+        },
+        {
+          "id": "phys_m02_l10_q3",
+          "type": "PREDICT",
+          "prompt": "If a 10 Ω load is fixed and you can lower the source resistance from 10 Ω down to 1 Ω, load power will:",
+          "options": [
+            "Decrease",
+            "Stay the same",
+            "Increase sharply while efficiency climbs above 90%",
+            "Drop to zero"
+          ],
+          "correctIndex": 2,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Lowering $R_s$ increases total current and raises efficiency from 50% to $10/11 = 90.9\\%$."
+        }
+      ]
+    }
+  ]
+}

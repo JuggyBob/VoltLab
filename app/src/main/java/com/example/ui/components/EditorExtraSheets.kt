@@ -10,10 +10,14 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -24,9 +28,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.CompareArrows
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.ListAlt
 import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.Restore
@@ -97,6 +104,8 @@ fun ExportAndSnapshotsSheet(
   onExportSpiceNetlist: (() -> String)? = null,
   onOpenQrShare: (() -> Unit)? = null,
   onOpenLabReport: (() -> Unit)? = null,
+  onOpenBom: (() -> Unit)? = null,
+  onRenameSnapshot: ((id: String, newName: String) -> Unit)? = null,
 ) {
   val tokens = VoltLabThemeTokens.current
   val strings = LocalStrings.current
@@ -106,6 +115,9 @@ fun ExportAndSnapshotsSheet(
   var snapshotName by rememberSaveable { mutableStateOf("") }
   var compareAId by rememberSaveable(project.id) { mutableStateOf(project.snapshots.getOrNull(0)?.id) }
   var compareBId by rememberSaveable(project.id) { mutableStateOf(project.snapshots.getOrNull(1)?.id) }
+  var pendingRestoreId by rememberSaveable { mutableStateOf<String?>(null) }
+  var renamingSnapId by rememberSaveable { mutableStateOf<String?>(null) }
+  var showFullCompare by rememberSaveable { mutableStateOf(false) }
   LaunchedEffect(project.snapshots) {
     val ids = project.snapshots.map { it.id }.toSet()
     if (compareAId !in ids) compareAId = project.snapshots.getOrNull(0)?.id
@@ -243,6 +255,20 @@ fun ExportAndSnapshotsSheet(
               Spacer(Modifier.width(4.dp))
               Text(strings["export_share_svg"])
             }
+            if (onOpenBom != null) {
+              OutlinedButton(
+                onClick = {
+                  onDismiss()
+                  onOpenBom()
+                },
+                shape = RoundedCornerShape(9.dp),
+                modifier = Modifier.testTag("export_open_bom_btn"),
+              ) {
+                Icon(Icons.Rounded.ListAlt, null, Modifier.size(16.dp))
+                Spacer(Modifier.width(4.dp))
+                Text(strings["bom_title_short"])
+              }
+            }
             if (onOpenLabReport != null) {
               OutlinedButton(
                 onClick = {
@@ -326,98 +352,224 @@ fun ExportAndSnapshotsSheet(
       VoltLabPanelCard(cornerRadius = 10.dp, containerColor = tokens.surfaceMuted) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
           Text(strings["export_capture_section"], style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-          Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+          Row(
+            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+          ) {
             OutlinedTextField(
               value = snapshotName,
               onValueChange = { snapshotName = it },
-              label = { Text(strings["export_snapshot_label"]) },
-              placeholder = { Text(strings["export_snapshot_placeholder"]) },
+              placeholder = { Text(strings["export_snapshot_label"]) },
               singleLine = true,
-              modifier = Modifier.weight(1f).testTag("snapshot_name_input"),
+              shape = RoundedCornerShape(10.dp),
+              modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 56.dp).testTag("snapshot_name_input"),
             )
             Button(
               onClick = {
                 onSaveSnapshot(snapshotName)
                 snapshotName = ""
               },
-              shape = RoundedCornerShape(9.dp),
-              modifier = Modifier.testTag("save_snapshot_btn"),
+              shape = RoundedCornerShape(10.dp),
+              contentPadding = PaddingValues(horizontal = 16.dp),
+              modifier = Modifier.fillMaxHeight().heightIn(min = 56.dp).testTag("save_snapshot_btn"),
             ) {
-              Icon(Icons.Rounded.BookmarkAdd, null, Modifier.size(16.dp))
-              Spacer(Modifier.width(4.dp))
-              Text(strings["common_save"])
+              Icon(Icons.Rounded.BookmarkAdd, null, Modifier.size(18.dp))
+              Spacer(Modifier.width(6.dp))
+              Text(strings["common_save"], maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             }
           }
         }
       }
 
-      // Saved Snapshots & Comparison
+      // Saved Snapshots & Simplified A/B Comparison Flow
       if (project.snapshots.isNotEmpty()) {
+        val snapA = project.snapshots.firstOrNull { it.id == compareAId }
+        val snapB = project.snapshots.firstOrNull { it.id == compareBId }
+        val canCompare = snapA != null && snapB != null && snapA.id != snapB.id
+
         Text(strings.format("export_saved_section", project.snapshots.size), style = MaterialTheme.typography.labelSmall, color = tokens.textSecondary)
-        project.snapshots.forEach { rec ->
-          val isA = rec.id == compareAId
-          val isB = rec.id == compareBId
-          VoltLabPanelCard(cornerRadius = 10.dp, containerColor = tokens.surfaceCard) {
-            Row(
-              modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
-              verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-              Column(Modifier.weight(1f)) {
-                Text(rec.name, style = MaterialTheme.typography.titleSmall, color = tokens.textPrimary)
-                Text(
-                  "${strings.analysisModeLabel(rec.analysisMode)} • ${UnitFormatter.formatSI(rec.totalPowerWatts, "W", 2)} • ${strings.formatTime(rec.createdAtMillis)}",
-                  style = MaterialTheme.typography.labelSmall,
-                  color = tokens.textSecondary,
-                )
+
+        if (canCompare && snapA != null && snapB != null) {
+          VoltLabPanelCard(cornerRadius = 12.dp, containerColor = tokens.accentSoftFill) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+              Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+              ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                  Text(
+                    text = "A: ${snapA.name}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = tokens.textPrimary,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                  )
+                  Text(
+                    text = "B: ${snapB.name}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                  )
+                }
+                Button(
+                  onClick = { showFullCompare = true },
+                  shape = RoundedCornerShape(9.dp),
+                  modifier = Modifier.heightIn(min = 48.dp).testTag("export_open_full_compare_btn"),
+                ) {
+                  Icon(Icons.Rounded.CompareArrows, null, Modifier.size(18.dp))
+                  Spacer(Modifier.width(6.dp))
+                  Text(strings["cmp_open_full_btn"], maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                }
               }
-              VoltLabFilterChip(selected = isA, label = "A", onClick = { compareAId = rec.id })
-              VoltLabFilterChip(selected = isB, label = "B", onClick = { compareBId = rec.id })
-              IconButton(onClick = { onRestoreSnapshot(rec.id) }) {
-                Icon(Icons.Rounded.Restore, contentDescription = strings["export_cd_restore"], tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-              }
-              IconButton(onClick = { onDeleteSnapshot(rec.id) }) {
-                Icon(Icons.Rounded.Delete, contentDescription = strings["export_cd_delete"], tint = ErrorRedColor, modifier = Modifier.size(18.dp))
-              }
+              val pDiff = snapB.totalPowerWatts - snapA.totalPowerWatts
+              Text(
+                text = "${strings["export_compare_power"]}: ${UnitFormatter.formatSI(snapA.totalPowerWatts, "W", 2)} → ${UnitFormatter.formatSI(snapB.totalPowerWatts, "W", 2)} (${if (pDiff >= 0) "+" else ""}${UnitFormatter.formatSI(pDiff, "W", 2)})",
+                style = TabularMonoMedium,
+                color = tokens.textSecondary,
+              )
             }
           }
         }
 
-        val snapA = project.snapshots.firstOrNull { it.id == compareAId }
-        val snapB = project.snapshots.firstOrNull { it.id == compareBId }
-        if (snapA != null && snapB != null && snapA.id != snapB.id) {
-          VoltLabPanelCard(cornerRadius = 10.dp, containerColor = tokens.surfaceMuted) {
-            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-              Text(strings.format("export_compare_header", snapA.name, snapB.name), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-              val pDiff = snapB.totalPowerWatts - snapA.totalPowerWatts
-              Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(strings["export_compare_power"], style = MaterialTheme.typography.bodySmall, color = tokens.textSecondary)
-                Text(
-                  "${if (pDiff >= 0) "+" else ""}${UnitFormatter.formatSI(pDiff, "W", 3)} (${UnitFormatter.formatSI(snapA.totalPowerWatts, "W", 2)} → ${UnitFormatter.formatSI(snapB.totalPowerWatts, "W", 2)})",
-                  style = TabularMonoMedium,
-                  color = if (pDiff > 0) WarningAmberColor else SuccessGreenColor,
-                )
-              }
-              HorizontalDivider(color = tokens.borderSubtle)
-              val allNets = (snapA.nodeVoltages.keys + snapB.nodeVoltages.keys).sorted().take(6)
-              allNets.forEach { n ->
-                val va = snapA.nodeVoltages[n] ?: 0.0
-                val vb = snapB.nodeVoltages[n] ?: 0.0
-                val dv = vb - va
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                  Text(strings.format("export_compare_node", n), style = MaterialTheme.typography.labelSmall, color = tokens.textSecondary)
+        project.snapshots.forEach { rec ->
+          val isA = rec.id == compareAId
+          val isB = rec.id == compareBId
+          VoltLabPanelCard(cornerRadius = 10.dp, containerColor = tokens.surfaceCard) {
+            Column(
+              modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
+              verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+              Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+              ) {
+                Column(Modifier.weight(1f)) {
                   Text(
-                    "${UnitFormatter.formatSI(va, "V", 2)} → ${UnitFormatter.formatSI(vb, "V", 2)} (Δ ${if (dv >= 0) "+" else ""}${UnitFormatter.formatSI(dv, "V", 2)})",
-                    style = TabularMonoMedium,
+                    text = rec.name,
+                    style = MaterialTheme.typography.titleSmall,
                     color = tokens.textPrimary,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                  )
+                  Text(
+                    text = "${strings.analysisModeLabel(rec.analysisMode)} • ${UnitFormatter.formatSI(rec.totalPowerWatts, "W", 2)} • ${strings.formatTime(rec.createdAtMillis)}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = tokens.textSecondary,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                   )
                 }
+                if (onRenameSnapshot != null) {
+                  IconButton(onClick = { renamingSnapId = rec.id }) {
+                    Icon(Icons.Rounded.Edit, contentDescription = strings["snap_rename_title"], tint = tokens.textSecondary, modifier = Modifier.size(18.dp))
+                  }
+                }
+                IconButton(onClick = { pendingRestoreId = rec.id }) {
+                  Icon(Icons.Rounded.Restore, contentDescription = strings["export_cd_restore"], tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                }
+                IconButton(onClick = { onDeleteSnapshot(rec.id) }) {
+                  Icon(Icons.Rounded.Delete, contentDescription = strings["export_cd_delete"], tint = ErrorRedColor, modifier = Modifier.size(18.dp))
+                }
+              }
+              Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+              ) {
+                VoltLabFilterChip(
+                  selected = isA,
+                  label = strings["cmp_slot_a"],
+                  onClick = { compareAId = if (isA) null else rec.id },
+                )
+                VoltLabFilterChip(
+                  selected = isB,
+                  label = strings["cmp_slot_b"],
+                  onClick = { compareBId = if (isB) null else rec.id },
+                )
               }
             }
           }
         }
       }
       Spacer(Modifier.height(16.dp))
+    }
+  }
+
+  pendingRestoreId?.let { rid ->
+    val target = project.snapshots.firstOrNull { it.id == rid }
+    if (target != null) {
+      VoltLabDialog(
+        onDismissRequest = { pendingRestoreId = null },
+        title = strings["snap_restore_confirm_title"],
+        subtitle = strings.format("snap_restore_confirm_sub", target.name),
+        buttons = {
+          TextButton(onClick = { pendingRestoreId = null }) { Text(strings["common_cancel"]) }
+          Spacer(Modifier.width(6.dp))
+          Button(
+            onClick = {
+              onRestoreSnapshot(target.id)
+              pendingRestoreId = null
+            },
+            shape = RoundedCornerShape(9.dp),
+          ) { Text(strings["common_apply"]) }
+        },
+      ) {}
+    } else {
+      pendingRestoreId = null
+    }
+  }
+
+  renamingSnapId?.let { rid ->
+    val target = project.snapshots.firstOrNull { it.id == rid }
+    if (target != null && onRenameSnapshot != null) {
+      var draftName by rememberSaveable(rid) { mutableStateOf(target.name) }
+      VoltLabDialog(
+        onDismissRequest = { renamingSnapId = null },
+        title = strings["snap_rename_title"],
+        subtitle = null,
+        buttons = {
+          TextButton(onClick = { renamingSnapId = null }) { Text(strings["common_cancel"]) }
+          Spacer(Modifier.width(6.dp))
+          Button(
+            enabled = draftName.isNotBlank(),
+            onClick = {
+              onRenameSnapshot(target.id, draftName.trim())
+              renamingSnapId = null
+            },
+            shape = RoundedCornerShape(9.dp),
+          ) { Text(strings["common_save"]) }
+        },
+      ) {
+        OutlinedTextField(
+          value = draftName,
+          onValueChange = { draftName = it },
+          label = { Text(strings["export_snapshot_label"]) },
+          singleLine = true,
+          shape = RoundedCornerShape(10.dp),
+          modifier = Modifier.fillMaxWidth().testTag("snap_rename_input"),
+        )
+      }
+    } else {
+      renamingSnapId = null
+    }
+  }
+
+  if (showFullCompare) {
+    val snapA = project.snapshots.firstOrNull { it.id == compareAId }
+    val snapB = project.snapshots.firstOrNull { it.id == compareBId }
+    if (snapA != null && snapB != null && snapA.id != snapB.id) {
+      CheckpointCompareSheet(
+        snapA = snapA,
+        snapB = snapB,
+        currentProject = project,
+        onDismiss = { showFullCompare = false },
+      )
+    } else {
+      showFullCompare = false
     }
   }
 }
@@ -462,6 +614,7 @@ fun AnnotationEditDialog(
       placeholder = { Text(strings["ann_placeholder"]) },
       isError = text.isBlank(),
       keyboardOptions = VoltLabSentenceKeyboardOptions,
+      shape = RoundedCornerShape(10.dp),
       modifier = Modifier.fillMaxWidth().testTag("annotation_text_input"),
     )
     val swatches =
@@ -649,80 +802,99 @@ fun CustomComponentBuilderDialog(
       ) { Text(strings["custom_dialog_save_btn"]) }
     },
   ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.verticalScroll(rememberScrollState())) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
       OutlinedTextField(
         value = name,
         onValueChange = { name = it },
         label = { Text(strings["custom_dialog_name_label"]) },
         placeholder = { Text(strings["custom_dialog_name_placeholder"]) },
         singleLine = true,
-        modifier = Modifier.fillMaxWidth().testTag("custom_block_name_input"),
+        keyboardOptions = VoltLabSentenceKeyboardOptions,
+        shape = RoundedCornerShape(10.dp),
+        modifier = Modifier.weight(1.6f).testTag("custom_block_name_input"),
       )
       OutlinedTextField(
         value = prefix,
-        onValueChange = { prefix = it },
+        onValueChange = { prefix = it.uppercase().filter { ch -> ch.isLetterOrDigit() }.take(4) },
         label = { Text(strings["custom_dialog_prefix_label"]) },
         singleLine = true,
-        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(10.dp),
+        modifier = Modifier.weight(0.9f),
       )
-      Text(strings["custom_dialog_behavior_label"], style = MaterialTheme.typography.labelLarge)
-      Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        CustomComponentBehavior.entries.forEach { b ->
-          VoltLabFilterChip(selected = behavior == b, label = strings.customBehaviorLabel(b), onClick = { behavior = b })
-        }
+    }
+    Text(strings["custom_dialog_behavior_label"], style = MaterialTheme.typography.labelLarge, color = VoltLabThemeTokens.current.textSecondary)
+    Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+      CustomComponentBehavior.entries.forEach { b ->
+        VoltLabFilterChip(selected = behavior == b, label = strings.customBehaviorLabel(b), onClick = { behavior = b })
       }
-      when (behavior) {
-        CustomComponentBehavior.RESISTIVE_LOAD -> {
-          OutlinedTextField(
-            value = resistanceText,
-            onValueChange = { resistanceText = it },
-            label = { Text(strings["custom_dialog_res_label"]) },
-            isError = parsedR == null,
-            supportingText = if (parsedR == null) { { Text("${strings["validation_invalid_number"]} (0.1–100M)") } } else null,
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-          )
-        }
-        CustomComponentBehavior.VOLTAGE_SOURCE -> {
-          OutlinedTextField(
-            value = voltageText,
-            onValueChange = { voltageText = it },
-            label = { Text(strings["custom_dialog_v_label"]) },
-            isError = parsedV == null,
-            supportingText = if (parsedV == null) { { Text("${strings["validation_invalid_number"]} (-100–100)") } } else null,
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-          )
-        }
-        CustomComponentBehavior.DIODE_DROP -> {
-          OutlinedTextField(
-            value = forwardDropText,
-            onValueChange = { forwardDropText = it },
-            label = { Text(strings["custom_dialog_vf_label"]) },
-            isError = parsedVf == null,
-            supportingText = if (parsedVf == null) { { Text("${strings["validation_invalid_number"]} (0.1–10)") } } else null,
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-          )
-        }
-        CustomComponentBehavior.POTENTIOMETER_DIVIDER -> {
+    }
+    when (behavior) {
+      CustomComponentBehavior.RESISTIVE_LOAD -> {
+        OutlinedTextField(
+          value = resistanceText,
+          onValueChange = { resistanceText = it },
+          label = { Text(strings["custom_dialog_res_label"]) },
+          suffix = { Text("Ω", color = MaterialTheme.colorScheme.primary) },
+          isError = parsedR == null,
+          supportingText = if (parsedR == null) { { Text("${strings["validation_invalid_number"]} (0.1–100M)") } } else null,
+          singleLine = true,
+          keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal),
+          shape = RoundedCornerShape(10.dp),
+          modifier = Modifier.fillMaxWidth(),
+        )
+      }
+      CustomComponentBehavior.VOLTAGE_SOURCE -> {
+        OutlinedTextField(
+          value = voltageText,
+          onValueChange = { voltageText = it },
+          label = { Text(strings["custom_dialog_v_label"]) },
+          suffix = { Text("V", color = MaterialTheme.colorScheme.primary) },
+          isError = parsedV == null,
+          supportingText = if (parsedV == null) { { Text("${strings["validation_invalid_number"]} (-100–100)") } } else null,
+          singleLine = true,
+          keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal),
+          shape = RoundedCornerShape(10.dp),
+          modifier = Modifier.fillMaxWidth(),
+        )
+      }
+      CustomComponentBehavior.DIODE_DROP -> {
+        OutlinedTextField(
+          value = forwardDropText,
+          onValueChange = { forwardDropText = it },
+          label = { Text(strings["custom_dialog_vf_label"]) },
+          suffix = { Text("V", color = MaterialTheme.colorScheme.primary) },
+          isError = parsedVf == null,
+          supportingText = if (parsedVf == null) { { Text("${strings["validation_invalid_number"]} (0.1–10)") } } else null,
+          singleLine = true,
+          keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal),
+          shape = RoundedCornerShape(10.dp),
+          modifier = Modifier.fillMaxWidth(),
+        )
+      }
+      CustomComponentBehavior.POTENTIOMETER_DIVIDER -> {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
           OutlinedTextField(
             value = resistanceText,
             onValueChange = { resistanceText = it },
             label = { Text(strings["custom_dialog_tot_res_label"]) },
+            suffix = { Text("Ω", color = MaterialTheme.colorScheme.primary) },
             isError = parsedR == null,
-            supportingText = if (parsedR == null) { { Text("${strings["validation_invalid_number"]} (0.1–100M)") } } else null,
+            supportingText = if (parsedR == null) { { Text("0.1–100M") } } else null,
             singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal),
+            shape = RoundedCornerShape(10.dp),
+            modifier = Modifier.weight(1f),
           )
           OutlinedTextField(
             value = ratioText,
             onValueChange = { ratioText = it },
             label = { Text(strings["custom_dialog_ratio_label"]) },
             isError = parsedRatio == null,
-            supportingText = if (parsedRatio == null) { { Text("${strings["validation_invalid_number"]} (0.05–0.95)") } } else null,
+            supportingText = if (parsedRatio == null) { { Text("0.05–0.95") } } else null,
             singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal),
+            shape = RoundedCornerShape(10.dp),
+            modifier = Modifier.weight(1f),
           )
         }
       }

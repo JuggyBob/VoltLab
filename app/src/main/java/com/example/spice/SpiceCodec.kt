@@ -165,6 +165,22 @@ object SpiceCodec {
           body.appendLine("${uniqueRef(c.label, 'R', idx)} ${netName(c.id, "p1")} ${netName(c.id, "p2")} ${formatSpiceNum(r)}")
           exportedCount++
         }
+        "polyfuse" -> {
+          val rCold = UnitFormatter.getDouble(def, c.params, "coldResistance").coerceAtLeast(0.01)
+          body.appendLine("${uniqueRef(c.label, 'R', idx)} ${netName(c.id, "p1")} ${netName(c.id, "p2")} ${formatSpiceNum(rCold)}")
+          exportedCount++
+        }
+        "varistor" -> {
+          body.appendLine("* MOV Varistor ${c.label} Vv=${UnitFormatter.getDouble(def, c.params, "varistorVoltage")}V approximated statically")
+          body.appendLine("${uniqueRef(c.label, 'R', idx)} ${netName(c.id, "p1")} ${netName(c.id, "p2")} 100meg")
+          exportedCount++
+        }
+        "ssr_relay" -> {
+          val rOn = UnitFormatter.getDouble(def, c.params, "onResistance").coerceAtLeast(0.01)
+          body.appendLine("* Solid-State Relay ${c.label} (static open load approximation; Ron=${formatSpiceNum(rOn)})")
+          body.appendLine("${uniqueRef(c.label, 'R', idx)} ${netName(c.id, "out1")} ${netName(c.id, "out2")} 100meg")
+          exportedCount++
+        }
         "spst_switch", "push_button", "toggle_switch" -> {
           val closed = UnitFormatter.getBool(def, c.params, "closed")
           val r = if (closed) 0.01 else 1e8
@@ -192,6 +208,22 @@ object SpiceCodec {
           body.appendLine("${uniqueRef("${c.label}_1B", 'R', idx)} ${netName(c.id, "c1")} ${netName(c.id, "b1")} $rB")
           body.appendLine("${uniqueRef("${c.label}_2A", 'R', idx)} ${netName(c.id, "c2")} ${netName(c.id, "a2")} $rA")
           body.appendLine("${uniqueRef("${c.label}_2B", 'R', idx)} ${netName(c.id, "c2")} ${netName(c.id, "b2")} $rB")
+          exportedCount++
+        }
+        "dip_switch_4" -> {
+          for (ch in 1..4) {
+            val closed = UnitFormatter.getBool(def, c.params, "sw$ch")
+            val r = formatSpiceNum(if (closed) 0.01 else 1e8)
+            body.appendLine("${uniqueRef("${c.label}_S$ch", 'R', idx)} ${netName(c.id, "a$ch")} ${netName(c.id, "b$ch")} $r")
+          }
+          exportedCount++
+        }
+        "rotary_switch" -> {
+          val active = UnitFormatter.getString(def, c.params, "position").toIntOrNull()?.coerceIn(1, 4) ?: 1
+          for (ch in 1..4) {
+            val r = formatSpiceNum(if (ch == active) 0.01 else 1e8)
+            body.appendLine("${uniqueRef("${c.label}_P$ch", 'R', idx)} ${netName(c.id, "com")} ${netName(c.id, "p$ch")} $r")
+          }
           exportedCount++
         }
         "lamp" -> {
@@ -247,6 +279,37 @@ object SpiceCodec {
           body.appendLine("$lpName ${netName(c.id, "p1")} ${netName(c.id, "p2")} ${formatSpiceNum(lp)}")
           body.appendLine("$lsName ${netName(c.id, "s1")} ${netName(c.id, "s2")} ${formatSpiceNum(ls)}")
           body.appendLine("$kName $lpName $lsName 0.999")
+          exportedCount++
+        }
+        "transformer_ct" -> {
+          val ratio = UnitFormatter.getDouble(def, c.params, "ratio").coerceAtLeast(0.05)
+          val lp = UnitFormatter.getDouble(def, c.params, "magnetizingL").coerceAtLeast(1e-3)
+          val lsHalf = lp / (4.0 * ratio * ratio)
+          val lpName = uniqueRef("${c.label}_P", 'L', idx)
+          val ls1Name = uniqueRef("${c.label}_S1", 'L', idx)
+          val ls2Name = uniqueRef("${c.label}_S2", 'L', idx)
+          val kName = uniqueRef(c.label, 'K', idx)
+          body.appendLine("$lpName ${netName(c.id, "p1")} ${netName(c.id, "p2")} ${formatSpiceNum(lp)}")
+          body.appendLine("$ls1Name ${netName(c.id, "s1")} ${netName(c.id, "ct")} ${formatSpiceNum(lsHalf)}")
+          body.appendLine("$ls2Name ${netName(c.id, "ct")} ${netName(c.id, "s2")} ${formatSpiceNum(lsHalf)}")
+          body.appendLine("$kName $lpName $ls1Name $ls2Name 0.999")
+          exportedCount++
+        }
+        "crystal" -> {
+          val fs = UnitFormatter.getDouble(def, c.params, "frequency").coerceAtLeast(1000.0)
+          val rs = UnitFormatter.getDouble(def, c.params, "esr").coerceAtLeast(0.5)
+          val cm = UnitFormatter.getDouble(def, c.params, "motionalC").coerceAtLeast(1e-16)
+          val cp = UnitFormatter.getDouble(def, c.params, "shuntC").coerceAtLeast(1e-14)
+          val w = 2.0 * PI * fs
+          val lm = 1.0 / (w * w * cm)
+          val p1 = netName(c.id, "p1")
+          val p2 = netName(c.id, "p2")
+          val mid1 = "${sanitizeSpiceName(c.label, "Y")}_M1"
+          val mid2 = "${sanitizeSpiceName(c.label, "Y")}_M2"
+          body.appendLine("${uniqueRef("${c.label}_LM", 'L', idx)} $p1 $mid1 ${formatSpiceNum(lm)}")
+          body.appendLine("${uniqueRef("${c.label}_CM", 'C', idx)} $mid1 $mid2 ${formatSpiceNum(cm)}")
+          body.appendLine("${uniqueRef("${c.label}_RS", 'R', idx)} $mid2 $p2 ${formatSpiceNum(rs)}")
+          body.appendLine("${uniqueRef("${c.label}_CP", 'C', idx)} $p1 $p2 ${formatSpiceNum(cp)}")
           exportedCount++
         }
         "dc_voltage_source", "battery", "battery_pack" -> {
@@ -328,7 +391,7 @@ object SpiceCodec {
           body.appendLine("${uniqueRef(c.label, 'I', idx)} ${netName(c.id, "in")} ${netName(c.id, "out")} SIN(${formatSpiceNum(off)} ${formatSpiceNum(amp)} ${formatSpiceNum(freq)})")
           exportedCount++
         }
-        "diode", "rectifier_diode", "schottky_diode", "zener_diode", "led", "photodiode" -> {
+        "diode", "rectifier_diode", "schottky_diode", "zener_diode", "led", "photodiode", "tvs_diode", "varactor_diode" -> {
           val modelName =
             when (c.typeId) {
               "rectifier_diode" -> "D1N4007"
@@ -337,6 +400,20 @@ object SpiceCodec {
                 val vz = UnitFormatter.getDouble(def, c.params, "zenerVoltage")
                 val m = "DZ_${formatSpiceNum(vz).replace('.', '_')}"
                 usedModels[m] = ".MODEL $m D(BV=${formatSpiceNum(vz)} IBV=5m N=1.5)"
+                m
+              }
+              "tvs_diode" -> {
+                val vbr = UnitFormatter.getDouble(def, c.params, "clampVoltage")
+                val m = "DTVS_${formatSpiceNum(vbr).replace('.', '_')}"
+                usedModels[m] = ".MODEL $m D(BV=${formatSpiceNum(vbr)} IBV=10m RS=${formatSpiceNum(UnitFormatter.getDouble(def, c.params, "rClamp"))})"
+                m
+              }
+              "varactor_diode" -> {
+                val c0 = UnitFormatter.getDouble(def, c.params, "capacitanceZero")
+                val vj = UnitFormatter.getDouble(def, c.params, "junctionPotential")
+                val mj = UnitFormatter.getDouble(def, c.params, "gradingCoeff")
+                val m = "DVAR_${formatSpiceNum(c0).replace('.', '_')}"
+                usedModels[m] = ".MODEL $m D(IS=1e-14 CJO=${formatSpiceNum(c0)} VJ=${formatSpiceNum(vj)} M=${formatSpiceNum(mj)})"
                 m
               }
               "led" -> "D_LED"
@@ -350,8 +427,8 @@ object SpiceCodec {
             "D_LED" -> usedModels[modelName] = ".MODEL D_LED D(IS=1e-18 N=2.2)"
             "D_PHOTO" -> usedModels[modelName] = ".MODEL D_PHOTO D(IS=1n N=1.5)"
           }
-          val nA = netName(c.id, "anode")
-          val nK = netName(c.id, "cathode")
+          val nA = netName(c.id, if (c.typeId == "tvs_diode") "p1" else "anode")
+          val nK = netName(c.id, if (c.typeId == "tvs_diode") "p2" else "cathode")
           body.appendLine("${uniqueRef(c.label, 'D', idx)} $nA $nK $modelName")
           if (c.typeId == "photodiode") {
             val iPhoto = UnitFormatter.getDouble(def, c.params, "lux") * UnitFormatter.getDouble(def, c.params, "sensitivity")
@@ -359,6 +436,25 @@ object SpiceCodec {
               body.appendLine("${uniqueRef("${c.label}_PH", 'I', idx)} $nK $nA DC ${formatSpiceNum(iPhoto)}")
             }
           }
+          exportedCount++
+        }
+        "rgb_led" -> {
+          usedModels["D_LED_R"] = ".MODEL D_LED_R D(IS=1e-16 N=2.0)"
+          usedModels["D_LED_G"] = ".MODEL D_LED_G D(IS=1e-20 N=2.4)"
+          usedModels["D_LED_B"] = ".MODEL D_LED_B D(IS=1e-22 N=2.5)"
+          val nK = netName(c.id, "cathode")
+          body.appendLine("${uniqueRef("${c.label}_R", 'D', idx)} ${netName(c.id, "r")} $nK D_LED_R")
+          body.appendLine("${uniqueRef("${c.label}_G", 'D', idx)} ${netName(c.id, "g")} $nK D_LED_G")
+          body.appendLine("${uniqueRef("${c.label}_B", 'D', idx)} ${netName(c.id, "b")} $nK D_LED_B")
+          exportedCount++
+        }
+        "solar_cell" -> {
+          val iPh = (UnitFormatter.getDouble(def, c.params, "isc") * UnitFormatter.getDouble(def, c.params, "irradiance")).coerceAtLeast(0.0)
+          val nPos = netName(c.id, "pos")
+          val nNeg = netName(c.id, "neg")
+          usedModels["D_PV_CELL"] = ".MODEL D_PV_CELL D(IS=1e-9 N=1.5)"
+          body.appendLine("${uniqueRef("${c.label}_PH", 'I', idx)} $nNeg $nPos DC ${formatSpiceNum(iPh)}")
+          body.appendLine("${uniqueRef("${c.label}_D", 'D', idx)} $nPos $nNeg D_PV_CELL")
           exportedCount++
         }
         "bridge_rectifier" -> {
@@ -374,12 +470,38 @@ object SpiceCodec {
           body.appendLine("${uniqueRef("${c.label}_D4", 'D', idx)} $neg $ac2 $m")
           exportedCount++
         }
-        "npn_bjt", "pnp_bjt" -> {
-          val isNpn = c.typeId == "npn_bjt"
+        "npn_bjt", "pnp_bjt", "darlington_npn", "phototransistor" -> {
+          val isPnp = c.typeId == "pnp_bjt"
           val beta = UnitFormatter.getDouble(def, c.params, "beta").coerceAtLeast(10.0)
-          val m = if (isNpn) "Q2N2222" else "Q2N3906"
-          usedModels[m] = ".MODEL $m ${if (isNpn) "NPN" else "PNP"}(BF=${formatSpiceNum(beta)} IS=1e-14)"
-          body.appendLine("${uniqueRef(c.label, 'Q', idx)} ${netName(c.id, "c")} ${netName(c.id, "b")} ${netName(c.id, "e")} $m")
+          val m =
+            when (c.typeId) {
+              "pnp_bjt" -> "Q2N3906"
+              "darlington_npn" -> "Q_DARL_${formatSpiceNum(beta).replace('.', '_')}"
+              "phototransistor" -> "Q_PHOTO_${formatSpiceNum(beta).replace('.', '_')}"
+              else -> "Q2N2222"
+            }
+          usedModels[m] = ".MODEL $m ${if (isPnp) "PNP" else "NPN"}(BF=${formatSpiceNum(beta)} IS=1e-14)"
+          val nC = netName(c.id, "c")
+          val nB = netName(c.id, "b")
+          val nE = netName(c.id, "e")
+          body.appendLine("${uniqueRef(c.label, 'Q', idx)} $nC $nB $nE $m")
+          if (c.typeId == "phototransistor") {
+            val iPhoto = (UnitFormatter.getDouble(def, c.params, "lux") * UnitFormatter.getDouble(def, c.params, "sensitivity")) / beta.coerceAtLeast(1.0)
+            if (iPhoto > 0.0) {
+              body.appendLine("${uniqueRef("${c.label}_PH", 'I', idx)} $nC $nB DC ${formatSpiceNum(iPhoto)}")
+            }
+          }
+          exportedCount++
+        }
+        "jfet_n", "pjfet" -> {
+          val isP = c.typeId == "pjfet"
+          val idss = UnitFormatter.getDouble(def, c.params, "idss").coerceAtLeast(1e-5)
+          val vp = kotlin.math.abs(UnitFormatter.getDouble(def, c.params, "vp")).coerceAtLeast(0.2)
+          val beta = idss / (vp * vp)
+          val vto = if (isP) vp else -vp
+          val m = if (isP) "JPJF_${formatSpiceNum(vp).replace('.', '_')}" else "JNJF_${formatSpiceNum(vp).replace('.', '_')}"
+          usedModels[m] = ".MODEL $m ${if (isP) "PJF" else "NJF"}(VTO=${formatSpiceNum(vto)} BETA=${formatSpiceNum(beta)})"
+          body.appendLine("${uniqueRef(c.label, 'J', idx)} ${netName(c.id, "d")} ${netName(c.id, "g")} ${netName(c.id, "s")} $m")
           exportedCount++
         }
         "nmos", "pmos" -> {
@@ -390,6 +512,30 @@ object SpiceCodec {
           val signedVto = if (isN) vth else -absVal(vth)
           usedModels[m] = ".MODEL $m ${if (isN) "NMOS" else "PMOS"}(VTO=${formatSpiceNum(signedVto)} KP=${formatSpiceNum(kp)})"
           body.appendLine("${uniqueRef(c.label, 'M', idx)} ${netName(c.id, "d")} ${netName(c.id, "g")} ${netName(c.id, "s")} ${netName(c.id, "s")} $m")
+          exportedCount++
+        }
+        "vcvs" -> {
+          val gain = UnitFormatter.getDouble(def, c.params, "gain")
+          body.appendLine("${uniqueRef(c.label, 'E', idx)} ${netName(c.id, "out_p")} ${netName(c.id, "out_n")} ${netName(c.id, "ctrl_p")} ${netName(c.id, "ctrl_n")} ${formatSpiceNum(gain)}")
+          exportedCount++
+        }
+        "vccs" -> {
+          val gm = UnitFormatter.getDouble(def, c.params, "transconductance")
+          body.appendLine("${uniqueRef(c.label, 'G', idx)} ${netName(c.id, "out_p")} ${netName(c.id, "out_n")} ${netName(c.id, "ctrl_p")} ${netName(c.id, "ctrl_n")} ${formatSpiceNum(gm)}")
+          exportedCount++
+        }
+        "ccvs" -> {
+          val rm = UnitFormatter.getDouble(def, c.params, "transresistance")
+          val senseV = uniqueRef("${c.label}_SENSE", 'V', idx)
+          body.appendLine("$senseV ${netName(c.id, "ctrl_p")} ${netName(c.id, "ctrl_n")} DC 0")
+          body.appendLine("${uniqueRef(c.label, 'H', idx)} ${netName(c.id, "out_p")} ${netName(c.id, "out_n")} $senseV ${formatSpiceNum(rm)}")
+          exportedCount++
+        }
+        "cccs" -> {
+          val gain = UnitFormatter.getDouble(def, c.params, "gain")
+          val senseV = uniqueRef("${c.label}_SENSE", 'V', idx)
+          body.appendLine("$senseV ${netName(c.id, "ctrl_p")} ${netName(c.id, "ctrl_n")} DC 0")
+          body.appendLine("${uniqueRef(c.label, 'F', idx)} ${netName(c.id, "out_p")} ${netName(c.id, "out_n")} $senseV ${formatSpiceNum(gain)}")
           exportedCount++
         }
         "opamp" -> {
@@ -512,7 +658,7 @@ object SpiceCodec {
       if (trimmed.isEmpty()) continue
       if (!isSubcircuitBody && idx == 0 && !trimmed.startsWith(".") && !trimmed.startsWith("*")) {
         val firstChar = trimmed.first().uppercaseChar()
-        if (firstChar !in setOf('R', 'C', 'L', 'V', 'I', 'D', 'Q', 'M', 'X')) {
+        if (firstChar !in setOf('R', 'C', 'L', 'V', 'I', 'D', 'Q', 'M', 'X', 'E', 'F', 'G', 'H', 'J', 'K')) {
           title = trimmed.take(40)
           continue
         }
@@ -716,13 +862,40 @@ object SpiceCodec {
     }
 
     // Pass 2: parse element & X subcircuit instantiation lines with full models, params & subcircuit lookup
-    val parsedElements = mutableListOf<ParsedElement>()
+    val rawParsedElements = mutableListOf<ParsedElement>()
     for (elLine in pendingElementLines) {
       val elem = parseElementLine(elLine.lineNo, elLine.raw, elLine.trimmed, params, models, subcircuitLookup, diagnostics, dialect)
       if (elem != null) {
-        parsedElements.add(elem)
+        rawParsedElements.add(elem)
       }
     }
+
+    // Resolve SPICE F/H current-sense 0V V-sources into direct (ctrl_p, ctrl_n) ports
+    val vSenseByName =
+      rawParsedElements
+        .filter { it.typeId == "dc_voltage_source" && (it.params["voltage"]?.toDoubleOrNull() ?: 1.0) == 0.0 }
+        .associateBy { it.label.uppercase(Locale.US) }
+    val consumedSenseLabels = mutableSetOf<String>()
+    val parsedElements =
+      rawParsedElements.mapNotNull { el ->
+        val senseRef = el.pendingSenseVName?.uppercase(Locale.US)
+        if ((el.typeId == "cccs" || el.typeId == "ccvs") && senseRef != null) {
+          val vEl = vSenseByName[senseRef]
+          if (vEl != null) {
+            consumedSenseLabels.add(senseRef)
+            val posNode = vEl.nodeBindings.firstOrNull { it.first == "pos" }?.second ?: "0"
+            val negNode = vEl.nodeBindings.firstOrNull { it.first == "neg" }?.second ?: "0"
+            el.copy(
+              nodeBindings = el.nodeBindings + listOf("ctrl_p" to posNode, "ctrl_n" to negNode),
+              pendingSenseVName = null,
+            )
+          } else {
+            el
+          }
+        } else {
+          el
+        }
+      }.filterNot { it.typeId == "dc_voltage_source" && it.label.uppercase(Locale.US) in consumedSenseLabels }
 
     val components = mutableListOf<PlacedComponent>()
     val nodeTerminals = linkedMapOf<String, MutableList<Pair<String, String>>>()
@@ -849,6 +1022,7 @@ object SpiceCodec {
     val params: Map<String, String>,
     val nodeBindings: List<Pair<String, String>>,
     val customComponentId: String? = null,
+    val pendingSenseVName: String? = null,
   )
 
   private fun parseElementLine(
@@ -1131,7 +1305,91 @@ object SpiceCodec {
           customComponentId = hDef.id,
         )
       }
-      'E', 'F', 'G', 'H', 'B' -> {
+      'J' -> {
+        val nodeAndModel = toks.drop(1).takeWhile { !it.contains('=') }
+        if (nodeAndModel.size < 4) {
+          diagnostics.add(SpiceDiagnostic(lineNo, raw, SpiceDiagnosticSeverity.UNSUPPORTED, "JFET line missing terminals"))
+          return null
+        }
+        val modelKey = nodeAndModel[3].uppercase(Locale.US)
+        val m = models[modelKey]
+        val isPjfet = m?.type?.equals("PJF", true) == true || "PJF" in modelKey || "PJFET" in modelKey
+        val typeId = if (isPjfet) "pjfet" else "jfet_n"
+        val vp = m?.params?.get("VTO")?.let { kotlin.math.abs(it) } ?: if (isPjfet) 2.5 else 3.0
+        val beta = m?.params?.get("BETA") ?: (0.008 / (vp * vp))
+        val idss = (beta * vp * vp).coerceIn(1e-4, 1.0)
+        diagnostics.add(SpiceDiagnostic(lineNo, raw, SpiceDiagnosticSeverity.SUPPORTED, "JFET $name ($typeId)"))
+        return ParsedElement(
+          name,
+          typeId,
+          mapOf("vp" to formatParamScalar(vp), "idss" to formatParamScalar(idss)),
+          listOf("d" to nodeAndModel[0], "g" to nodeAndModel[1], "s" to nodeAndModel[2]),
+        )
+      }
+      'E', 'G' -> {
+        val upper = line.uppercase(Locale.US)
+        if (upper.contains("VALUE") || upper.contains("POLY") || toks.any { it.contains('=') } || toks.size < 6) {
+          val msg =
+            if (dialect == SpiceDialect.MULTISIM) "Multisim controlled/behavioral source '$name' ($kind) cannot be converted automatically without losing its equation"
+            else "Unsupported controlled/behavioral source '$name'"
+          diagnostics.add(SpiceDiagnostic(lineNo, raw, SpiceDiagnosticSeverity.UNSUPPORTED, msg))
+          return null
+        }
+        val gainVal = evalSpiceValue(toks[5], params)
+        if (gainVal == null || !gainVal.isFinite()) {
+          diagnostics.add(SpiceDiagnostic(lineNo, raw, SpiceDiagnosticSeverity.UNSUPPORTED, "Could not parse $kind gain '${toks[5]}'"))
+          return null
+        }
+        val typeId = if (kind == 'E') "vcvs" else "vccs"
+        val pKey = if (kind == 'E') "gain" else "transconductance"
+        diagnostics.add(SpiceDiagnostic(lineNo, raw, SpiceDiagnosticSeverity.SUPPORTED, "${typeId.uppercase(Locale.US)} $name = ${formatParamScalar(gainVal)}"))
+        return ParsedElement(
+          name,
+          typeId,
+          mapOf(pKey to formatParamScalar(gainVal)),
+          listOf("out_p" to toks[1], "out_n" to toks[2], "ctrl_p" to toks[3], "ctrl_n" to toks[4]),
+        )
+      }
+      'F', 'H' -> {
+        val upper = line.uppercase(Locale.US)
+        if (upper.contains("VALUE") || upper.contains("POLY") || toks.any { it.contains('=') }) {
+          val msg =
+            if (dialect == SpiceDialect.MULTISIM) "Multisim controlled/behavioral source '$name' ($kind) cannot be converted automatically without losing its equation"
+            else "Unsupported controlled/behavioral source '$name'"
+          diagnostics.add(SpiceDiagnostic(lineNo, raw, SpiceDiagnosticSeverity.UNSUPPORTED, msg))
+          return null
+        }
+        val typeId = if (kind == 'H') "ccvs" else "cccs"
+        val pKey = if (kind == 'H') "transresistance" else "gain"
+        if (toks.size >= 6) {
+          val gainVal = evalSpiceValue(toks[5], params)
+          if (gainVal != null && gainVal.isFinite()) {
+            diagnostics.add(SpiceDiagnostic(lineNo, raw, SpiceDiagnosticSeverity.SUPPORTED, "${typeId.uppercase(Locale.US)} $name = ${formatParamScalar(gainVal)}"))
+            return ParsedElement(
+              name,
+              typeId,
+              mapOf(pKey to formatParamScalar(gainVal)),
+              listOf("out_p" to toks[1], "out_n" to toks[2], "ctrl_p" to toks[3], "ctrl_n" to toks[4]),
+            )
+          }
+        }
+        if (toks.size >= 5) {
+          val gainVal = evalSpiceValue(toks[4], params)
+          if (gainVal != null && gainVal.isFinite()) {
+            diagnostics.add(SpiceDiagnostic(lineNo, raw, SpiceDiagnosticSeverity.SUPPORTED, "${typeId.uppercase(Locale.US)} $name = ${formatParamScalar(gainVal)}"))
+            return ParsedElement(
+              name,
+              typeId,
+              mapOf(pKey to formatParamScalar(gainVal)),
+              listOf("out_p" to toks[1], "out_n" to toks[2]),
+              pendingSenseVName = toks[3],
+            )
+          }
+        }
+        diagnostics.add(SpiceDiagnostic(lineNo, raw, SpiceDiagnosticSeverity.UNSUPPORTED, "Unsupported $kind controlled source '$name'"))
+        return null
+      }
+      'B' -> {
         val msg =
           if (dialect == SpiceDialect.MULTISIM) "Multisim controlled/behavioral source '$name' ($kind) cannot be converted automatically without losing its equation"
           else "Unsupported controlled/behavioral source '$name'"

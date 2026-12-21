@@ -160,6 +160,7 @@ fun VoltLabSearchField(
   placeholder: String,
   modifier: Modifier = Modifier,
   testTag: String? = null,
+  keyboardOptions: KeyboardOptions = VoltLabSentenceKeyboardOptions,
 ) {
   val tokens = VoltLabThemeTokens.current
   val interactionSource = remember { MutableInteractionSource() }
@@ -174,7 +175,7 @@ fun VoltLabSearchField(
     modifier =
       modifier
         .fillMaxWidth()
-        .heightIn(min = 46.dp)
+        .heightIn(min = 48.dp)
         .clip(shape)
         .background(tokens.surfaceCard)
         .border(if (focused) 1.5.dp else 1.dp, borderColor, shape)
@@ -202,6 +203,7 @@ fun VoltLabSearchField(
         value = value,
         onValueChange = onValueChange,
         singleLine = true,
+        keyboardOptions = keyboardOptions,
         interactionSource = interactionSource,
         textStyle = MaterialTheme.typography.bodyMedium.copy(color = tokens.textPrimary),
         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
@@ -219,7 +221,6 @@ fun VoltLabSearchField(
     ) {
       IconButton(
         onClick = { onValueChange("") },
-        modifier = Modifier.size(40.dp),
       ) {
         Icon(
           imageVector = Icons.Rounded.Close,

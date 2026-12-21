@@ -45,6 +45,9 @@ data class ComponentRuntimeState(
   val secondaryReading: String = "",
   val sevenSegMask: Int = 0, // 7-bit segment mask a..g
   val activeDigitalLabel: String = "",
+  val redGlow: Float = 0f, // 0..1 for RGB LED Red die
+  val greenGlow: Float = 0f, // 0..1 for RGB LED Green die
+  val blueGlow: Float = 0f, // 0..1 for RGB LED Blue die
 )
 
 data class OscilloscopeSample(

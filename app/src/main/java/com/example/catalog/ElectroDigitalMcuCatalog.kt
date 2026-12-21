@@ -1463,5 +1463,172 @@ object ElectroDigitalMcuCatalog {
             practicalExample = "Model a 10:1 oscilloscope probe attenuator or sensor bridge.",
           ),
       ),
+      ComponentDefinition(
+        typeId = "dip_switch_4",
+        name = "4-Way DIP Switch",
+        defaultPrefix = "DIP",
+        category = ComponentCategory.ELECTROMECHANICAL,
+        summary = "Four independent slide/rocker switches in an 8-pin DIP package for configuration bits.",
+        fidelity = SimulationFidelity.FULL_ELECTRICAL,
+        widthUnits = 4f,
+        heightUnits = 5f,
+        pins =
+          listOf(
+            PinDefinition("a1", "1A", -2f, -2f),
+            PinDefinition("b1", "1B", 2f, -2f),
+            PinDefinition("a2", "2A", -2f, -1f),
+            PinDefinition("b2", "2B", 2f, -1f),
+            PinDefinition("a3", "3A", -2f, 1f),
+            PinDefinition("b3", "3B", 2f, 1f),
+            PinDefinition("a4", "4A", -2f, 2f),
+            PinDefinition("b4", "4B", 2f, 2f),
+          ),
+        params =
+          listOf(
+            ParamDefinition("sw1", "Switch 1 Closed", ParamType.BOOLEAN, "true"),
+            ParamDefinition("sw2", "Switch 2 Closed", ParamType.BOOLEAN, "false"),
+            ParamDefinition("sw3", "Switch 3 Closed", ParamType.BOOLEAN, "false"),
+            ParamDefinition("sw4", "Switch 4 Closed", ParamType.BOOLEAN, "false"),
+          ),
+        educationalInfo =
+          EducationalInfo(
+            purpose = "Sets multi-bit hardware addresses, mode jumpers, or parallel digital inputs in compact PCB/breadboard space.",
+            operatingPrinciple = "Each channel (1A-1B .. 4A-4B) bridges with ~10 mΩ when closed or opens to >100 MΩ.",
+            characteristics = listOf("4 independent SPST channels", "Standard 0.3\" DIP breadboard spacing", "Independently toggleable switches"),
+            applications = listOf("I²C / SPI address selection", "4-bit binary DAC / decoder inputs", "Resistor bank selection"),
+            advantagesAndLimitations = "Compact hardware configuration; slower than solid-state multiplexers.",
+            equations = listOf(FormulaEntry("Channel Conductance", "R_{\\text{on}} \\approx 10\\,\\text{m}\\Omega, \\quad R_{\\text{off}} \\approx 100\\,\\text{M}\\Omega", "Independent per switch 1..4.")),
+            practicalExample = "Wire pins 1A..4A to +5 V and 1B..4B to pull-down resistors to enter a 4-bit binary nibble.",
+          ),
+      ),
+      ComponentDefinition(
+        typeId = "rotary_switch",
+        name = "Rotary Selector (1P4T)",
+        defaultPrefix = "ROT",
+        category = ComponentCategory.ELECTROMECHANICAL,
+        summary = "Single-pole 4-throw rotary switch routing Common (COM) to Position 1, 2, 3, or 4.",
+        fidelity = SimulationFidelity.FULL_ELECTRICAL,
+        widthUnits = 4f,
+        heightUnits = 5f,
+        pins =
+          listOf(
+            PinDefinition("com", "COM", -2f, 0f),
+            PinDefinition("p1", "P1", 2f, -2f),
+            PinDefinition("p2", "P2", 2f, -1f),
+            PinDefinition("p3", "P3", 2f, 1f),
+            PinDefinition("p4", "P4", 2f, 2f),
+          ),
+        params =
+          listOf(
+            ParamDefinition("position", "Selector Position", ParamType.CHOICE, "1", choices = listOf("1", "2", "3", "4")),
+          ),
+        educationalInfo =
+          EducationalInfo(
+            purpose = "Selects one of four distinct circuit branches, gain resistors, or supply taps with one dial.",
+            operatingPrinciple = "Wiper connects COM exclusively to the chosen throw terminal (P1–P4) with ~10 mΩ contact resistance.",
+            characteristics = listOf("Break-before-make 4-way selector", "Live position cycling in canvas quick toolbar"),
+            applications = listOf("Oscilloscope/meter range selectors", "Multi-frequency tone selectors", "Switched gain attenuators"),
+            advantagesAndLimitations = "Mutually exclusive single path; no accidental multi-throw shorts.",
+            equations = listOf(FormulaEntry("Routing Rule", "\\text{COM} \\leftrightarrow P_k \\quad (k \\in \\{1,2,3,4\\})", "Unselected throws remain high-Z.")),
+            practicalExample = "Connect 4 different capacitors to P1..P4 in an RC oscillator to step through 4 frequency ranges.",
+          ),
+      ),
+      ComponentDefinition(
+        typeId = "rgb_led",
+        name = "RGB LED (Common Cathode)",
+        defaultPrefix = "RGB",
+        category = ComponentCategory.SEMICONDUCTORS,
+        summary = "Tri-color Red/Green/Blue common-cathode LED mixing live R, G, and B channels in real time.",
+        fidelity = SimulationFidelity.FULL_ELECTRICAL,
+        widthUnits = 4f,
+        heightUnits = 5f,
+        pins =
+          listOf(
+            PinDefinition("r", "R+", -2f, -2f),
+            PinDefinition("g", "G+", -2f, 0f),
+            PinDefinition("b", "B+", -2f, 2f),
+            PinDefinition("cathode", "K-", 2f, 0f),
+          ),
+        params =
+          listOf(
+            ParamDefinition("vfRed", "Red Vf", ParamType.DOUBLE, "2.0", "V", 1.4, 3.2),
+            ParamDefinition("vfGreen", "Green Vf", ParamType.DOUBLE, "3.0", "V", 1.8, 4.2),
+            ParamDefinition("vfBlue", "Blue Vf", ParamType.DOUBLE, "3.2", "V", 2.0, 4.5),
+            ParamDefinition("ratedCurrent", "Channel If Max", ParamType.DOUBLE, "0.02", "A", 0.002, 0.1),
+          ),
+        educationalInfo =
+          EducationalInfo(
+            purpose = "Blends independent Red, Green, and Blue emitters sharing one common cathode to display full-spectrum colors.",
+            operatingPrinciple = "Three semiconductor LED dies share cathode K-; each color's intensity scales with its anode current.",
+            characteristics = listOf("Real additive R+G+B color glow in Schematic, Realistic & Breadboard", "Distinct Vf for Red (~2.0 V) vs Green/Blue (~3.0–3.2 V)"),
+            applications = listOf("PWM RGB mood lighting", "Status indicators", "Color mixing experiments"),
+            advantagesAndLimitations = "Each anode needs its own series current-limiting resistor to prevent Red from clamping Green/Blue.",
+            equations = listOf(FormulaEntry("Additive Mixing", "I_R,\\,I_G,\\,I_B = \\frac{V_s - V_{f,c}}{R_c}", "Use separate series resistors per anode.")),
+            practicalExample = "Drive R+, G+, B+ through 330 Ω resistors from PWM or toggle switches with K- tied to GND.",
+          ),
+      ),
+      ComponentDefinition(
+        typeId = "ssr_relay",
+        name = "Solid-State Relay (SSR)",
+        defaultPrefix = "SSR",
+        category = ComponentCategory.ELECTROMECHANICAL,
+        summary = "Optically isolated zero-bounce Solid-State Relay switching AC or DC load terminals silently.",
+        fidelity = SimulationFidelity.FULL_ELECTRICAL,
+        widthUnits = 4f,
+        heightUnits = 4f,
+        pins =
+          listOf(
+            PinDefinition("in_p", "+CTRL", -2f, -1f),
+            PinDefinition("in_n", "-CTRL", -2f, 1f),
+            PinDefinition("out1", "LOAD1", 2f, -1f),
+            PinDefinition("out2", "LOAD2", 2f, 1f),
+          ),
+        params =
+          listOf(
+            ParamDefinition("triggerVoltage", "Trigger Voltage", ParamType.DOUBLE, "3.0", "V", 1.2, 32.0),
+            ParamDefinition("onResistance", "On Resistance", ParamType.DOUBLE, "0.2", "Ω", 0.01, 10.0),
+          ),
+        educationalInfo =
+          EducationalInfo(
+            purpose = "Isolates low-voltage logic control from high-voltage or high-current loads without mechanical contacts or bounce.",
+            operatingPrinciple = "When V(+CTRL) - V(-CTRL) reaches Vtrig, an internal optocoupler triggers bidirectional power switches between LOAD1 and LOAD2.",
+            characteristics = listOf("Silent solid-state switching", "Galvanic control-to-load isolation", "Bidirectional load switch"),
+            applications = listOf("AC heater & lamp switching", "PLC & microcontroller industrial outputs", "No-bounce power switching"),
+            advantagesAndLimitations = "No contact arc or wear; slight on-state voltage drop / leakage compared to mechanical relays.",
+            equations = listOf(FormulaEntry("Switch Threshold", "R_{\\text{load}} = R_{\\text{on}} \\quad (V_{\\text{ctrl}} \\ge V_{\\text{trig}})", "High impedance (>100 MΩ) when off.")),
+            practicalExample = "Apply 5 V across +CTRL/-CTRL to close a 12 V lamp circuit connected across LOAD1 and LOAD2.",
+          ),
+      ),
+      ComponentDefinition(
+        typeId = "schmitt_inverter",
+        name = "Schmitt Trigger Inverter (74HC14)",
+        defaultPrefix = "INV",
+        category = ComponentCategory.DIGITAL,
+        summary = "Hysteretic logic inverter (74HC14 class) converting noisy or slow analog ramps into crisp digital edges.",
+        fidelity = SimulationFidelity.MIXED_SIGNAL,
+        widthUnits = 4f,
+        heightUnits = 3f,
+        pins =
+          listOf(
+            PinDefinition("a", "A", -2f, 0f),
+            PinDefinition("y", "Y", 2f, 0f),
+          ),
+        params =
+          listOf(
+            ParamDefinition("vHigh", "Supply Vdd", ParamType.DOUBLE, "5.0", "V", 1.8, 15.0),
+            ParamDefinition("vtPos", "Rising Vt+", ParamType.DOUBLE, "3.0", "V", 0.5, 12.0),
+            ParamDefinition("vtNeg", "Falling Vt-", ParamType.DOUBLE, "1.8", "V", 0.2, 10.0),
+          ),
+        educationalInfo =
+          EducationalInfo(
+            purpose = "Debounces switches, squares slowly varying sensor signals, and builds single-R/C relaxation oscillators.",
+            operatingPrinciple = "Output Y switches LOW only when input A rises above Vt+, and switches HIGH only after A falls below Vt-, creating noise-immune hysteresis (Vt+ - Vt-).",
+            characteristics = listOf("Distinct positive & negative switching thresholds", "Clean hysteresis memory across simulation steps", "Builds a relaxation oscillator with just 1 R and 1 C"),
+            applications = listOf("RC relaxation oscillators", "Pushbutton switch debouncing", "Analog sine-to-square wave shaping"),
+            advantagesAndLimitations = "Immune to oscillation on noisy thresholds; hysteresis thresholds scale with Vdd.",
+            equations = listOf(FormulaEntry("Hysteresis Window", "V_{\\text{hys}} = V_{T+} - V_{T-}", "Y = 0 V above Vt+, Y = Vdd below Vt-.")),
+            practicalExample = "Wire 10 kΩ feedback from Y to A and 10 µF from A to GND to build a blinking square-wave oscillator.",
+          ),
+      ),
     )
 }

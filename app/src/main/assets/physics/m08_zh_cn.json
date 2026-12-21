@@ -1,0 +1,1594 @@
+{
+  "language": "zh_cn",
+  "moduleId": "phys_m08",
+  "moduleNumber": 8,
+  "lessons": [
+    {
+      "id": "phys_m08_l01",
+      "moduleId": "phys_m08",
+      "moduleNumber": 8,
+      "orderInModule": 1,
+      "globalNumber": 71,
+      "title": "晶体、化学键与能带",
+      "summary": "How overlapping atomic orbitals split into valence and conduction bands separated by bandgap $E_g$.",
+      "durationMinutes": 9,
+      "objectives": [
+        "Contrast energy bandgap $E_g$ across conductors (0 eV), semiconductors (~1 eV), and insulators (>5 eV).",
+        "Explain why electrons need energy $\\ge E_g$ to cross into the conduction band.",
+        "Interpret silicon's 1.12 eV bandgap physically."
+      ],
+      "physicalExplanation": [
+        "Isolated atoms hold sharp discrete electron energy levels. When $10^{22}$ silicon atoms pack into a regular diamond **crystal lattice**, overlapping orbitals broaden those levels into continuous energy **bands** separated by a forbidden **bandgap $E_g$** where no electron states can exist.",
+        "In **metals**, the valence and conduction bands overlap ($E_g = 0$), so vast electrons move freely. In **insulators** (glass, $\\text{SiO}_2$), $E_g > 5\\text{ eV}$ traps electrons completely. **Semiconductors** like silicon ($E_g = 1.12\\text{ eV}$) sit right in the sweet spot—allowing conductivity to be controlled dynamically over 10 orders of magnitude by heat, light, or doping!"
+      ],
+      "assumptions": [
+        "Band theory assumes periodic crystalline solids; amorphous materials exhibit localized tail states inside the gap."
+      ],
+      "realWorldExamples": [
+        "Blue LEDs rely on wide-bandgap GaN ($E_g \\approx 3.4\\text{ eV}$), while infrared LEDs use narrower GaAs ($1.42\\text{ eV}$)."
+      ],
+      "formulas": [
+        {
+          "title": "Photon Energy vs Bandgap",
+          "latex": "$$E_{\\text{photon}} = h f = \\frac{h c}{\\lambda} \\approx \\frac{1240\\text{ eV}\\cdot\\text{nm}}{\\lambda\\text{ (nm)}}$$",
+          "explanation": "Links semiconductor bandgap directly to emitted or absorbed light wavelength.",
+          "variables": [
+            {
+              "symbol": "E_{\\text{photon}}",
+              "meaning": "Photon energy",
+              "unit": "eV"
+            },
+            {
+              "symbol": "\\lambda",
+              "meaning": "Wavelength",
+              "unit": "nm"
+            }
+          ],
+          "derivation": [
+            "Red ~650 nm corresponds to ~1.9 eV; blue ~450 nm corresponds to ~2.75 eV."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Longest Wavelength Silicon Absorbs",
+        "problem": "Silicon has $E_g = 1.12\\text{ eV}$. Find the cutoff wavelength where silicon stops absorbing photons.",
+        "steps": [
+          "$\\lambda_{\\max} \\approx 1240 / 1.12 \\approx 1107\\text{ nm}$ (near-infrared)."
+        ],
+        "result": "λ_max ≈ 1107 nm",
+        "interpretation": "That is why silicon solar cells absorb visible light cleanly but are transparent to far-IR!"
+      },
+      "misconceptions": [
+        "Misconception: Bandgap is a physical empty crack between atoms. Correction: It is a forbidden *energy range* in quantum momentum space."
+      ],
+      "takeaways": [
+        "Metals: overlapping bands; semiconductors: $E_g \\approx 0.6–3.4\\text{ eV}$; insulators: $E_g > 5\\text{ eV}$.",
+        "Electrons must gain $\\ge E_g$ to enter the conduction band.",
+        "Bandgap sets LED color and solar cell absorption cutoff."
+      ],
+      "demo": {
+        "demoId": "model_energy_bands",
+        "mode": "CONCEPTUAL_MODEL",
+        "title": "晶体、化学键与能带",
+        "caption": "Explore energy bands, PN junction bias, diode curves, and regulation live.",
+        "assumptionNote": "Physics band/junction model or real VoltLab MNA diode solver.",
+        "params": [
+          {
+            "key": "eg_ev",
+            "label": "禁带宽度 E_g",
+            "unit": "eV",
+            "min": 0.3,
+            "max": 3.5,
+            "defaultValue": 1.12,
+            "step": 0.05,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "temp_k",
+            "label": "温度 T",
+            "unit": "K",
+            "min": 150.0,
+            "max": 500.0,
+            "defaultValue": 300.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "doping_log",
+            "label": "掺杂偏移",
+            "unit": "",
+            "min": -1.0,
+            "max": 1.0,
+            "defaultValue": 0.0,
+            "step": 0.1,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m08_l01_q1",
+          "type": "NUMERIC",
+          "prompt": "What photon energy (in eV) corresponds to green light at λ = 550 nm? (Use 1240/λ, round to 2 decimals.)",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 2.25,
+          "numericUnit": "eV",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$1240 / 550 = 2.25\\text{ eV}$."
+        },
+        {
+          "id": "phys_m08_l01_q2",
+          "type": "MCQ",
+          "prompt": "What distinguishes an intrinsic semiconductor from an insulator at room temperature?",
+          "options": [
+            "Zero atoms",
+            "Moderate bandgap (~1 eV) allowing thermal/doping control of carriers",
+            "No valence electrons",
+            "Pure metallic bonding"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "At ~1 eV, thermal excitation and trace doping modulate conductivity dramatically."
+        },
+        {
+          "id": "phys_m08_l01_q3",
+          "type": "PREDICT",
+          "prompt": "Which semiconductor has a WIDER bandgap, making it suitable for blue LEDs?",
+          "options": [
+            "Germanium (0.67 eV)",
+            "Silicon (1.12 eV)",
+            "Gallium Nitride (3.4 eV)",
+            "Copper (0 eV)"
+          ],
+          "correctIndex": 2,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Higher-energy blue photons require a wider bandgap."
+        }
+      ]
+    },
+    {
+      "id": "phys_m08_l02",
+      "moduleId": "phys_m08",
+      "moduleNumber": 8,
+      "orderInModule": 2,
+      "globalNumber": 72,
+      "title": "本征载流子：电子与空穴",
+      "summary": "Thermal bond breaking, mobile holes as empty valence states, and mass-action law $n\\cdot p = n_i^2$.",
+      "durationMinutes": 9,
+      "objectives": [
+        "Raise temperature $T$ in the model to observe exponential growth in $n_i$.",
+        "Explain why a hole acts like a mobile positive charge carrier inside the valence band.",
+        "Apply $n\\cdot p = n_i^2$ at thermal equilibrium."
+      ],
+      "physicalExplanation": [
+        "At absolute zero ($0\\text{ K}$), pure silicon fills every covalent bond and conducts zero current. At room temperature ($300\\text{ K}$), thermal vibrations knock a tiny fraction of electrons across the $1.12\\text{ eV}$ bandgap into the conduction band—leaving empty bonding sites called **holes** behind.",
+        "Nearby valence electrons can hop effortlessly into a hole, making the empty slot shift in the opposite direction—behaving physically like a mobile **positive charge $+e$**! In pure (intrinsic) silicon, every thermal generation creates an exact pair: $n = p = n_i \\approx 1.5\\times 10^{10}\\text{ cm}^{-3}$ at $300\\text{ K}$.",
+        "Because $n_i$ depends exponentially on $-E_g/(2k_BT)$, raising silicon temperature by just $+10\\text{ °C}$ roughly **doubles** $n_i$—explaining why silicon leakage surges in hot electronics!"
+      ],
+      "assumptions": [
+        "Mass-action law $np = n_i^2$ assumes thermal equilibrium (no light illumination or applied bias injecting excess carriers)."
+      ],
+      "realWorldExamples": [
+        "Silicon diodes shift forward voltage by roughly $-2\\text{ mV/°C}$ because $n_i$ grows exponentially with temperature."
+      ],
+      "formulas": [
+        {
+          "title": "Mass-Action Law",
+          "latex": "$$n \\cdot p = n_i^2, \\qquad n_i \\propto T^{3/2} e^{-E_g/(2 k_B T)}$$",
+          "explanation": "Product of electron and hole densities equals intrinsic density squared at equilibrium.",
+          "variables": [
+            {
+              "symbol": "n, p",
+              "meaning": "Electron and hole densities",
+              "unit": "cm⁻³"
+            },
+            {
+              "symbol": "n_i",
+              "meaning": "Intrinsic carrier concentration",
+              "unit": "cm⁻³"
+            },
+            {
+              "symbol": "k_B T/q",
+              "meaning": "Thermal voltage (~25.85 mV at 300 K)",
+              "unit": "V"
+            }
+          ],
+          "derivation": [
+            "Thermal voltage $V_T = k_BT/q$ appears in every diode and transistor equation."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Thermal Voltage at 300 K",
+        "problem": "Verify $V_T = k_B T / q$ at room temperature $T = 300\\text{ K}$.",
+        "steps": [
+          "$V_T = (1.3806\\times 10^{-23} \\times 300) / 1.6022\\times 10^{-19} = 0.02585\\text{ V} \\approx 25.9\\text{ mV}$."
+        ],
+        "result": "V_T ≈ 25.9 mV at 300 K",
+        "interpretation": "Engineers memorize $V_T \\approx 26\\text{ mV}$ at room temperature!"
+      },
+      "misconceptions": [
+        "Misconception: A hole is a real positive proton wandering through the silicon lattice. Correction: A hole is a collective absence of a valence electron moving by neighbor-to-neighbor hopping."
+      ],
+      "takeaways": [
+        "Heat generates electron-hole pairs across $E_g$.",
+        "Holes behave as mobile $+e$ carriers in the valence band.",
+        "$n\\cdot p = n_i^2$ holds at thermal equilibrium."
+      ],
+      "demo": {
+        "demoId": "model_energy_bands",
+        "mode": "CONCEPTUAL_MODEL",
+        "title": "本征载流子：电子与空穴",
+        "caption": "Explore energy bands, PN junction bias, diode curves, and regulation live.",
+        "assumptionNote": "Physics band/junction model or real VoltLab MNA diode solver.",
+        "params": [
+          {
+            "key": "eg_ev",
+            "label": "禁带宽度 E_g",
+            "unit": "eV",
+            "min": 0.3,
+            "max": 3.5,
+            "defaultValue": 1.12,
+            "step": 0.05,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "temp_k",
+            "label": "温度 T",
+            "unit": "K",
+            "min": 150.0,
+            "max": 500.0,
+            "defaultValue": 300.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "doping_log",
+            "label": "掺杂偏移",
+            "unit": "",
+            "min": -1.0,
+            "max": 1.0,
+            "defaultValue": 0.0,
+            "step": 0.1,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m08_l02_q1",
+          "type": "NUMERIC",
+          "prompt": "What is the thermal voltage V_T = kT/q (in mV) at T = 300 K (round to 1 decimal)?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 25.9,
+          "numericUnit": "mV",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.4,
+          "explanation": "$k_B(300)/q = 25.85\\text{ mV} \\approx 25.9\\text{ mV}$."
+        },
+        {
+          "id": "phys_m08_l02_q2",
+          "type": "PREDICT",
+          "prompt": "What happens to intrinsic carrier concentration n_i when silicon temperature increases?",
+          "options": [
+            "Drops sharply",
+            "Stays strictly constant",
+            "Increases exponentially",
+            "Reverses charge"
+          ],
+          "correctIndex": 2,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Higher thermal energy excites far more electrons across $E_g$."
+        },
+        {
+          "id": "phys_m08_l02_q3",
+          "type": "MCQ",
+          "prompt": "In pure intrinsic silicon at equilibrium, how do electron (n) and hole (p) concentrations compare?",
+          "options": [
+            "n ≫ p",
+            "p ≫ n",
+            "n = p = n_i",
+            "Both are zero"
+          ],
+          "correctIndex": 2,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Every thermal excitation creates one electron and one hole together."
+        }
+      ]
+    },
+    {
+      "id": "phys_m08_l03",
+      "moduleId": "phys_m08",
+      "moduleNumber": 8,
+      "orderInModule": 3,
+      "globalNumber": 73,
+      "title": "掺杂：N 型与 P 型半导体",
+      "summary": "Adding parts-per-million Group-V donors or Group-III acceptors to shift Fermi level and tune conductivity.",
+      "durationMinutes": 9,
+      "objectives": [
+        "Distinguish donor atoms (P, As → N-type) from acceptor atoms (B, Ga → P-type).",
+        "Identify majority vs minority carriers in doped silicon.",
+        "Calculate minority concentration via $p = n_i^2/N_D$."
+      ],
+      "physicalExplanation": [
+        "Pure silicon has too few carriers ($1.5\\times 10^{10}\\text{ cm}^{-3}$ vs $5\\times 10^{22}$ atoms/cm³) to make practical chips. Adding just 1 impurity atom per million silicon atoms (**doping**) boosts conductivity by over **100,000×**!",
+        "**N-type** adds Group-V **donors** (phosphorus, arsenic) with 5 valence electrons; the extra 5th electron detaches easily at room temperature, leaving a fixed positive ion. **P-type** adds Group-III **acceptors** (boron) with 3 valence electrons, creating a mobile **hole** and leaving a fixed negative ion.",
+        "Crucially, **doped silicon stays electrically neutral overall!** Every mobile carrier has a matching opposite fixed ion embedded in the crystal lattice."
+      ],
+      "assumptions": [
+        "Complete ionization holds near room temperature; extreme cold causes carrier freeze-out."
+      ],
+      "realWorldExamples": [
+        "Modern CMOS wafers control N-well and P-well doping concentrations precisely via ion implantation."
+      ],
+      "formulas": [
+        {
+          "title": "Majority & Minority Densities",
+          "latex": "$$n \\approx N_D, \\quad p \\approx \\frac{n_i^2}{N_D} \\qquad (\\text{N-type})$$",
+          "explanation": "Mass-action law suppresses minority carriers drastically in doped regions.",
+          "variables": [
+            {
+              "symbol": "N_D",
+              "meaning": "Donor doping concentration",
+              "unit": "cm⁻³"
+            }
+          ],
+          "derivation": [
+            "Notice shifting the Fermi level toward conduction band suppresses holes."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Carrier Balance in N-Type Silicon",
+        "problem": "Silicon ($n_i = 1.5\\times 10^{10}\\text{ cm}^{-3}$) is doped with $N_D = 10^{16}\\text{ cm}^{-3}$. Find $n$ and $p$.",
+        "steps": [
+          "Majority electrons: $n \\approx 10^{16}\\text{ cm}^{-3}$.",
+          "Minority holes: $p = (1.5\\times 10^{10})^2 / 10^{16} = 2.25\\times 10^4\\text{ cm}^{-3}$."
+        ],
+        "result": "n = 10¹⁶ cm⁻³, p = 2.25×10⁴ cm⁻³",
+        "interpretation": "Electrons outnumber holes by nearly a trillion to one—yet both matter inside junctions!"
+      },
+      "misconceptions": [
+        "Misconception: N-type silicon carries a net negative electric charge. Correction: Every added phosphorus atom brings both an extra electron and an extra proton—net charge is zero!"
+      ],
+      "takeaways": [
+        "Group-V donors create N-type (majority electrons); Group-III acceptors create P-type (majority holes).",
+        "Doped silicon remains strictly charge-neutral.",
+        "Slide 'Doping Shift' in the band diagram to watch the Fermi level move!"
+      ],
+      "demo": {
+        "demoId": "model_energy_bands",
+        "mode": "CONCEPTUAL_MODEL",
+        "title": "掺杂：N 型与 P 型半导体",
+        "caption": "Explore energy bands, PN junction bias, diode curves, and regulation live.",
+        "assumptionNote": "Physics band/junction model or real VoltLab MNA diode solver.",
+        "params": [
+          {
+            "key": "eg_ev",
+            "label": "禁带宽度 E_g",
+            "unit": "eV",
+            "min": 0.3,
+            "max": 3.5,
+            "defaultValue": 1.12,
+            "step": 0.05,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "temp_k",
+            "label": "温度 T",
+            "unit": "K",
+            "min": 150.0,
+            "max": 500.0,
+            "defaultValue": 300.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "doping_log",
+            "label": "掺杂偏移",
+            "unit": "",
+            "min": -1.0,
+            "max": 1.0,
+            "defaultValue": 0.0,
+            "step": 0.1,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m08_l03_q1",
+          "type": "PREDICT",
+          "prompt": "Is a piece of N-type phosphorus-doped silicon sitting on a desk negatively charged overall?",
+          "options": [
+            "Yes, strongly negative",
+            "No—it is electrically neutral overall",
+            "Only in sunlight",
+            "Positively charged"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Fixed donor ions balance mobile electrons exactly."
+        },
+        {
+          "id": "phys_m08_l03_q2",
+          "type": "MCQ",
+          "prompt": "Which impurity element creates P-type silicon by contributing a hole?",
+          "options": [
+            "Phosphorus (Group V)",
+            "Arsenic (Group V)",
+            "Boron (Group III)",
+            "Argon"
+          ],
+          "correctIndex": 2,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Boron has 3 valence electrons, leaving one open bonding hole."
+        },
+        {
+          "id": "phys_m08_l03_q3",
+          "type": "FORMULA",
+          "prompt": "If N-type silicon has N_D = 10¹⁵ cm⁻³ and n_i = 10¹⁰ cm⁻³, what is minority hole density p?",
+          "options": [
+            "10¹⁵ cm⁻³",
+            "10¹⁰ cm⁻³",
+            "10⁵ cm⁻³",
+            "0 cm⁻³"
+          ],
+          "correctIndex": 2,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$p = n_i^2/N_D = 10^{20}/10^{15} = 10^5\\text{ cm}^{-3}$."
+        }
+      ]
+    },
+    {
+      "id": "phys_m08_l04",
+      "moduleId": "phys_m08",
+      "moduleNumber": 8,
+      "orderInModule": 4,
+      "globalNumber": 74,
+      "title": "漂移电流与扩散电流",
+      "summary": "Comparing electric-field-driven drift against concentration-gradient diffusion across semiconductors.",
+      "durationMinutes": 9,
+      "objectives": [
+        "Contrast drift current ($J_{\\text{drift}} = q n \\mu_n E$) and diffusion current ($J_{\\text{diff}} = q D_n dn/dx$).",
+        "Relate mobility and diffusivity through the Einstein relation $D/\\mu = V_T$.",
+        "Explain how drift and diffusion cancel dynamically at equilibrium."
+      ],
+      "physicalExplanation": [
+        "In metals, current moves almost purely by **drift**—charges pushed by an electric field. Semiconductors obey a second equally vital mechanism: **diffusion**, where thermal jiggling spreads carriers smoothly from high-concentration regions toward low-concentration regions (just like perfume spreading across a room!).",
+        "Both mechanisms link tightly through the **Einstein relation** $D/\\mu = k_BT/q = V_T$. Inside a PN junction at zero external bias, diffusion pushes holes rightward while the built-in electric field drifts holes leftward—producing two huge equal and opposite currents that cancel to **zero net current**!"
+      ],
+      "assumptions": [
+        "Low-field linear mobility drops at extreme fields due to velocity saturation (~10⁷ cm/s in silicon)."
+      ],
+      "realWorldExamples": [
+        "Bipolar transistor base transport is driven primarily by *diffusion* of minority carriers across a thin base."
+      ],
+      "formulas": [
+        {
+          "title": "Einstein Relation",
+          "latex": "$$\\frac{D_n}{\\mu_n} = \\frac{D_p}{\\mu_p} = \\frac{k_B T}{q} = V_T$$",
+          "explanation": "Connects thermal diffusion constant $D$ directly to field mobility $\\mu$.",
+          "variables": [
+            {
+              "symbol": "D",
+              "meaning": "Diffusion coefficient",
+              "unit": "cm²/s"
+            },
+            {
+              "symbol": "\\mu",
+              "meaning": "Carrier mobility",
+              "unit": "cm²/(V·s)"
+            }
+          ],
+          "derivation": [
+            "Both depend on the exact same thermal scattering physics."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Electron Diffusivity in Silicon",
+        "problem": "If silicon electron mobility is $\\mu_n = 1350\\text{ cm}^2/(\\text{V}\\cdot\\text{s})$ at $300\\text{ K}$, find $D_n$.",
+        "steps": [
+          "$D_n = \\mu_n V_T = 1350 \\times 0.02585 \\approx 34.9\\text{ cm}^2/\\text{s}$."
+        ],
+        "result": "D_n ≈ 34.9 cm²/s",
+        "interpretation": "Electrons diffuse roughly 3× faster than holes in silicon because $\\mu_n \\approx 3\\mu_p$."
+      },
+      "misconceptions": [
+        "Misconception: Current flows in a semiconductor only when an electric field is applied. Correction: A steep concentration gradient drives strong diffusion current even with $E = 0$."
+      ],
+      "takeaways": [
+        "Drift follows electric field $\\vec{E}$; diffusion follows concentration gradient $dn/dx$.",
+        "Both share the Einstein ratio $D/\\mu = V_T$.",
+        "At PN equilibrium, drift and diffusion cancel each other exactly."
+      ],
+      "demo": {
+        "demoId": "model_pn_junction",
+        "mode": "CONCEPTUAL_MODEL",
+        "title": "漂移电流与扩散电流",
+        "caption": "Explore energy bands, PN junction bias, diode curves, and regulation live.",
+        "assumptionNote": "Physics band/junction model or real VoltLab MNA diode solver.",
+        "params": [
+          {
+            "key": "va",
+            "label": "偏压 V_a",
+            "unit": "V",
+            "min": -5.0,
+            "max": 0.65,
+            "defaultValue": 0.0,
+            "step": 0.05,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "doping_exp",
+            "label": "log₁₀(N cm⁻³)",
+            "unit": "",
+            "min": 14.0,
+            "max": 18.0,
+            "defaultValue": 16.0,
+            "step": 0.2,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "temp_k",
+            "label": "温度 T",
+            "unit": "K",
+            "min": 200.0,
+            "max": 450.0,
+            "defaultValue": 300.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m08_l04_q1",
+          "type": "MCQ",
+          "prompt": "What physical cause drives semiconductor diffusion current?",
+          "options": [
+            "Electric field force",
+            "Magnetic force",
+            "Random thermal motion down a concentration gradient",
+            "Gravity"
+          ],
+          "correctIndex": 2,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Carriers statistically flow from crowded zones toward sparse zones."
+        },
+        {
+          "id": "phys_m08_l04_q2",
+          "type": "NUMERIC",
+          "prompt": "Find hole diffusivity D_p (in cm²/s) if μ_p = 450 cm²/(V·s) and V_T = 0.026 V.",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 11.7,
+          "numericUnit": "cm²/s",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$D_p = 450 \\times 0.026 = 11.7\\text{ cm}^2/\\text{s}$."
+        },
+        {
+          "id": "phys_m08_l04_q3",
+          "type": "MCQ",
+          "prompt": "Inside an unbiased PN junction in equilibrium, net current is zero because:",
+          "options": [
+            "Zero charges exist anywhere",
+            "Drift and diffusion currents are equal and opposite",
+            "Temperature is 0 K",
+            "Voltage is infinite"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Dynamic balance holds the built-in barrier steady."
+        }
+      ]
+    },
+    {
+      "id": "phys_m08_l05",
+      "moduleId": "phys_m08",
+      "moduleNumber": 8,
+      "orderInModule": 5,
+      "globalNumber": 75,
+      "title": "PN 结与耗尽层",
+      "summary": "How contacting P and N regions creates an internal space-charge barrier $V_{bi}$ and rectifying diode physics.",
+      "durationMinutes": 9,
+      "objectives": [
+        "Explain why mobile carriers recombine near the junction leaving fixed ions.",
+        "Move bias $V_a$ between reverse and forward to watch depletion width $W$ widen or collapse.",
+        "Calculate built-in potential $V_{bi} = V_T\\ln(N_A N_D/n_i^2)$."
+      ],
+      "physicalExplanation": [
+        "When P-type and N-type silicon meet in a single crystal, electrons rush into the P side and holes rush into the N side by **diffusion**. Recombination clears mobile carriers from a thin strip right at the boundary—exposing fixed **negative acceptor ions** on the P side and **positive donor ions** on the N side.",
+        "Those uncovered ions build an internal electric field pointing from N to P, halting further diffusion at equilibrium with a **built-in barrier $V_{bi} \\approx 0.6–0.8\\text{ V}$** in silicon.",
+        "Under **forward bias** ($+$ on P), external voltage opposes $V_{bi}$, shrinking the depletion zone so carriers flood across! Under **reverse bias** ($+$ on N), external voltage *widens* the insulating depletion zone, shutting off majority flow—creating a one-way electronic valve."
+      ],
+      "assumptions": [
+        "Depletion approximation assumes sharp step doping and zero mobile carriers inside width $W$."
+      ],
+      "realWorldExamples": [
+        "Every diode, solar cell, LED, BJT, and MOSFET gate/body relies on PN junction space-charge physics."
+      ],
+      "formulas": [
+        {
+          "title": "Built-In Junction Potential",
+          "latex": "$$V_{bi} = V_T\\ln\\!\\left(\\frac{N_A N_D}{n_i^2}\\right)$$",
+          "explanation": "Natural internal potential barrier across an equilibrium PN junction.",
+          "variables": [
+            {
+              "symbol": "V_{bi}",
+              "meaning": "Built-in potential",
+              "unit": "V"
+            },
+            {
+              "symbol": "N_A, N_D",
+              "meaning": "P and N doping densities",
+              "unit": "cm⁻³"
+            }
+          ],
+          "derivation": [
+            "Higher doping sharpens and raises the built-in barrier slightly."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Built-In Voltage of Symmetric Silicon Junction",
+        "problem": "With $N_A = N_D = 10^{16}\\text{ cm}^{-3}$, $n_i = 1.5\\times 10^{10}$, $V_T = 25.85\\text{ mV}$, find $V_{bi}$.",
+        "steps": [
+          "$V_{bi} = 2 \\times 0.02585 \\times \\ln(10^{16}/1.5\\times 10^{10}) = 0.0517 \\times 13.41 \\approx 0.69\\text{ V}$."
+        ],
+        "result": "V_bi ≈ 0.69 V",
+        "interpretation": "Right near the famous ~0.7 V silicon diode turn-on voltage!"
+      },
+      "misconceptions": [
+        "Misconception: Forward bias removes the entire barrier immediately at 0.01 V. Correction: Barrier shrinks gradually; substantial mA current builds exponentially near 0.6–0.7 V."
+      ],
+      "takeaways": [
+        "Diffusion leaves behind fixed opposite ions forming the depletion zone.",
+        "Forward bias shrinks $W$ and lowers barrier; reverse bias widens $W$.",
+        "Silicon junctions exhibit $V_{bi} \\approx 0.7\\text{ V}$ at room temperature."
+      ],
+      "demo": {
+        "demoId": "model_pn_junction",
+        "mode": "CONCEPTUAL_MODEL",
+        "title": "PN 结与耗尽层",
+        "caption": "Explore energy bands, PN junction bias, diode curves, and regulation live.",
+        "assumptionNote": "Physics band/junction model or real VoltLab MNA diode solver.",
+        "params": [
+          {
+            "key": "va",
+            "label": "偏压 V_a",
+            "unit": "V",
+            "min": -5.0,
+            "max": 0.65,
+            "defaultValue": 0.0,
+            "step": 0.05,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "doping_exp",
+            "label": "log₁₀(N cm⁻³)",
+            "unit": "",
+            "min": 14.0,
+            "max": 18.0,
+            "defaultValue": 16.0,
+            "step": 0.2,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "temp_k",
+            "label": "温度 T",
+            "unit": "K",
+            "min": 200.0,
+            "max": 450.0,
+            "defaultValue": 300.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m08_l05_q1",
+          "type": "PREDICT",
+          "prompt": "What happens to the depletion region width W when you reverse-bias a PN junction?",
+          "options": [
+            "Shrinks to zero",
+            "Widens, blocking majority current",
+            "Disappears permanently",
+            "Turns metallic"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "External reverse voltage adds directly to $V_{bi}$, uncovering more fixed ions."
+        },
+        {
+          "id": "phys_m08_l05_q2",
+          "type": "MCQ",
+          "prompt": "Inside a PN junction's depletion zone, the remaining electric charge comes from:",
+          "options": [
+            "Free electrons flowing freely",
+            "Fixed ionized donor and acceptor lattice atoms",
+            "Protons drifting across",
+            "Air molecules"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Mobile carriers recombine/sweep out, leaving fixed ions bound in the crystal."
+        },
+        {
+          "id": "phys_m08_l05_q3",
+          "type": "MCQ",
+          "prompt": "Why do silicon diodes turn on around 0.7 V while germanium diodes turn on around 0.3 V?",
+          "options": [
+            "Different lead lengths",
+            "Silicon has a larger bandgap (1.12 eV vs 0.67 eV), producing a higher built-in barrier",
+            "Copper color",
+            "Different frequency"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Wider bandgap lowers $n_i$, raising $V_{bi} = V_T\\ln(N_AN_D/n_i^2)$."
+        }
+      ]
+    },
+    {
+      "id": "phys_m08_l06",
+      "moduleId": "phys_m08",
+      "moduleNumber": 8,
+      "orderInModule": 6,
+      "globalNumber": 76,
+      "title": "肖克利方程与 I–V 曲线",
+      "summary": "Exponential forward turn-on, tiny reverse saturation current $I_S$, and load-line operating point.",
+      "durationMinutes": 9,
+      "objectives": [
+        "Apply Shockley's equation $I_D = I_S(e^{V_D/(nV_T)} - 1)$.",
+        "Distinguish ideal exponential behavior from the simplified 0.7 V drop model.",
+        "Compute small-signal dynamic resistance $r_d = nV_T/I_D$."
+      ],
+      "physicalExplanation": [
+        "Lowering the PN barrier by $V_D$ increases the number of thermally energetic carriers able to climb over it **exponentially** (Boltzmann statistics). That yields the iconic **Shockley diode equation**: $I_D = I_S\\left(e^{V_D/(nV_T)} - 1\\right)$.",
+        "Under reverse bias ($V_D < -0.1\\text{ V}$), the exponential vanishes and only a tiny temperature-sensitive leakage current $-I_S$ (picoamps to nanoamps) flows. Under forward bias, every **+60 mV** (for $n\\approx 1$) multiplies current by **10×**—explaining why silicon diodes appear to 'clamp' sharply around $0.65–0.75\\text{ V}$ across decades of current!"
+      ],
+      "assumptions": [
+        "At high currents, series bulk resistance adds a linear ohmic tilt $I_D R_s$ to the exponential curve."
+      ],
+      "realWorldExamples": [
+        "Never wire a voltage source directly across a diode without a series resistor—a +0.1 V overshoot multiplies current ~10×–50×!"
+      ],
+      "formulas": [
+        {
+          "title": "Shockley Diode Equation",
+          "latex": "$$I_D = I_S\\!\\left(e^{V_D / (n V_T)} - 1\\right), \\qquad r_d \\approx \\frac{n V_T}{I_D}$$",
+          "explanation": "Exponential current-voltage characteristic of a PN diode.",
+          "variables": [
+            {
+              "symbol": "I_S",
+              "meaning": "Reverse saturation current",
+              "unit": "A"
+            },
+            {
+              "symbol": "n",
+              "meaning": "Ideality factor (1–2)",
+              "unit": "—"
+            },
+            {
+              "symbol": "r_d",
+              "meaning": "Small-signal dynamic resistance",
+              "unit": "Ω"
+            }
+          ],
+          "derivation": [
+            "Differentiating gives $dI_D/dV_D \\approx I_D/(nV_T)$, so $r_d = nV_T/I_D$."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Dynamic Resistance at 1 mA vs 26 mA",
+        "problem": "For an ideal diode ($n = 1$, $V_T = 26\\text{ mV}$), find $r_d$ at $I_D = 1\\text{ mA}$ and $26\\text{ mA}$.",
+        "steps": [
+          "At $1\\text{ mA}$: $r_d = 0.026 / 0.001 = 26\\text{ Ω}$.",
+          "At $26\\text{ mA}$: $r_d = 0.026 / 0.026 = 1.0\\text{ Ω}$."
+        ],
+        "result": "26 Ω at 1 mA; 1 Ω at 26 mA",
+        "interpretation": "Higher DC bias makes the diode behave as a much stiffer small-signal switch!"
+      },
+      "misconceptions": [
+        "Misconception: A silicon diode conducts strictly zero current at 0.5 V and suddenly explodes at 0.701 V. Correction: It follows a smooth continuous exponential—only appearing sharp on a linear mA scale."
+      ],
+      "takeaways": [
+        "Diode current grows exponentially with $V_D/(nV_T)$.",
+        "Always limit forward current with a series resistor.",
+        "Dynamic resistance $r_d = nV_T/I_D$ drops inversely with DC current."
+      ],
+      "demo": {
+        "demoId": "sim_diode_iv",
+        "mode": "LIVE_SIMULATOR",
+        "title": "肖克利方程与 I–V 曲线",
+        "caption": "Explore energy bands, PN junction bias, diode curves, and regulation live.",
+        "assumptionNote": "Physics band/junction model or real VoltLab MNA diode solver.",
+        "params": [
+          {
+            "key": "v",
+            "label": "电压 V",
+            "unit": "V",
+            "min": 0.0,
+            "max": 12.0,
+            "defaultValue": 5.0,
+            "step": 0.2,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "r",
+            "label": "电阻 R",
+            "unit": "Ω",
+            "min": 100.0,
+            "max": 10000.0,
+            "defaultValue": 1000.0,
+            "step": 100.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "vf",
+            "label": "压降 V_f",
+            "unit": "V",
+            "min": 0.3,
+            "max": 1.2,
+            "defaultValue": 0.7,
+            "step": 0.05,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m08_l06_q1",
+          "type": "NUMERIC",
+          "prompt": "For n=1 and V_T = 26 mV, find the small-signal resistance r_d (in Ω) of a diode carrying 2.0 mA.",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 13.0,
+          "numericUnit": "Ω",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$r_d = 26/2.0 = 13.0\\text{ Ω}$."
+        },
+        {
+          "id": "phys_m08_l06_q2",
+          "type": "PREDICT",
+          "prompt": "For an ideal silicon diode (n = 1) at 300 K, increasing forward voltage by ~60 mV multiplies current by roughly:",
+          "options": [
+            "2×",
+            "10×",
+            "100×",
+            "1.1×"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$e^{0.060/0.02585} \\approx 10.2\\times$."
+        },
+        {
+          "id": "phys_m08_l06_q3",
+          "type": "MCQ",
+          "prompt": "Why must a resistor normally sit in series with a forward-biased diode or LED?",
+          "options": [
+            "To convert AC to DC",
+            "To limit current safely because tiny voltage changes cause exponential current surges",
+            "To boost brightness",
+            "To block reverse current"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Without $R$, small supply or thermal drift drives destructive current."
+        }
+      ]
+    },
+    {
+      "id": "phys_m08_l07",
+      "moduleId": "phys_m08",
+      "moduleNumber": 8,
+      "orderInModule": 7,
+      "globalNumber": 77,
+      "title": "整流与纹波滤波",
+      "summary": "Converting AC into smooth DC with half-wave/bridge rectifiers and reservoir capacitor ripple $\\Delta V = I/(fC)$.",
+      "durationMinutes": 9,
+      "objectives": [
+        "Compare half-wave ($f_{\\text{rip}} = f$) vs full-wave bridge ($f_{\\text{rip}} = 2f$) rectification.",
+        "Estimate peak-to-peak ripple $\\Delta V \\approx I_L/(f_{\\text{rip}} C)$.",
+        "Explain short high-current charging spikes in the diode near AC peaks."
+      ],
+      "physicalExplanation": [
+        "Because a diode conducts one way only, wiring it in series with an AC source passes positive half-cycles (minus $V_f$) while blocking negative half-cycles (**half-wave rectifier**). A 4-diode **bridge rectifier** flips the negative half-cycle upward too, doubling ripple frequency and cutting wasted dead time.",
+        "Adding a parallel filter capacitor **charges** near the AC peak $V_p - V_f$ and slowly **discharges** into the load between peaks—producing DC with small sawtooth **ripple** $\\Delta V \\approx \\frac{I_L}{f_{\\text{rip}} C}$. Higher capacitance or full-wave rectification shrinks ripple dramatically!"
+      ],
+      "assumptions": [
+        "Diode conduction occurs only in narrow bursts near AC peaks, creating spiky input current with low power factor."
+      ],
+      "realWorldExamples": [
+        "Almost every linear bench power supply pairs a step-down transformer, 4-diode bridge, and bulk electrolytic capacitor."
+      ],
+      "formulas": [
+        {
+          "title": "Rectifier Ripple Estimate",
+          "latex": "$$\\Delta V_{\\text{pp}} \\approx \\frac{I_L}{f_{\\text{rip}} C}$$",
+          "explanation": "Valid when $R_L C \\gg 1/f_{\\text{rip}}$ (small ripple).",
+          "variables": [
+            {
+              "symbol": "f_{\\text{rip}}",
+              "meaning": "Ripple frequency (f half-wave, 2f full-wave)",
+              "unit": "Hz"
+            },
+            {
+              "symbol": "I_L",
+              "meaning": "DC load current",
+              "unit": "A"
+            }
+          ],
+          "derivation": [
+            "Full-wave bridge doubles $f_{\\text{rip}}$, halving ripple for the same capacitor!"
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Ripple of a 60 Hz Half-Wave Rectifier",
+        "problem": "A $60\\text{ Hz}$ half-wave supply delivers $10\\text{ mA}$ with a $100\\text{ µF}$ filter cap. Estimate $\\Delta V_{\\text{pp}}$.",
+        "steps": [
+          "$\\Delta V \\approx 0.010 / (60 \\times 100\\times 10^{-6}) = 1.67\\text{ V}_{\\text{pp}}$."
+        ],
+        "result": "≈ 1.67 V_pp (0.83 V_pp if full-wave!)",
+        "interpretation": "Switching to a full-wave bridge cuts ripple in half immediately."
+      },
+      "misconceptions": [
+        "Misconception: A bridge rectifier keeps zero ripple with no capacitor. Correction: Without a filter capacitor, a bridge still pulses down to 0 V twice every cycle."
+      ],
+      "takeaways": [
+        "Peak capacitor voltage equals $V_p - V_f$ (half-wave) or $V_p - 2V_f$ (bridge).",
+        "Full-wave doubles ripple frequency, halving capacitor ripple.",
+        "Bigger C or smaller load current reduces ripple voltage."
+      ],
+      "demo": {
+        "demoId": "sim_half_wave_rectifier",
+        "mode": "LIVE_SIMULATOR",
+        "title": "整流与纹波滤波",
+        "caption": "Explore energy bands, PN junction bias, diode curves, and regulation live.",
+        "assumptionNote": "Physics band/junction model or real VoltLab MNA diode solver.",
+        "params": [
+          {
+            "key": "vp",
+            "label": "峰值 V_p",
+            "unit": "V",
+            "min": 2.0,
+            "max": 20.0,
+            "defaultValue": 6.0,
+            "step": 0.5,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "freq_hz",
+            "label": "频率 f",
+            "unit": "Hz",
+            "min": 20.0,
+            "max": 200.0,
+            "defaultValue": 60.0,
+            "step": 5.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "r",
+            "label": "电阻 R",
+            "unit": "Ω",
+            "min": 200.0,
+            "max": 5000.0,
+            "defaultValue": 1000.0,
+            "step": 100.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "c_uf",
+            "label": "电容 C",
+            "unit": "µF",
+            "min": 1.0,
+            "max": 220.0,
+            "defaultValue": 22.0,
+            "step": 1.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m08_l07_q1",
+          "type": "NUMERIC",
+          "prompt": "Estimate ripple (in V_pp) of a 50 Hz full-wave rectifier (f_rip = 100 Hz) with I = 50 mA and C = 1000 µF.",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 0.5,
+          "numericUnit": "V",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$\\Delta V = 0.050/(100\\times 0.001) = 0.50\\text{ V}$."
+        },
+        {
+          "id": "phys_m08_l07_q2",
+          "type": "PREDICT",
+          "prompt": "For a 12 V RMS AC transformer feeding a bridge rectifier (V_f = 0.7 V/diode) with a filter cap, peak DC output is roughly:",
+          "options": [
+            "10.6 V",
+            "12.0 V",
+            "15.6 V (17 − 1.4)",
+            "24.0 V"
+          ],
+          "correctIndex": 2,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$V_p = 12\\sqrt{2} \\approx 17.0\\text{ V}$; subtract two forward drops ($1.4\\text{ V}$) = $15.6\\text{ V}$."
+        },
+        {
+          "id": "phys_m08_l07_q3",
+          "type": "MCQ",
+          "prompt": "Switching from half-wave to full-wave rectification with the same C and load changes ripple voltage by:",
+          "options": [
+            "2× larger",
+            "1/2× smaller",
+            "Unchanged",
+            "Zero"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Ripple frequency doubles ($f \\to 2f$), halving discharge time."
+        }
+      ]
+    },
+    {
+      "id": "phys_m08_l08",
+      "moduleId": "phys_m08",
+      "moduleNumber": 8,
+      "orderInModule": 8,
+      "globalNumber": 78,
+      "title": "齐纳击穿与稳压",
+      "summary": "Controlled reverse breakdown ($V_Z$), avalanche vs Zener physics, and shunt regulation.",
+      "durationMinutes": 9,
+      "objectives": [
+        "Distinguish Zener tunneling (<5 V) from avalanche multiplication (>6 V).",
+        "Check whether $V_{\\text{th}} = V_{\\text{in}} R_L/(R_s+R_L)$ exceeds $V_Z$ to enter regulation.",
+        "Compute Zener current $I_Z = I_S - I_L$ and check dissipation $P_Z = V_Z I_Z$."
+      ],
+      "physicalExplanation": [
+        "Ordinary diodes fail destructively in reverse breakdown because overheating melts the junction. **Zener diodes** are engineered to operate *safely and reversibly* in reverse breakdown at a precise clamping voltage $V_Z$—holding voltage steady even as current fluctuates widely!",
+        "Below ~5 V, intense electric fields across narrow heavily doped junctions rip electrons straight through the barrier (**quantum Zener tunneling**, negative tempco). Above ~6 V, fast carriers knock loose extra electron-hole pairs (**avalanche breakdown**, positive tempco). Right near **5.6 V**, both effects balance for near-zero temperature drift!"
+      ],
+      "assumptions": [
+        "Zener regulators waste continuous shunt heat—practical for low-current references, not high-power DC rails."
+      ],
+      "realWorldExamples": [
+        "TVS diodes clamp destructive ESD spikes safely by fast avalanche action.",
+        "Simple Zener clamps protect ADC inputs from exceeding 3.3 V or 5 V."
+      ],
+      "formulas": [
+        {
+          "title": "Zener Shunt Regulator Currents",
+          "latex": "$$I_S = \\frac{V_{\\text{in}} - V_Z}{R_s}, \\qquad I_L = \\frac{V_Z}{R_L}, \\qquad I_Z = I_S - I_L$$",
+          "explanation": "Active regulation holds whenever $I_Z > 0$ (i.e. $V_{\\text{th}} > V_Z$).",
+          "variables": [
+            {
+              "symbol": "V_Z",
+              "meaning": "Zener clamp voltage",
+              "unit": "V"
+            },
+            {
+              "symbol": "I_Z",
+              "meaning": "Shunt Zener current",
+              "unit": "A"
+            }
+          ],
+          "derivation": [
+            "Worst-case Zener heat occurs at *no load* ($R_L \\to \\infty \\implies I_Z = I_S$)!"
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Checking Zener Regulation",
+        "problem": "A $12\\text{ V}$ supply feeds $R_s = 220\\text{ Ω}$, a $5.1\\text{ V}$ Zener, and $R_L = 1\\text{ kΩ}$. Find $I_S$, $I_L$, $I_Z$, and $P_Z$.",
+        "steps": [
+          "Check Thevenin: $V_{\\text{th}} = 12\\times 1000/1220 = 9.84\\text{ V} > 5.1\\text{ V}$ (clamped!).",
+          "$I_S = (12 - 5.1)/220 = 31.4\\text{ mA}$; $I_L = 5.1/1000 = 5.1\\text{ mA}$.",
+          "$I_Z = 31.4 - 5.1 = 26.3\\text{ mA}$; $P_Z = 5.1 \\times 0.0263 = 134\\text{ mW}$."
+        ],
+        "result": "V_out = 5.1 V, I_Z = 26.3 mA, P_Z = 134 mW",
+        "interpretation": "Verify no-load dissipation: $5.1 \\times 31.4\\text{ mA} = 160\\text{ mW}$ (safe for a 500 mW Zener)."
+      },
+      "misconceptions": [
+        "Misconception: Zener diodes experience highest stress under maximum load. Correction: Disconnecting the load dumps *all* source current $I_S$ through the Zener—peak Zener heat occurs at **no load**!"
+      ],
+      "takeaways": [
+        "Zener diodes clamp reverse voltage smoothly at $V_Z$ when $V_{\\text{th}} > V_Z$.",
+        "5.6 V Zeners minimize temperature drift by balancing tunneling and avalanche.",
+        "Check worst-case Zener power at *minimum* load current (open load)."
+      ],
+      "demo": {
+        "demoId": "sim_zener_regulator",
+        "mode": "LIVE_SIMULATOR",
+        "title": "齐纳击穿与稳压",
+        "caption": "Explore energy bands, PN junction bias, diode curves, and regulation live.",
+        "assumptionNote": "Physics band/junction model or real VoltLab MNA diode solver.",
+        "params": [
+          {
+            "key": "vin",
+            "label": "输入 V_in",
+            "unit": "V",
+            "min": 2.0,
+            "max": 24.0,
+            "defaultValue": 12.0,
+            "step": 0.5,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "rs",
+            "label": "内阻 R_s",
+            "unit": "Ω",
+            "min": 50.0,
+            "max": 1000.0,
+            "defaultValue": 220.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "vz",
+            "label": "齐纳 V_Z",
+            "unit": "V",
+            "min": 2.7,
+            "max": 12.0,
+            "defaultValue": 5.1,
+            "step": 0.1,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "rl",
+            "label": "负载 R_L",
+            "unit": "Ω",
+            "min": 100.0,
+            "max": 5000.0,
+            "defaultValue": 1000.0,
+            "step": 50.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m08_l08_q1",
+          "type": "NUMERIC",
+          "prompt": "With V_in = 12 V, R_s = 200 Ω, and a 5.0 V Zener, what is Zener current I_Z (in mA) with NO load attached?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 35.0,
+          "numericUnit": "mA",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$I_Z = (12-5)/200 = 35.0\\text{ mA}$."
+        },
+        {
+          "id": "phys_m08_l08_q2",
+          "type": "PREDICT",
+          "prompt": "When does a shunt Zener diode dissipate the MOST heat?",
+          "options": [
+            "Under short-circuit load",
+            "Under maximum heavy load",
+            "Under no load (open R_L)",
+            "When input drops below V_Z"
+          ],
+          "correctIndex": 2,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "With $I_L = 0$, the Zener absorbs 100% of $I_S$."
+        },
+        {
+          "id": "phys_m08_l08_q3",
+          "type": "MCQ",
+          "prompt": "Around what Zener voltage do Zener tunneling and avalanche temperature coefficients nearly cancel?",
+          "options": [
+            "1.8 V",
+            "5.6 V",
+            "15 V",
+            "50 V"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Negative tunneling tempco + positive avalanche tempco balance near 5.6 V."
+        }
+      ]
+    },
+    {
+      "id": "phys_m08_l09",
+      "moduleId": "phys_m08",
+      "moduleNumber": 8,
+      "orderInModule": 9,
+      "globalNumber": 79,
+      "title": "肖特基、LED 与光电二极管物理",
+      "summary": "Metal-semiconductor barriers, radiative recombination photons, and converting light directly back to current.",
+      "durationMinutes": 9,
+      "objectives": [
+        "Explain Schottky diode low forward drop (~0.2–0.4 V) and zero minority storage.",
+        "Link LED forward voltage directly to bandgap $E_g$ and photon color.",
+        "Contrast photovoltaic (solar) vs photoconductive (sensor) photodiode operation."
+      ],
+      "physicalExplanation": [
+        "Replacing P-type silicon with metal creates a **Schottky diode**: majority carriers conduct alone, slashing forward drop to **~0.25–0.4 V** and eliminating reverse-recovery lag—ideal for MHz switching supplies!",
+        "In direct-bandgap **LEDs** (GaAs, InGaN), electrons dropping across $E_g$ emit **photons** directly ($h f \\approx E_g$), making forward voltage rise from ~1.8 V (red) to ~3.2 V (blue). Reverse the process in a **photodiode**: incoming photons excite electron-hole pairs inside the depletion zone, pushing proportional photocurrent back around the loop (solar cells!)."
+      ],
+      "assumptions": [
+        "Schottky diodes leak more reverse current at high temperature than PN silicon diodes."
+      ],
+      "realWorldExamples": [
+        "Every white LED pairs a blue InGaN die (~3.0 V) with yellow phosphor coating to emit broad visible light."
+      ],
+      "formulas": [
+        {
+          "title": "LED Color vs Forward Voltage",
+          "latex": "$$V_f \\gtrsim \\frac{E_g}{q} \\approx \\frac{1240}{\\lambda\\;(\\text{nm})}\\text{ V}$$",
+          "explanation": "Minimum forward drop approximates the photon energy in electron-volts.",
+          "variables": [
+            {
+              "symbol": "V_f",
+              "meaning": "Forward voltage",
+              "unit": "V"
+            },
+            {
+              "symbol": "\\lambda",
+              "meaning": "Emission wavelength",
+              "unit": "nm"
+            }
+          ],
+          "derivation": [
+            "Real LEDs add slight series resistance drop above $E_g/q$."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Blue vs Red LED Resistor Sizing",
+        "problem": "On a $5.0\\text{ V}$ supply targeting $10\\text{ mA}$, compare $R$ for a red LED ($1.9\\text{ V}$) vs a blue LED ($3.1\\text{ V}$).",
+        "steps": [
+          "Red: $R = (5.0 - 1.9)/0.010 = 310\\text{ Ω}$.",
+          "Blue: $R = (5.0 - 3.1)/0.010 = 190\\text{ Ω}$."
+        ],
+        "result": "Red: 310 Ω; Blue: 190 Ω",
+        "interpretation": "Blue photons carry ~63% more energy than red photons—hence the higher forward voltage!"
+      },
+      "misconceptions": [
+        "Misconception: Connecting a blue and red LED in parallel with one shared resistor lights both equally. Correction: The 1.9 V red LED clamps voltage low, completely starving the 3.1 V blue LED!"
+      ],
+      "takeaways": [
+        "Schottky = fast majority-carrier metal-silicon barrier (~0.3 V drop).",
+        "LED forward voltage rises with photon energy (red < green < blue).",
+        "Photodiodes convert absorbed photons directly into proportional current."
+      ],
+      "demo": {
+        "demoId": "sim_diode_iv",
+        "mode": "LIVE_SIMULATOR",
+        "title": "肖特基、LED 与光电二极管物理",
+        "caption": "Explore energy bands, PN junction bias, diode curves, and regulation live.",
+        "assumptionNote": "Physics band/junction model or real VoltLab MNA diode solver.",
+        "params": [
+          {
+            "key": "v",
+            "label": "电压 V",
+            "unit": "V",
+            "min": 0.0,
+            "max": 12.0,
+            "defaultValue": 5.0,
+            "step": 0.2,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "r",
+            "label": "电阻 R",
+            "unit": "Ω",
+            "min": 100.0,
+            "max": 10000.0,
+            "defaultValue": 1000.0,
+            "step": 100.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "vf",
+            "label": "压降 V_f",
+            "unit": "V",
+            "min": 0.3,
+            "max": 1.2,
+            "defaultValue": 0.7,
+            "step": 0.05,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m08_l09_q1",
+          "type": "MCQ",
+          "prompt": "Why do blue LEDs require higher forward voltage (~3.1 V) than red LEDs (~1.9 V)?",
+          "options": [
+            "Bigger plastic dome",
+            "Blue photons carry more energy ($hc/\\lambda$), requiring a wider bandgap",
+            "Thicker wire leads",
+            "Higher resistance"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Shorter wavelength means higher photon energy $E_g$."
+        },
+        {
+          "id": "phys_m08_l09_q2",
+          "type": "NUMERIC",
+          "prompt": "What series resistor (in Ω) limits a 2.0 V LED on a 5.0 V supply to 15 mA?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 200.0,
+          "numericUnit": "Ω",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$R = (5.0-2.0)/0.015 = 200\\text{ Ω}$."
+        },
+        {
+          "id": "phys_m08_l09_q3",
+          "type": "MCQ",
+          "prompt": "Which diode offers the lowest forward drop and fastest switching speed for buck converters?",
+          "options": [
+            "Standard 1N4007 PN diode",
+            "Schottky diode",
+            "Zener 12 V diode",
+            "LED"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Majority-carrier conduction avoids minority-charge recovery delay."
+        }
+      ]
+    },
+    {
+      "id": "phys_m08_l10",
+      "moduleId": "phys_m08",
+      "moduleNumber": 8,
+      "orderInModule": 10,
+      "globalNumber": 80,
+      "title": "温度效应与热极限",
+      "summary": "Why silicon $V_f$ drifts −2 mV/°C, bandgap references, and avoiding thermal runaway.",
+      "durationMinutes": 9,
+      "objectives": [
+        "Predict the $-2\\text{ mV/°C}$ shift of silicon junction voltage.",
+        "Explain how leakage doubles roughly every +10 °C in reverse bias.",
+        "Recognize thermal runaway feedback loops in parallel diodes/BJTs."
+      ],
+      "physicalExplanation": [
+        "Raising silicon temperature excites more intrinsic carriers ($n_i$ rises exponentially). As a result, a diode holding constant current needs *less* forward voltage—dropping at roughly **$-2.0\\text{ mV/°C}$**! Engineers exploit that reliable slope directly inside silicon temperature sensors.",
+        "Conversely, in high-power circuits it creates a dangerous trap called **thermal runaway**: if two silicon diodes share current directly in parallel without ballast resistors, the slightly warmer diode drops *lower* $V_f$, hogs even *more* current, heats even faster, and can self-destruct!"
+      ],
+      "assumptions": [
+        "MOSFETs exhibit *positive* $R_{\\text{DS(on)}}$ tempco, helping them self-balance in parallel—unlike BJTs and PN diodes."
+      ],
+      "realWorldExamples": [
+        "Bandgap voltage references (1.25 V) cancel $-2\\text{ mV/°C}$ $V_{BE}$ drift against $+k_BT/q$ PTAT voltage for rock-solid precision."
+      ],
+      "formulas": [
+        {
+          "title": "Diode Voltage Thermal Drift",
+          "latex": "$$\\Delta V_f \\approx -2.0\\;\\text{mV/°C} \\times \\Delta T$$",
+          "explanation": "Typical silicon junction forward-voltage shift at constant current.",
+          "variables": [
+            {
+              "symbol": "\\Delta V_f",
+              "meaning": "Forward voltage change",
+              "unit": "mV"
+            },
+            {
+              "symbol": "\\Delta T",
+              "meaning": "Temperature change",
+              "unit": "°C"
+            }
+          ],
+          "derivation": [
+            "At $125\\text{ °C}$ (+100 °C rise), $V_f$ drops from $0.70\\text{ V}$ to $\\sim 0.50\\text{ V}$!"
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Diode Drop at 75 °C vs 25 °C",
+        "problem": "A silicon diode drops $0.70\\text{ V}$ at $25\\text{ °C}$. Estimate its drop at $75\\text{ °C}$ carrying the same current.",
+        "steps": [
+          "$\\Delta T = +50\\text{ °C}$, so $\\Delta V_f = -2.0 \\times 50 = -100\\text{ mV}$.",
+          "$V_f(75\\text{ °C}) \\approx 0.60\\text{ V}$."
+        ],
+        "result": "≈ 0.60 V",
+        "interpretation": "Tiny shifts matter dramatically in precision current mirrors and biasing."
+      },
+      "misconceptions": [
+        "Misconception: A hot diode drops more forward voltage like a hot resistor. Correction: Hot silicon drops *less* forward voltage ($-2\\text{ mV/°C}$), risking thermal runaway."
+      ],
+      "takeaways": [
+        "Silicon $V_f$ falls roughly $-2\\text{ mV/°C}$ at constant current.",
+        "Reverse leakage rises exponentially with heat.",
+        "Never parallel raw silicon diodes/BJTs without small emitter/series ballast resistors."
+      ],
+      "demo": {
+        "demoId": "model_pn_junction",
+        "mode": "CONCEPTUAL_MODEL",
+        "title": "温度效应与热极限",
+        "caption": "Explore energy bands, PN junction bias, diode curves, and regulation live.",
+        "assumptionNote": "Physics band/junction model or real VoltLab MNA diode solver.",
+        "params": [
+          {
+            "key": "va",
+            "label": "偏压 V_a",
+            "unit": "V",
+            "min": -5.0,
+            "max": 0.65,
+            "defaultValue": 0.0,
+            "step": 0.05,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "doping_exp",
+            "label": "log₁₀(N cm⁻³)",
+            "unit": "",
+            "min": 14.0,
+            "max": 18.0,
+            "defaultValue": 16.0,
+            "step": 0.2,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "temp_k",
+            "label": "温度 T",
+            "unit": "K",
+            "min": 200.0,
+            "max": 450.0,
+            "defaultValue": 300.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m08_l10_q1",
+          "type": "NUMERIC",
+          "prompt": "A silicon diode has V_f = 0.70 V at 25 °C. Estimate V_f (in V) at 100 °C (using −2 mV/°C).",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 0.55,
+          "numericUnit": "V",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$0.70 - 0.002 \\times 75 = 0.55\\text{ V}$."
+        },
+        {
+          "id": "phys_m08_l10_q2",
+          "type": "PREDICT",
+          "prompt": "Why do directly paralleled BJTs or PN diodes risk thermal runaway?",
+          "options": [
+            "Hotter silicon increases resistance",
+            "Hotter silicon lowers V_f, drawing even MORE current in a positive feedback loop",
+            "Magnetic saturation",
+            "Inductance drops"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Negative tempco concentrates current onto the hottest device."
+        },
+        {
+          "id": "phys_m08_l10_q3",
+          "type": "MCQ",
+          "prompt": "Which precision IC circuit cancels silicon's −2 mV/°C drift to create a temperature-stable 1.25 V reference?",
+          "options": [
+            "RC divider",
+            "Bandgap voltage reference",
+            "Half-wave rectifier",
+            "Air capacitor"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Combines $-2\\text{ mV/°C}$ $V_{BE}$ with positive $+\\Delta V_{BE}$ proportional to absolute temperature."
+        }
+      ]
+    }
+  ]
+}

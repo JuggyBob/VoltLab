@@ -155,6 +155,7 @@ import com.example.ui.components.SpiceImportPreviewDialog
 import com.example.ui.components.VoltLabDialog
 import com.example.ui.components.VoltLabEmptyState
 import com.example.ui.components.VoltLabFilterChip
+import com.example.ui.components.VoltLabMotion
 import com.example.ui.components.VoltLabPageHeader
 import com.example.ui.components.VoltLabPanelCard
 import com.example.ui.components.VoltLabSearchField
@@ -309,7 +310,7 @@ fun ProjectsScreen(
 
   var searchQuery by rememberSaveable { mutableStateOf("") }
   var onlyFavorites by rememberSaveable { mutableStateOf(false) }
-  var isGridMode by rememberSaveable(preferences.defaultProjectGrid) { mutableStateOf(preferences.defaultProjectGrid) }
+  var isGridMode by remember(preferences.defaultProjectGrid) { mutableStateOf(preferences.defaultProjectGrid) }
   var sortOption by rememberSaveable(preferences.defaultProjectSort) {
     mutableStateOf(runCatching { ProjectSortOption.valueOf(preferences.defaultProjectSort) }.getOrDefault(ProjectSortOption.MODIFIED))
   }
@@ -604,7 +605,13 @@ fun ProjectsScreen(
             VoltLabToolbarIconButton(
               icon = if (isGridMode) Icons.AutoMirrored.Rounded.ViewList else Icons.Rounded.GridView,
               contentDescription = strings["projects_cd_toggle_view"],
-              onClick = { isGridMode = !isGridMode },
+              onClick = {
+                val next = !isGridMode
+                isGridMode = next
+                scope.launch {
+                  preferencesRepository.updatePreferences { it.copy(defaultProjectGrid = next) }
+                }
+              },
               modifier = Modifier.testTag("toggle_grid_list_btn"),
             )
             Box {
@@ -779,7 +786,7 @@ fun ProjectsScreen(
             ) {
               Icon(Icons.Rounded.UploadFile, contentDescription = strings["projects_cd_import"], modifier = Modifier.size(18.dp))
               Spacer(Modifier.width(6.dp))
-              Text(strings["common_import"], style = MaterialTheme.typography.labelLarge, maxLines = 1)
+              Text(strings["common_import"], style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
           }
         }
@@ -851,7 +858,7 @@ fun ProjectsScreen(
         enter = fadeIn(tween(bannerDur)) + expandVertically(tween(bannerDur)),
         exit = fadeOut(tween(bannerDur)) + shrinkVertically(tween(bannerDur)),
       ) {
-        if (statusMessage != null) {
+        statusMessage?.let { msg ->
           Surface(
             color = tokens.accentSoftFill,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
@@ -864,7 +871,7 @@ fun ProjectsScreen(
               horizontalArrangement = Arrangement.SpaceBetween,
             ) {
               Text(
-                text = statusMessage!!,
+                text = msg,
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.weight(1f),
@@ -937,84 +944,93 @@ fun ProjectsScreen(
             },
           )
         }
-      } else if (isGridMode) {
-        LazyVerticalGrid(
-          columns = GridCells.Adaptive(minSize = 166.dp),
-          modifier = Modifier.weight(1f),
-          contentPadding = PaddingValues(bottom = 88.dp),
-          verticalArrangement = Arrangement.spacedBy(10.dp),
-          horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-          items(filtered, key = { it.id }) { project ->
-            ProjectCard(
-              project = project,
-              selectionMode = selectionMode,
-              isSelected = project.id in selectedIds,
-              onClick = {
-                if (selectionMode) toggleProjectSelection(project.id) else onOpenProject(project.id)
-              },
-              onLongClick = {
-                selectionMode = true
-                if (project.id !in selectedIds) selectedIds = selectedIds + project.id
-              },
-              onToggleFavorite = { scope.launch { projectRepository.toggleFavorite(project.id) } },
-              onOpen = { onOpenProject(project.id) },
-              onRename = { renameTargetId = project.id },
-              onDuplicate = {
-                scope.launch {
-                  projectRepository.duplicateProject(
-                    source = project,
-                    copyFormat = strings["repo_copy_suffix"],
-                    displayName = project.name,
-                  )
-                }
-              },
-              onExport = {
-                pendingExportProjectId = project.id
-                exportLauncher.launch("${sanitizeProjectFileName(project.name)}.voltlab.json")
-              },
-              onShare = { shareMenuProjectId = project.id },
-              onDelete = { deleteTargetId = project.id },
-            )
-          }
-        }
       } else {
-        LazyColumn(
-          modifier = Modifier.weight(1f),
-          contentPadding = PaddingValues(bottom = 88.dp),
-          verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-          items(filtered, key = { it.id }) { project ->
-            ProjectListRow(
-              project = project,
-              selectionMode = selectionMode,
-              isSelected = project.id in selectedIds,
-              onClick = {
-                if (selectionMode) toggleProjectSelection(project.id) else onOpenProject(project.id)
-              },
-              onLongClick = {
-                selectionMode = true
-                if (project.id !in selectedIds) selectedIds = selectedIds + project.id
-              },
-              onToggleFavorite = { scope.launch { projectRepository.toggleFavorite(project.id) } },
-              onOpen = { onOpenProject(project.id) },
-              onRename = { renameTargetId = project.id },
-              onDuplicate = {
-                scope.launch {
-                  projectRepository.duplicateProject(
-                    source = project,
-                    copyFormat = strings["repo_copy_suffix"],
-                    displayName = project.name,
-                  )
-                }
-              },
-              onExport = {
-                pendingExportProjectId = project.id
-                exportLauncher.launch("${sanitizeProjectFileName(project.name)}.voltlab.json")
-              },
-              onShare = { shareMenuProjectId = project.id },
-              onDelete = { deleteTargetId = project.id },
-            )
+        AnimatedContent(
+          targetState = isGridMode,
+          transitionSpec = VoltLabMotion.tabTransform(tokens.animationsEnabled),
+          label = "projects_view_mode",
+          modifier = Modifier.weight(1f).fillMaxWidth(),
+        ) { grid ->
+          if (grid) {
+            LazyVerticalGrid(
+              columns = GridCells.Adaptive(minSize = 166.dp),
+              modifier = Modifier.fillMaxSize(),
+              contentPadding = PaddingValues(bottom = 88.dp),
+              verticalArrangement = Arrangement.spacedBy(10.dp),
+              horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+              items(filtered, key = { it.id }) { project ->
+                ProjectCard(
+                  project = project,
+                  selectionMode = selectionMode,
+                  isSelected = project.id in selectedIds,
+                  onClick = {
+                    if (selectionMode) toggleProjectSelection(project.id) else onOpenProject(project.id)
+                  },
+                  onLongClick = {
+                    selectionMode = true
+                    if (project.id !in selectedIds) selectedIds = selectedIds + project.id
+                  },
+                  onToggleFavorite = { scope.launch { projectRepository.toggleFavorite(project.id) } },
+                  onOpen = { onOpenProject(project.id) },
+                  onRename = { renameTargetId = project.id },
+                  onDuplicate = {
+                    scope.launch {
+                      projectRepository.duplicateProject(
+                        source = project,
+                        copyFormat = strings["repo_copy_suffix"],
+                        displayName = project.name,
+                      )
+                    }
+                  },
+                  onExport = {
+                    pendingExportProjectId = project.id
+                    exportLauncher.launch("${sanitizeProjectFileName(project.name)}.voltlab.json")
+                  },
+                  onShare = { shareMenuProjectId = project.id },
+                  onDelete = { deleteTargetId = project.id },
+                )
+              }
+            }
+          } else {
+            LazyColumn(
+              modifier = Modifier.fillMaxSize(),
+              contentPadding = PaddingValues(bottom = 88.dp),
+              verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+              items(filtered, key = { it.id }) { project ->
+                ProjectListRow(
+                  project = project,
+                  selectionMode = selectionMode,
+                  isSelected = project.id in selectedIds,
+                  onClick = {
+                    if (selectionMode) toggleProjectSelection(project.id) else onOpenProject(project.id)
+                  },
+                  onLongClick = {
+                    selectionMode = true
+                    if (project.id !in selectedIds) selectedIds = selectedIds + project.id
+                  },
+                  onToggleFavorite = { scope.launch { projectRepository.toggleFavorite(project.id) } },
+                  onOpen = { onOpenProject(project.id) },
+                  onRename = { renameTargetId = project.id },
+                  onDuplicate = {
+                    scope.launch {
+                      projectRepository.duplicateProject(
+                        source = project,
+                        copyFormat = strings["repo_copy_suffix"],
+                        displayName = project.name,
+                      )
+                    }
+                  },
+                  onExport = {
+                    pendingExportProjectId = project.id
+                    exportLauncher.launch("${sanitizeProjectFileName(project.name)}.voltlab.json")
+                  },
+                  onShare = { shareMenuProjectId = project.id },
+                  onDelete = { deleteTargetId = project.id },
+                )
+              }
+            }
           }
         }
       }

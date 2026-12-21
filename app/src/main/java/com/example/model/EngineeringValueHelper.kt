@@ -113,30 +113,59 @@ object EngineeringValueHelper {
               QuickPreset("1 H", "1"),
             ),
         )
-      key in setOf("voltage", "amplitude", "zenerVoltage", "vOut", "forwardVoltage") ->
+      key in setOf("voltage", "amplitude", "zenerVoltage", "vOut", "forwardVoltage", "clampVoltage", "varistorVoltage", "vRef", "voc", "triggerVoltage", "vfRed") ->
         PrimaryParamSpec(
           key = key,
           label = resolvedLabel,
           unitChoices = voltageUnits,
           presets =
-            if (key == "zenerVoltage") {
-              listOf(
-                QuickPreset("3.3 V", "3.3"),
-                QuickPreset("5.1 V", "5.1"),
-                QuickPreset("6.8 V", "6.8"),
-                QuickPreset("9.1 V", "9.1"),
-                QuickPreset("12 V", "12"),
-              )
-            } else {
-              listOf(
-                QuickPreset("1.5 V", "1.5"),
-                QuickPreset("3.3 V", "3.3"),
-                QuickPreset("5.0 V", "5.0"),
-                QuickPreset("9.0 V", "9.0"),
-                QuickPreset("12 V", "12.0"),
-                QuickPreset("24 V", "24.0"),
-              )
+            when (key) {
+              "zenerVoltage" ->
+                listOf(
+                  QuickPreset("3.3 V", "3.3"),
+                  QuickPreset("5.1 V", "5.1"),
+                  QuickPreset("6.8 V", "6.8"),
+                  QuickPreset("9.1 V", "9.1"),
+                  QuickPreset("12 V", "12"),
+                )
+              "clampVoltage", "varistorVoltage" ->
+                listOf(
+                  QuickPreset("5 V", "5.0"),
+                  QuickPreset("12 V", "12.0"),
+                  QuickPreset("18 V", "18.0"),
+                  QuickPreset("24 V", "24.0"),
+                  QuickPreset("36 V", "36.0"),
+                )
+              "vRef" ->
+                listOf(
+                  QuickPreset("1.25 V", "1.25"),
+                  QuickPreset("2.495 V", "2.495"),
+                  QuickPreset("3.3 V", "3.3"),
+                )
+              else ->
+                listOf(
+                  QuickPreset("1.5 V", "1.5"),
+                  QuickPreset("3.3 V", "3.3"),
+                  QuickPreset("5.0 V", "5.0"),
+                  QuickPreset("9.0 V", "9.0"),
+                  QuickPreset("12 V", "12.0"),
+                  QuickPreset("24 V", "24.0"),
+                )
             },
+        )
+      key == "capacitanceZero" ->
+        PrimaryParamSpec(
+          key = key,
+          label = resolvedLabel,
+          unitChoices = capacitanceUnits,
+          presets =
+            listOf(
+              QuickPreset("10 pF", "10e-12"),
+              QuickPreset("22 pF", "22e-12"),
+              QuickPreset("30 pF", "30e-12"),
+              QuickPreset("47 pF", "47e-12"),
+              QuickPreset("100 pF", "100e-12"),
+            ),
         )
       key == "frequency" || key == "blinkHz" ->
         PrimaryParamSpec(
@@ -144,15 +173,25 @@ object EngineeringValueHelper {
           label = resolvedLabel,
           unitChoices = frequencyUnits,
           presets =
-            listOf(
-              QuickPreset("1 Hz", "1"),
-              QuickPreset("10 Hz", "10"),
-              QuickPreset("50 Hz", "50"),
-              QuickPreset("1 kHz", "1000"),
-              QuickPreset("10 kHz", "10000"),
-            ),
+            if (definition.typeId == "crystal") {
+              listOf(
+                QuickPreset("32.768 kHz", "32768"),
+                QuickPreset("1 MHz", "1000000"),
+                QuickPreset("4 MHz", "4000000"),
+                QuickPreset("8 MHz", "8000000"),
+                QuickPreset("16 MHz", "16000000"),
+              )
+            } else {
+              listOf(
+                QuickPreset("1 Hz", "1"),
+                QuickPreset("10 Hz", "10"),
+                QuickPreset("50 Hz", "50"),
+                QuickPreset("1 kHz", "1000"),
+                QuickPreset("10 kHz", "10000"),
+              )
+            },
         )
-      key == "current" || key == "ratedCurrent" ->
+      key in setOf("current", "ratedCurrent", "holdCurrent", "idss", "isc") ->
         PrimaryParamSpec(
           key = key,
           label = resolvedLabel,
@@ -163,8 +202,69 @@ object EngineeringValueHelper {
               QuickPreset("10 mA", "0.01"),
               QuickPreset("20 mA", "0.02"),
               QuickPreset("100 mA", "0.1"),
+              QuickPreset("250 mA", "0.25"),
               QuickPreset("500 mA", "0.5"),
               QuickPreset("1 A", "1.0"),
+            ),
+        )
+      key == "transconductance" ->
+        PrimaryParamSpec(
+          key = key,
+          label = resolvedLabel,
+          unitChoices =
+            listOf(
+              SiUnitChoice("u", "µS", 1e-6),
+              SiUnitChoice("m", "mS", 1e-3),
+              SiUnitChoice("", "S", 1.0),
+            ),
+          presets =
+            listOf(
+              QuickPreset("1 mS", "0.001"),
+              QuickPreset("10 mS", "0.01"),
+              QuickPreset("100 mS", "0.1"),
+              QuickPreset("1 S", "1.0"),
+            ),
+        )
+      key == "transresistance" ->
+        PrimaryParamSpec(
+          key = key,
+          label = resolvedLabel,
+          unitChoices = resistanceUnits,
+          presets =
+            listOf(
+              QuickPreset("100 Ω", "100"),
+              QuickPreset("1 kΩ", "1000"),
+              QuickPreset("10 kΩ", "10000"),
+              QuickPreset("100 kΩ", "100000"),
+            ),
+        )
+      key == "gain" ->
+        PrimaryParamSpec(
+          key = key,
+          label = resolvedLabel,
+          unitChoices = listOf(SiUnitChoice("", firstDouble.unit.ifBlank { "×" }, 1.0)),
+          presets =
+            listOf(
+              QuickPreset("1×", "1"),
+              QuickPreset("2×", "2"),
+              QuickPreset("5×", "5"),
+              QuickPreset("10×", "10"),
+              QuickPreset("50×", "50"),
+              QuickPreset("100×", "100"),
+            ),
+        )
+      key == "lux" ->
+        PrimaryParamSpec(
+          key = key,
+          label = resolvedLabel,
+          unitChoices = listOf(SiUnitChoice("", "lx", 1.0)),
+          presets =
+            listOf(
+              QuickPreset("0 lx", "0"),
+              QuickPreset("100 lx", "100"),
+              QuickPreset("500 lx", "500"),
+              QuickPreset("2000 lx", "2000"),
+              QuickPreset("10000 lx", "10000"),
             ),
         )
       else ->

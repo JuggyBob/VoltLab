@@ -11,12 +11,12 @@ data class QrMatrix(
 }
 
 /**
- * Pure-Kotlin ISO-18004 Byte-mode QR Code matrix generator (Versions 1..20, ECC Level L/M)
+ * Pure-Kotlin ISO-18004 Byte-mode QR Code matrix generator (Versions 1..40, ECC Level L)
  * with complete GF(256) Reed-Solomon error correction, structure placement, and 8-mask penalty
  * evaluation for genuine smartphone camera scannability without any external dependencies.
  */
 object QrCodeGenerator {
-  // Single-block / multi-block Version capacity table for ECC Level L (Byte mode, versions 1..20)
+  // Single-block / multi-block Version capacity table for ECC Level L (Byte mode, versions 1..40)
   private data class VersionEccSpec(
     val version: Int,
     val totalCodewords: Int,
@@ -52,6 +52,26 @@ object QrCodeGenerator {
       VersionEccSpec(18, 901, 30, 5, 120, 1, 121),
       VersionEccSpec(19, 991, 28, 3, 113, 4, 114),
       VersionEccSpec(20, 1085, 28, 3, 107, 5, 108),
+      VersionEccSpec(21, 1156, 28, 4, 116, 4, 117),
+      VersionEccSpec(22, 1258, 28, 2, 111, 7, 112),
+      VersionEccSpec(23, 1364, 30, 4, 121, 5, 122),
+      VersionEccSpec(24, 1474, 30, 6, 117, 4, 118),
+      VersionEccSpec(25, 1588, 26, 8, 106, 4, 107),
+      VersionEccSpec(26, 1706, 28, 10, 114, 2, 115),
+      VersionEccSpec(27, 1828, 30, 8, 122, 4, 123),
+      VersionEccSpec(28, 1921, 30, 3, 117, 10, 118),
+      VersionEccSpec(29, 2051, 30, 7, 116, 7, 117),
+      VersionEccSpec(30, 2185, 30, 5, 115, 10, 116),
+      VersionEccSpec(31, 2323, 30, 13, 115, 3, 116),
+      VersionEccSpec(32, 2465, 30, 17, 115),
+      VersionEccSpec(33, 2611, 30, 17, 115, 1, 116),
+      VersionEccSpec(34, 2761, 30, 13, 115, 6, 116),
+      VersionEccSpec(35, 2876, 30, 12, 121, 7, 122),
+      VersionEccSpec(36, 3034, 30, 6, 121, 14, 122),
+      VersionEccSpec(37, 3196, 30, 17, 122, 4, 123),
+      VersionEccSpec(38, 3362, 30, 4, 122, 18, 123),
+      VersionEccSpec(39, 3532, 30, 20, 117, 4, 118),
+      VersionEccSpec(40, 3706, 30, 19, 118, 6, 119),
     )
 
   private val ALIGNMENT_COORDS =
@@ -76,13 +96,35 @@ object QrCodeGenerator {
       18 to intArrayOf(6, 30, 56, 82),
       19 to intArrayOf(6, 30, 58, 86),
       20 to intArrayOf(6, 34, 62, 90),
+      21 to intArrayOf(6, 28, 50, 72, 94),
+      22 to intArrayOf(6, 26, 50, 74, 98),
+      23 to intArrayOf(6, 30, 54, 78, 102),
+      24 to intArrayOf(6, 28, 54, 80, 106),
+      25 to intArrayOf(6, 32, 58, 84, 110),
+      26 to intArrayOf(6, 30, 58, 86, 114),
+      27 to intArrayOf(6, 34, 62, 90, 118),
+      28 to intArrayOf(6, 26, 50, 74, 98, 122),
+      29 to intArrayOf(6, 30, 54, 78, 102, 126),
+      30 to intArrayOf(6, 26, 52, 78, 104, 130),
+      31 to intArrayOf(6, 30, 56, 82, 108, 134),
+      32 to intArrayOf(6, 34, 60, 86, 112, 138),
+      33 to intArrayOf(6, 30, 58, 86, 114, 142),
+      34 to intArrayOf(6, 34, 62, 90, 118, 146),
+      35 to intArrayOf(6, 30, 54, 78, 102, 126, 150),
+      36 to intArrayOf(6, 24, 50, 76, 102, 128, 154),
+      37 to intArrayOf(6, 28, 54, 80, 106, 132, 158),
+      38 to intArrayOf(6, 32, 58, 84, 110, 136, 162),
+      39 to intArrayOf(6, 26, 54, 82, 110, 138, 166),
+      40 to intArrayOf(6, 30, 58, 86, 114, 142, 170),
     )
 
   fun encode(text: String): QrMatrix? {
     val bytes = text.toByteArray(Charsets.UTF_8)
+    val needsUtf8Eci = bytes.any { (it.toInt() and 0xFF) >= 0x80 }
+    val eciHeaderBits = if (needsUtf8Eci) 12 else 0 // 4-bit ECI mode (0111) + 8-bit UTF-8 designator (26)
     val spec =
       LEVEL_L_SPECS.firstOrNull { spec ->
-        val headerBits = 4 + if (spec.version <= 9) 8 else 16
+        val headerBits = eciHeaderBits + 4 + if (spec.version <= 9) 8 else 16
         val capacityBytes = (spec.totalDataCodewords * 8 - headerBits) / 8
         bytes.size <= capacityBytes
       } ?: return null
@@ -94,6 +136,11 @@ object QrCodeGenerator {
       }
     }
 
+    if (needsUtf8Eci) {
+      // ECI mode indicator (0111) + ISO/IEC 18004 UTF-8 assignment number 26 (00011010)
+      appendBits(0b0111, 4)
+      appendBits(26, 8)
+    }
     // Mode indicator: Byte mode = 0100
     appendBits(0b0100, 4)
     appendBits(bytes.size, if (spec.version <= 9) 8 else 16)
@@ -317,14 +364,19 @@ object QrCodeGenerator {
     }
     val format = ((data shl 10) or rem) xor 0x5412
 
-    for (i in 0..5) grid[8][i] = ((format ushr i) and 1) == 1
-    grid[8][7] = ((format ushr 6) and 1) == 1
+    // ISO/IEC 18004 Figure 25 (grid[row][col], x=col, y=row):
+    // First copy around top-left finder: bits 0..5 down col 8, bit 6 at (7,8), bit 7 at (8,8),
+    // bit 8 at (8,7), bits 9..14 left across row 8.
+    for (i in 0..5) grid[i][8] = ((format ushr i) and 1) == 1
+    grid[7][8] = ((format ushr 6) and 1) == 1
     grid[8][8] = ((format ushr 7) and 1) == 1
-    grid[7][8] = ((format ushr 8) and 1) == 1
-    for (i in 9..14) grid[14 - i][8] = ((format ushr i) and 1) == 1
+    grid[8][7] = ((format ushr 8) and 1) == 1
+    for (i in 9..14) grid[8][14 - i] = ((format ushr i) and 1) == 1
 
-    for (i in 0..7) grid[size - 1 - i][8] = ((format ushr i) and 1) == 1
-    for (i in 8..14) grid[8][size - 15 + i] = ((format ushr i) and 1) == 1
+    // Second copy: bits 0..7 left across row 8 (top-right), bits 8..14 down col 8 (bottom-left).
+    // Mandatory always-dark module at grid[size - 8][8] is preserved untouched.
+    for (i in 0..7) grid[8][size - 1 - i] = ((format ushr i) and 1) == 1
+    for (i in 8..14) grid[size - 15 + i][8] = ((format ushr i) and 1) == 1
   }
 
   private fun maskCondition(mask: Int, r: Int, c: Int): Boolean =
@@ -383,7 +435,7 @@ object QrCodeGenerator {
     return r
   }
 
-  private fun penaltyScore(grid: Array<BooleanArray>, size: Int): Int {
+  internal fun penaltyScore(grid: Array<BooleanArray>, size: Int): Int {
     var pen = 0
     // Rule 1: runs of 5+ same color
     for (r in 0 until size) {
@@ -419,6 +471,13 @@ object QrCodeGenerator {
         if (v == grid[r][c + 1] && v == grid[r + 1][c] && v == grid[r + 1][c + 1]) pen += 3
       }
     }
+    // Rule 3: 1:1:3:1:1 finder-like patterns preceded or followed by 4 light modules (+40 each)
+    for (r in 0 until size) {
+      pen += countFinderLikePenalty(size) { idx -> idx in 0 until size && grid[r][idx] } * 40
+    }
+    for (c in 0 until size) {
+      pen += countFinderLikePenalty(size) { idx -> idx in 0 until size && grid[idx][c] } * 40
+    }
     // Rule 4: dark ratio balance
     var dark = 0
     for (r in 0 until size) for (c in 0 until size) if (grid[r][c]) dark++
@@ -426,5 +485,24 @@ object QrCodeGenerator {
     val k = abs((dark * 20 - total * 10) / total)
     pen += k * 10
     return pen
+  }
+
+  private inline fun countFinderLikePenalty(size: Int, isDark: (Int) -> Boolean): Int {
+    var hits = 0
+    for (start in -4..(size - 7)) {
+      val a =
+        isDark(start) && !isDark(start + 1) && isDark(start + 2) &&
+          isDark(start + 3) && isDark(start + 4) && !isDark(start + 5) &&
+          isDark(start + 6) && !isDark(start + 7) && !isDark(start + 8) &&
+          !isDark(start + 9) && !isDark(start + 10)
+      if (a) hits++
+      val b =
+        !isDark(start) && !isDark(start + 1) && !isDark(start + 2) &&
+          !isDark(start + 3) && isDark(start + 4) && !isDark(start + 5) &&
+          isDark(start + 6) && isDark(start + 7) && isDark(start + 8) &&
+          !isDark(start + 9) && isDark(start + 10)
+      if (b) hits++
+    }
+    return hits
   }
 }

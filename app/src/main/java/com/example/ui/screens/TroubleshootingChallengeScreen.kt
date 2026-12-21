@@ -2,9 +2,16 @@ package com.example.ui.screens
 
 import android.view.HapticFeedbackConstants
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -85,9 +92,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.ai.ui.VoltLabMarkdown
 import com.example.catalog.ComponentCatalog
 import com.example.catalog.TroubleshootingCatalog
 import com.example.editor.EditorViewModel
+import com.example.ui.components.VoltLabRichMathText
 import com.example.model.AnalysisMode
 import com.example.model.EditorPreferences
 import com.example.model.ElectricalOverlayMode
@@ -103,6 +112,16 @@ import com.example.ui.components.ComponentContextMenuDialog
 import com.example.ui.components.ComponentInfoSheet
 import com.example.ui.components.ComponentPaletteSheet
 import com.example.ui.components.MultimeterDiagnosticsSheet
+import androidx.compose.material.icons.rounded.Timer
+import com.example.data.ReviewRepository
+import com.example.exam.ExamResultSummary
+import com.example.exam.ExamScoringEngine
+import com.example.exam.ExamSessionState
+import kotlinx.coroutines.launch
+import com.example.ui.components.ExamAbandonConfirmDialog
+import com.example.ui.components.ExamHeaderTimerPill
+import com.example.ui.components.ExamResultDialog
+import com.example.ui.components.ExamSetupDialog
 import com.example.ui.components.OscilloscopeSheet
 import com.example.ui.components.PropertyInspectorSheet
 import com.example.ui.components.QuickValueEditDialog
@@ -133,12 +152,15 @@ fun TroubleshootingChallengeScreen(
   preferences: EditorPreferences,
   onNavigateBack: () -> Unit,
   onOpenNextChallenge: (String) -> Unit,
+  reviewRepository: ReviewRepository? = null,
+  onOpenQuickDrills: (() -> Unit)? = null,
 ) {
   val tokens = VoltLabThemeTokens.current
   val strings = LocalStrings.current
   val catalog = LocalLocalizedCatalog.current
   val locChallenge = remember(challenge, catalog) { catalog.challenge(challenge) }
   val view = LocalView.current
+  val scope = androidx.compose.runtime.rememberCoroutineScope()
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
   var activeTab by rememberSaveable(challenge.id) { mutableStateOf(TroubleTab.BRIEF) }
@@ -150,7 +172,18 @@ fun TroubleshootingChallengeScreen(
   var isVerifying by remember(challenge.id) { mutableStateOf(false) }
   var studiedSolution by rememberSaveable(challenge.id) { mutableStateOf(false) }
   var baselinePowerWatts by rememberSaveable(challenge.id) { mutableStateOf<Double?>(null) }
+  var showExamSetup by rememberSaveable(challenge.id) { mutableStateOf(false) }
+  var showExamAbandon by rememberSaveable(challenge.id) { mutableStateOf(false) }
+  var examSession by remember(challenge.id) { mutableStateOf(ExamSessionState()) }
+  var examResult by remember(challenge.id) { mutableStateOf<ExamResultSummary?>(null) }
   val verifyResult = if (verifyPassed != null && verifyMessage != null) verifyPassed!! to verifyMessage!! else null
+
+  LaunchedEffect(examSession.active, examSession.submitted, examSession.abandoned, examSession.timedOut) {
+    while (examSession.active && !examSession.submitted && !examSession.abandoned && !examSession.timedOut) {
+      kotlinx.coroutines.delay(1000L)
+      examSession = ExamScoringEngine.tick(examSession, 1)
+    }
+  }
 
   LaunchedEffect(challenge.id) {
     isVerifying = false
@@ -235,6 +268,19 @@ fun TroubleshootingChallengeScreen(
               overflow = TextOverflow.Ellipsis,
             )
           }
+          if (examSession.active) {
+            ExamHeaderTimerPill(
+              session = examSession,
+              onRequestExit = { showExamAbandon = true },
+            )
+          } else {
+            VoltLabToolbarIconButton(
+              icon = Icons.Rounded.Timer,
+              contentDescription = strings["exam_start_btn"],
+              onClick = { showExamSetup = true },
+              modifier = Modifier.testTag("trouble_start_exam_btn"),
+            )
+          }
           VoltLabToolbarIconButton(
             icon = Icons.Rounded.RestartAlt,
             contentDescription = strings["trouble_cd_reset"],
@@ -254,14 +300,27 @@ fun TroubleshootingChallengeScreen(
               if (!isVerifying) {
                 haptic()
                 isVerifying = true
+                if (examSession.active) {
+                  examSession = ExamScoringEngine.recordAttempt(examSession)
+                }
                 viewModel.verifyTroubleshootingChallenge(
                   challenge = challenge,
                   hintsUsed = hintsRevealed,
-                  recordProgress = !studiedSolution,
+                  recordProgress = !studiedSolution && !examSession.active,
                 ) { ok, msg, _ ->
                   isVerifying = false
                   verifyPassed = ok
                   verifyMessage = msg
+                  if (examSession.active) {
+                    val res = ExamScoringEngine.evaluate(examSession, ok, msg, locChallenge.title)
+                    if (ok || examSession.timedOut) {
+                      examSession = examSession.copy(active = false, submitted = true)
+                      examResult = res
+                      if (!res.examPassed && reviewRepository != null) {
+                        scope.launch { reviewRepository.addExamWeaknessCard(locChallenge.title, challenge.id, msg, strings) }
+                      }
+                    }
+                  }
                   if (ok) {
                     activeTab = TroubleTab.BRIEF
                   }
@@ -300,225 +359,301 @@ fun TroubleshootingChallengeScreen(
       }
     }
 
-    when (activeTab) {
-      TroubleTab.BRIEF -> {
-        Column(
-          modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
-          verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-          if (studiedSolution) {
-            VoltLabPanelCard(
-              cornerRadius = 12.dp,
-              containerColor = WarningAmberColor.copy(alpha = 0.12f),
-              modifier = Modifier.fillMaxWidth().testTag("trouble_study_mode_banner"),
+    val animDur = if (tokens.animationsEnabled) 220 else 0
+    val expandSpec = tween<androidx.compose.ui.unit.IntSize>(durationMillis = animDur)
+    AnimatedContent(
+      targetState = activeTab,
+      transitionSpec = {
+        fadeIn(tween(animDur)) togetherWith fadeOut(tween((animDur * 0.72f).toInt()))
+      },
+      label = "trouble_tab_content",
+      modifier = Modifier.weight(1f).fillMaxWidth(),
+    ) { currentTab ->
+      when (currentTab) {
+        TroubleTab.BRIEF -> {
+          Column(
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).animateContentSize(expandSpec).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+          ) {
+            AnimatedVisibility(
+              visible = studiedSolution,
+              enter = fadeIn(tween(animDur)) + expandVertically(expandSpec),
+              exit = fadeOut(tween((animDur * 0.7f).toInt())) + shrinkVertically(expandSpec),
             ) {
-              Row(
-                modifier = Modifier.padding(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+              VoltLabPanelCard(
+                cornerRadius = 12.dp,
+                containerColor = WarningAmberColor.copy(alpha = 0.12f),
+                modifier = Modifier.fillMaxWidth().testTag("trouble_study_mode_banner"),
               ) {
-                Icon(Icons.Rounded.Lightbulb, contentDescription = null, tint = WarningAmberColor, modifier = Modifier.size(18.dp))
-                Text(strings["trouble_study_mode_banner"], style = MaterialTheme.typography.bodySmall, color = tokens.textPrimary)
+                Row(
+                  modifier = Modifier.padding(12.dp),
+                  verticalAlignment = Alignment.CenterVertically,
+                  horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                  Icon(Icons.Rounded.Lightbulb, contentDescription = null, tint = WarningAmberColor, modifier = Modifier.size(18.dp))
+                  VoltLabRichMathText(
+                    text = strings["trouble_study_mode_banner"],
+                    style = MaterialTheme.typography.bodySmall,
+                    color = tokens.textPrimary,
+                    mathAccentColor = tokens.textPrimary,
+                    modifier = Modifier.weight(1f),
+                  )
+                }
               }
             }
-          }
 
-          // Verification Feedback Card
-          verifyResult?.let { (passed, msg) ->
-            VoltLabPanelCard(
-              cornerRadius = 12.dp,
-              containerColor = if (passed) SuccessGreenColor.copy(alpha = 0.12f) else ErrorRedColor.copy(alpha = 0.10f),
-              modifier = Modifier.fillMaxWidth().testTag("verify_result_banner"),
+            // Verification Feedback Card
+            AnimatedVisibility(
+              visible = verifyResult != null,
+              enter = fadeIn(tween(animDur)) + expandVertically(expandSpec),
+              exit = fadeOut(tween((animDur * 0.7f).toInt())) + shrinkVertically(expandSpec),
             ) {
-              Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                  Icon(
-                    imageVector = if (passed) Icons.Rounded.CheckCircle else Icons.Rounded.ErrorOutline,
-                    contentDescription = null,
-                    tint = if (passed) SuccessGreenColor else ErrorRedColor,
-                    modifier = Modifier.size(22.dp),
-                  )
-                  Text(
-                    text = if (passed) strings["trouble_repair_verified_title"] else strings["trouble_fault_present_title"],
-                    style = MaterialTheme.typography.titleMedium,
-                    color = if (passed) SuccessGreenColor else ErrorRedColor,
-                  )
-                }
-                Text(msg, style = MaterialTheme.typography.bodyMedium, color = tokens.textPrimary)
-                if (passed && studiedSolution) {
-                  Text(strings["trouble_study_verified_note"], style = MaterialTheme.typography.labelMedium, color = WarningAmberColor)
-                }
-                baselinePowerWatts?.let { basePower ->
-                  Text(
-                    text = strings.format(
-                      "trouble_before_now",
-                      UnitFormatter.formatSI(basePower, "W", 2),
-                      UnitFormatter.formatSI(uiState.simulation.totalPowerWatts, "W", 2),
-                    ),
-                    style = TabularMonoMedium,
-                    color = tokens.textSecondary,
-                  )
-                }
-                if (passed) {
-                  Text(locChallenge.explanation, style = MaterialTheme.typography.bodySmall, color = tokens.textSecondary)
-                  if (locNextChallenge != null) {
-                    Button(
-                      onClick = { onOpenNextChallenge(locNextChallenge.id) },
-                      shape = RoundedCornerShape(9.dp),
-                      modifier = Modifier.fillMaxWidth(),
-                    ) {
-                      Text(strings.format("trouble_next_challenge_named", locNextChallenge.title))
-                      Spacer(Modifier.width(6.dp))
-                      Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, modifier = Modifier.size(16.dp))
+              verifyResult?.let { (passed, msg) ->
+                VoltLabPanelCard(
+                  cornerRadius = 12.dp,
+                  containerColor = if (passed) SuccessGreenColor.copy(alpha = 0.12f) else ErrorRedColor.copy(alpha = 0.10f),
+                  modifier = Modifier.fillMaxWidth().testTag("verify_result_banner"),
+                ) {
+                  Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                      Icon(
+                        imageVector = if (passed) Icons.Rounded.CheckCircle else Icons.Rounded.ErrorOutline,
+                        contentDescription = null,
+                        tint = if (passed) SuccessGreenColor else ErrorRedColor,
+                        modifier = Modifier.size(22.dp),
+                      )
+                      Text(
+                        text = if (passed) strings["trouble_repair_verified_title"] else strings["trouble_fault_present_title"],
+                        style = MaterialTheme.typography.titleMedium,
+                        color = if (passed) SuccessGreenColor else ErrorRedColor,
+                      )
+                    }
+                    VoltLabMarkdown(markdown = msg, textColor = tokens.textPrimary)
+                    if (passed && studiedSolution) {
+                      Text(strings["trouble_study_verified_note"], style = MaterialTheme.typography.labelMedium, color = WarningAmberColor)
+                    }
+                    baselinePowerWatts?.let { basePower ->
+                      Text(
+                        text = strings.format(
+                          "trouble_before_now",
+                          UnitFormatter.formatSI(basePower, "W", 2),
+                          UnitFormatter.formatSI(uiState.simulation.totalPowerWatts, "W", 2),
+                        ),
+                        style = TabularMonoMedium,
+                        color = tokens.textSecondary,
+                      )
+                    }
+                    if (passed) {
+                      VoltLabMarkdown(markdown = locChallenge.explanation, textColor = tokens.textSecondary)
+                      if (locNextChallenge != null) {
+                        Button(
+                          onClick = { onOpenNextChallenge(locNextChallenge.id) },
+                          shape = RoundedCornerShape(9.dp),
+                          modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        ) {
+                          Text(strings.format("trouble_next_challenge_named", locNextChallenge.title))
+                          Spacer(Modifier.width(6.dp))
+                          Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, modifier = Modifier.size(16.dp))
+                        }
+                      }
                     }
                   }
                 }
               }
             }
-          }
 
-          // Fault Brief
-          VoltLabPanelCard(cornerRadius = 12.dp, modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-              Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(Icons.Rounded.Build, contentDescription = null, tint = WarningAmberColor, modifier = Modifier.size(18.dp))
-                Text(strings["trouble_symptom_header"], style = MaterialTheme.typography.labelLarge, color = WarningAmberColor)
-              }
-              Text(locChallenge.symptomSummary, style = MaterialTheme.typography.bodyMedium, color = tokens.textPrimary)
-              HorizontalDivider(color = tokens.borderSubtle)
-              Text(strings["trouble_expected_header"], style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-              Text(locChallenge.expectedBehavior, style = MaterialTheme.typography.bodySmall, color = tokens.textSecondary)
-              Spacer(Modifier.height(2.dp))
-              Button(
-                onClick = { activeTab = TroubleTab.BENCH },
-                shape = RoundedCornerShape(9.dp),
-                modifier = Modifier.fillMaxWidth().testTag("open_repair_bench_btn"),
+            // Fault Brief
+            VoltLabPanelCard(cornerRadius = 12.dp, modifier = Modifier.fillMaxWidth()) {
+              Column(
+                Modifier.padding(14.dp).animateContentSize(expandSpec),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
               ) {
-                Text(strings["trouble_open_lab_btn"])
-                Spacer(Modifier.width(6.dp))
-                Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, modifier = Modifier.size(16.dp))
-              }
-            }
-          }
-
-          // Root-Cause Diagnosis Quiz
-          VoltLabPanelCard(cornerRadius = 12.dp, modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-              Text(strings["trouble_diag_header"], style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-              Text(strings["trouble_diag_prompt"], style = MaterialTheme.typography.bodySmall, color = tokens.textSecondary)
-              locChallenge.diagnosisOptions.forEach { opt ->
-                val selected = selectedOptionId == opt.id
-                val borderCol = when {
-                  diagnosisChecked && selected && opt.isCorrect -> SuccessGreenColor
-                  diagnosisChecked && selected && !opt.isCorrect -> ErrorRedColor
-                  selected -> MaterialTheme.colorScheme.primary
-                  else -> tokens.borderSubtle
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                  Icon(Icons.Rounded.Build, contentDescription = null, tint = WarningAmberColor, modifier = Modifier.size(18.dp))
+                  Text(strings["trouble_symptom_header"], style = MaterialTheme.typography.labelLarge, color = WarningAmberColor)
                 }
-                Surface(
-                  onClick = {
-                    selectedOptionId = opt.id
-                    diagnosisChecked = false
-                  },
-                  shape = RoundedCornerShape(9.dp),
-                  color = if (selected) tokens.accentSoftFill else tokens.surfaceMuted,
-                  border = BorderStroke(1.dp, borderCol),
-                  modifier = Modifier.fillMaxWidth(),
-                ) {
-                  Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                VoltLabMarkdown(markdown = locChallenge.symptomSummary, textColor = tokens.textPrimary)
+                HorizontalDivider(color = tokens.borderSubtle)
+                Text(strings["trouble_expected_header"], style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                VoltLabMarkdown(markdown = locChallenge.expectedBehavior, textColor = tokens.textSecondary)
+                Box(modifier = Modifier.fillMaxWidth().padding(top = 4.dp), contentAlignment = Alignment.Center) {
+                  Button(
+                    onClick = { activeTab = TroubleTab.BENCH },
+                    shape = RoundedCornerShape(9.dp),
+                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 10.dp),
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("open_repair_bench_btn"),
                   ) {
-                    RadioButton(selected = selected, onClick = { selectedOptionId = opt.id; diagnosisChecked = false })
-                    Text(opt.label, style = MaterialTheme.typography.bodySmall, color = tokens.textPrimary, modifier = Modifier.weight(1f))
+                    Text(strings["trouble_open_lab_btn"])
+                    Spacer(Modifier.width(6.dp))
+                    Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, modifier = Modifier.size(16.dp))
                   }
                 }
               }
-              Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(
-                  onClick = { diagnosisChecked = true },
-                  enabled = selectedOptionId != null,
-                  shape = RoundedCornerShape(9.dp),
-                  modifier = Modifier.weight(1f).testTag("check_diagnosis_btn"),
-                ) {
-                  Text(strings["trouble_check_diag"])
-                }
-              }
-              if (diagnosisChecked) {
-                val chosen = locChallenge.diagnosisOptions.firstOrNull { it.id == selectedOptionId }
-                val ok = chosen?.isCorrect == true
-                Text(
-                  text = if (ok) strings["trouble_diag_correct"] else strings["trouble_diag_wrong"],
-                  style = MaterialTheme.typography.labelMedium,
-                  color = if (ok) SuccessGreenColor else ErrorRedColor,
-                )
-              }
             }
-          }
 
-          // Progressive Hints & Reference Solution
-          VoltLabPanelCard(cornerRadius = 12.dp, modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-              Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+            // Root-Cause Diagnosis Quiz
+            VoltLabPanelCard(cornerRadius = 12.dp, modifier = Modifier.fillMaxWidth()) {
+              Column(
+                Modifier.padding(14.dp).animateContentSize(expandSpec),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
               ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                  Icon(Icons.Rounded.Lightbulb, contentDescription = null, tint = WarningAmberColor, modifier = Modifier.size(18.dp))
-                  Text(strings["trouble_hints_header"], style = MaterialTheme.typography.labelLarge, color = tokens.textPrimary)
+                Text(strings["trouble_diag_header"], style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                VoltLabRichMathText(
+                  text = strings["trouble_diag_prompt"],
+                  style = MaterialTheme.typography.bodySmall,
+                  color = tokens.textSecondary,
+                  mathAccentColor = tokens.textPrimary,
+                )
+                locChallenge.diagnosisOptions.forEach { opt ->
+                  val selected = selectedOptionId == opt.id
+                  val borderCol = when {
+                    diagnosisChecked && selected && opt.isCorrect -> SuccessGreenColor
+                    diagnosisChecked && selected && !opt.isCorrect -> ErrorRedColor
+                    selected -> MaterialTheme.colorScheme.primary
+                    else -> tokens.borderSubtle
+                  }
+                  Surface(
+                    onClick = {
+                      selectedOptionId = opt.id
+                      diagnosisChecked = false
+                    },
+                    shape = RoundedCornerShape(9.dp),
+                    color = if (selected) tokens.accentSoftFill else tokens.surfaceMuted,
+                    border = BorderStroke(1.dp, borderCol),
+                    modifier = Modifier.fillMaxWidth(),
+                  ) {
+                    Row(
+                      modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                      verticalAlignment = Alignment.CenterVertically,
+                      horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                      RadioButton(selected = selected, onClick = { selectedOptionId = opt.id; diagnosisChecked = false })
+                      VoltLabRichMathText(
+                        text = opt.label,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = tokens.textPrimary,
+                        mathAccentColor = tokens.textPrimary,
+                        modifier = Modifier.weight(1f),
+                      )
+                    }
+                  }
                 }
-                Text("${hintsRevealed}/${locChallenge.hints.size}", style = MaterialTheme.typography.labelSmall, color = tokens.textSecondary)
-              }
-
-              locChallenge.hints.take(hintsRevealed).forEachIndexed { idx, hint ->
-                Surface(
-                  shape = RoundedCornerShape(8.dp),
-                  color = WarningAmberColor.copy(alpha = 0.08f),
-                  border = BorderStroke(1.dp, WarningAmberColor.copy(alpha = 0.3f)),
-                  modifier = Modifier.fillMaxWidth(),
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                  OutlinedButton(
+                    onClick = { diagnosisChecked = true },
+                    enabled = selectedOptionId != null,
+                    shape = RoundedCornerShape(9.dp),
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("check_diagnosis_btn"),
+                  ) {
+                    Text(strings["trouble_check_diag"])
+                  }
+                }
+                AnimatedVisibility(
+                  visible = diagnosisChecked,
+                  enter = fadeIn(tween(animDur)) + expandVertically(expandSpec),
+                  exit = fadeOut(tween((animDur * 0.7f).toInt())) + shrinkVertically(expandSpec),
                 ) {
-                  Text(
-                    text = "${strings.format("trouble_hint_item", idx + 1)}: $hint",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = tokens.textPrimary,
-                    modifier = Modifier.padding(10.dp),
+                  val chosen = locChallenge.diagnosisOptions.firstOrNull { it.id == selectedOptionId }
+                  val ok = chosen?.isCorrect == true
+                  VoltLabRichMathText(
+                    text = if (ok) strings["trouble_diag_correct"] else strings["trouble_diag_wrong"],
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (ok) SuccessGreenColor else ErrorRedColor,
+                    mathAccentColor = if (ok) SuccessGreenColor else ErrorRedColor,
                   )
                 }
               }
+            }
 
-              Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(
-                  onClick = { if (hintsRevealed < locChallenge.hints.size) hintsRevealed++ },
-                  enabled = hintsRevealed < locChallenge.hints.size,
-                  shape = RoundedCornerShape(9.dp),
-                  modifier = Modifier.weight(1f).testTag("reveal_hint_btn"),
+            // Progressive Hints & Reference Solution
+            VoltLabPanelCard(cornerRadius = 12.dp, modifier = Modifier.fillMaxWidth()) {
+              Column(
+                Modifier.padding(14.dp).animateContentSize(expandSpec),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+              ) {
+                Row(
+                  modifier = Modifier.fillMaxWidth(),
+                  horizontalArrangement = Arrangement.SpaceBetween,
+                  verticalAlignment = Alignment.CenterVertically,
                 ) {
-                  Text(if (hintsRevealed < locChallenge.hints.size) strings.format("trouble_reveal_hint", hintsRevealed + 1) else strings["trouble_all_hints_shown"])
+                  Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Icon(Icons.Rounded.Lightbulb, contentDescription = null, tint = WarningAmberColor, modifier = Modifier.size(18.dp))
+                    Text(strings["trouble_hints_header"], style = MaterialTheme.typography.labelLarge, color = tokens.textPrimary)
+                  }
+                  Text("${hintsRevealed}/${locChallenge.hints.size}", style = MaterialTheme.typography.labelSmall, color = tokens.textSecondary)
                 }
-                OutlinedButton(
-                  onClick = {
-                    haptic()
-                    isVerifying = false
-                    verifyPassed = null
-                    verifyMessage = null
-                    studiedSolution = true
-                    viewModel.loadSandboxAndSimulate(challenge.repairedProject, sandboxKey = "trouble:${challenge.id}:solution")
-                    activeTab = TroubleTab.BENCH
-                  },
-                  shape = RoundedCornerShape(9.dp),
-                  modifier = Modifier.weight(1f).testTag("load_solution_btn"),
-                ) {
-                  Text(strings["trouble_study_solution"])
+
+                locChallenge.hints.forEachIndexed { idx, hint ->
+                  AnimatedVisibility(
+                    visible = idx < hintsRevealed,
+                    enter = fadeIn(tween(animDur)) + expandVertically(expandSpec),
+                    exit = fadeOut(tween((animDur * 0.7f).toInt())) + shrinkVertically(expandSpec),
+                  ) {
+                    Surface(
+                      shape = RoundedCornerShape(8.dp),
+                      color = WarningAmberColor.copy(alpha = 0.08f),
+                      border = BorderStroke(1.dp, WarningAmberColor.copy(alpha = 0.3f)),
+                      modifier = Modifier.fillMaxWidth(),
+                    ) {
+                      Column(
+                        modifier = Modifier.padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                      ) {
+                        Text(
+                          text = strings.format("trouble_hint_item", idx + 1),
+                          style = MaterialTheme.typography.labelSmall,
+                          color = WarningAmberColor,
+                        )
+                        VoltLabMarkdown(markdown = hint, textColor = tokens.textPrimary)
+                      }
+                    }
+                  }
+                }
+
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                  val hintsLockedByExam = examSession.active && examSession.config.lockHints
+                  OutlinedButton(
+                    onClick = {
+                      if (!hintsLockedByExam && hintsRevealed < locChallenge.hints.size) {
+                        hintsRevealed++
+                        if (examSession.active) examSession = ExamScoringEngine.recordHintUsed(examSession)
+                      }
+                    },
+                    enabled = !hintsLockedByExam && hintsRevealed < locChallenge.hints.size,
+                    shape = RoundedCornerShape(9.dp),
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("reveal_hint_btn"),
+                  ) {
+                    Text(
+                      when {
+                        hintsLockedByExam -> strings["exam_hints_locked"]
+                        hintsRevealed < locChallenge.hints.size -> strings.format("trouble_reveal_hint", hintsRevealed + 1)
+                        else -> strings["trouble_all_hints_shown"]
+                      },
+                    )
+                  }
+                  OutlinedButton(
+                    onClick = {
+                      haptic()
+                      isVerifying = false
+                      verifyPassed = null
+                      verifyMessage = null
+                      studiedSolution = true
+                      viewModel.loadSandboxAndSimulate(challenge.repairedProject, sandboxKey = "trouble:${challenge.id}:solution")
+                      activeTab = TroubleTab.BENCH
+                    },
+                    shape = RoundedCornerShape(9.dp),
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("load_solution_btn"),
+                  ) {
+                    Text(strings["trouble_study_solution"])
+                  }
                 }
               }
             }
           }
         }
-      }
 
-      TroubleTab.BENCH -> {
-        Box(modifier = Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
+        TroubleTab.BENCH -> {
+          Box(modifier = Modifier.fillMaxSize().clipToBounds()) {
           if (uiState.visualizationMode == VisualizationMode.BREADBOARD) {
             BreadboardCanvas(
               project = uiState.project,
@@ -527,12 +662,14 @@ fun TroubleshootingChallengeScreen(
               selectedComponentIds = uiState.selectedComponentIds,
               highlightedIds = uiState.highlightedAnalysisIds,
               onSelectComponent = { id -> viewModel.selectComponents(setOf(id), null) },
+              onClearSelection = { viewModel.selectComponents(emptySet(), null) },
               onMoveBreadboardPin = { cid, pid, hole -> haptic(); viewModel.moveBreadboardPin(cid, pid, hole) },
               onAddBreadboardJumper = { f, t, col -> haptic(); viewModel.addBreadboardJumper(f, t, col) },
               onRemoveBreadboardJumper = { jid -> haptic(); viewModel.removeBreadboardJumper(jid) },
               onResetBreadboardLayout = { haptic(); viewModel.resetBreadboardLayout() },
+              bottomOverlayInset = if (uiState.selectedComponentIds.isNotEmpty() || uiState.selectedWireId != null) 66.dp else 0.dp,
               overstressSummary = uiState.overstressSummary,
-              modifier = Modifier.fillMaxSize().padding(top = 48.dp, bottom = 74.dp),
+              modifier = Modifier.fillMaxSize().padding(top = 56.dp, bottom = 62.dp),
             )
           } else {
             CircuitCanvas(
@@ -614,33 +751,46 @@ fun TroubleshootingChallengeScreen(
             modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
           ) {
-            if (verifyPassed == false && verifyMessage != null) {
-              Surface(
-                color = tokens.surfaceElevated,
-                border = BorderStroke(1.dp, ErrorRedColor.copy(alpha = 0.65f)),
-                shape = RoundedCornerShape(10.dp),
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp).fillMaxWidth().testTag("verify_result_banner"),
-              ) {
-                Row(
-                  modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                  verticalAlignment = Alignment.CenterVertically,
-                  horizontalArrangement = Arrangement.spacedBy(8.dp),
+            AnimatedVisibility(
+              visible = verifyPassed == false && verifyMessage != null,
+              enter = fadeIn(tween(animDur)) + expandVertically(expandSpec),
+              exit = fadeOut(tween((animDur * 0.7f).toInt())) + shrinkVertically(expandSpec),
+            ) {
+              if (verifyPassed == false && verifyMessage != null) {
+                Surface(
+                  color = tokens.surfaceElevated,
+                  border = BorderStroke(1.dp, ErrorRedColor.copy(alpha = 0.65f)),
+                  shape = RoundedCornerShape(10.dp),
+                  modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp).fillMaxWidth().testTag("verify_result_banner"),
                 ) {
-                  Icon(Icons.Rounded.ErrorOutline, contentDescription = null, tint = ErrorRedColor, modifier = Modifier.size(18.dp))
-                  Column(modifier = Modifier.weight(1f)) {
-                    Text(strings["trouble_fault_present_title"], style = MaterialTheme.typography.labelMedium, color = ErrorRedColor)
-                    Text(verifyMessage!!, style = MaterialTheme.typography.bodySmall, color = tokens.textPrimary)
+                  Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                  ) {
+                    Icon(Icons.Rounded.ErrorOutline, contentDescription = null, tint = ErrorRedColor, modifier = Modifier.size(18.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                      Text(strings["trouble_fault_present_title"], style = MaterialTheme.typography.labelMedium, color = ErrorRedColor)
+                      VoltLabRichMathText(
+                        text = verifyMessage!!,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = tokens.textPrimary,
+                        mathAccentColor = tokens.textPrimary,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                      )
+                    }
+                    VoltLabToolbarIconButton(
+                      icon = Icons.Rounded.Close,
+                      contentDescription = strings["common_close"],
+                      onClick = {
+                        verifyPassed = null
+                        verifyMessage = null
+                      },
+                      buttonSize = 48.dp,
+                      iconSize = 16.dp,
+                    )
                   }
-                  VoltLabToolbarIconButton(
-                    icon = Icons.Rounded.Close,
-                    contentDescription = strings["common_close"],
-                    onClick = {
-                      verifyPassed = null
-                      verifyMessage = null
-                    },
-                    buttonSize = 32.dp,
-                    iconSize = 16.dp,
-                  )
                 }
               }
             }
@@ -673,15 +823,29 @@ fun TroubleshootingChallengeScreen(
               }
             }
 
-            AnimatedVisibility(visible = uiState.selectedComponentIds.size == 1 || uiState.selectedWireId != null) {
+            val troubleHasSelection = uiState.selectedComponentIds.size == 1 || uiState.selectedWireId != null
+            var cachedTroubleSelIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+            var cachedTroubleWireId by remember { mutableStateOf<String?>(null) }
+            if (troubleHasSelection) {
+              cachedTroubleSelIds = uiState.selectedComponentIds
+              cachedTroubleWireId = uiState.selectedWireId
+            }
+            val renderSelIds = if (troubleHasSelection) uiState.selectedComponentIds else cachedTroubleSelIds
+            val renderWireId = if (troubleHasSelection) uiState.selectedWireId else cachedTroubleWireId
+
+            AnimatedVisibility(
+              visible = troubleHasSelection,
+              enter = fadeIn(tween(if (tokens.animationsEnabled) 160 else 0)) + expandVertically(tween(if (tokens.animationsEnabled) 160 else 0)),
+              exit = fadeOut(tween(if (tokens.animationsEnabled) 120 else 0)) + shrinkVertically(tween(if (tokens.animationsEnabled) 120 else 0)),
+            ) {
               Surface(
                 color = tokens.surfaceElevated,
                 border = BorderStroke(1.dp, tokens.borderStrong),
                 shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp).testTag("trouble_selection_hud"),
               ) {
-                if (uiState.selectedComponentIds.size == 1) {
-                  val comp = compMap[uiState.selectedComponentIds.first()]
+                if (renderSelIds.size == 1) {
+                  val comp = compMap[renderSelIds.first()]
                   val def = comp?.let { ComponentCatalog.find(it.typeId) }
                   val runtime = comp?.let { uiState.simulation.componentStates[it.id] }
                   if (comp != null && def != null) {
@@ -707,8 +871,8 @@ fun TroubleshootingChallengeScreen(
                       }
                     }
                   }
-                } else {
-                  val selectedWire = uiState.project.wires.firstOrNull { it.id == uiState.selectedWireId }
+                } else if (renderWireId != null) {
+                  val selectedWire = uiState.project.wires.firstOrNull { it.id == renderWireId }
                   Row(
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp).horizontalScroll(rememberScrollState()),
                     verticalAlignment = Alignment.CenterVertically,
@@ -813,12 +977,13 @@ fun TroubleshootingChallengeScreen(
                 ) {
                   Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(20.dp))
                   Spacer(Modifier.width(5.dp))
-                  Text(strings["editor_add_part"], style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                  Text(strings["editor_add_part"], style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
               }
             }
           }
         }
+      }
       }
     }
   }
@@ -873,6 +1038,40 @@ fun TroubleshootingChallengeScreen(
 
   if (uiState.showOscilloscopeSheet) {
     OscilloscopeSheet(samples = uiState.simulation.oscilloscopeHistory, onDismiss = { viewModel.setOscilloscopeVisible(false) })
+  }
+
+  if (showExamSetup) {
+    ExamSetupDialog(
+      title = locChallenge.title,
+      onStartExam = { cfg ->
+        showExamSetup = false
+        examSession = ExamScoringEngine.startSession("challenge", challenge.id, locChallenge.title, cfg)
+        hintsRevealed = 0
+        studiedSolution = false
+        verifyPassed = null
+        verifyMessage = null
+        viewModel.loadSandboxAndSimulate(challenge.faultedProject, sandboxKey = "trouble:${challenge.id}:exam")
+        activeTab = TroubleTab.BENCH
+      },
+      onDismiss = { showExamSetup = false },
+    )
+  }
+  if (showExamAbandon) {
+    ExamAbandonConfirmDialog(
+      onConfirmAbandon = {
+        showExamAbandon = false
+        examSession = ExamSessionState()
+        viewModel.loadSandboxAndSimulate(challenge.faultedProject, sandboxKey = "trouble:${challenge.id}")
+      },
+      onDismiss = { showExamAbandon = false },
+    )
+  }
+  examResult?.let { res ->
+    ExamResultDialog(
+      result = res,
+      onOpenQuickDrill = onOpenQuickDrills,
+      onDismiss = { examResult = null },
+    )
   }
   if (uiState.showAcPlotSheet) {
     AcBodePlotSheet(points = uiState.simulation.acSweepPoints, onDismiss = { viewModel.setAcPlotVisible(false) })
@@ -972,7 +1171,7 @@ private fun BenchPill(
       horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
     ) {
       Icon(icon, contentDescription = label, tint = fg, modifier = Modifier.size(iconSize))
-      Text(label, style = MaterialTheme.typography.labelMedium, color = fg, maxLines = 1, softWrap = false)
+      Text(label, style = MaterialTheme.typography.labelMedium, color = fg, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
     }
   }
 }

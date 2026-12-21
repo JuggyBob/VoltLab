@@ -127,6 +127,31 @@ object MultisimComponentMapper {
     }
 
     // 3. Switches, Relays, Fuses, Lamps
+    if (idBlob.contains("DIPSW4") || idBlob.contains("DIP_4") || idBlob.contains("4_DIP") || (idBlob.contains("DIPSW") && pinCountHint == 8)) {
+      return MultisimMappedSpec(
+        support = MultisimComponentSupport.FULLY_IMPORTED,
+        voltLabTypeId = "dip_switch_4",
+        pinNameMap = mapOf("1A" to "a1", "1" to "a1", "1B" to "b1", "8" to "b1", "2A" to "a2", "2" to "a2", "2B" to "b2", "7" to "b2", "3A" to "a3", "3" to "a3", "3B" to "b3", "6" to "b3", "4A" to "a4", "4" to "a4", "4B" to "b4", "5" to "b4"),
+        positionalPins = listOf("a1", "b1", "a2", "b2", "a3", "b3", "a4", "b4"),
+      )
+    }
+    if (idBlob.contains("ROTARY")) {
+      return MultisimMappedSpec(
+        support = MultisimComponentSupport.FULLY_IMPORTED,
+        voltLabTypeId = "rotary_switch",
+        pinNameMap = mapOf("COM" to "com", "1" to "com", "P1" to "p1", "2" to "p1", "P2" to "p2", "3" to "p2", "P3" to "p3", "4" to "p3", "P4" to "p4", "5" to "p4"),
+        positionalPins = listOf("com", "p1", "p2", "p3", "p4"),
+      )
+    }
+    if (idBlob.contains("SOLID_STATE_RELAY") || idBlob.contains("SSR")) {
+      return MultisimMappedSpec(
+        support = MultisimComponentSupport.APPROXIMATED,
+        voltLabTypeId = "ssr_relay",
+        pinNameMap = mapOf("IN+" to "in_p", "1" to "in_p", "IN-" to "in_n", "2" to "in_n", "OUT1" to "out1", "3" to "out1", "OUT2" to "out2", "4" to "out2"),
+        positionalPins = listOf("in_p", "in_n", "out1", "out2"),
+        reason = "Solid-state relay mapped to VoltLab SSR model.",
+      )
+    }
     if (idBlob.contains("SPDT") || (idBlob.contains("SWITCH") && pinCountHint == 3)) {
       return MultisimMappedSpec(
         support = MultisimComponentSupport.FULLY_IMPORTED,
@@ -152,6 +177,14 @@ object MultisimComponentMapper {
           positionalPins = listOf("p1", "p2"),
         )
       }
+    }
+    if (idBlob.contains("POLYFUSE") || idBlob.contains("PTC_FUSE") || idBlob.contains("RXEF")) {
+      return MultisimMappedSpec(
+        support = MultisimComponentSupport.FULLY_IMPORTED,
+        voltLabTypeId = "polyfuse",
+        pinNameMap = mapOf("1" to "p1", "2" to "p2"),
+        positionalPins = listOf("p1", "p2"),
+      )
     }
     if (idBlob.contains("FUSE") || refUpper.startsWith("F")) {
       return MultisimMappedSpec(
@@ -220,6 +253,37 @@ object MultisimComponentMapper {
         pinNameMap = mapOf("1" to "p1", "2" to "p2", "+" to "p1", "-" to "p2"),
         positionalPins = listOf("p1", "p2"),
         reason = if (c != null) "" else "Capacitor '$refDes' missing value; defaulted to 1 µF.",
+      )
+    }
+
+    if (idBlob.contains("CRYSTAL") || idBlob.contains("XTAL") || idBlob.contains("HC49") || refUpper.startsWith("Y")) {
+      val f = extractFrequencyParam(rawValue, 4_000_000.0)
+      return MultisimMappedSpec(
+        support = MultisimComponentSupport.FULLY_IMPORTED,
+        voltLabTypeId = "crystal",
+        defaultParams = mapOf("frequency" to formatScalar(f)),
+        pinNameMap = mapOf("1" to "p1", "2" to "p2"),
+        positionalPins = listOf("p1", "p2"),
+      )
+    }
+
+    if (idBlob.contains("VARISTOR") || idBlob.contains("MOV")) {
+      return MultisimMappedSpec(
+        support = MultisimComponentSupport.APPROXIMATED,
+        voltLabTypeId = "varistor",
+        pinNameMap = mapOf("1" to "p1", "2" to "p2"),
+        positionalPins = listOf("p1", "p2"),
+        reason = "Metal-oxide varistor mapped to VoltLab MOV model.",
+      )
+    }
+
+    if (idBlob.contains("CENTER_TAP") || idBlob.contains("CT_XFMR") || (idBlob.contains("TRANSFORMER") && pinCountHint == 5)) {
+      return MultisimMappedSpec(
+        support = MultisimComponentSupport.APPROXIMATED,
+        voltLabTypeId = "transformer_ct",
+        pinNameMap = mapOf("1" to "p1", "P1" to "p1", "2" to "p2", "P2" to "p2", "3" to "s1", "S1" to "s1", "4" to "ct", "CT" to "ct", "5" to "s2", "S2" to "s2"),
+        positionalPins = listOf("p1", "p2", "s1", "ct", "s2"),
+        reason = "Center-tapped transformer approximated using VoltLab Center-Tapped Transformer model.",
       )
     }
 
@@ -317,7 +381,58 @@ object MultisimComponentMapper {
       )
     }
 
-    // 6. Diodes, LEDs, Zeners, Schottky
+    if (idBlob.contains("SOLAR") || idBlob.contains("PV_CELL")) {
+      return MultisimMappedSpec(
+        support = MultisimComponentSupport.APPROXIMATED,
+        voltLabTypeId = "solar_cell",
+        pinNameMap = mapOf("+" to "pos", "1" to "pos", "-" to "neg", "2" to "neg"),
+        positionalPins = listOf("pos", "neg"),
+        reason = "Photovoltaic panel mapped to VoltLab Solar Cell.",
+      )
+    }
+
+    if (idBlob.contains("VCVS") || (refUpper.startsWith("E") && pinCountHint == 4)) {
+      return MultisimMappedSpec(
+        support = MultisimComponentSupport.FULLY_IMPORTED,
+        voltLabTypeId = "vcvs",
+        pinNameMap = mapOf("+IN" to "ctrl_p", "1" to "ctrl_p", "-IN" to "ctrl_n", "2" to "ctrl_n", "+OUT" to "out_p", "3" to "out_p", "-OUT" to "out_n", "4" to "out_n"),
+        positionalPins = listOf("ctrl_p", "ctrl_n", "out_p", "out_n"),
+      )
+    }
+    if (idBlob.contains("VCCS") || (refUpper.startsWith("G") && pinCountHint == 4)) {
+      return MultisimMappedSpec(
+        support = MultisimComponentSupport.FULLY_IMPORTED,
+        voltLabTypeId = "vccs",
+        pinNameMap = mapOf("+IN" to "ctrl_p", "1" to "ctrl_p", "-IN" to "ctrl_n", "2" to "ctrl_n", "+OUT" to "out_p", "3" to "out_p", "-OUT" to "out_n", "4" to "out_n"),
+        positionalPins = listOf("ctrl_p", "ctrl_n", "out_p", "out_n"),
+      )
+    }
+    if (idBlob.contains("CCVS")) {
+      return MultisimMappedSpec(
+        support = MultisimComponentSupport.FULLY_IMPORTED,
+        voltLabTypeId = "ccvs",
+        pinNameMap = mapOf("+IS" to "ctrl_p", "1" to "ctrl_p", "-IS" to "ctrl_n", "2" to "ctrl_n", "+OUT" to "out_p", "3" to "out_p", "-OUT" to "out_n", "4" to "out_n"),
+        positionalPins = listOf("ctrl_p", "ctrl_n", "out_p", "out_n"),
+      )
+    }
+    if (idBlob.contains("CCCS")) {
+      return MultisimMappedSpec(
+        support = MultisimComponentSupport.FULLY_IMPORTED,
+        voltLabTypeId = "cccs",
+        pinNameMap = mapOf("+IS" to "ctrl_p", "1" to "ctrl_p", "-IS" to "ctrl_n", "2" to "ctrl_n", "+OUT" to "out_p", "3" to "out_p", "-OUT" to "out_n", "4" to "out_n"),
+        positionalPins = listOf("ctrl_p", "ctrl_n", "out_p", "out_n"),
+      )
+    }
+
+    // 6. Diodes, LEDs, Zeners, Schottky, TVS, Varactor
+    if (idBlob.contains("RGB_LED") || idBlob.contains("LED_RGB") || (idBlob.contains("RGB") && idBlob.contains("LED"))) {
+      return MultisimMappedSpec(
+        support = MultisimComponentSupport.FULLY_IMPORTED,
+        voltLabTypeId = "rgb_led",
+        pinNameMap = mapOf("R" to "r", "1" to "r", "G" to "g", "2" to "g", "B" to "b", "3" to "b", "K" to "cathode", "GND" to "cathode", "4" to "cathode"),
+        positionalPins = listOf("r", "g", "b", "cathode"),
+      )
+    }
     if (idBlob.contains("LED") || refUpper.startsWith("LED")) {
       val color =
         when {
@@ -333,6 +448,24 @@ object MultisimComponentMapper {
         defaultParams = mapOf("color" to color),
         pinNameMap = mapOf("A" to "anode", "ANODE" to "anode", "1" to "anode", "K" to "cathode", "C" to "cathode", "CATHODE" to "cathode", "2" to "cathode"),
         positionalPins = listOf("anode", "cathode"),
+      )
+    }
+    if (idBlob.contains("TVS") || idBlob.contains("P6KE") || idBlob.contains("SMBJ")) {
+      return MultisimMappedSpec(
+        support = MultisimComponentSupport.APPROXIMATED,
+        voltLabTypeId = "tvs_diode",
+        pinNameMap = mapOf("1" to "p1", "2" to "p2"),
+        positionalPins = listOf("p1", "p2"),
+        reason = "TVS protection diode mapped with VoltLab clamping characteristics.",
+      )
+    }
+    if (idBlob.contains("VARACTOR") || idBlob.contains("MV210") || idBlob.contains("BB13")) {
+      return MultisimMappedSpec(
+        support = MultisimComponentSupport.APPROXIMATED,
+        voltLabTypeId = "varactor_diode",
+        pinNameMap = mapOf("A" to "anode", "1" to "anode", "K" to "cathode", "2" to "cathode"),
+        positionalPins = listOf("anode", "cathode"),
+        reason = "Varactor diode mapped to VoltLab reverse-capacitance junction model.",
       )
     }
 
@@ -368,6 +501,33 @@ object MultisimComponentMapper {
     }
 
     // 7. BJTs & MOSFETs
+    if (idBlob.contains("PHOTOTRANSISTOR") || idBlob.contains("L14G") || idBlob.contains("BPW")) {
+      return MultisimMappedSpec(
+        support = MultisimComponentSupport.APPROXIMATED,
+        voltLabTypeId = "phototransistor",
+        pinNameMap = mapOf("C" to "c", "1" to "c", "B" to "b", "2" to "b", "E" to "e", "3" to "e"),
+        positionalPins = listOf("c", "b", "e"),
+        reason = "Phototransistor mapped to VoltLab optical NPN BJT model.",
+      )
+    }
+    if (idBlob.contains("DARLINGTON") || idBlob.contains("TIP120") || idBlob.contains("TIP122")) {
+      return MultisimMappedSpec(
+        support = MultisimComponentSupport.APPROXIMATED,
+        voltLabTypeId = "darlington_npn",
+        pinNameMap = mapOf("C" to "c", "1" to "c", "B" to "b", "2" to "b", "E" to "e", "3" to "e"),
+        positionalPins = listOf("c", "b", "e"),
+        reason = "Darlington transistor mapped to VoltLab NPN Darlington Pair.",
+      )
+    }
+    if (idBlob.contains("PJFET") || idBlob.contains("2N5460") || idBlob.contains("J175")) {
+      return MultisimMappedSpec(
+        support = MultisimComponentSupport.APPROXIMATED,
+        voltLabTypeId = "pjfet",
+        pinNameMap = mapOf("D" to "d", "1" to "d", "G" to "g", "2" to "g", "S" to "s", "3" to "s"),
+        positionalPins = listOf("d", "g", "s"),
+        reason = "P-Channel JFET mapped to VoltLab P-JFET model.",
+      )
+    }
     if (idBlob.contains("PNP") || idBlob.contains("2N3906") || idBlob.contains("2N2907") || idBlob.contains("BC557") || idBlob.contains("BC558")) {
       return MultisimMappedSpec(
         support = MultisimComponentSupport.APPROXIMATED,
@@ -442,6 +602,36 @@ object MultisimComponentMapper {
       )
     }
 
+    if (idBlob.contains("LM7905") || idBlob.contains("7905")) {
+      return MultisimMappedSpec(
+        support = MultisimComponentSupport.APPROXIMATED,
+        voltLabTypeId = "vreg_7905",
+        pinNameMap = mapOf("GND" to "gnd", "1" to "gnd", "IN" to "vin", "VI" to "vin", "2" to "vin", "OUT" to "vout", "VO" to "vout", "3" to "vout"),
+        positionalPins = listOf("gnd", "vin", "vout"),
+        reason = "7905 negative voltage regulator mapped to VoltLab -5V regulator.",
+      )
+    }
+
+    if (idBlob.contains("TL431")) {
+      return MultisimMappedSpec(
+        support = MultisimComponentSupport.APPROXIMATED,
+        voltLabTypeId = "tl431",
+        pinNameMap = mapOf("REF" to "ref", "1" to "ref", "A" to "anode", "ANODE" to "anode", "2" to "anode", "K" to "cathode", "CATHODE" to "cathode", "3" to "cathode"),
+        positionalPins = listOf("ref", "anode", "cathode"),
+        reason = "TL431 shunt reference mapped to VoltLab TL431 model.",
+      )
+    }
+
+    if (idBlob.contains("INA128") || idBlob.contains("INA129") || idBlob.contains("INSTRUMENTATION")) {
+      return MultisimMappedSpec(
+        support = MultisimComponentSupport.APPROXIMATED,
+        voltLabTypeId = "ina_amp",
+        pinNameMap = mapOf("RG1" to "rg1", "1" to "rg1", "IN-" to "in_n", "2" to "in_n", "IN+" to "in_p", "3" to "in_p", "V-" to "vee", "4" to "vee", "REF" to "ref", "5" to "ref", "OUT" to "out", "6" to "out", "V+" to "vcc", "7" to "vcc", "RG2" to "rg2", "8" to "rg2"),
+        positionalPins = listOf("rg1", "in_n", "in_p", "vee", "ref", "out", "vcc", "rg2"),
+        reason = "Instrumentation amplifier mapped to VoltLab INA128 model.",
+      )
+    }
+
     if (idBlob.contains("OPAMP") || idBlob.contains("OP_AMP") || idBlob.contains("LM741") || idBlob.contains("UA741") ||
       idBlob.contains("TL07") || idBlob.contains("TL08") || idBlob.contains("LM358") || idBlob.contains("LM324") || idBlob.contains("OP07")
     ) {
@@ -510,6 +700,14 @@ object MultisimComponentMapper {
         MultisimMappedSpec(MultisimComponentSupport.APPROXIMATED, "gate_and", pinNameMap = twoInMap, positionalPins = twoInPos, reason = "Logic gate mapped to 2-input AND gate (5V logic).")
       idBlob.contains("OR2") || idBlob.contains("OR_2") || idBlob.contains("74LS32") || idBlob.contains("7432") || idBlob.contains("4071") ->
         MultisimMappedSpec(MultisimComponentSupport.APPROXIMATED, "gate_or", pinNameMap = twoInMap, positionalPins = twoInPos, reason = "Logic gate mapped to 2-input OR gate (5V logic).")
+      idBlob.contains("74HC14") || idBlob.contains("74LS14") || idBlob.contains("SCHMITT") ->
+        MultisimMappedSpec(
+          MultisimComponentSupport.APPROXIMATED,
+          "schmitt_inverter",
+          pinNameMap = mapOf("A" to "a", "IN" to "a", "1" to "a", "Y" to "y", "OUT" to "y", "2" to "y"),
+          positionalPins = listOf("a", "y"),
+          reason = "Schmitt inverter mapped to 74HC14 hysteretic inverter (5V logic).",
+        )
       idBlob.contains("INVERTER") || idBlob.contains("GATE_NOT") || idBlob.contains("74LS04") || idBlob.contains("7404") || idBlob.contains("4049") ->
         MultisimMappedSpec(
           MultisimComponentSupport.APPROXIMATED,

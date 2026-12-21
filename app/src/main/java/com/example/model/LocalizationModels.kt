@@ -351,6 +351,8 @@ data class UiStrings(
 ) {
   operator fun get(key: String): String = entries[key] ?: fallback[key] ?: key
 
+  fun getOrNull(key: String): String? = entries[key] ?: fallback[key]
+
   fun format(key: String, vararg args: Any): String {
     val tpl = get(key)
     return if (args.isEmpty()) tpl else runCatching { String.format(language.locale, tpl, *args) }.getOrDefault(tpl)

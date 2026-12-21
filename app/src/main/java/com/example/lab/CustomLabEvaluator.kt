@@ -202,7 +202,7 @@ object CustomLabEvaluator {
             if (netId != null) snapshot.oscilloscopeHistory.mapNotNull { it.netVoltages[netId] }
             else emptyList()
           val span =
-            if (samples.size >= 2) (samples.maxOrNull()!! - samples.minOrNull()!!)
+            if (samples.size >= 2) (samples.max() - samples.min())
             else null
           val ok = span != null && span.isFinite() && span >= rule.minSwingVolts
           val label = rule.description.ifBlank { "${rule.componentId}.${rule.pinId} transient swing" }

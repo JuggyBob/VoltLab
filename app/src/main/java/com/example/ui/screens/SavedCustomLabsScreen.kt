@@ -57,7 +57,6 @@ import com.example.ui.components.VoltLabPageHeader
 import com.example.ui.components.VoltLabPanelCard
 import com.example.ui.components.VoltLabSearchField
 import com.example.ui.components.VoltLabSectionHeader
-import com.example.ui.components.VoltLabStatusPill
 import com.example.ui.components.VoltLabToolbarIconButton
 import com.example.ui.theme.ErrorRedColor
 import com.example.ui.theme.SuccessGreenColor
@@ -272,21 +271,17 @@ private fun SavedCustomLabCard(
       Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
       ) {
         Row(
           modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
-          horizontalArrangement = Arrangement.spacedBy(6.dp),
+          horizontalArrangement = Arrangement.spacedBy(5.dp),
           verticalAlignment = Alignment.CenterVertically,
         ) {
           CompactBadge(text = strings.customLabDifficultyLabel(record.spec.difficulty), color = diffCol)
           CompactBadge(text = strings.knowledgeLevelLabel(record.spec.knowledgeLevel), color = knowCol)
         }
-        Spacer(Modifier.width(6.dp))
-        VoltLabStatusPill(
-          text = strings.customLabStatusLabel(record.status),
-          color = statusCol,
-        )
+        CompactBadge(text = strings.customLabStatusLabel(record.status), color = statusCol)
       }
 
       Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {

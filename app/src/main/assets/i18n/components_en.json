@@ -3959,5 +3959,822 @@
       ],
       "practicalExample": "Model a 10:1 oscilloscope probe attenuator or sensor bridge."
     }
+  },
+  "crystal": {
+    "name": "Quartz Crystal",
+    "summary": "Piezoelectric quartz resonator modeled with the 4-element Butterworth–Van Dyke (BVD) network.",
+    "params": {
+      "frequency": {
+        "label": "Series Resonance"
+      },
+      "esr": {
+        "label": "Motional ESR (Rs)"
+      },
+      "motionalC": {
+        "label": "Motional Cap (Cm)"
+      },
+      "shuntC": {
+        "label": "Shunt Cap (Cp)"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "Provides an ultra-stable, high-Q frequency reference for microcontroller clocks and RF oscillators.",
+      "operatingPrinciple": "Mechanically vibrating quartz is electrically equivalent to a high-Q series RLC motional arm (Lm, Cm, Rs) in parallel with package capacitance Cp.",
+      "characteristics": [
+        "Extremely high quality factor Q (10,000–100,000)",
+        "Sharp series & parallel resonance peaks in AC Sweep",
+        "Blocks steady-state DC"
+      ],
+      "applications": [
+        "Pierce crystal oscillators",
+        "MCU & RTC clock references",
+        "Narrowband crystal IF filters"
+      ],
+      "advantagesAndLimitations": "Parts-per-million frequency accuracy; fixed frequency unless tuned over a narrow range with load capacitors.",
+      "equations": [
+        {
+          "title": "Series Resonance",
+          "formula": "f_s = \\frac{1}{2\\pi\\sqrt{L_m \\cdot C_m}}",
+          "explanation": "Determined by motional inductance and capacitance."
+        }
+      ],
+      "practicalExample": "Run AC Sweep around 4 MHz on a 4 MHz crystal to observe the sharp resonant impedance minimum at fs."
+    }
+  },
+  "transformer_ct": {
+    "name": "Center-Tapped Transformer",
+    "summary": "Dual-secondary magnetically coupled transformer with center tap (CT) for split rails and full-wave rectifiers.",
+    "params": {
+      "ratio": {
+        "label": "Turns Ratio (Np:Ns total)"
+      },
+      "windingR": {
+        "label": "Winding Resistance"
+      },
+      "magnetizingL": {
+        "label": "Magnetizing L"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "Steps AC voltages while splitting the secondary winding into two equal, opposite-phase halves referenced to CT.",
+      "operatingPrinciple": "Total secondary turns Ns are bisected at CT so V(S1-CT) = V(CT-S2) = Vp / (2·n) in instantaneous phase.",
+      "characteristics": [
+        "Balanced ±V split-rail secondary",
+        "Galvanic primary-to-secondary isolation",
+        "Full-wave two-diode rectification"
+      ],
+      "applications": [
+        "Bipolar ±12 V / ±15 V power supplies",
+        "Two-diode full-wave rectifiers",
+        "Push-pull audio stages"
+      ],
+      "advantagesAndLimitations": "Enables two-diode full-wave rectification and bipolar supplies; heavier than electronic converters at 50/60 Hz.",
+      "equations": [
+        {
+          "title": "Half-Winding Voltage",
+          "formula": "V_{S1-CT} = V_{CT-S2} = \\frac{V_p}{2n}",
+          "explanation": "Each half delivers half the total secondary voltage."
+        },
+        {
+          "title": "End-to-End Voltage",
+          "formula": "V_{S1-S2} = \\frac{V_p}{n}",
+          "explanation": "Total secondary AC voltage."
+        }
+      ],
+      "practicalExample": "Ground CT and attach rectifiers to S1 and S2 to create symmetric positive and negative DC rails."
+    }
+  },
+  "tvs_diode": {
+    "name": "TVS Protection Diode",
+    "summary": "Fast Transient Voltage Suppressor diode that clamps ESD/inductive spikes above VBR.",
+    "params": {
+      "clampVoltage": {
+        "label": "Breakdown Voltage"
+      },
+      "bidirectional": {
+        "label": "Bidirectional"
+      },
+      "rClamp": {
+        "label": "Dynamic R_on"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "Shunts high-voltage transients safely away from sensitive electronics within nanoseconds.",
+      "operatingPrinciple": "Remains high-impedance below VBR, then avalanches sharply with very low dynamic resistance Rdyn when |V| exceeds VBR.",
+      "characteristics": [
+        "Sub-nanosecond clamping response",
+        "Bidirectional or unidirectional options",
+        "High peak pulse surge capability"
+      ],
+      "applications": [
+        "ESD & lightning surge clamping",
+        "USB / CAN / RS-485 port protection",
+        "Inductive load suppression"
+      ],
+      "advantagesAndLimitations": "Much faster and lower clamping resistance than Zeners for surges; fails shorted if continuous DC exceeds VBR.",
+      "equations": [
+        {
+          "title": "Clamp Current",
+          "formula": "I_{\\text{clamp}} \\approx \\frac{|V| - V_{\\text{BR}}}{R_{\\text{dyn}}}",
+          "explanation": "Active when |V| > VBR."
+        }
+      ],
+      "practicalExample": "Place a 12 V bidirectional TVS across a 12 V bus to clamp 24 V spikes safely near 12–13 V."
+    }
+  },
+  "varistor": {
+    "name": "MOV Varistor",
+    "summary": "Voltage-dependent Metal-Oxide Varistor with symmetric power-law surge clamping.",
+    "params": {
+      "varistorVoltage": {
+        "label": "Varistor Voltage"
+      },
+      "clampExponent": {
+        "label": "Nonlinearity α"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "Absorbs symmetric overvoltage surges across AC lines or DC power inputs.",
+      "operatingPrinciple": "Sintered zinc-oxide grains behave as micro-varistors whose resistance drops steeply once |V| approaches the varistor voltage Vv.",
+      "characteristics": [
+        "Symmetric bidirectional clamping",
+        "High surge energy absorption",
+        "Power-law I ∝ (|V|/Vv)^α curve"
+      ],
+      "applications": [
+        "Mains & AC input surge strips",
+        "Transformer primary clamping",
+        "Motor contact arc suppression"
+      ],
+      "advantagesAndLimitations": "Absorbs large Joules at low cost; gradual wear after repeated heavy surges.",
+      "equations": [
+        {
+          "title": "MOV Power Law",
+          "formula": "I = I_0 \\cdot \\left(\\frac{|V|}{V_v}\\right)^{\\alpha}",
+          "explanation": "Symmetric clamping above Vv."
+        }
+      ],
+      "practicalExample": "Shunt an 18 V MOV across an unregulated supply input to absorb switching voltage spikes."
+    }
+  },
+  "polyfuse": {
+    "name": "PTC Resettable Polyfuse",
+    "summary": "Self-resetting polymeric PTC fuse that trips high-resistance on overcurrent and recovers when cooled.",
+    "params": {
+      "holdCurrent": {
+        "label": "Hold Current"
+      },
+      "tripCurrent": {
+        "label": "Trip Current"
+      },
+      "coldResistance": {
+        "label": "Cold Resistance"
+      },
+      "trippedResistance": {
+        "label": "Tripped Resistance"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "Provides self-resetting overcurrent protection without manual fuse replacement.",
+      "operatingPrinciple": "Joule heating I²R expands the polymer matrix above trip current, breaking conductive carbon chains until the fault is removed and the device cools.",
+      "characteristics": [
+        "Self-resets automatically after fault clears",
+        "Clear hold vs trip current band",
+        "Limits short-circuit current to safe trickle"
+      ],
+      "applications": [
+        "USB VBUS port protection",
+        "Battery pack short protection",
+        "Speaker & motor thermal/current limit"
+      ],
+      "advantagesAndLimitations": "Automatic recovery after fault removal; higher cold resistance than metallic fuses.",
+      "equations": [
+        {
+          "title": "Thermal Trip Energy",
+          "formula": "E_{\\text{trip}} \\propto (I^2 - I_{\\text{hold}}^2) \\cdot t",
+          "explanation": "Trips into high-R state above Itrip."
+        }
+      ],
+      "practicalExample": "Place a 0.5 A polyfuse in series with a 5 V USB rail; shorting the output trips it safely and resets once cleared."
+    }
+  },
+  "varactor_diode": {
+    "name": "Varactor Diode",
+    "summary": "Voltage-controlled variable-capacitance PN junction diode for RF tuning and VCOs.",
+    "params": {
+      "capacitanceZero": {
+        "label": "Zero-Bias C0"
+      },
+      "junctionPotential": {
+        "label": "Built-In Vj"
+      },
+      "gradingCoeff": {
+        "label": "Grading Coeff m"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "Acts as a voltage-variable capacitor when reverse-biased for electronic frequency tuning.",
+      "operatingPrinciple": "Increasing reverse bias widens the PN depletion region, reducing junction capacitance Cj(VR) monotonically.",
+      "characteristics": [
+        "Tunable capacitance C0 / (1 + VR/Vj)^m",
+        "Requires reverse DC bias for tuning",
+        "Responds in both Transient and AC Sweep"
+      ],
+      "applications": [
+        "Voltage-Controlled Oscillators (VCO)",
+        "PLL RF tuners",
+        "Frequency-agile bandpass filters"
+      ],
+      "advantagesAndLimitations": "No moving mechanical parts; nonlinear capacitance distorts large AC swings.",
+      "equations": [
+        {
+          "title": "Junction Capacitance",
+          "formula": "C_j(V_R) = \\frac{C_0}{(1 + V_R / V_j)^m}",
+          "explanation": "Inverse dependence on reverse bias VR."
+        }
+      ],
+      "practicalExample": "Reverse-bias K higher than A by 4 V to shrink a 30 pF varactor down toward ~11.6 pF in an LC tank."
+    }
+  },
+  "pjfet": {
+    "name": "P-Channel JFET",
+    "summary": "Depletion-mode P-channel junction FET conducting maximally at Vgs = 0 V and pinching off when Gate rises above Source.",
+    "params": {
+      "idss": {
+        "label": "IDSS"
+      },
+      "vp": {
+        "label": "Pinch-Off |Vp|"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "Complementary high-impedance analog switch, preamplifier, or current source.",
+      "operatingPrinciple": "A P-type conducting channel stays normally ON at Vgs = 0 V; positive Vgs (+1..+Vp above Source) pinches off current.",
+      "characteristics": [
+        "Normally ON at Vgs = 0 V",
+        "High input impedance (>10 MΩ)",
+        "Low-noise Shockley square-law transfer"
+      ],
+      "applications": [
+        "Complementary JFET buffers",
+        "Analog muting switches",
+        "Negative-rail constant-current sinks"
+      ],
+      "advantagesAndLimitations": "Ultra-low flicker noise; narrow Vp spread requires source bias resistor.",
+      "equations": [
+        {
+          "title": "Shockley Law",
+          "formula": "I_D = I_{\\text{DSS}} \\left(1 - \\frac{V_{\\text{GS}}}{V_P}\\right)^2",
+          "explanation": "Pinches off for Vgs ≥ +Vp."
+        }
+      ],
+      "practicalExample": "Short Gate to Source (Vgs = 0 V) to source steady IDSS across a load."
+    }
+  },
+  "darlington_npn": {
+    "name": "NPN Darlington Pair",
+    "summary": "Cascaded dual-NPN compound power transistor (TIP120 class) with huge β ≈ 10,000 and ~1.35 V Vbe.",
+    "params": {
+      "beta": {
+        "label": "Composite Gain β"
+      },
+      "vbeOn": {
+        "label": "Vbe Turn-On"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "Drives heavy relays, lamps, solenoids, and motors directly from microamp-level logic outputs.",
+      "operatingPrinciple": "First transistor's emitter feeds the second transistor's base, multiplying current gain (β ≈ β1·β2) while doubling base-emitter turn-on drop to ~1.35 V.",
+      "characteristics": [
+        "Ultra-high DC current gain (~1,000–20,000)",
+        "Dual Vbe turn-on drop (~1.35 V)",
+        "Higher Vce(sat) (~0.8–1.2 V) than single BJT"
+      ],
+      "applications": [
+        "Solenoid & relay drivers",
+        "Linear power pass stages",
+        "High-current motor switching"
+      ],
+      "advantagesAndLimitations": "Minimal base drive current needed; slower turn-off and higher saturation drop than MOSFETs.",
+      "equations": [
+        {
+          "title": "Composite Gain",
+          "formula": "\\beta_{\\text{total}} = \\beta_1 \\cdot \\beta_2 + \\beta_1 + \\beta_2",
+          "explanation": "Two cascaded base-emitter junctions."
+        }
+      ],
+      "practicalExample": "Just 0.1 mA into Base switches up to 1 A through the Collector-Emitter load path."
+    }
+  },
+  "phototransistor": {
+    "name": "Phototransistor (NPN)",
+    "summary": "Light-sensitive NPN BJT whose collector current scales proportionally with incident illuminance (lux).",
+    "params": {
+      "lux": {
+        "label": "Illuminance"
+      },
+      "sensitivity": {
+        "label": "Photo Sensitivity"
+      },
+      "beta": {
+        "label": "Electrical β"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "Converts ambient light or IR pulses directly into amplified collector-emitter current.",
+      "operatingPrinciple": "Photons absorbed in the collector-base junction generate base photocurrent, which is then amplified by transistor gain β.",
+      "characteristics": [
+        "Much higher sensitivity than a bare photodiode",
+        "Base pin optional (leave open or bias for sensitivity tuning)"
+      ],
+      "applications": [
+        "Optical interrupters & shaft encoders",
+        "IR remote receivers",
+        "Twilight light sensors"
+      ],
+      "advantagesAndLimitations": "High sensitivity without external op-amp; slower switching speed than PIN photodiodes.",
+      "equations": [
+        {
+          "title": "Photocurrent Output",
+          "formula": "I_C \\approx S \\cdot E_v + \\beta \\cdot I_B",
+          "explanation": "Collector current increases linearly with lux Ev."
+        }
+      ],
+      "practicalExample": "Connect Collector to +5 V via 1 kΩ, Emitter to GND, and vary Illuminance between 0 and 1000 lx."
+    }
+  },
+  "solar_cell": {
+    "name": "Solar Photovoltaic Cell",
+    "summary": "Illuminated photovoltaic cell modeled as a light-driven current source in parallel with a PN junction diode.",
+    "params": {
+      "voc": {
+        "label": "Open-Circuit Voc"
+      },
+      "isc": {
+        "label": "Short-Circuit Isc"
+      },
+      "irradiance": {
+        "label": "Irradiance (Suns)"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "Harvests optical energy into electrical DC voltage and current with a realistic solar I–V curve.",
+      "operatingPrinciple": "Sunlight generates photocurrent Iph = Isc × irradiance; an internal forward diode limits open-circuit voltage to Voc.",
+      "characteristics": [
+        "True nonlinear I–V curve from Isc to Voc",
+        "Supports open-circuit, MPP load, and short-circuit regimes"
+      ],
+      "applications": [
+        "Solar battery chargers",
+        "MPPT converter testing",
+        "Off-grid sensor harvesting"
+      ],
+      "advantagesAndLimitations": "Zero fuel renewable energy; output voltage droops sharply above maximum power point current.",
+      "equations": [
+        {
+          "title": "PV Cell Equation",
+          "formula": "I = I_{\\text{ph}} - I_s \\left(e^{V / (n V_T)} - 1\\right)",
+          "explanation": "Norton current source shunted by PN diode."
+        }
+      ],
+      "practicalExample": "Sweep a load resistor across a 5 V / 200 mA solar panel to find its maximum power point near ~35 Ω."
+    }
+  },
+  "vcvs": {
+    "name": "VCVS (Voltage-Controlled V-Source)",
+    "summary": "Four-terminal SPICE E-element voltage amplifier: Vout = gain · (V+IN - V-IN).",
+    "params": {
+      "gain": {
+        "label": "Voltage Gain (E)"
+      },
+      "rOut": {
+        "label": "Output Resistance"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "Models ideal linear voltage amplification, isolation buffers, and transformer/op-amp macromodels.",
+      "operatingPrinciple": "Senses differential input voltage (V+IN - V-IN) with zero loading current and enforces V+OUT - V-OUT = gain · Vin.",
+      "characteristics": [
+        "Exact MNA branch constraint in DC, AC & Transient",
+        "Bidirectional SPICE 'E' element export/import"
+      ],
+      "applications": [
+        "Ideal amplifier blocks",
+        "Differential-to-single-ended conversion",
+        "Linear control loops"
+      ],
+      "advantagesAndLimitations": "Unbounded output unless external supply/clamping is added.",
+      "equations": [
+        {
+          "title": "VCVS Transfer",
+          "formula": "V_{\\text{out}} = A_v \\cdot (V_{+IN} - V_{-IN})",
+          "explanation": "Linear voltage-controlled voltage gain."
+        }
+      ],
+      "practicalExample": "Apply 2 V between +IN and -IN with gain = 3 to produce 6 V across +OUT and -OUT."
+    }
+  },
+  "vccs": {
+    "name": "VCCS (Voltage-Controlled I-Source)",
+    "summary": "Four-terminal SPICE G-element transconductance source: Iout = gm · (V+IN - V-IN).",
+    "params": {
+      "transconductance": {
+        "label": "Transconductance (gm)"
+      },
+      "rOut": {
+        "label": "Shunt Output R"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "Models operational transconductance amplifiers (OTAs), gyrators, and small-signal transistor gain stages.",
+      "operatingPrinciple": "Injects current Iout = gm · (V+IN - V-IN) entering +OUT and returning via -OUT.",
+      "characteristics": [
+        "Pure conductance MNA stamp in DC, AC & Transient",
+        "Bidirectional SPICE 'G' element export/import"
+      ],
+      "applications": [
+        "OTA active filters",
+        "Voltage-to-current transmitters (4–20 mA)",
+        "Small-signal FET/BJT models"
+      ],
+      "advantagesAndLimitations": "High output compliance; requires load path between +OUT and -OUT.",
+      "equations": [
+        {
+          "title": "Transconductance Law",
+          "formula": "I_{\\text{out}} = g_m \\cdot (V_{+IN} - V_{-IN})",
+          "explanation": "Output current proportional to input voltage."
+        }
+      ],
+      "practicalExample": "With gm = 10 mS and +2 V input across a 1 kΩ load, Vload = (0.01 × 2) × 1000 = 20 V."
+    }
+  },
+  "ccvs": {
+    "name": "CCVS (Current-Controlled V-Source)",
+    "summary": "Four-terminal SPICE H-element transresistance source: Vout = Rm · Isense.",
+    "params": {
+      "transresistance": {
+        "label": "Transresistance (Rm)"
+      },
+      "rSense": {
+        "label": "Sense Resistance"
+      },
+      "rOut": {
+        "label": "Output Resistance"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "Converts a sensed input branch current into a proportional output voltage.",
+      "operatingPrinciple": "Measures current flowing from +IS to -IS and drives V+OUT - V-OUT = Rm · Isense.",
+      "characteristics": [
+        "Exact current-sensing + voltage branch equations",
+        "Bidirectional SPICE 'H' element export/import"
+      ],
+      "applications": [
+        "Transimpedance amplifiers",
+        "Current-sense isolated monitors",
+        "H-parameter network models"
+      ],
+      "advantagesAndLimitations": "Input sense branch must carry closed loop current.",
+      "equations": [
+        {
+          "title": "Transresistance Law",
+          "formula": "V_{\\text{out}} = R_m \\cdot I_{\\text{sense}}",
+          "explanation": "Rm has units of Volts per Amp (Ω)."
+        }
+      ],
+      "practicalExample": "Pass 5 mA through +IS→-IS with Rm = 1 kΩ to output 5.0 V across +OUT and -OUT."
+    }
+  },
+  "cccs": {
+    "name": "CCCS (Current-Controlled I-Source)",
+    "summary": "Four-terminal SPICE F-element current amplifier: Iout = gain · Isense.",
+    "params": {
+      "gain": {
+        "label": "Current Gain (β)"
+      },
+      "rSense": {
+        "label": "Sense Resistance"
+      },
+      "rOut": {
+        "label": "Shunt Output R"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "Models current mirrors, current conveyors, and linear bipolar current amplification.",
+      "operatingPrinciple": "Measures branch current Isense entering +IS and mirrors/amplifies gain · Isense across +OUT and -OUT.",
+      "characteristics": [
+        "Low-impedance current-sense input",
+        "Bidirectional SPICE 'F' element export/import"
+      ],
+      "applications": [
+        "Current mirrors & multipliers",
+        "Idealized BJT gain blocks",
+        "Norton feedback networks"
+      ],
+      "advantagesAndLimitations": "Output load must provide a current return path.",
+      "equations": [
+        {
+          "title": "Current Transfer",
+          "formula": "I_{\\text{out}} = \\beta \\cdot I_{\\text{sense}}",
+          "explanation": "Linear current gain."
+        }
+      ],
+      "practicalExample": "Force 1 mA into +IS→-IS with β = 10 to drive 10 mA through an output load resistor."
+    }
+  },
+  "vreg_7905": {
+    "name": "Negative Regulator (7905)",
+    "summary": "Fixed negative linear voltage regulator (LM79xx series) supplying a clean negative rail relative to GND.",
+    "params": {
+      "vOut": {
+        "label": "Regulated |-V|"
+      },
+      "dropout": {
+        "label": "Dropout Voltage"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "Produces a regulated negative voltage rail (-5 V, -12 V, -15 V) from a more negative unregulated input.",
+      "operatingPrinciple": "Regulates Vout - Vgnd = -|Vreg| whenever Vin is at least (|Vreg| + Vdropout) below GND.",
+      "characteristics": [
+        "Complement to LM78xx for ± split rails",
+        "Low output ripple & short-circuit protection"
+      ],
+      "applications": [
+        "Bipolar ±5 V / ±12 V op-amp rails",
+        "Audio preamplifiers",
+        "Center-tapped bridge supplies"
+      ],
+      "advantagesAndLimitations": "Requires Vin ≤ -(Vout + Vdropout); note 7905 physical TO-220 pinout differs from 7805.",
+      "equations": [
+        {
+          "title": "Negative Output",
+          "formula": "V_{\\text{out}} = -V_{\\text{reg}} \\quad (V_{\\text{in}} \\le -V_{\\text{reg}} - V_{\\text{do}})",
+          "explanation": "Linear dissipation P = (|Vin| - |Vout|)·I."
+        }
+      ],
+      "practicalExample": "Apply -9 V to IN and 0 V to GND to regulate a steady -5.0 V output for inverting op-amps."
+    }
+  },
+  "tl431": {
+    "name": "TL431 Shunt Reference",
+    "summary": "Programmable 2.5 V–36 V precision shunt voltage reference regulating REF at 2.495 V.",
+    "params": {
+      "vRef": {
+        "label": "Reference Vref"
+      },
+      "rClamp": {
+        "label": "Dynamic Impedance"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "Precision adjustable Zener-style shunt reference used in SMPS feedback loops and Precision 2.5 V+ regulators.",
+      "operatingPrinciple": "Acts as an internal 2.495 V bandgap error amplifier driving an open-collector shunt between Cathode (K) and Anode (A).",
+      "characteristics": [
+        "Sharp 2.495 V turn-on knee",
+        "Zero-cross & resistor-divider programmable to 36 V",
+        "1–100 mA shunt sink capacity"
+      ],
+      "applications": [
+        "Precision shunt regulators",
+        "Isolated optocoupler SMPS feedback",
+        "Overvoltage crowbar monitors"
+      ],
+      "advantagesAndLimitations": "Much tighter temperature stability and sharper knee than Zener diodes; requires series bias resistor.",
+      "equations": [
+        {
+          "title": "Programmed Cathode Voltage",
+          "formula": "V_{KA} \\approx V_{\\text{ref}} \\left(1 + \\frac{R_1}{R_2}\\right)",
+          "explanation": "Tie REF directly to K for 2.495 V."
+        }
+      ],
+      "practicalExample": "Wire REF to K and pull up K to +9 V via 1 kΩ to regulate ~2.50 V across the shunt."
+    }
+  },
+  "ina_amp": {
+    "name": "Instrumentation Amp (INA128)",
+    "summary": "Three-op-amp precision differential instrumentation amplifier with single-resistor gain RG = 50 kΩ / (G - 1).",
+    "params": {
+      "gain": {
+        "label": "Fallback Gain (RG open)"
+      },
+      "rGainScale": {
+        "label": "Gain Scale Constant"
+      },
+      "vSatPos": {
+        "label": "Default V+ Rail"
+      },
+      "vSatNeg": {
+        "label": "Default V- Rail"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "Amplifies tiny millivolt differential signals (strain gauges, Wheatstone bridges, shunts) with huge CMRR.",
+      "operatingPrinciple": "Reads an external gain resistor between RG1 and RG2 to compute G = 1 + 50 kΩ/RG (or uses fallback Gain if RG left open), outputting Vout = Vref + G·(V+IN - V-IN).",
+      "characteristics": [
+        "High differential input impedance (>1 GΩ)",
+        "Single-resistor gain programming (1–10,000×)",
+        "Level-shifted output around REF pin"
+      ],
+      "applications": [
+        "Wheatstone bridge load cells",
+        "High-side current shunt sensing",
+        "ECG / biopotential front ends"
+      ],
+      "advantagesAndLimitations": "High common-mode rejection without matched external bridge resistors.",
+      "equations": [
+        {
+          "title": "Gain & Output",
+          "formula": "G = 1 + \\frac{50\\,\\text{k}\\Omega}{R_G}, \\quad V_{\\text{out}} = V_{\\text{REF}} + G(V_{+IN} - V_{-IN})",
+          "explanation": "Unity gain when RG1/RG2 open with fallback disabled."
+        }
+      ],
+      "practicalExample": "Wire 1 kΩ between RG1 and RG2 for G = 51×, REF to GND, and amplify a 20 mV bridge differential to 1.02 V."
+    }
+  },
+  "dip_switch_4": {
+    "name": "4-Way DIP Switch",
+    "summary": "Four independent slide/rocker switches in an 8-pin DIP package for configuration bits.",
+    "params": {
+      "sw1": {
+        "label": "Switch 1 Closed"
+      },
+      "sw2": {
+        "label": "Switch 2 Closed"
+      },
+      "sw3": {
+        "label": "Switch 3 Closed"
+      },
+      "sw4": {
+        "label": "Switch 4 Closed"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "Sets multi-bit hardware addresses, mode jumpers, or parallel digital inputs in compact PCB/breadboard space.",
+      "operatingPrinciple": "Each channel (1A-1B .. 4A-4B) bridges with ~10 mΩ when closed or opens to >100 MΩ.",
+      "characteristics": [
+        "4 independent SPST channels",
+        "Standard 0.3\" DIP breadboard spacing",
+        "Independently toggleable switches"
+      ],
+      "applications": [
+        "I²C / SPI address selection",
+        "4-bit binary DAC / decoder inputs",
+        "Resistor bank selection"
+      ],
+      "advantagesAndLimitations": "Compact hardware configuration; slower than solid-state multiplexers.",
+      "equations": [
+        {
+          "title": "Channel Conductance",
+          "formula": "R_{\\text{on}} \\approx 10\\,\\text{m}\\Omega, \\quad R_{\\text{off}} \\approx 100\\,\\text{M}\\Omega",
+          "explanation": "Independent per switch 1..4."
+        }
+      ],
+      "practicalExample": "Wire pins 1A..4A to +5 V and 1B..4B to pull-down resistors to enter a 4-bit binary nibble."
+    }
+  },
+  "rotary_switch": {
+    "name": "Rotary Selector (1P4T)",
+    "summary": "Single-pole 4-throw rotary switch routing Common (COM) to Position 1, 2, 3, or 4.",
+    "params": {
+      "position": {
+        "label": "Selector Position"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "Selects one of four distinct circuit branches, gain resistors, or supply taps with one dial.",
+      "operatingPrinciple": "Wiper connects COM exclusively to the chosen throw terminal (P1–P4) with ~10 mΩ contact resistance.",
+      "characteristics": [
+        "Break-before-make 4-way selector",
+        "Live position cycling in canvas quick toolbar"
+      ],
+      "applications": [
+        "Oscilloscope/meter range selectors",
+        "Multi-frequency tone selectors",
+        "Switched gain attenuators"
+      ],
+      "advantagesAndLimitations": "Mutually exclusive single path; no accidental multi-throw shorts.",
+      "equations": [
+        {
+          "title": "Routing Rule",
+          "formula": "\\text{COM} \\leftrightarrow P_k \\quad (k \\in \\{1,2,3,4\\})",
+          "explanation": "Unselected throws remain high-Z."
+        }
+      ],
+      "practicalExample": "Connect 4 different capacitors to P1..P4 in an RC oscillator to step through 4 frequency ranges."
+    }
+  },
+  "rgb_led": {
+    "name": "RGB LED (Common Cathode)",
+    "summary": "Tri-color Red/Green/Blue common-cathode LED mixing live R, G, and B channels in real time.",
+    "params": {
+      "vfRed": {
+        "label": "Red Vf"
+      },
+      "vfGreen": {
+        "label": "Green Vf"
+      },
+      "vfBlue": {
+        "label": "Blue Vf"
+      },
+      "ratedCurrent": {
+        "label": "Channel If Max"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "Blends independent Red, Green, and Blue emitters sharing one common cathode to display full-spectrum colors.",
+      "operatingPrinciple": "Three semiconductor LED dies share cathode K-; each color's intensity scales with its anode current.",
+      "characteristics": [
+        "Real additive R+G+B color glow in Schematic, Realistic & Breadboard",
+        "Distinct Vf for Red (~2.0 V) vs Green/Blue (~3.0–3.2 V)"
+      ],
+      "applications": [
+        "PWM RGB mood lighting",
+        "Status indicators",
+        "Color mixing experiments"
+      ],
+      "advantagesAndLimitations": "Each anode needs its own series current-limiting resistor to prevent Red from clamping Green/Blue.",
+      "equations": [
+        {
+          "title": "Additive Mixing",
+          "formula": "I_R,\\,I_G,\\,I_B = \\frac{V_s - V_{f,c}}{R_c}",
+          "explanation": "Use separate series resistors per anode."
+        }
+      ],
+      "practicalExample": "Drive R+, G+, B+ through 330 Ω resistors from PWM or toggle switches with K- tied to GND."
+    }
+  },
+  "ssr_relay": {
+    "name": "Solid-State Relay (SSR)",
+    "summary": "Optically isolated zero-bounce Solid-State Relay switching AC or DC load terminals silently.",
+    "params": {
+      "triggerVoltage": {
+        "label": "Trigger Voltage"
+      },
+      "onResistance": {
+        "label": "On Resistance"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "Isolates low-voltage logic control from high-voltage or high-current loads without mechanical contacts or bounce.",
+      "operatingPrinciple": "When V(+CTRL) - V(-CTRL) reaches Vtrig, an internal optocoupler triggers bidirectional power switches between LOAD1 and LOAD2.",
+      "characteristics": [
+        "Silent solid-state switching",
+        "Galvanic control-to-load isolation",
+        "Bidirectional load switch"
+      ],
+      "applications": [
+        "AC heater & lamp switching",
+        "PLC & microcontroller industrial outputs",
+        "No-bounce power switching"
+      ],
+      "advantagesAndLimitations": "No contact arc or wear; slight on-state voltage drop / leakage compared to mechanical relays.",
+      "equations": [
+        {
+          "title": "Switch Threshold",
+          "formula": "R_{\\text{load}} = R_{\\text{on}} \\quad (V_{\\text{ctrl}} \\ge V_{\\text{trig}})",
+          "explanation": "High impedance (>100 MΩ) when off."
+        }
+      ],
+      "practicalExample": "Apply 5 V across +CTRL/-CTRL to close a 12 V lamp circuit connected across LOAD1 and LOAD2."
+    }
+  },
+  "schmitt_inverter": {
+    "name": "Schmitt Trigger Inverter (74HC14)",
+    "summary": "Hysteretic logic inverter (74HC14 class) converting noisy or slow analog ramps into crisp digital edges.",
+    "params": {
+      "vHigh": {
+        "label": "Supply Vdd"
+      },
+      "vtPos": {
+        "label": "Rising Vt+"
+      },
+      "vtNeg": {
+        "label": "Falling Vt-"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "Debounces switches, squares slowly varying sensor signals, and builds single-R/C relaxation oscillators.",
+      "operatingPrinciple": "Output Y switches LOW only when input A rises above Vt+, and switches HIGH only after A falls below Vt-, creating noise-immune hysteresis (Vt+ - Vt-).",
+      "characteristics": [
+        "Distinct positive & negative switching thresholds",
+        "Clean hysteresis memory across simulation steps",
+        "Builds a relaxation oscillator with just 1 R and 1 C"
+      ],
+      "applications": [
+        "RC relaxation oscillators",
+        "Pushbutton switch debouncing",
+        "Analog sine-to-square wave shaping"
+      ],
+      "advantagesAndLimitations": "Immune to oscillation on noisy thresholds; hysteresis thresholds scale with Vdd.",
+      "equations": [
+        {
+          "title": "Hysteresis Window",
+          "formula": "V_{\\text{hys}} = V_{T+} - V_{T-}",
+          "explanation": "Y = 0 V above Vt+, Y = Vdd below Vt-."
+        }
+      ],
+      "practicalExample": "Wire 10 kΩ feedback from Y to A and 10 µF from A to GND to build a blinking square-wave oscillator."
+    }
   }
 }

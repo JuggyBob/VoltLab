@@ -1024,7 +1024,7 @@
     }
   },
   "photodiode": {
-    "name": "Photodiode",
+    "name": "Fotodiode",
     "summary": "Optische Sensordiode, die einen zum einfallenden Lichtstrom proportionalen Photostrom erzeugt.",
     "params": {
       "lux": {
@@ -1285,7 +1285,7 @@
     }
   },
   "scr": {
-    "name": "SCR (Thyristor)",
+    "name": "Thyristor (SCR)",
     "summary": "Silizium-Gleichrichter mit Steuerelektrode, der nach Gate-Zündung leitend bleibt bis der Strom unter den Haltestrom sinkt.",
     "params": {
       "triggerV": {
@@ -3574,7 +3574,7 @@
         "label": "Firmware-Sketch"
       },
       "blinkHz": {
-        "label": "Rate Hz"
+        "label": "Takt (Hz)"
       }
     },
     "educationalInfo": {
@@ -3640,7 +3640,7 @@
         "label": "Firmware-Sketch"
       },
       "blinkHz": {
-        "label": "Rate Hz"
+        "label": "Takt (Hz)"
       }
     },
     "educationalInfo": {
@@ -3673,7 +3673,7 @@
         "label": "Firmware-Sketch"
       },
       "blinkHz": {
-        "label": "Rate Hz"
+        "label": "Takt (Hz)"
       }
     },
     "educationalInfo": {
@@ -3709,7 +3709,7 @@
         "label": "Verhalten"
       },
       "blinkHz": {
-        "label": "Rate Hz"
+        "label": "Takt (Hz)"
       }
     },
     "educationalInfo": {
@@ -3958,6 +3958,823 @@
         }
       ],
       "practicalExample": "Modellieren Sie einen 10:1-Oszilloskop-Tastkopf oder eine Sensorbrücke."
+    }
+  },
+  "crystal": {
+    "name": "Schwingquarz",
+    "summary": "Piezoelektrischer Quarzresonator im 4-Element-Butterworth-Van-Dyke-Modell (BVD).",
+    "params": {
+      "frequency": {
+        "label": "Serienresonanz"
+      },
+      "esr": {
+        "label": "Bewegungs-ESR (Rs)"
+      },
+      "motionalC": {
+        "label": "Bewegungskapazität (Cm)"
+      },
+      "shuntC": {
+        "label": "Parallelkapazität (Cp)"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "Liefert eine hochstabile Referenzfrequenz mit hohem Q-Faktor für Mikrocontroller-Takte und HF-Oszillatoren.",
+      "operatingPrinciple": "Mechanisch schwingender Quarz entspricht elektrisch einem hochgütigen Serienschwingkreis (Lm, Cm, Rs) parallel zur Gehäusekapazität Cp.",
+      "characteristics": [
+        "Extrem hoher Gütefaktor Q (10.000–100.000)",
+        "Scharfe Serien- und Parallelresonanz im AC-Sweep",
+        "Sperrt stationären Gleichstrom"
+      ],
+      "applications": [
+        "Pierce-Quarzoszillatoren",
+        "MCU- & RTC-Taktgeber",
+        "Schmalbandige ZF-Quarzfilter"
+      ],
+      "advantagesAndLimitations": "Frequenzgenauigkeit im ppm-Bereich; feste Frequenz, nur geringfügig über Lastkapazitäten abstimmbar.",
+      "equations": [
+        {
+          "title": "Serienresonanz",
+          "formula": "f_s = \\frac{1}{2\\pi\\sqrt{L_m \\cdot C_m}}",
+          "explanation": "Bestimmt durch Bewegungsinduktivität und -kapazität."
+        }
+      ],
+      "practicalExample": "Führe einen AC-Sweep um 4 MHz bei einem 4-MHz-Quarz durch, um das scharfe Impedanzminimum bei fs zu beobachten."
+    }
+  },
+  "transformer_ct": {
+    "name": "Mittelanzapfungs-Transformator",
+    "summary": "Magnetisch gekoppelter Transformator mit Mittelanzapfung (CT) für symmetrische ±-Netzteile und Zweiweg-Gleichrichter.",
+    "params": {
+      "ratio": {
+        "label": "Übersetzungsverhältnis (Np:Ns ges.)"
+      },
+      "windingR": {
+        "label": "Wicklungswiderstand"
+      },
+      "magnetizingL": {
+        "label": "Magnetisierungs-L"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "Transformiert Wechselspannungen und teilt die Sekundärwicklung an CT in zwei gleich große gegenphasige Hälften.",
+      "operatingPrinciple": "Die gesamte Sekundärwicklung wird bei CT halbiert, sodass V(S1-CT) = V(CT-S2) = Vp / (2·n) phasengleich anliegt.",
+      "characteristics": [
+        "Symmetrische ±V-Sekundärspannung",
+        "Galvanische Trennung zwischen Primär und Sekundär",
+        "Zwei-Dioden-Vollweggleichrichtung"
+      ],
+      "applications": [
+        "Symmetrische ±12 V / ±15 V Netzteile",
+        "Zwei-Dioden-Vollweggleichrichter",
+        "Gegentakt-Audioendstufen"
+      ],
+      "advantagesAndLimitations": "Ermöglicht Vollweggleichrichtung mit nur zwei Dioden; schwerer als Schaltnetzteile bei 50/60 Hz.",
+      "equations": [
+        {
+          "title": "Halbwicklungsspannung",
+          "formula": "V_{S1-CT} = V_{CT-S2} = \\frac{V_p}{2n}",
+          "explanation": "Jede Hälfte liefert die halbe Sekundärspannung."
+        },
+        {
+          "title": "Gesamt-Sekundärspannung",
+          "formula": "V_{S1-S2} = \\frac{V_p}{n}",
+          "explanation": "Gesamte AC-Sekundärspannung."
+        }
+      ],
+      "practicalExample": "CT mit Masse verbinden und Dioden an S1/S2 anschließen, um symmetrische positive und negative Gleichspannungen zu erzeugen."
+    }
+  },
+  "tvs_diode": {
+    "name": "TVS-Schutzdiode",
+    "summary": "Schnelle Transient-Voltage-Suppressor-Diode zum Klemmen von ESD- und Induktionsspitzen oberhalb VBR.",
+    "params": {
+      "clampVoltage": {
+        "label": "Durchbruchspannung"
+      },
+      "bidirectional": {
+        "label": "Bidirektional"
+      },
+      "rClamp": {
+        "label": "Dynamischer R_on"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "Leitet gefährliche Spannungsspitzen innerhalb von Nanosekunden sicher von empfindlicher Elektronik ab.",
+      "operatingPrinciple": "Unterhalb VBR hochohmig; oberhalb |V| > VBR bricht sie steil mit sehr kleinem dynamischem Widerstand Rdyn durch.",
+      "characteristics": [
+        "Ansprechzeit im Sub-Nanosekundenbereich",
+        "Bidirektional oder unidirektional",
+        "Hohe Impulsstromfestigkeit"
+      ],
+      "applications": [
+        "ESD- und Überspannungsschutz",
+        "USB- / CAN- / RS-485-Portschutz",
+        "Abschaltung induktiver Lasten"
+      ],
+      "advantagesAndLimitations": "Deutlich schneller und niederohmiger als Zener-Dioden bei Impulsen; überhitzt bei dauerhafter Überspannung.",
+      "equations": [
+        {
+          "title": "Klemmstrom",
+          "formula": "I_{\\text{clamp}} \\approx \\frac{|V| - V_{\\text{BR}}}{R_{\\text{dyn}}}",
+          "explanation": "Aktiv bei |V| > VBR."
+        }
+      ],
+      "practicalExample": "Schalte eine 12-V-TVS parallel zu einem 12-V-Bus, um 24-V-Spitzen nahe 12–13 V zu begrenzen."
+    }
+  },
+  "varistor": {
+    "name": "MOV-Varistor",
+    "summary": "Spannungsabhängiger Metalloxid-Varistor mit symmetrischer Potenzgesetz-Begrenzung.",
+    "params": {
+      "varistorVoltage": {
+        "label": "Varistorspannung"
+      },
+      "clampExponent": {
+        "label": "Nichtlinearität α"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "Absorbiert symmetrische Überspannungsstöße an AC-Netzleitungen oder DC-Eingängen.",
+      "operatingPrinciple": "Gesinterte Zinkoxidkörner verhalten sich wie Mikrovaristoren, deren Widerstand oberhalb der Varistorspannung Vv stark sinkt.",
+      "characteristics": [
+        "Symmetrische bidirektionale Klemmung",
+        "Hohe Stoßenergie-Aufnahme",
+        "Potenzgesetz I ∝ (|V|/Vv)^α"
+      ],
+      "applications": [
+        "Netz-Überspannungsschutz",
+        "Primärseitige Transformatorklemmung",
+        "Funkenlöschung an Motorkontakten"
+      ],
+      "advantagesAndLimitations": "Nimmt hohe Pulsenergien kostengünstig auf; altert nach wiederholten starken Überspannungen.",
+      "equations": [
+        {
+          "title": "MOV-Potenzgesetz",
+          "formula": "I = I_0 \\cdot \\left(\\frac{|V|}{V_v}\\right)^{\\alpha}",
+          "explanation": "Symmetrische Begrenzung oberhalb Vv."
+        }
+      ],
+      "practicalExample": "Schalte einen 18-V-MOV parallel zum ungeregelten Eingang, um Schaltspitzen zu dämpfen."
+    }
+  },
+  "polyfuse": {
+    "name": "Selbstrückstellende PTC-Sicherung",
+    "summary": "Polymere PTC-Sicherung (Polyfuse), die bei Überstrom hochohmig auslöst und nach Abkühlung zurücksetzt.",
+    "params": {
+      "holdCurrent": {
+        "label": "Haltestrom"
+      },
+      "tripCurrent": {
+        "label": "Auslösestrom"
+      },
+      "coldResistance": {
+        "label": "Kaltwiderstand"
+      },
+      "trippedResistance": {
+        "label": "Auslösewiderstand"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "Schützt Schaltungen selbstrückstellend gegen Überstrom ohne Sicherungswechsel.",
+      "operatingPrinciple": "Joulesche Wärme I²R dehnt die Polymermatrix oberhalb des Auslösestroms aus und unterbricht leitfähige Kohlenstoffpfade bis zum Abkühlen.",
+      "characteristics": [
+        "Automatisches Rücksetzen nach Fehlerbehebung",
+        "Definierter Halte- und Auslösestrom",
+        "Begrenzt Kurzschlussströme sicher"
+      ],
+      "applications": [
+        "USB-VBUS-Stromschutz",
+        "Akkupack-Kurzschlussschutz",
+        "Lautsprecher- und Motorschutz"
+      ],
+      "advantagesAndLimitations": "Wiederverwendbar ohne Bauteiletausch; etwas höherer Kaltwiderstand als Schmelzsicherungen.",
+      "equations": [
+        {
+          "title": "Thermische Auslöseenergie",
+          "formula": "E_{\\text{trip}} \\propto (I^2 - I_{\\text{hold}}^2) \\cdot t",
+          "explanation": "Schaltet oberhalb Itrip hochohmig."
+        }
+      ],
+      "practicalExample": "Setze eine 0,5-A-Polyfuse in Reihe zur 5-V-Schiene: Bei Kurzschluss löst sie aus und erholt sich nach Trennung."
+    }
+  },
+  "varactor_diode": {
+    "name": "Varaktordiode (Kapazitätsdiode)",
+    "summary": "Spannungsgesteuerte PN-Kapazitätsdiode für HF-Abstimmung und VCO-Oszillatoren.",
+    "params": {
+      "capacitanceZero": {
+        "label": "Nullvorspannung C0"
+      },
+      "junctionPotential": {
+        "label": "Diffusionsspannung Vj"
+      },
+      "gradingCoeff": {
+        "label": "Gradientenfaktor m"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "Wirkt in Sperrrichtung als spannungsgesteuerter Kondensator zur elektronischen Frequenzabstimmung.",
+      "operatingPrinciple": "Höhere Sperrspannung verbreitert die Raumladungszone und verringert die Sperrschichtkapazität Cj(VR) monoton.",
+      "characteristics": [
+        "Abstimmbare Kapazität C0 / (1 + VR/Vj)^m",
+        "Benötigt Sperr-Gleichvorspannung",
+        "Wirksam in Transient- und AC-Sweep"
+      ],
+      "applications": [
+        "Spannungsgesteuerte Oszillatoren (VCO)",
+        "PLL-HF-Tuner",
+        "Abstimmbare Bandpassfilter"
+      ],
+      "advantagesAndLimitations": "Verschleißfrei ohne Mechanik; große Wechselspannungen modulieren die Kapazität nichtlinear.",
+      "equations": [
+        {
+          "title": "Sperrschichtkapazität",
+          "formula": "C_j(V_R) = \\frac{C_0}{(1 + V_R / V_j)^m}",
+          "explanation": "Sinkt mit steigender Sperrspannung VR."
+        }
+      ],
+      "practicalExample": "Lege K 4 V positiver als A vor, um eine 30-pF-Varaktordiode in einem Schwingkreis auf ca. 11,6 pF abzustimmen."
+    }
+  },
+  "pjfet": {
+    "name": "P-Kanal-JFET",
+    "summary": "Selbstleitender P-Kanal-Sperrschicht-FET mit Maximalstrom bei Vgs = 0 V; sperrt bei positiver Gate-Source-Spannung.",
+    "params": {
+      "idss": {
+        "label": "IDSS"
+      },
+      "vp": {
+        "label": "Abschnürspannung |Vp|"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "Komplementärer hochohmiger Analogschalter, rauscharmer Vorverstärker oder Konstantstromquelle.",
+      "operatingPrinciple": "Der P-Kanal leitet bei Vgs = 0 V voll; positives Vgs (+1..+Vp über Source) schnürt den Kanal ab.",
+      "characteristics": [
+        "Selbstleitend bei Vgs = 0 V",
+        "Sehr hoher Eingangswiderstand (>10 MΩ)",
+        "Rauscharme Shockley-Kennlinie"
+      ],
+      "applications": [
+        "Komplementäre JFET-Puffer",
+        "Analoge Stummschalter",
+        "Konstantstromsenken am Minuspol"
+      ],
+      "advantagesAndLimitations": "Sehr geringes Funkelrauschen; Exemplarstreuung von Vp erfordert Source-Widerstand.",
+      "equations": [
+        {
+          "title": "Shockley-Gleichung",
+          "formula": "I_D = I_{\\text{DSS}} \\left(1 - \\frac{V_{\\text{GS}}}{V_P}\\right)^2",
+          "explanation": "Sperrt für Vgs ≥ +Vp."
+        }
+      ],
+      "practicalExample": "Verbinde Gate mit Source (Vgs = 0 V), um einen konstanten Strom IDSS durch die Last zu treiben."
+    }
+  },
+  "darlington_npn": {
+    "name": "NPN-Darlington-Transistor",
+    "summary": "Kaskadiertes Doppel-NPN-Leistungspaar (TIP120-Klasse) mit extrem hoher Verstärkung β ≈ 10.000 und Vbe ≈ 1,35 V.",
+    "params": {
+      "beta": {
+        "label": "Gesamtverstärkung β"
+      },
+      "vbeOn": {
+        "label": "Vbe-Schwellspannung"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "Steuert starke Relais, Lampen, Magnetspulen und Motoren direkt mit Mikroampere-Logikströmen.",
+      "operatingPrinciple": "Der Emitter des ersten Transistors speist die Basis des zweiten und multipliziert die Stromverstärkung (β ≈ β1·β2) bei doppelter Vbe.",
+      "characteristics": [
+        "Extrem hohe Stromverstärkung (~1.000–20.000)",
+        "Doppelte Basis-Emitter-Flussspannung (~1,35 V)",
+        "Höhere Sättigungsspannung Vce(sat) als Einzel-BJT"
+      ],
+      "applications": [
+        "Relais- und Magnettreiber",
+        "Lineare Leistungsstufen",
+        "Hochstrom-Motorschalter"
+      ],
+      "advantagesAndLimitations": "Minimaler Basisstrom nötig; langsameres Abschalten und höhere Restspannung als MOSFETs.",
+      "equations": [
+        {
+          "title": "Gesamtverstärkung",
+          "formula": "\\beta_{\\text{total}} = \\beta_1 \\cdot \\beta_2 + \\beta_1 + \\beta_2",
+          "explanation": "Zwei kaskadierte Basis-Emitter-Strecken."
+        }
+      ],
+      "practicalExample": "Nur 0,1 mA Basisstrom schalten über 1 A Kollektorstrom durch eine Last."
+    }
+  },
+  "phototransistor": {
+    "name": "Fototransistor (NPN)",
+    "summary": "Lichtempfindlicher NPN-Bipolartransistor, dessen Kollektorstrom proportional zur Beleuchtungsstärke (Lux) steigt.",
+    "params": {
+      "lux": {
+        "label": "Beleuchtungsstärke"
+      },
+      "sensitivity": {
+        "label": "Lichtempfindlichkeit"
+      },
+      "beta": {
+        "label": "Elektrisches β"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "Wandelt Umgebungslicht oder IR-Signale direkt in verstärkten Kollektor-Emitter-Strom um.",
+      "operatingPrinciple": "Photonen erzeugen in der Kollektor-Basis-Sperrschicht einen Basis-Fotostrom, der durch die Transistorverstärkung β verstärkt wird.",
+      "characteristics": [
+        "Deutlich empfindlicher als eine einfache Fotodiode",
+        "Basisanschluss optional (offen oder zur Vorspannung)"
+      ],
+      "applications": [
+        "Lichtschranken & Drehzahlgeber",
+        "IR-Empfänger",
+        "Dämmerungsschalter"
+      ],
+      "advantagesAndLimitations": "Hohe Empfindlichkeit ohne externen OPV; langsamer als PIN-Fotodioden.",
+      "equations": [
+        {
+          "title": "Fotostrom-Ausgang",
+          "formula": "I_C \\approx S \\cdot E_v + \\beta \\cdot I_B",
+          "explanation": "Kollektorstrom wächst linear mit Lux Ev."
+        }
+      ],
+      "practicalExample": "Kollektor über 1 kΩ an +5 V, Emitter an GND und Beleuchtungsstärke zwischen 0 und 1000 lx variieren."
+    }
+  },
+  "solar_cell": {
+    "name": "Solarzelle (Photovoltaik)",
+    "summary": "Beleuchtete Solarzelle als lichtgesteuerte Stromquelle parallel zu einer PN-Diode.",
+    "params": {
+      "voc": {
+        "label": "Leerlaufspannung Voc"
+      },
+      "isc": {
+        "label": "Kurzschlussstrom Isc"
+      },
+      "irradiance": {
+        "label": "Bestrahlungsstärke"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "Wandelt Lichtenergie direkt in elektrische Gleichspannung und Strom mit realistischer Solar-Kennlinie.",
+      "operatingPrinciple": "Sonnenlicht erzeugt den Fotostrom Iph = Isc × Bestrahlung; eine interne Parallel-Diode begrenzt die Leerlaufspannung auf Voc.",
+      "characteristics": [
+        "Realistische nichtlineare I-U-Kennlinie von Isc bis Voc",
+        "Bildet Leerlauf, MPP und Kurzschluss korrekt ab"
+      ],
+      "applications": [
+        "Solar-Akku-Lader",
+        "MPPT-Regler-Tests",
+        "Autarke Sensor-Stromversorgung"
+      ],
+      "advantagesAndLimitations": "Kostenlose Primärenergie; Spannung bricht oberhalb des Maximum Power Point stark ein.",
+      "equations": [
+        {
+          "title": "Solarzellen-Gleichung",
+          "formula": "I = I_{\\text{ph}} - I_s \\left(e^{V / (n V_T)} - 1\\right)",
+          "explanation": "Norton-Stromquelle parallel zur PN-Diode."
+        }
+      ],
+      "practicalExample": "Variiere einen Lastwiderstand an einer 5-V-/200-mA-Solarzelle, um das Leistungsmaximum um ~35 Ω zu finden."
+    }
+  },
+  "vcvs": {
+    "name": "VCVS (Spannungsgest. U-Quelle)",
+    "summary": "Vierpoliges SPICE-E-Element zur idealen Spannungsverstärkung: Vout = gain · (V+IN - V-IN).",
+    "params": {
+      "gain": {
+        "label": "Spannungsverstärkung (E)"
+      },
+      "rOut": {
+        "label": "Ausgangswiderstand"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "Modelliert ideale lineare Spannungsverstärkung, Trennverstärker und OPV-/Übertrager-Makromodelle.",
+      "operatingPrinciple": "Misst die Eingangsdifferenzspannung (V+IN - V-IN) stromlos und erzwingt V+OUT - V-OUT = gain · Vin.",
+      "characteristics": [
+        "Exakte MNA-Zweiggleichung in DC, AC & Transient",
+        "Bidirektionaler SPICE-'E'-Export/Import"
+      ],
+      "applications": [
+        "Ideale Verstärkerstufen",
+        "Differenz-zu-Single-Ended-Wandler",
+        "Lineare Regelkreise"
+      ],
+      "advantagesAndLimitations": "Unbegrenzte Ausgangsamplitude ohne externe Begrenzung.",
+      "equations": [
+        {
+          "title": "VCVS-Übertragung",
+          "formula": "V_{\\text{out}} = A_v \\cdot (V_{+IN} - V_{-IN})",
+          "explanation": "Lineare spannungsgesteuerte Spannungsquelle."
+        }
+      ],
+      "practicalExample": "Lege 2 V an +IN/-IN mit Gain = 3 an, um exakt 6 V an +OUT/-OUT zu erhalten."
+    }
+  },
+  "vccs": {
+    "name": "VCCS (Spannungsgest. I-Quelle)",
+    "summary": "Vierpoliges SPICE-G-Element (Steilheitsquelle): Iout = gm · (V+IN - V-IN).",
+    "params": {
+      "transconductance": {
+        "label": "Steilheit (gm)"
+      },
+      "rOut": {
+        "label": "Parallel-Ausgangs-R"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "Modelliert Transkonduktanzverstärker (OTA), Gyratoren und Kleinsignal-Transistorstufen.",
+      "operatingPrinciple": "Speist einen Ausgangsstrom Iout = gm · (V+IN - V-IN) über +OUT nach -OUT ein.",
+      "characteristics": [
+        "Reine Leitwertmatrix in DC, AC & Transient",
+        "Bidirektionaler SPICE-'G'-Export/Import"
+      ],
+      "applications": [
+        "Aktive OTA-Filter",
+        "Spannungs-Strom-Wandler",
+        "Kleinsignal-FET/BJT-Modelle"
+      ],
+      "advantagesAndLimitations": "Benötigt geschlossenen Lastpfad zwischen +OUT und -OUT.",
+      "equations": [
+        {
+          "title": "Steilheitsgesetz",
+          "formula": "I_{\\text{out}} = g_m \\cdot (V_{+IN} - V_{-IN})",
+          "explanation": "Ausgangsstrom proportional zur Eingangsspannung."
+        }
+      ],
+      "practicalExample": "Mit gm = 10 mS und +2 V Eingang ergibt sich an 1 kΩ Last genau V = (0,01 × 2) × 1000 = 20 V."
+    }
+  },
+  "ccvs": {
+    "name": "CCVS (Stromgest. U-Quelle)",
+    "summary": "Vierpoliges SPICE-H-Element (Transimpedanzquelle): Vout = Rm · Isense.",
+    "params": {
+      "transresistance": {
+        "label": "Transimpedanz (Rm)"
+      },
+      "rSense": {
+        "label": "Messwiderstand"
+      },
+      "rOut": {
+        "label": "Ausgangswiderstand"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "Wandelt einen gemessenen Eingangsstrom in eine proportionale Ausgangsspannung um.",
+      "operatingPrinciple": "Misst den Strom von +IS nach -IS und treibt V+OUT - V-OUT = Rm · Isense.",
+      "characteristics": [
+        "Exakte Strommess- und Ausgangszweiggleichungen",
+        "Bidirektionaler SPICE-'H'-Export/Import"
+      ],
+      "applications": [
+        "Transimpedanzverstärker",
+        "Isolierte Strommonitore",
+        "H-Parameter-Zweitor-Modelle"
+      ],
+      "advantagesAndLimitations": "Messzweig muss einen geschlossenen Strompfad bilden.",
+      "equations": [
+        {
+          "title": "Transimpedanzgesetz",
+          "formula": "V_{\\text{out}} = R_m \\cdot I_{\\text{sense}}",
+          "explanation": "Rm hat die Einheit Volt pro Ampere (Ω)."
+        }
+      ],
+      "practicalExample": "Leite 5 mA durch +IS→-IS mit Rm = 1 kΩ, um 5,0 V an +OUT/-OUT zu erzeugen."
+    }
+  },
+  "cccs": {
+    "name": "CCCS (Stromgest. I-Quelle)",
+    "summary": "Vierpoliges SPICE-F-Element (Stromverstärker): Iout = gain · Isense.",
+    "params": {
+      "gain": {
+        "label": "Stromverstärkung (β)"
+      },
+      "rSense": {
+        "label": "Messwiderstand"
+      },
+      "rOut": {
+        "label": "Parallel-Ausgangs-R"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "Modelliert Stromspiegel, Current Conveyors und ideale bipolare Stromverstärkung.",
+      "operatingPrinciple": "Erfasst den Eingangsstrom Isense in +IS und spiegelt/verstärkt gain · Isense zwischen +OUT und -OUT.",
+      "characteristics": [
+        "Niederohmiger Stromeingang",
+        "Bidirektionaler SPICE-'F'-Export/Import"
+      ],
+      "applications": [
+        "Stromspiegel und -multiplizierer",
+        "Idealisierte BJT-Stufen",
+        "Norton-Rückkopplungsnetze"
+      ],
+      "advantagesAndLimitations": "Last zwischen +OUT und -OUT muss Rückstrompfad bieten.",
+      "equations": [
+        {
+          "title": "Stromübertragung",
+          "formula": "I_{\\text{out}} = \\beta \\cdot I_{\\text{sense}}",
+          "explanation": "Lineare Stromverstärkung."
+        }
+      ],
+      "practicalExample": "Sende 1 mA durch +IS→-IS mit β = 10, um 10 mA durch einen Ausgangs-Lastwiderstand zu treiben."
+    }
+  },
+  "vreg_7905": {
+    "name": "Negativregler (7905)",
+    "summary": "Fester negativer Linear-Spannungsregler (LM79xx) für eine stabile negative Ausgangsspannung gegen Masse.",
+    "params": {
+      "vOut": {
+        "label": "Geregelte |-V|"
+      },
+      "dropout": {
+        "label": "Dropout-Spannung"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "Erzeugt eine geregelte negative Spannung (-5 V, -12 V) aus einer negativeren ungeregelten Eingangsspannung.",
+      "operatingPrinciple": "Regelt Vout - Vgnd = -|Vreg|, sobald Vin mindestens um (|Vreg| + Vdropout) unter GND liegt.",
+      "characteristics": [
+        "Komplement zu LM78xx für ±-Versorgungen",
+        "Geringe Restwelligkeit & Kurzschlussschutz"
+      ],
+      "applications": [
+        "Symmetrische ±5 V / ±12 V OPV-Netzteile",
+        "Audio-Vorverstärker",
+        "Mittelanzapfungs-Brückennetzteile"
+      ],
+      "advantagesAndLimitations": "Benötigt Vin ≤ -(Vout + Vdropout); Beachte andere TO-220-Pinbelegung gegenüber 7805.",
+      "equations": [
+        {
+          "title": "Negative Ausgangsspannung",
+          "formula": "V_{\\text{out}} = -V_{\\text{reg}} \\quad (V_{\\text{in}} \\le -V_{\\text{reg}} - V_{\\text{do}})",
+          "explanation": "Verlustleistung P = (|Vin| - |Vout|)·I."
+        }
+      ],
+      "practicalExample": "Lege -9 V an IN und 0 V an GND, um stabile -5,0 V am Ausgang bereitzustellen."
+    }
+  },
+  "tl431": {
+    "name": "TL431-Shunt-Referenz",
+    "summary": "Programmierbare Präzisions-Shunt-Referenz (2,5 V–36 V) mit 2,495-V-Bandabstandsreferenz.",
+    "params": {
+      "vRef": {
+        "label": "Referenz Vref"
+      },
+      "rClamp": {
+        "label": "Dynamische Impedanz"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "Einstellbare Präzisions-Zener-Referenz für Schaltnetzteil-Regelschleifen und 2,5-V+-Stabilisatoren.",
+      "operatingPrinciple": "Ein interner 2,495-V-Fehlerverstärker steuert eine Shunt-Senke zwischen Kathode (K) und Anode (A).",
+      "characteristics": [
+        "Steiler Knick bei 2,495 V",
+        "Per Spannungsteiler bis 36 V einstellbar",
+        "1–100 mA Shunt-Strombereich"
+      ],
+      "applications": [
+        "Präzisions-Shuntregler",
+        "Optokoppler-SMPS-Rückkopplung",
+        "Überspannungs-Überwachung"
+      ],
+      "advantagesAndLimitations": "Deutlich geringere Temperaturdrift und schärferer Knick als Zenerdioden; benötigt Vorwiderstand.",
+      "equations": [
+        {
+          "title": "Programmierbare Spannung",
+          "formula": "V_{KA} \\approx V_{\\text{ref}} \\left(1 + \\frac{R_1}{R_2}\\right)",
+          "explanation": "REF direkt mit K verbinden für 2,495 V."
+        }
+      ],
+      "practicalExample": "Verbinde REF mit K und ziehe K über 1 kΩ auf +9 V, um ~2,50 V präzise zu stabilisieren."
+    }
+  },
+  "ina_amp": {
+    "name": "Instrumentenverstärker (INA128)",
+    "summary": "Präzisions-Differenz-Instrumentenverstärker (3-OPV) mit Einzelwiderstands-Verstärkung RG = 50 kΩ / (G - 1).",
+    "params": {
+      "gain": {
+        "label": "Ersatz-Gain (RG offen)"
+      },
+      "rGainScale": {
+        "label": "Skalierungskonstante"
+      },
+      "vSatPos": {
+        "label": "Standard V+ Schiene"
+      },
+      "vSatNeg": {
+        "label": "Standard V- Schiene"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "Verstärkt kleinste Millivolt-Differenzsignale (Dehnmessstreifen, Messbrücken, Shunts) mit hoher Gleichtaktunterdrückung.",
+      "operatingPrinciple": "Ermittelt G = 1 + 50 kΩ/RG aus einem Widerstand zwischen RG1 und RG2 und gibt Vout = Vref + G·(V+IN - V-IN) aus.",
+      "characteristics": [
+        "Sehr hoher Differenzeingangswiderstand (>1 GΩ)",
+        "Verstärkung 1–10.000× mit nur einem Widerstand",
+        "Pegelverschiebung über REF-Pin"
+      ],
+      "applications": [
+        "Wheatstone-Brücken-Wägezellen",
+        "High-Side-Shunt-Strommessung",
+        "EKG- & Biosignal-Frontends"
+      ],
+      "advantagesAndLimitations": "Hohe CMRR ohne abgeglichene externe Brückenwiderstände.",
+      "equations": [
+        {
+          "title": "Verstärkung & Ausgang",
+          "formula": "G = 1 + \\frac{50\\,\\text{k}\\Omega}{R_G}, \\quad V_{\\text{out}} = V_{\\text{REF}} + G(V_{+IN} - V_{-IN})",
+          "explanation": "Verstärkung durch RG zwischen RG1 und RG2."
+        }
+      ],
+      "practicalExample": "Schalte 1 kΩ zwischen RG1 und RG2 für G = 51×, REF an GND und verstärke 20 mV auf 1,02 V."
+    }
+  },
+  "dip_switch_4": {
+    "name": "4-fach DIP-Schalter",
+    "summary": "Vier unabhängige Schiebeschalter im 8-Pin-DIP-Gehäuse für Konfigurations- und Adressbits.",
+    "params": {
+      "sw1": {
+        "label": "Schalter 1 geschlossen"
+      },
+      "sw2": {
+        "label": "Schalter 2 geschlossen"
+      },
+      "sw3": {
+        "label": "Schalter 3 geschlossen"
+      },
+      "sw4": {
+        "label": "Schalter 4 geschlossen"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "Setzt mehrbitige Hardware-Adressen, Modus-Jumper oder parallele Digitaleingänge auf kleinstem Raum.",
+      "operatingPrinciple": "Jeder Kanal (1A-1B bis 4A-4B) schließt mit ~10 mΩ oder öffnet hochohmig (>100 MΩ).",
+      "characteristics": [
+        "4 unabhängige SPST-Kanäle",
+        "Steckbrettkompatibles 0,3\"-DIP-Raster",
+        "Einzeln umschaltbar"
+      ],
+      "applications": [
+        "I²C- / SPI-Adresswahl",
+        "4-Bit-Binäreingabe für DAC/Decoder",
+        "Widerstandsbänke"
+      ],
+      "advantagesAndLimitations": "Kompakte manuelle Einstellung; langsamer als Halbleiter-Multiplexer.",
+      "equations": [
+        {
+          "title": "Kanalleitwert",
+          "formula": "R_{\\text{on}} \\approx 10\\,\\text{m}\\Omega, \\quad R_{\\text{off}} \\approx 100\\,\\text{M}\\Omega",
+          "explanation": "Unabhängig für Schalter 1..4."
+        }
+      ],
+      "practicalExample": "Pins 1A..4A an +5 V und 1B..4B an Pull-Down-Widerstände anschließen, um 4-Bit-Werte einzustellen."
+    }
+  },
+  "rotary_switch": {
+    "name": "Drehschalter (1P4T)",
+    "summary": "Einpoliger 4-Stellungs-Drehschalter, der COM exklusiv auf Position 1, 2, 3 oder 4 legt.",
+    "params": {
+      "position": {
+        "label": "Schalterstellung"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "Wählt mit einem Drehknopf einen von vier Schaltungszweigen, Verstärkungswiderständen oder Abgriffen.",
+      "operatingPrinciple": "Der Schleifer verbindet COM exklusiv mit dem gewählten Ausgang (P1–P4) bei ~10 mΩ Kontaktwiderstand.",
+      "characteristics": [
+        "Unterbrechend umschaltender 4-fach-Wahlschalter",
+        "Schnelles Weiterschalten direkt in der Werkzeugleiste"
+      ],
+      "applications": [
+        "Messbereichswähler",
+        "Mehrstufige Frequenzwahlschalter",
+        "Stufen-Abschwächer"
+      ],
+      "advantagesAndLimitations": "Verhindert versehentliche Kurzschlüsse zwischen mehreren Zweigen.",
+      "equations": [
+        {
+          "title": "Schaltlogik",
+          "formula": "\\text{COM} \\leftrightarrow P_k \\quad (k \\in \\{1,2,3,4\\})",
+          "explanation": "Nicht gewählte Ausgänge bleiben hochohmig."
+        }
+      ],
+      "practicalExample": "Schließe 4 verschiedene Kondensatoren an P1..P4 eines RC-Oszillators an, um 4 Frequenzbereiche umzuschalten."
+    }
+  },
+  "rgb_led": {
+    "name": "RGB-LED (gem. Kathode)",
+    "summary": "Dreifarbige Rot/Grün/Blau-LED mit gemeinsamer Kathode und Echtzeit-Farbmischung.",
+    "params": {
+      "vfRed": {
+        "label": "Rot Vf"
+      },
+      "vfGreen": {
+        "label": "Grün Vf"
+      },
+      "vfBlue": {
+        "label": "Blau Vf"
+      },
+      "ratedCurrent": {
+        "label": "Kanalstrom max"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "Mischt unabhängige rote, grüne und blaue Leuchtdioden an einer gemeinsamen Kathode zu Vollfarb-Licht.",
+      "operatingPrinciple": "Drei Halbleiter-LEDs teilen sich Kathode K-; jede Grundfarbe leuchtet entsprechend ihrem Anodenstrom.",
+      "characteristics": [
+        "Echte additive R+G+B-Farbmischung in allen Ansichten",
+        "Realistische Flussspannungen (Rot ~2,0 V, Grün/Blau ~3,0–3,2 V)"
+      ],
+      "applications": [
+        "PWM-RGB-Beleuchtung",
+        "Mehrfarbige Statusanzeigen",
+        "Optische Farbmischversuche"
+      ],
+      "advantagesAndLimitations": "Jede Anode braucht einen eigenen Vorwiderstand, damit Rot nicht Grün/Blau auf 2 V klemmt.",
+      "equations": [
+        {
+          "title": "Additive Mischung",
+          "formula": "I_R,\\,I_G,\\,I_B = \\frac{V_s - V_{f,c}}{R_c}",
+          "explanation": "Getrennte Vorwiderstände pro Anode nutzen."
+        }
+      ],
+      "practicalExample": "R+, G+, B+ über je 330 Ω ansteuern und K- auf Masse legen."
+    }
+  },
+  "ssr_relay": {
+    "name": "Halbleiterrelais (SSR)",
+    "summary": "Optisch isoliertes, prellfreies Solid-State-Relais zum geräuschlosen Schalten von AC- oder DC-Lasten.",
+    "params": {
+      "triggerVoltage": {
+        "label": "Einschaltspannung"
+      },
+      "onResistance": {
+        "label": "Durchlasswiderstand"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "Trennt Steuerelektronik galvanisch von Hochleistungs- oder Netzlasten ohne mechanischen Verschleiß.",
+      "operatingPrinciple": "Erreicht V(+CTRL)-V(-CTRL) die Triggerschwelle Vtrig, schaltet ein interner Optokoppler die Laststrecke LOAD1–LOAD2 niederohmig durch.",
+      "characteristics": [
+        "Geräuschloses und prellfreies Schalten",
+        "Galvanische Trennung zwischen Eingang und Last",
+        "Bidirektionaler Lastschalter"
+      ],
+      "applications": [
+        "Heizungs- und Lampensteuerung",
+        "SPS- und Mikrocontroller-Ausgänge",
+        "Verschleißfreie Leistungsschalter"
+      ],
+      "advantagesAndLimitations": "Kein Kontaktabbrand; geringer Durchlassspannungsabfall im Vergleich zu mechanischen Kontakten.",
+      "equations": [
+        {
+          "title": "Schaltschwelle",
+          "formula": "R_{\\text{load}} = R_{\\text{on}} \\quad (V_{\\text{ctrl}} \\ge V_{\\text{trig}})",
+          "explanation": "Im Sperrzustand hochohmig (>100 MΩ)."
+        }
+      ],
+      "practicalExample": "Lege 5 V an +CTRL/-CTRL an, um eine 12-V-Lampe zwischen LOAD1 und LOAD2 einzuschalten."
+    }
+  },
+  "schmitt_inverter": {
+    "name": "Schmitt-Trigger-Inverter (74HC14)",
+    "summary": "Hysteresebehafteter Logik-Inverter (74HC14), der verrauschte oder langsame Signale in saubere Rechteckflanken wandelt.",
+    "params": {
+      "vHigh": {
+        "label": "Versorgung Vdd"
+      },
+      "vtPos": {
+        "label": "Steigende Schwelle Vt+"
+      },
+      "vtNeg": {
+        "label": "Fallende Schwelle Vt-"
+      }
+    },
+    "educationalInfo": {
+      "purpose": "Entprellt Taster, formt langsame Sensorsignale und bildet einfache Einkomponenten-RC-Oszillatoren.",
+      "operatingPrinciple": "Ausgang Y schaltet erst auf LOW, wenn A über Vt+ steigt, und erst zurück auf HIGH, wenn A unter Vt- fällt (Hysterese Vt+ - Vt-).",
+      "characteristics": [
+        "Getrennte obere und untere Schaltschwellen",
+        "Stabiles Hysteresegedächtnis über Zeitschritte",
+        "Oszillator mit nur einem R und einem C"
+      ],
+      "applications": [
+        "RC-Relaxationsoszillatoren",
+        "Tasterentprellung",
+        "Sinus-zu-Rechteck-Umformung"
+      ],
+      "advantagesAndLimitations": "Unempfindlich gegen Rauschen nahe der Schwelle; Schaltschwellen hängen von Vdd ab.",
+      "equations": [
+        {
+          "title": "Hysteresefenster",
+          "formula": "V_{\\text{hys}} = V_{T+} - V_{T-}",
+          "explanation": "Y = 0 V oberhalb Vt+, Y = Vdd unterhalb Vt-."
+        }
+      ],
+      "practicalExample": "Schalte 10 kΩ von Y zurück nach A und 10 µF von A gegen GND für einen stabilen Rechteckoszillator."
     }
   }
 }

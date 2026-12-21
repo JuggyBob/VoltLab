@@ -1,18 +1,25 @@
 package com.example.ui.components
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -52,6 +59,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.i18n.LocalLocalizedCatalog
 import com.example.i18n.LocalStrings
@@ -155,43 +163,60 @@ fun QuickValueEditDialog(
       }
     },
   ) {
-    Row(
-      modifier = Modifier.fillMaxWidth(),
-      verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(8.dp),
+    Column(
+      modifier = Modifier.fillMaxWidth().imePadding(),
+      verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-      OutlinedTextField(
-        value = numberText,
-        onValueChange = { numberText = it },
-        label = { Text(strings["quick_numeric_value"]) },
-        singleLine = true,
-        isError = !isValid,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-        shape = RoundedCornerShape(10.dp),
-        modifier = Modifier.weight(1f).testTag("quick_value_number_input"),
+      Text(
+        text = strings["quick_numeric_value"],
+        style = MaterialTheme.typography.labelMedium,
+        color = tokens.textSecondary,
       )
-      Surface(
-        shape = RoundedCornerShape(10.dp),
-        color = tokens.accentSoftFill,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
-        modifier = Modifier.heightIn(min = 52.dp),
+      Row(
+        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
       ) {
-        Row(
-          modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
-          verticalAlignment = Alignment.CenterVertically,
+        OutlinedTextField(
+          value = numberText,
+          onValueChange = { numberText = it },
+          placeholder = { Text("0") },
+          singleLine = true,
+          isError = !isValid,
+          keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+          shape = RoundedCornerShape(10.dp),
+          modifier = Modifier.weight(1f).testTag("quick_value_number_input"),
+        )
+        Surface(
+          shape = RoundedCornerShape(10.dp),
+          color = tokens.accentSoftFill,
+          border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
+          modifier = Modifier.fillMaxHeight().widthIn(min = 56.dp),
         ) {
-          Text(
-            text = selectedUnit.label,
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.primary,
-          )
+          Box(
+            modifier = Modifier.padding(horizontal = 14.dp),
+            contentAlignment = Alignment.Center,
+          ) {
+            Text(
+              text = selectedUnit.label,
+              style = MaterialTheme.typography.titleMedium,
+              color = MaterialTheme.colorScheme.primary,
+              maxLines = 1,
+              softWrap = false,
+            )
+          }
         }
       }
     }
 
-    if (validation != null && !validation.isValid && validation.errorMessage != null) {
+    val haptic = rememberVoltLabHaptic()
+    AnimatedVisibility(
+      visible = validation != null && !validation.isValid && validation.errorMessage != null,
+      enter = VoltLabMotion.expandEnter(tokens.animationsEnabled, 140),
+      exit = VoltLabMotion.shrinkExit(tokens.animationsEnabled, 110),
+    ) {
       Text(
-        text = validation.errorMessage,
+        text = validation?.errorMessage.orEmpty(),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.error,
       )
@@ -204,7 +229,10 @@ fun QuickValueEditDialog(
           VoltLabFilterChip(
             selected = selectedUnitIndex == idx,
             label = unitChoice.label,
-            onClick = { selectedUnitIndex = idx },
+            onClick = {
+              haptic.tick()
+              selectedUnitIndex = idx
+            },
             modifier = Modifier.weight(1f).testTag("quick_unit_${unitChoice.label}"),
           )
         }
@@ -223,6 +251,7 @@ fun QuickValueEditDialog(
             selected = combinedRaw == preset.rawValue,
             label = preset.label,
             onClick = {
+              haptic.tick()
               val parsed = UnitFormatter.parseSI(preset.rawValue)
               if (parsed != null && parsed.isFinite()) {
                 val split = EngineeringValueHelper.splitValueAndUnit(parsed, spec.unitChoices)
@@ -241,15 +270,21 @@ fun QuickValueEditDialog(
       val curOhms = combinedRaw?.let { UnitFormatter.parseSI(it) }?.takeIf { it.isFinite() && it > 0.0 } ?: currentRaw.coerceAtLeast(1.0)
       val e12 = remember(curOhms) { ElectronicsToolkitEngine.nearestStandardValue(curOhms, ESeries.E12) }
       val e24 = remember(curOhms) { ElectronicsToolkitEngine.nearestStandardValue(curOhms, ESeries.E24) }
+      val e12Delta = ((e12.nearestValue - curOhms) / curOhms.coerceAtLeast(1e-9)) * 100.0
+      val e24Delta = ((e24.nearestValue - curOhms) / curOhms.coerceAtLeast(1e-9)) * 100.0
       Text(strings["tk_e_series_helper"], style = MaterialTheme.typography.labelLarge, color = tokens.textSecondary)
       Row(
         modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
       ) {
         listOf(
-          "E12: ${UnitFormatter.formatSI(e12.nearestValue, "Ω", 1)}" to e12.nearestValue,
-          "E24: ${UnitFormatter.formatSI(e24.nearestValue, "Ω", 1)}" to e24.nearestValue,
-        ).distinctBy { it.first }.forEach { (lbl, ohms) ->
+          Triple("E12", e12.nearestValue, e12Delta),
+          Triple("E24", e24.nearestValue, e24Delta),
+        ).distinctBy { UnitFormatter.formatSI(it.second, "Ω", 1) }.forEach { (seriesLbl, ohms, delta) ->
+          val deltaSuffix =
+            if (kotlin.math.abs(delta) < 0.5) ""
+            else String.format(Locale.US, " (%s%.1f%%)", if (delta >= 0) "+" else "", delta)
+          val lbl = "$seriesLbl: ${UnitFormatter.formatSI(ohms, "Ω", 1)}$deltaSuffix"
           VoltLabFilterChip(
             selected = kotlin.math.abs(curOhms - ohms) / ohms.coerceAtLeast(1.0) < 0.005,
             label = lbl,
@@ -365,7 +400,7 @@ fun ComponentContextMenuDialog(
             ) {
               Icon(Icons.Rounded.Cable, contentDescription = null, modifier = Modifier.size(14.dp))
               Spacer(Modifier.width(4.dp))
-              Text(pin.name, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+              Text(pin.name, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
           }
         }
@@ -409,7 +444,7 @@ private fun MenuActionButton(
     shape = RoundedCornerShape(9.dp),
     color = bg,
     border = BorderStroke(1.dp, border),
-    modifier = modifier.heightIn(min = 44.dp),
+    modifier = modifier.heightIn(min = 48.dp),
   ) {
     Row(
       modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
@@ -418,7 +453,7 @@ private fun MenuActionButton(
     ) {
       Icon(icon, contentDescription = label, tint = fg, modifier = Modifier.size(16.dp))
       Spacer(Modifier.width(5.dp))
-      Text(label, style = MaterialTheme.typography.labelLarge, color = fg, maxLines = 1)
+      Text(label, style = MaterialTheme.typography.labelLarge, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
   }
 }

@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -25,7 +27,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarOutline
@@ -46,22 +51,27 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.material3.OutlinedTextField
 import com.example.catalog.ComponentCatalog
+import com.example.data.SavedSubcircuitRecord
 import com.example.i18n.LocalLocalizedCatalog
 import com.example.i18n.LocalStrings
 import com.example.model.ComponentCategory
 import com.example.model.ComponentDefinition
 import com.example.model.CustomComponentDefinition
 import com.example.model.EditorPreferences
+import com.example.model.HierarchicalSubcircuitDef
 import com.example.model.PlacedComponent
 import com.example.model.SimulationFidelity
 import com.example.model.VisualizationMode
+import com.example.subcircuit.SubcircuitClipboard
 import com.example.ui.components.ComponentInfoSheet
 import com.example.ui.components.CustomComponentBuilderDialog
 import com.example.ui.components.VoltLabDialog
@@ -84,9 +94,14 @@ fun LibraryScreen(
   visualizationMode: VisualizationMode,
   modifier: Modifier = Modifier,
   preferences: EditorPreferences = EditorPreferences(),
+  savedSubcircuits: List<SavedSubcircuitRecord> = emptyList(),
   onToggleFavorite: (String) -> Unit = {},
   onSaveCustomComponent: (CustomComponentDefinition) -> Unit = {},
   onDeleteCustomComponent: (String) -> Unit = {},
+  onToggleSubcircuitFavorite: (String, Boolean) -> Unit = { _, _ -> },
+  onUpdateSubcircuitMetadata: (id: String, name: String, category: String, tags: List<String>, description: String) -> Unit = { _, _, _, _, _ -> },
+  onDeleteSubcircuit: (String) -> Unit = {},
+  onCopySubcircuitToClipboard: (HierarchicalSubcircuitDef) -> Unit = { SubcircuitClipboard.copy(it) },
 ) {
   val tokens = VoltLabThemeTokens.current
   val strings = LocalStrings.current
@@ -95,10 +110,14 @@ fun LibraryScreen(
   var selectedCategory by rememberSaveable { mutableStateOf<ComponentCategory?>(null) }
   var showFavoritesOnly by rememberSaveable { mutableStateOf(false) }
   var showCustomOnly by rememberSaveable { mutableStateOf(false) }
+  var showSubcircuitsOnly by rememberSaveable { mutableStateOf(false) }
   var showCustomBuilder by rememberSaveable { mutableStateOf(false) }
   var previewMode by rememberSaveable { mutableStateOf(visualizationMode) }
   var inspectedTypeId by rememberSaveable { mutableStateOf<String?>(null) }
   var pendingDeleteCustomId by rememberSaveable { mutableStateOf<String?>(null) }
+  var pendingDeleteSubId by rememberSaveable { mutableStateOf<String?>(null) }
+  var editingSubId by rememberSaveable { mutableStateOf<String?>(null) }
+  var copiedSubToastId by rememberSaveable { mutableStateOf<String?>(null) }
   val inspectedDef = remember(inspectedTypeId) { inspectedTypeId?.let { ComponentCatalog.find(it) } }
 
   val items =
@@ -121,6 +140,20 @@ fun LibraryScreen(
       }
     }
 
+  val filteredSubcircuits =
+    remember(savedSubcircuits, query, strings) {
+      val loc = strings.language.locale
+      val q = query.trim().lowercase(loc)
+      if (q.isEmpty()) savedSubcircuits
+      else savedSubcircuits.filter { s ->
+        s.name.lowercase(loc).contains(q) ||
+          s.shortPrefix.lowercase(loc).contains(q) ||
+          s.category.lowercase(loc).contains(q) ||
+          s.description.lowercase(loc).contains(q) ||
+          s.tags.any { it.lowercase(loc).contains(q) }
+      }
+    }
+
   Column(
     modifier = modifier.fillMaxSize().padding(horizontal = 16.dp),
     verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -138,7 +171,13 @@ fun LibraryScreen(
         ) {
           Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
           Spacer(Modifier.width(4.dp))
-          Text(strings["palette_custom_chip"].substringBefore(" ("), style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false)
+          Text(
+            text = strings["palette_custom_chip"].substringBefore(" ("),
+            style = MaterialTheme.typography.labelMedium,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+          )
         }
       },
     )
@@ -162,23 +201,36 @@ fun LibraryScreen(
       horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
       VoltLabFilterChip(
-        selected = selectedCategory == null && !showFavoritesOnly && !showCustomOnly,
+        selected = selectedCategory == null && !showFavoritesOnly && !showCustomOnly && !showSubcircuitsOnly,
         label = strings.format("common_all_count", ComponentCatalog.all.size),
         onClick = {
           selectedCategory = null
           showFavoritesOnly = false
           showCustomOnly = false
+          showSubcircuitsOnly = false
         },
       )
       VoltLabFilterChip(
-        selected = showFavoritesOnly && !showCustomOnly,
+        selected = showFavoritesOnly && !showCustomOnly && !showSubcircuitsOnly,
         label = strings.format("palette_favorites_chip", preferences.favoriteComponentIds.size),
         leadingColor = WarningAmberColor,
         onClick = {
           showFavoritesOnly = !showFavoritesOnly
           showCustomOnly = false
+          showSubcircuitsOnly = false
         },
         modifier = Modifier.testTag("library_favorites_chip"),
+      )
+      VoltLabFilterChip(
+        selected = showSubcircuitsOnly,
+        label = strings.format("sublib_tab_label", savedSubcircuits.size),
+        leadingColor = MaterialTheme.colorScheme.primary,
+        onClick = {
+          showSubcircuitsOnly = !showSubcircuitsOnly
+          showCustomOnly = false
+          showFavoritesOnly = false
+        },
+        modifier = Modifier.testTag("library_subcircuits_chip"),
       )
       VoltLabFilterChip(
         selected = showCustomOnly,
@@ -186,16 +238,18 @@ fun LibraryScreen(
         onClick = {
           showCustomOnly = !showCustomOnly
           showFavoritesOnly = false
+          showSubcircuitsOnly = false
         },
         modifier = Modifier.testTag("library_custom_chip"),
       )
       ComponentCategory.entries.forEach { cat ->
         VoltLabFilterChip(
-          selected = selectedCategory == cat && !showCustomOnly,
+          selected = selectedCategory == cat && !showCustomOnly && !showSubcircuitsOnly,
           label = strings.componentCategoryShort(cat),
           onClick = {
             selectedCategory = if (selectedCategory == cat) null else cat
             showCustomOnly = false
+            showSubcircuitsOnly = false
           },
         )
       }
@@ -204,14 +258,120 @@ fun LibraryScreen(
     VoltLabSectionHeader(
       title =
         when {
+          showSubcircuitsOnly -> strings["sublib_header"]
           showCustomOnly -> strings["library_custom_header"]
           showFavoritesOnly -> strings["library_favorites_header"]
           else -> selectedCategory?.let { strings.componentCategory(it).uppercase(strings.language.locale) } ?: strings["library_all_categories"]
         },
-      trailing = if (showCustomOnly) strings.format("library_blocks_count", filteredCustom.size) else strings.format("library_models_count", items.size),
+      trailing =
+        when {
+          showSubcircuitsOnly -> strings.format("sublib_count", filteredSubcircuits.size)
+          showCustomOnly -> strings.format("library_blocks_count", filteredCustom.size)
+          else -> strings.format("library_models_count", items.size)
+        },
     )
 
-    if (showCustomOnly) {
+    if (showSubcircuitsOnly) {
+      if (filteredSubcircuits.isEmpty()) {
+        Box(modifier = Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+          VoltLabEmptyState(
+            icon = Icons.Rounded.Memory,
+            title = if (savedSubcircuits.isEmpty()) strings["sublib_empty_title"] else strings["library_empty_title"],
+            subtitle = if (savedSubcircuits.isEmpty()) strings["sublib_empty_sub"] else strings["library_empty_sub"],
+          )
+        }
+      } else {
+        LazyColumn(
+          modifier = Modifier.weight(1f),
+          contentPadding = PaddingValues(bottom = 24.dp),
+          verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+          items(filteredSubcircuits, key = { it.id }) { rec ->
+            val favHaptic = com.example.ui.components.rememberVoltLabHaptic()
+            val favTint by animateColorAsState(
+              targetValue = if (rec.isFavorite) WarningAmberColor else tokens.textSecondary,
+              animationSpec = com.example.ui.components.VoltLabMotion.spec(tokens.animationsEnabled, 180),
+              label = "sub_fav_tint_${rec.id}",
+            )
+            val favScale by animateFloatAsState(
+              targetValue = if (rec.isFavorite) 1.15f else 1f,
+              animationSpec = com.example.ui.components.VoltLabMotion.snappySpring(tokens.animationsEnabled),
+              label = "sub_fav_scale_${rec.id}",
+            )
+            VoltLabPanelCard(
+              cornerRadius = 12.dp,
+              modifier = Modifier.fillMaxWidth().animateItem().testTag("sublib_card_${rec.id}"),
+            ) {
+              Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                  Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                      text = "${rec.shortPrefix} • ${rec.name} (v${rec.version})",
+                      style = MaterialTheme.typography.titleSmall,
+                      color = tokens.textPrimary,
+                      maxLines = 1,
+                      overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                      text = "${rec.category} • ${rec.definition.pins.size} pins • ${rec.definition.internalComponents.size} parts • ${strings.format("sublib_used_count", rec.usageCount)}",
+                      style = MaterialTheme.typography.labelSmall,
+                      color = tokens.textSecondary,
+                    )
+                  }
+                  IconButton(
+                    onClick = {
+                      favHaptic.tick()
+                      onToggleSubcircuitFavorite(rec.id, rec.isFavorite)
+                    },
+                  ) {
+                    Icon(
+                      imageVector = if (rec.isFavorite) Icons.Rounded.Star else Icons.Rounded.StarOutline,
+                      contentDescription = strings["sublib_cd_fav"],
+                      tint = favTint,
+                      modifier = Modifier.scale(favScale),
+                    )
+                  }
+                }
+                if (rec.description.isNotBlank()) {
+                  Text(rec.description, style = MaterialTheme.typography.bodySmall, color = tokens.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+                if (rec.tags.isNotEmpty()) {
+                  Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+                    rec.tags.forEach { t ->
+                      Surface(shape = RoundedCornerShape(6.dp), color = tokens.accentSoftFill) {
+                        Text(t, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+                      }
+                    }
+                  }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                  Button(
+                    onClick = {
+                      favHaptic.confirm()
+                      onCopySubcircuitToClipboard(rec.definition)
+                      copiedSubToastId = rec.id
+                    },
+                    shape = RoundedCornerShape(8.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                    modifier = Modifier.testTag("sublib_copy_${rec.id}"),
+                  ) {
+                    Icon(Icons.Rounded.ContentCopy, null, Modifier.size(15.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text(if (copiedSubToastId == rec.id) strings["sublib_copied"] else strings["sublib_copy_btn"], style = MaterialTheme.typography.labelMedium)
+                  }
+                  IconButton(onClick = { editingSubId = rec.id }) {
+                    Icon(Icons.Rounded.Edit, contentDescription = strings["sublib_edit_title"], tint = tokens.textSecondary, modifier = Modifier.size(18.dp))
+                  }
+                  IconButton(onClick = { pendingDeleteSubId = rec.id }) {
+                    Icon(Icons.Rounded.Delete, contentDescription = strings["common_delete"], tint = ErrorRedColor, modifier = Modifier.size(18.dp))
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    } else if (showCustomOnly) {
       if (preferences.customComponents.isEmpty()) {
         Box(modifier = Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
           VoltLabEmptyState(
@@ -323,6 +483,70 @@ fun LibraryScreen(
       pendingDeleteCustomId = null
     }
   }
+
+  editingSubId?.let { editId ->
+    val target = savedSubcircuits.firstOrNull { it.id == editId }
+    if (target != null) {
+      var name by rememberSaveable(editId) { mutableStateOf(target.name) }
+      var category by rememberSaveable(editId) { mutableStateOf(target.category) }
+      var tagsStr by rememberSaveable(editId) { mutableStateOf(target.tags.joinToString(", ")) }
+      var desc by rememberSaveable(editId) { mutableStateOf(target.description) }
+      VoltLabDialog(
+        onDismissRequest = { editingSubId = null },
+        title = strings["sublib_edit_title"],
+        subtitle = strings.format("sublib_edit_sub", target.version + 1),
+        buttons = {
+          TextButton(onClick = { editingSubId = null }) { Text(strings["common_cancel"]) }
+          Spacer(Modifier.width(6.dp))
+          Button(
+            onClick = {
+              onUpdateSubcircuitMetadata(
+                target.id,
+                name,
+                category,
+                tagsStr.split(",").map { it.trim() }.filter { it.isNotBlank() },
+                desc,
+              )
+              editingSubId = null
+            },
+            shape = RoundedCornerShape(9.dp),
+          ) { Text(strings["common_save"]) }
+        },
+      ) {
+        OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(strings["sublib_field_name"]) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(value = category, onValueChange = { category = it }, label = { Text(strings["sublib_field_category"]) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(value = tagsStr, onValueChange = { tagsStr = it }, label = { Text(strings["sublib_field_tags"]) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(value = desc, onValueChange = { desc = it }, label = { Text(strings["sublib_field_desc"]) }, minLines = 2, modifier = Modifier.fillMaxWidth())
+      }
+    } else {
+      editingSubId = null
+    }
+  }
+
+  pendingDeleteSubId?.let { delId ->
+    val target = savedSubcircuits.firstOrNull { it.id == delId }
+    if (target != null) {
+      VoltLabDialog(
+        onDismissRequest = { pendingDeleteSubId = null },
+        title = strings["sublib_delete_title"],
+        subtitle = strings.format("sublib_delete_sub", target.name),
+        buttons = {
+          TextButton(onClick = { pendingDeleteSubId = null }) { Text(strings["common_cancel"]) }
+          Spacer(Modifier.width(6.dp))
+          Button(
+            onClick = {
+              onDeleteSubcircuit(target.id)
+              pendingDeleteSubId = null
+            },
+            colors = ButtonDefaults.buttonColors(containerColor = ErrorRedColor, contentColor = Color.White),
+            shape = RoundedCornerShape(9.dp),
+          ) { Text(strings["common_delete"]) }
+        },
+      ) {}
+    } else {
+      pendingDeleteSubId = null
+    }
+  }
 }
 
 @Composable
@@ -421,11 +645,12 @@ private fun LibraryComponentCard(
           color = tokens.textSecondary.copy(alpha = 0.85f),
         )
       }
-      IconButton(onClick = onToggleFavorite, modifier = Modifier.size(36.dp)) {
+      IconButton(onClick = onToggleFavorite) {
         Icon(
           imageVector = if (isFavorite) Icons.Rounded.Star else Icons.Rounded.StarOutline,
           contentDescription = strings.format("palette_cd_fav", locName),
           tint = if (isFavorite) WarningAmberColor else tokens.textSecondary,
+          modifier = Modifier.size(20.dp),
         )
       }
       Icon(

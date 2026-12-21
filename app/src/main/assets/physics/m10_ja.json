@@ -1,0 +1,1616 @@
+{
+  "language": "ja",
+  "moduleId": "phys_m10",
+  "moduleNumber": 10,
+  "lessons": [
+    {
+      "id": "phys_m10_l01",
+      "moduleId": "phys_m10",
+      "moduleNumber": 10,
+      "orderInModule": 1,
+      "globalNumber": 91,
+      "title": "帰還理論とループ利得",
+      "summary": "Black's equation $A_{CL} = A/(1 + A\\beta)$, gain desensitization, distortion reduction, and bandwidth extension.",
+      "durationMinutes": 10,
+      "objectives": [
+        "Write the closed-loop negative feedback equation $A_{CL} = A/(1 + A\\beta)$.",
+        "Explain why huge loop gain $T = A\\beta$ locks gain to $1/\\beta$ regardless of device variation.",
+        "Verify that negative feedback shrinks distortion and output impedance by $(1 + A\\beta)$."
+      ],
+      "physicalExplanation": [
+        "Harold Black's 1927 invention of **negative feedback** revolutionized electronics: take a fraction $\\beta$ of the output and subtract it from the input. When loop gain $T = A\\beta \\gg 1$, closed-loop gain settles cleanly to **$A_{CL} \\approx 1/\\beta$**—completely independent of messy, drifting transistor gain $A$!",
+        "Feedback delivers four miraculous benefits together: gain stability, extended bandwidth ($\\times(1+A\\beta)$), reduced harmonic distortion, and flattened output impedance. The one catch? If phase shift around the loop ever reaches $180^\\circ$ while $|A\\beta| \\ge 1$, *negative* feedback flips into *positive* feedback—turning your amplifier into an **oscillator**!"
+      ],
+      "assumptions": [
+        "Assumes linear loop operation far from clipping or slewing."
+      ],
+      "realWorldExamples": [
+        "Audio power amps apply 40–60 dB of negative feedback to flatten speaker frequency response and slash distortion below 0.01%."
+      ],
+      "formulas": [
+        {
+          "title": "Closed-Loop Feedback Gain",
+          "latex": "$$A_{CL} = \\frac{A}{1 + A\\beta} \\xrightarrow{A\\beta \\gg 1} \\frac{1}{\\beta}$$",
+          "explanation": "Fundamental feedback equation governing op-amps, regulators, and PLLs.",
+          "variables": [
+            {
+              "symbol": "A",
+              "meaning": "Open-loop forward gain",
+              "unit": "—"
+            },
+            {
+              "symbol": "\\beta",
+              "meaning": "Feedback fraction",
+              "unit": "—"
+            },
+            {
+              "symbol": "A\\beta",
+              "meaning": "Loop gain $T$",
+              "unit": "—"
+            }
+          ],
+          "derivation": [
+            "Sensitivity to changes in $A$ shrinks by factor $1/(1+A\\beta)$."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Desensitizing Gain with Feedback",
+        "problem": "An amplifier has $A = 10{,}000$ and $\\beta = 0.05$. Find $A_{CL}$ and see what happens if $A$ drops by 50% to $5{,}000$.",
+        "steps": [
+          "At $A=10{,}000$: $A_{CL} = 10000/(1+500) = 19.960$.",
+          "At $A=5{,}000$: $A_{CL} = 5000/(1+250) = 19.920$ (only **0.2% change** from a 50% drop in $A$!)."
+        ],
+        "result": "19.96 → 19.92 (0.2% shift!)",
+        "interpretation": "Negative feedback trades raw excess gain for rock-solid precision!"
+      },
+      "misconceptions": [
+        "Misconception: Feedback only lowers gain without improving performance. Correction: It trades excess open-loop gain for precision, bandwidth, linearity, and impedance control."
+      ],
+      "takeaways": [
+        "$A_{CL} = A/(1+A\\beta)$ approaches $1/\\beta$ when loop gain is huge.",
+        "Negative feedback reduces distortion and extends bandwidth by $(1+A\\beta)$.",
+        "Watch loop phase carefully to avoid turning negative feedback into oscillation."
+      ],
+      "demo": {
+        "demoId": "sim_opamp_inverting",
+        "mode": "LIVE_SIMULATOR",
+        "title": "帰還理論とループ利得",
+        "caption": "Explore feedback, stability, power conversion, and traveling-wave physics.",
+        "assumptionNote": "Model illustrates dominant real-world physics clearly; verify parasitic limits in full PCB designs.",
+        "params": [
+          {
+            "key": "vin",
+            "label": "入力 V_in",
+            "unit": "V",
+            "min": -3.0,
+            "max": 3.0,
+            "defaultValue": 1.0,
+            "step": 0.1,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "rin_k",
+            "label": "入力 R_in",
+            "unit": "kΩ",
+            "min": 1.0,
+            "max": 100.0,
+            "defaultValue": 10.0,
+            "step": 1.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "rf_k",
+            "label": "帰還 R_f",
+            "unit": "kΩ",
+            "min": 1.0,
+            "max": 100.0,
+            "defaultValue": 47.0,
+            "step": 1.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "rail",
+            "label": "電源 ±V_sat",
+            "unit": "V",
+            "min": 5.0,
+            "max": 15.0,
+            "defaultValue": 12.0,
+            "step": 0.5,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m10_l01_q1",
+          "type": "NUMERIC",
+          "prompt": "Find closed-loop gain A_CL when A = 1000 and feedback fraction β = 0.099.",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 10.0,
+          "numericUnit": "",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$1000 / (1 + 99) = 10.0$."
+        },
+        {
+          "id": "phys_m10_l01_q2",
+          "type": "PREDICT",
+          "prompt": "When open-loop gain A changes wildly with temperature under heavy negative feedback (Aβ ≫ 1), closed-loop gain:",
+          "options": [
+            "Changes equally wildly",
+            "Remains locked tightly near 1/β",
+            "Drops to zero",
+            "Inverts polarity"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Feedback suppresses open-loop sensitivity by $(1+A\\beta)$."
+        },
+        {
+          "id": "phys_m10_l01_q3",
+          "type": "MCQ",
+          "prompt": "Which benefit does negative feedback provide alongside stable gain?",
+          "options": [
+            "Higher harmonic distortion",
+            "Narrower bandwidth",
+            "Lower distortion and wider bandwidth",
+            "Higher battery voltage"
+          ],
+          "correctIndex": 2,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Trading gain for loop factor $(1+A\\beta)$ improves linearity and speed."
+        }
+      ]
+    },
+    {
+      "id": "phys_m10_l02",
+      "moduleId": "phys_m10",
+      "moduleNumber": 10,
+      "orderInModule": 2,
+      "globalNumber": 92,
+      "title": "安定性・位相余裕・発振",
+      "summary": "Barkhausen criterion ($|A\\beta|=1, \\angle = 180^\\circ$), phase margin, and why capacitive loads make op-amps ring.",
+      "durationMinutes": 10,
+      "objectives": [
+        "State the Barkhausen stability/oscillation boundary.",
+        "Interpret Phase Margin (PM): ≥45°–60° safe; <20° heavy ringing; ≤0° oscillation.",
+        "Explain why hanging a big capacitor directly on an op-amp output destabilizes it."
+      ],
+      "physicalExplanation": [
+        "Every amplifier stage adds tiny phase lag at high frequency. If total loop phase lag reaches $180^\\circ$ while loop gain magnitude $|A\\beta|$ is still $\\ge 1$, the subtracted feedback arrives **in phase**—reinforcing the input instead of canceling it (**Barkhausen criterion**).",
+        "**Phase Margin** measures how many degrees away from $180^\\circ$ you sit right at the unity-gain crossover ($|A\\beta| = 1$). Healthy designs hold **PM $\\ge 45^\\circ–60^\\circ$**. Below $30^\\circ$, step responses ring wildly—just like an underdamped RLC circuit! Hanging a heavy capacitor directly on an op-amp output creates a pole with $R_{\\text{out}}$, eating away phase margin until it oscillates; a tiny $22–100\\text{ Ω}$ isolation resistor restores stability."
+      ],
+      "assumptions": [
+        "Nonlinear amplitude limiting stabilizes real oscillators at finite steady amplitude."
+      ],
+      "realWorldExamples": [
+        "Quartz crystal, Wien-bridge, and LC Colpitts oscillators deliberately target loop gain slightly > 1 at exactly one resonant phase-matched frequency."
+      ],
+      "formulas": [
+        {
+          "title": "Phase Margin Definition",
+          "latex": "$$\\text{PM} = 180^\\circ + \\angle\\!\\left[A(j\\omega_u)\\beta(j\\omega_u)\\right]$$",
+          "explanation": "Safety margin against self-oscillation at unity loop-gain frequency $\\omega_u$.",
+          "variables": [
+            {
+              "symbol": "PM",
+              "meaning": "Phase margin",
+              "unit": "°"
+            },
+            {
+              "symbol": "\\omega_u",
+              "meaning": "Frequency where $|A\\beta| = 1$",
+              "unit": "rad/s"
+            }
+          ],
+          "derivation": [
+            "Rule of thumb: $\\text{PM} \\approx 60^\\circ$ corresponds roughly to damping $\\zeta \\approx 0.6$ (clean step!)."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Interpreting Loop Phase at Crossover",
+        "problem": "At $|A\\beta| = 1$, loop phase measures $-135^\\circ$. Find PM and assess stability.",
+        "steps": [
+          "$\\text{PM} = 180^\\circ + (-135^\\circ) = 45^\\circ$ (marginally healthy, modest ~20% overshoot)."
+        ],
+        "result": "PM = 45° (stable, slight overshoot)",
+        "interpretation": "Dropping further to $-175^\\circ$ gives PM = 5° (severe ringing!)."
+      },
+      "misconceptions": [
+        "Misconception: Any negative feedback circuit is automatically stable. Correction: Multi-pole lag + stray capacitance can shift phase past $180^\\circ$ and trigger oscillation."
+      ],
+      "takeaways": [
+        "Barkhausen criterion: $|A\\beta| = 1$ at $180^\\circ$ extra phase lag yields sustained oscillation.",
+        "Target $\\text{PM} \\ge 45^\\circ–60^\\circ$ for clean non-ringing stability.",
+        "Isolate capacitive loads from op-amp outputs with a small series resistor."
+      ],
+      "demo": {
+        "demoId": "sim_rlc_transient",
+        "mode": "LIVE_SIMULATOR",
+        "title": "安定性・位相余裕・発振",
+        "caption": "Explore feedback, stability, power conversion, and traveling-wave physics.",
+        "assumptionNote": "Model illustrates dominant real-world physics clearly; verify parasitic limits in full PCB designs.",
+        "params": [
+          {
+            "key": "v",
+            "label": "電圧 V",
+            "unit": "V",
+            "min": 1.0,
+            "max": 20.0,
+            "defaultValue": 5.0,
+            "step": 0.5,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "r",
+            "label": "抵抗 R",
+            "unit": "Ω",
+            "min": 5.0,
+            "max": 300.0,
+            "defaultValue": 40.0,
+            "step": 5.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "l_mh",
+            "label": "インダクタンス L",
+            "unit": "mH",
+            "min": 5.0,
+            "max": 100.0,
+            "defaultValue": 20.0,
+            "step": 5.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "c_uf",
+            "label": "静電容量 C",
+            "unit": "µF",
+            "min": 1.0,
+            "max": 50.0,
+            "defaultValue": 10.0,
+            "step": 1.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m10_l02_q1",
+          "type": "NUMERIC",
+          "prompt": "At unity loop gain, measured phase shift is −120°. What is the phase margin (in degrees)?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 60.0,
+          "numericUnit": "°",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$180 - 120 = 60^\\circ$."
+        },
+        {
+          "id": "phys_m10_l02_q2",
+          "type": "PREDICT",
+          "prompt": "What happens when a feedback loop satisfies |Aβ| ≥ 1 with total extra phase lag reaching 180°?",
+          "options": [
+            "Becomes ultra-accurate",
+            "Turns into positive feedback and oscillates",
+            "Shuts down silently",
+            "Drops to DC"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Inversion + 180° lag = 360° reinforcement (Barkhausen)."
+        },
+        {
+          "id": "phys_m10_l02_q3",
+          "type": "MCQ",
+          "prompt": "How do you typically fix an op-amp oscillating because it drives a large capacitive cable?",
+          "options": [
+            "Remove power bypass caps",
+            "Add a small series isolation resistor (e.g. 22–100 Ω) inside or outside the feedback loop",
+            "Raise supply voltage",
+            "Short V+ to ground"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "The resistor isolates the pole formed by $R_{\\text{out}}$ and $C_{\\text{load}}$."
+        }
+      ]
+    },
+    {
+      "id": "phys_m10_l03",
+      "moduleId": "phys_m10",
+      "moduleNumber": 10,
+      "orderInModule": 3,
+      "globalNumber": 93,
+      "title": "発振器の物理：LC・RC・水晶",
+      "summary": "Turning Barkhausen resonance into clocks: Wien bridge, Colpitts LC, and ultra-high-$Q$ quartz crystals.",
+      "durationMinutes": 10,
+      "objectives": [
+        "Compare RC phase-shift/Wien-bridge, LC tank, and quartz crystal oscillators.",
+        "Explain piezoelectric electromechanical resonance in quartz crystals.",
+        "Explain why amplitude limiting keeps sine waves clean without hard clipping."
+      ],
+      "physicalExplanation": [
+        "An oscillator has **no input signal**—it amplifies tiny thermal noise selectively at one frequency where Barkhausen's loop phase hits $0^\\circ/360^\\circ$ and $|A\\beta| > 1$! Once amplitude grows, gentle limiting pulls loop gain down to **exactly $1.000$**.",
+        "Audio **Wien-bridge** oscillators tune RC networks; RF **Colpitts/Hartley** oscillators use tapped LC tanks; and precision timekeepers use **quartz crystals**! Applying voltage flexes the quartz mechanically (**piezoelectric effect**), creating an equivalent motional RLC circuit with astonishing **$Q \\approx 20{,}000–100{,}000$** and parts-per-million accuracy."
+      ],
+      "assumptions": [
+        "Crystal oscillators still drift slightly with temperature (parabolic cut curve) and aging (~1–5 ppm/year)."
+      ],
+      "realWorldExamples": [
+        "Every wrist watch runs a 32,768 Hz ($2^{15}\\text{ Hz}$) tuning-fork quartz crystal divided down 15 times to exactly 1 pulse per second."
+      ],
+      "formulas": [
+        {
+          "title": "Crystal Motional Model",
+          "latex": "$$f_s = \\frac{1}{2\\pi\\sqrt{L_m C_m}}, \\qquad f_p = f_s\\sqrt{1 + \\frac{C_m}{C_0}}$$",
+          "explanation": "Quartz exhibits tightly spaced series ($f_s$) and parallel ($f_p$) resonances.",
+          "variables": [
+            {
+              "symbol": "L_m, C_m",
+              "meaning": "Motional equivalent inductance & capacitance",
+              "unit": "H, F"
+            },
+            {
+              "symbol": "C_0",
+              "meaning": "Shunt package capacitance",
+              "unit": "F"
+            }
+          ],
+          "derivation": [
+            "Because $C_m \\ll C_0$, the crystal oscillates cleanly in a razor-thin band between $f_s$ and $f_p$."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Why Wristwatches Use 32,768 Hz",
+        "problem": "How many flip-flop divide-by-2 stages turn $32{,}768\\text{ Hz}$ into $1\\text{ Hz}$?",
+        "steps": [
+          "$32{,}768 = 2^{15}$, so **15 binary divider stages** produce exactly $1.000\\text{ Hz}$!"
+        ],
+        "result": "15 stages ($2^{15} = 32,768$)",
+        "interpretation": "Just above human hearing (~20 kHz), tiny power consumption, and trivial binary division!"
+      },
+      "misconceptions": [
+        "Misconception: An oscillator needs an external trigger pulse forever to keep running. Correction: Thermal noise starts oscillation automatically whenever startup loop gain exceeds 1."
+      ],
+      "takeaways": [
+        "Startup needs $|A\\beta| > 1$; steady state settles at $|A\\beta| = 1$.",
+        "Quartz crystals reach $Q > 10^4$ via piezoelectric resonance.",
+        "32,768 Hz watches divide by $2^{15}$ to tick once per second."
+      ],
+      "demo": {
+        "demoId": "sim_ac_rlc_resonance",
+        "mode": "LIVE_SIMULATOR",
+        "title": "発振器の物理：LC・RC・水晶",
+        "caption": "Explore feedback, stability, power conversion, and traveling-wave physics.",
+        "assumptionNote": "Model illustrates dominant real-world physics clearly; verify parasitic limits in full PCB designs.",
+        "params": [
+          {
+            "key": "r",
+            "label": "抵抗 R",
+            "unit": "Ω",
+            "min": 5.0,
+            "max": 300.0,
+            "defaultValue": 50.0,
+            "step": 5.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "l_mh",
+            "label": "インダクタンス L",
+            "unit": "mH",
+            "min": 1.0,
+            "max": 100.0,
+            "defaultValue": 10.0,
+            "step": 1.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "c_uf",
+            "label": "静電容量 C",
+            "unit": "µF",
+            "min": 0.1,
+            "max": 10.0,
+            "defaultValue": 1.0,
+            "step": 0.1,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "freq_hz",
+            "label": "周波数 f",
+            "unit": "Hz",
+            "min": 200.0,
+            "max": 6000.0,
+            "defaultValue": 1590.0,
+            "step": 50.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m10_l03_q1",
+          "type": "NUMERIC",
+          "prompt": "How many divide-by-2 flip-flops convert 16,384 Hz to 1 Hz?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 14.0,
+          "numericUnit": "",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$2^{14} = 16{,}384$."
+        },
+        {
+          "id": "phys_m10_l03_q2",
+          "type": "MCQ",
+          "prompt": "What physical effect makes a quartz crystal behave like an ultra-high-Q resonant RLC circuit?",
+          "options": [
+            "Magnetic hysteresis",
+            "Piezoelectric electromechanical vibration",
+            "Photoelectric effect",
+            "PN recombination"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Mechanical lattice vibration couples cleanly to electric surface charge."
+        },
+        {
+          "id": "phys_m10_l03_q3",
+          "type": "PREDICT",
+          "prompt": "During steady-state constant-amplitude sine oscillation, loop gain |Aβ| equals:",
+          "options": [
+            "0",
+            "0.5",
+            "Exactly 1.0",
+            "Infinity"
+          ],
+          "correctIndex": 2,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Above 1 grows amplitude; below 1 dies out; 1.0 holds steady amplitude."
+        }
+      ]
+    },
+    {
+      "id": "phys_m10_l04",
+      "moduleId": "phys_m10",
+      "moduleNumber": 10,
+      "orderInModule": 4,
+      "globalNumber": 94,
+      "title": "雑音の物理：熱雑音とショット雑音",
+      "summary": "Fundamental quantum and thermal noise floors: Johnson–Nyquist ($4k_BTRB$) and shot noise ($2qIB$).",
+      "durationMinutes": 10,
+      "objectives": [
+        "Calculate thermal noise RMS voltage $v_n = \\sqrt{4 k_B T R B}$.",
+        "Distinguish white thermal noise, current shot noise, and $1/f$ flicker noise.",
+        "Add uncorrelated noise sources in quadrature (root-sum-of-squares)."
+      ],
+      "physicalExplanation": [
+        "Even a disconnected resistor sitting on a desk generates tiny random voltage! Vibrating lattice atoms jostle free electrons randomly (**Johnson–Nyquist thermal noise**), placing a hard physics floor on sensor resolution: **$v_n = \\sqrt{4 k_B T R B}$**.",
+        "Whenever charge crosses a potential barrier discretely (PN diodes, BJTs), graininess of elementary charge $e$ creates **shot noise** ($i_n = \\sqrt{2 q I B}$). Below ~1 kHz, crystal defects also add **$1/f$ flicker noise**. Uncorrelated noise voltages **never** add linearly—they add by squares: $v_{\\text{tot}} = \\sqrt{v_1^2 + v_2^2}$!"
+      ],
+      "assumptions": [
+        "Lowering bandwidth $B$, resistance $R$, or temperature $T$ directly lowers thermal noise."
+      ],
+      "realWorldExamples": [
+        "Radio telescopes cool front-end LNAs cryogenically with liquid helium to shrink $4k_BT$ noise dramatically."
+      ],
+      "formulas": [
+        {
+          "title": "Johnson–Nyquist Thermal Noise",
+          "latex": "$$v_{n,\\text{rms}} = \\sqrt{4 k_B T R B}$$",
+          "explanation": "RMS noise voltage of any resistor $R$ across bandwidth $B$ at temperature $T$ (K).",
+          "variables": [
+            {
+              "symbol": "k_B",
+              "meaning": "Boltzmann constant $1.38\\times 10^{-23}$",
+              "unit": "J/K"
+            },
+            {
+              "symbol": "T",
+              "meaning": "Absolute temperature",
+              "unit": "K"
+            },
+            {
+              "symbol": "B",
+              "meaning": "Noise bandwidth",
+              "unit": "Hz"
+            }
+          ],
+          "derivation": [
+            "Notice $1\\text{ kΩ}$ at $300\\text{ K}$ creates $\\approx 4.07\\text{ nV}/\\sqrt{\\text{Hz}}$!"
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Noise Voltage of a 10 kΩ Resistor",
+        "problem": "Find RMS thermal noise of a $10\\text{ kΩ}$ resistor at $300\\text{ K}$ across a $20\\text{ kHz}$ audio band.",
+        "steps": [
+          "$4 k_B T R B = 4(1.38\\times 10^{-23})(300)(10^4)(2\\times 10^4) = 3.31\\times 10^{-12}$.",
+          "$v_n = \\sqrt{3.31\\times 10^{-12}} \\approx 1.82\\text{ µV}_{\\text{rms}}$."
+        ],
+        "result": "≈ 1.82 µV_rms",
+        "interpretation": "Quadrupling resistor value only doubles noise voltage—and narrowing bandwidth always helps!"
+      },
+      "misconceptions": [
+        "Misconception: Thermal noise disappears if current is zero. Correction: Thermal agitation continues at zero DC current!"
+      ],
+      "takeaways": [
+        "Thermal noise scales as $\\sqrt{4k_BTRB}$; shot noise scales as $\\sqrt{2qIB}$.",
+        "Uncorrelated noise adds in quadrature ($\\sqrt{v_1^2+v_2^2}$).",
+        "Cutting bandwidth sharply is the #1 weapon against wideband noise."
+      ],
+      "demo": {
+        "demoId": "model_energy_bands",
+        "mode": "CONCEPTUAL_MODEL",
+        "title": "雑音の物理：熱雑音とショット雑音",
+        "caption": "Explore feedback, stability, power conversion, and traveling-wave physics.",
+        "assumptionNote": "Model illustrates dominant real-world physics clearly; verify parasitic limits in full PCB designs.",
+        "params": [
+          {
+            "key": "eg_ev",
+            "label": "バンドギャップ E_g",
+            "unit": "eV",
+            "min": 0.3,
+            "max": 3.5,
+            "defaultValue": 1.12,
+            "step": 0.05,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "temp_k",
+            "label": "温度 T",
+            "unit": "K",
+            "min": 150.0,
+            "max": 500.0,
+            "defaultValue": 300.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "doping_log",
+            "label": "ドープ濃度",
+            "unit": "",
+            "min": -1.0,
+            "max": 1.0,
+            "defaultValue": 0.0,
+            "step": 0.1,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m10_l04_q1",
+          "type": "NUMERIC",
+          "prompt": "What is the approximate noise voltage (in nV/√Hz) of a 1 kΩ resistor at 300 K (round to 1 decimal)?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 4.1,
+          "numericUnit": "nV/√Hz",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.3,
+          "explanation": "$\\sqrt{4\\cdot 1.38\\times 10^{-23}\\cdot 300\\cdot 1000} \\approx 4.07\\text{ nV}/\\sqrt{\\text{Hz}}$."
+        },
+        {
+          "id": "phys_m10_l04_q2",
+          "type": "MCQ",
+          "prompt": "Two independent 3 µV RMS noise sources combine to give total RMS noise of:",
+          "options": [
+            "6.0 µV",
+            "4.24 µV (√18)",
+            "3.0 µV",
+            "0 µV"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Uncorrelated noise powers add: $\\sqrt{3^2 + 3^2} = 4.24\\text{ µV}$."
+        },
+        {
+          "id": "phys_m10_l04_q3",
+          "type": "PREDICT",
+          "prompt": "Which change directly REDUCES Johnson thermal noise across a resistor?",
+          "options": [
+            "Raising resistance 10×",
+            "Widening bandwidth 10×",
+            "Lowering temperature T and restricting bandwidth B",
+            "Raising DC voltage"
+          ],
+          "correctIndex": 2,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Both $T$ and $B$ sit inside the square root."
+        }
+      ]
+    },
+    {
+      "id": "phys_m10_l05",
+      "moduleId": "phys_m10",
+      "moduleNumber": 10,
+      "orderInModule": 5,
+      "globalNumber": 95,
+      "title": "リニア電源とスイッチング変換",
+      "summary": "Why linear regulators burn $(V_{\\text{in}}-V_{\\text{out}})I$ as heat while buck converters hit 90%+ via lossless inductor PWM.",
+      "durationMinutes": 10,
+      "objectives": [
+        "Calculate linear regulator efficiency $\\eta \\approx V_{\\text{out}}/V_{\\text{in}}$.",
+        "Explain buck converter duty cycle $V_{\\text{out}} = D\\cdot V_{\\text{in}}$ using volt-second balance.",
+        "Compare noise vs efficiency tradeoffs between linear/LDO and switching converters."
+      ],
+      "physicalExplanation": [
+        "A **linear regulator** acts like a smart variable resistor dropping excess voltage $(V_{\\text{in}} - V_{\\text{out}})$ right inside a pass transistor. Stepping 12 V down to 3.3 V wastes **72.5%** of input energy directly as heat ($\\eta \\approx V_{\\text{out}}/V_{\\text{in}}$)!",
+        "A **buck switching converter** switches a MOSFET rapidly ON and OFF at duty cycle $D$, feeding an LC filter. Because an ideal switch drops zero voltage when ON and conducts zero current when OFF, and ideal $L$/$C$ dissipate zero heat, efficiency leaps past **90–95%** with output voltage **$V_{\\text{out}} \\approx D \\cdot V_{\\text{in}}$**!"
+      ],
+      "assumptions": [
+        "Inductor volt-second balance holds in Continuous Conduction Mode (CCM)."
+      ],
+      "realWorldExamples": [
+        "Every smartphone pairs high-efficiency buck converters for CPUs with ultra-quiet LDO linear regulators for sensitive camera/RF sensors."
+      ],
+      "formulas": [
+        {
+          "title": "Buck Duty Cycle & Linear Efficiency",
+          "latex": "$$V_{\\text{out,buck}} \\approx D\\,V_{\\text{in}}, \\qquad \\eta_{\\text{linear}} \\approx \\frac{V_{\\text{out}}}{V_{\\text{in}}}$$",
+          "explanation": "Ideal DC-DC step-down voltage ratio vs linear pass efficiency.",
+          "variables": [
+            {
+              "symbol": "D",
+              "meaning": "PWM duty cycle ($t_{\\text{on}}/T$)",
+              "unit": "—"
+            },
+            {
+              "symbol": "\\eta",
+              "meaning": "Efficiency",
+              "unit": "—"
+            }
+          ],
+          "derivation": [
+            "In steady state, net inductor voltage average over one switching period must equal zero (volt-second balance)."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "12 V to 3.3 V at 1.0 A: Linear vs Buck",
+        "problem": "Compare wasted heat for a linear regulator vs a 90%-efficient buck converter.",
+        "steps": [
+          "Linear: $P_{\\text{out}} = 3.3\\text{ W}$, $P_{\\text{in}} = 12\\text{ W} \\implies$ **$8.7\\text{ W}$ heat** (27.5% efficient!).",
+          "Buck (90%): $P_{\\text{in}} = 3.3/0.9 = 3.67\\text{ W} \\implies$ **$0.37\\text{ W}$ heat** (23× less heat!)."
+        ],
+        "result": "Linear: 8.7 W heat; Buck: 0.37 W heat",
+        "interpretation": "That huge heat savings lets battery gadgets run cool for hours!"
+      },
+      "misconceptions": [
+        "Misconception: Linear regulators reduce battery current drawn proportionally to voltage drop. Correction: A linear regulator draws the *same* current from $V_{\\text{in}}$ as it delivers to $V_{\\text{out}}$—dumping the difference as heat!"
+      ],
+      "takeaways": [
+        "Linear efficiency approximates $V_{\\text{out}}/V_{\\text{in}}$ (quiet, simple, hot at big drops).",
+        "Switching converters use LC averaging to reach 90%+ efficiency.",
+        "Buck output obeys $V_{\\text{out}} = D\\,V_{\\text{in}}$ in CCM."
+      ],
+      "demo": {
+        "demoId": "sim_zener_regulator",
+        "mode": "LIVE_SIMULATOR",
+        "title": "リニア電源とスイッチング変換",
+        "caption": "Explore feedback, stability, power conversion, and traveling-wave physics.",
+        "assumptionNote": "Model illustrates dominant real-world physics clearly; verify parasitic limits in full PCB designs.",
+        "params": [
+          {
+            "key": "vin",
+            "label": "入力 V_in",
+            "unit": "V",
+            "min": 2.0,
+            "max": 24.0,
+            "defaultValue": 12.0,
+            "step": 0.5,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "rs",
+            "label": "内部抵抗 R_s",
+            "unit": "Ω",
+            "min": 50.0,
+            "max": 1000.0,
+            "defaultValue": 220.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "vz",
+            "label": "ツェナー V_Z",
+            "unit": "V",
+            "min": 2.7,
+            "max": 12.0,
+            "defaultValue": 5.1,
+            "step": 0.1,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "rl",
+            "label": "負荷 R_L",
+            "unit": "Ω",
+            "min": 100.0,
+            "max": 5000.0,
+            "defaultValue": 1000.0,
+            "step": 50.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m10_l05_q1",
+          "type": "NUMERIC",
+          "prompt": "What is the ideal efficiency (in %) of a linear regulator stepping 10 V down to 2.5 V?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 25.0,
+          "numericUnit": "%",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$2.5/10 \\times 100 = 25\\%$."
+        },
+        {
+          "id": "phys_m10_l05_q2",
+          "type": "NUMERIC",
+          "prompt": "What duty cycle D (0 to 1) produces 3.0 V from a 12 V input in an ideal buck converter?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 0.25,
+          "numericUnit": "",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$D = V_{\\text{out}}/V_{\\text{in}} = 3/12 = 0.25$."
+        },
+        {
+          "id": "phys_m10_l05_q3",
+          "type": "MCQ",
+          "prompt": "Why can an ideal buck converter deliver 90%+ efficiency where a linear regulator wastes 70%?",
+          "options": [
+            "It creates energy from air",
+            "It switches rapidly between low-loss ON/OFF states and averages via LC energy storage",
+            "It uses resistors in parallel",
+            "It skips KCL"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Reactive $L$ and $C$ store energy without ohmic heating."
+        }
+      ]
+    },
+    {
+      "id": "phys_m10_l06",
+      "moduleId": "phys_m10",
+      "moduleNumber": 10,
+      "orderInModule": 6,
+      "globalNumber": 96,
+      "title": "伝送線路と特性インピーダンス",
+      "summary": "When wire length approaches wavelength: $Z_0 = \\sqrt{L'/C'}$, traveling waves, and reflections.",
+      "durationMinutes": 10,
+      "objectives": [
+        "Know when lumped-wire assumptions fail ($\\ell \\gtrsim \\lambda/10$).",
+        "Calculate characteristic impedance $Z_0 = \\sqrt{L'/C'}$ and propagation speed $v_p = 1/\\sqrt{L'C'}$.",
+        "Interpret reflection coefficient $\\Gamma = (Z_L - Z_0)/(Z_L + Z_0)$ live."
+      ],
+      "physicalExplanation": [
+        "At DC and audio, a wire acts like a single instantaneous node. Once signal rise time shrinks so cable length reaches even **$\\lambda/10$**, voltage waves take noticeable time to travel down the wire! Every trace becomes a **transmission line** with distributed inductance $L'$ and capacitance $C'$ per meter.",
+        "A traveling wave sees **characteristic impedance $Z_0 = \\sqrt{L'/C'}$** (typically $50\\text{ Ω}$ coax or $100\\text{ Ω}$ differential twisted pair). Whenever the wave hits a mismatched load $Z_L \\ne Z_0$, part bounces back with **reflection coefficient $\\Gamma = \\frac{Z_L - Z_0}{Z_L + Z_0}$**! Play with $Z_L$ in the interactive wave lab above to watch standing waves vanish completely when $Z_L = Z_0$!"
+      ],
+      "assumptions": [
+        "Assumes lossless transmission line ($R', G' \\approx 0$) for clean wave equations."
+      ],
+      "realWorldExamples": [
+        "DDR RAM traces, USB3 cables, and 50 Ω coax antennas all carefully control trace width/height to hold exact $Z_0$."
+      ],
+      "formulas": [
+        {
+          "title": "Characteristic Impedance & Reflection",
+          "latex": "$$Z_0 = \\sqrt{\\frac{L'}{C'}}, \\qquad \\Gamma = \\frac{Z_L - Z_0}{Z_L + Z_0}$$",
+          "explanation": "Settles cleanly to zero reflection ($\\Gamma = 0$) when load matches line ($Z_L = Z_0$).",
+          "variables": [
+            {
+              "symbol": "Z_0",
+              "meaning": "Characteristic impedance",
+              "unit": "Ω"
+            },
+            {
+              "symbol": "\\Gamma",
+              "meaning": "Voltage reflection coefficient (−1 to +1)",
+              "unit": "—"
+            }
+          ],
+          "derivation": [
+            "Open load ($Z_L\\to\\infty$): $\\Gamma=+1$ (doubles!). Short ($Z_L=0$): $\\Gamma=-1$ (inverts!)."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Mismatch Reflection on 50 Ω Coax",
+        "problem": "A $50\\text{ Ω}$ cable drives an unmatched $150\\text{ Ω}$ load. Find $\\Gamma$ and reflected power fraction $|\\Gamma|^2$.",
+        "steps": [
+          "$\\Gamma = (150 - 50)/(150 + 50) = 100/200 = +0.50$.",
+          "Reflected power: $|\\Gamma|^2 = 0.25$ (**25% bounced back!**)."
+        ],
+        "result": "Γ = +0.50 (25% power reflected)",
+        "interpretation": "Set Z_L = 150 Ω in the wave lab above to observe the standing wave envelope!"
+      },
+      "misconceptions": [
+        "Misconception: A 50 Ω coax cable measures 50 Ω on a DC multimeter. Correction: $Z_0$ is a *wave ratio* $V^+/I^+$; an open coax measures infinite DC resistance!"
+      ],
+      "takeaways": [
+        "Treat traces longer than $\\sim \\lambda/10$ as transmission lines.",
+        "Matched termination ($Z_L = Z_0$) eliminates reflections ($\\Gamma = 0$).",
+        "Open reflects $+1$ (in phase); short reflects $-1$ (inverted)."
+      ],
+      "demo": {
+        "demoId": "model_transmission_line",
+        "mode": "CONCEPTUAL_MODEL",
+        "title": "伝送線路と特性インピーダンス",
+        "caption": "Explore feedback, stability, power conversion, and traveling-wave physics.",
+        "assumptionNote": "Model illustrates dominant real-world physics clearly; verify parasitic limits in full PCB designs.",
+        "params": [
+          {
+            "key": "z0",
+            "label": "特性インピーダンス Z₀",
+            "unit": "Ω",
+            "min": 25.0,
+            "max": 150.0,
+            "defaultValue": 50.0,
+            "step": 5.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "zl",
+            "label": "負荷 Z_L",
+            "unit": "Ω",
+            "min": 5.0,
+            "max": 300.0,
+            "defaultValue": 100.0,
+            "step": 5.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "len_wl",
+            "label": "線路長 / λ",
+            "unit": "λ",
+            "min": 0.5,
+            "max": 3.0,
+            "defaultValue": 1.5,
+            "step": 0.25,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m10_l06_q1",
+          "type": "NUMERIC",
+          "prompt": "What is the reflection coefficient Γ when a 50 Ω line terminates into a 100 Ω load (round to 2 decimals)?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 0.33,
+          "numericUnit": "",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$(100-50)/(100+50) = 1/3 \\approx +0.33$."
+        },
+        {
+          "id": "phys_m10_l06_q2",
+          "type": "PREDICT",
+          "prompt": "What is Γ at the end of an open-circuited lossless transmission line ($Z_L = \\infty$)?",
+          "options": [
+            "−1",
+            "0",
+            "+0.5",
+            "+1"
+          ],
+          "correctIndex": 3,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Zero current forces reflected wave to add in phase, doubling voltage at the open end."
+        },
+        {
+          "id": "phys_m10_l06_q3",
+          "type": "MCQ",
+          "prompt": "Does an open-ended 50 Ω coaxial cable read 50 Ω on a DC ohmmeter?",
+          "options": [
+            "Yes, always",
+            "No—it reads open circuit (∞ Ω) at DC",
+            "Reads 25 Ω",
+            "Reads 0 Ω"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$Z_0 = \\sqrt{L'/C'}$ governs traveling waves, not DC resistance."
+        }
+      ]
+    },
+    {
+      "id": "phys_m10_l07",
+      "moduleId": "phys_m10",
+      "moduleNumber": 10,
+      "orderInModule": 7,
+      "globalNumber": 97,
+      "title": "インピーダンス整合・VSWR・リターンロス",
+      "summary": "Standing wave ratios, quarter-wave transformers, and protecting RF transmitters from reflections.",
+      "durationMinutes": 10,
+      "objectives": [
+        "Compute $\\text{VSWR} = (1+|\\Gamma|)/(1-|\\Gamma|)$ and Return Loss $\\text{RL} = -20\\log_{10}|\\Gamma|$.",
+        "Design a quarter-wave impedance transformer $Z_q = \\sqrt{Z_1 Z_2}$.",
+        "Explain why severe mismatch can damage high-power RF amplifiers."
+      ],
+      "physicalExplanation": [
+        "Forward and reflected waves interfere constructively and destructively along a mismatched line, carving static peaks and valleys called **standing waves**. **VSWR** (Voltage Standing Wave Ratio) compares peak to valley: perfect match gives **VSWR = 1.0**; severe mismatch sends VSWR soaring, placing dangerous voltage peaks across insulation and bouncing heat right back into the transmitter!",
+        "At a narrow RF frequency, a **quarter-wave ($\\lambda/4$) line section** of impedance $Z_q = \\sqrt{Z_1 Z_2}$ seamlessly matches two different real impedances with zero reflection!"
+      ],
+      "assumptions": [
+        "Return loss > 20 dB (under 1% reflected power) is considered well-matched for most RF links."
+      ],
+      "realWorldExamples": [
+        "Cell towers and ham radios tune antennas down below VSWR 1.5:1 to prevent transmitter overheating."
+      ],
+      "formulas": [
+        {
+          "title": "VSWR & Quarter-Wave Transformer",
+          "latex": "$$\\text{VSWR} = \\frac{1 + |\\Gamma|}{1 - |\\Gamma|}, \\qquad Z_q = \\sqrt{Z_1 Z_2}$$",
+          "explanation": "Quantifies standing wave mismatch and geometric-mean matching line.",
+          "variables": [
+            {
+              "symbol": "VSWR",
+              "meaning": "Voltage standing wave ratio (≥1)",
+              "unit": "—"
+            },
+            {
+              "symbol": "RL",
+              "meaning": "Return loss $-20\\log_{10}|\\Gamma|$",
+              "unit": "dB"
+            }
+          ],
+          "derivation": [
+            "$\\Gamma = 0 \\implies \\text{VSWR} = 1.0$, $\\text{RL} = \\infty\\text{ dB}$."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Quarter-Wave Match: 50 Ω to 200 Ω",
+        "problem": "Find $Z_q$ to match $50\\text{ Ω}$ to $200\\text{ Ω}$ and verify VSWR for $\\Gamma = 0.2$.",
+        "steps": [
+          "Quarter-wave: $Z_q = \\sqrt{50 \\times 200} = 100\\text{ Ω}$.",
+          "VSWR at $|\\Gamma|=0.2$: $(1+0.2)/(1-0.2) = 1.50$ (1.5:1)."
+        ],
+        "result": "Z_q = 100 Ω; VSWR = 1.50",
+        "interpretation": "At VSWR = 1.5, only 4% of power reflects back!"
+      },
+      "misconceptions": [
+        "Misconception: High return loss (e.g., 30 dB) means lots of power is lost. Correction: Higher return loss means **better match** (less reflected power)!"
+      ],
+      "takeaways": [
+        "Perfect match = $\\Gamma = 0$, VSWR = 1.0, infinite return loss.",
+        "Quarter-wave transformer uses $Z_q = \\sqrt{Z_1 Z_2}$.",
+        "Minimize VSWR to keep RF power inside the antenna, not bouncing back."
+      ],
+      "demo": {
+        "demoId": "model_transmission_line",
+        "mode": "CONCEPTUAL_MODEL",
+        "title": "インピーダンス整合・VSWR・リターンロス",
+        "caption": "Explore feedback, stability, power conversion, and traveling-wave physics.",
+        "assumptionNote": "Model illustrates dominant real-world physics clearly; verify parasitic limits in full PCB designs.",
+        "params": [
+          {
+            "key": "z0",
+            "label": "特性インピーダンス Z₀",
+            "unit": "Ω",
+            "min": 25.0,
+            "max": 150.0,
+            "defaultValue": 50.0,
+            "step": 5.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "zl",
+            "label": "負荷 Z_L",
+            "unit": "Ω",
+            "min": 5.0,
+            "max": 300.0,
+            "defaultValue": 100.0,
+            "step": 5.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "len_wl",
+            "label": "線路長 / λ",
+            "unit": "λ",
+            "min": 0.5,
+            "max": 3.0,
+            "defaultValue": 1.5,
+            "step": 0.25,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m10_l07_q1",
+          "type": "NUMERIC",
+          "prompt": "What is VSWR when reflection magnitude |Γ| = 0.5?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 3.0,
+          "numericUnit": "",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$(1+0.5)/(1-0.5) = 1.5/0.5 = 3.0$."
+        },
+        {
+          "id": "phys_m10_l07_q2",
+          "type": "NUMERIC",
+          "prompt": "Find the characteristic impedance Z_q (in Ω) of a quarter-wave transformer matching 50 Ω to 72 Ω.",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 60.0,
+          "numericUnit": "Ω",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$\\sqrt{50 \\times 72} = \\sqrt{3600} = 60\\text{ Ω}$."
+        },
+        {
+          "id": "phys_m10_l07_q3",
+          "type": "PREDICT",
+          "prompt": "Which return loss indicates the BEST impedance match?",
+          "options": [
+            "3 dB",
+            "10 dB",
+            "26 dB",
+            "0 dB"
+          ],
+          "correctIndex": 2,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Return loss is $-20\\log_{10}|\\Gamma|$: larger dB means smaller reflection."
+        }
+      ]
+    },
+    {
+      "id": "phys_m10_l08",
+      "moduleId": "phys_m10",
+      "moduleNumber": 10,
+      "orderInModule": 8,
+      "globalNumber": 98,
+      "title": "シグナルインテグリティとクロストーク",
+      "summary": "Why high-speed edges couple across parallel traces via mutual C and M—and why solid ground planes matter.",
+      "durationMinutes": 10,
+      "objectives": [
+        "Distinguish capacitive ($C_m\\,dv/dt$) and inductive ($M\\,di/dt$) crosstalk.",
+        "Explain ground bounce ($V = L_{\\text{gnd}}\\,di/dt$) when many digital pins switch together.",
+        "Apply 3W trace spacing and continuous return ground planes."
+      ],
+      "physicalExplanation": [
+        "High-frequency return currents do **not** spread lazily everywhere across a ground plane—they hug **directly beneath** the signal trace to minimize total loop area and inductance! Cutting a slot in the ground plane forces return currents into a big detour, spiking inductance, radiation, and crosstalk.",
+        "Two parallel PCB traces form both mutual capacitance ($C_m$) and mutual inductance ($M$): fast aggressor edges dump spikes onto quiet neighbor traces (**crosstalk**). Meanwhile, simultaneous switching outputs dump large $di/dt$ across package lead inductance, momentarily lifting chip ground (**ground bounce**)!"
+      ],
+      "assumptions": [
+        "Controlled edge rates (slew limiting) reduce crosstalk dramatically when ultra-GHz edges aren't required."
+      ],
+      "realWorldExamples": [
+        "4-layer PCBs put an unbroken solid ground plane directly underneath signal layers so return loops stay razor-thin."
+      ],
+      "formulas": [
+        {
+          "title": "Inductive Return Bounce",
+          "latex": "$$V_{\\text{bounce}} = L_{\\text{pkg}}\\frac{di}{dt}$$",
+          "explanation": "Transient voltage shift on local ground caused by fast output current steps.",
+          "variables": [
+            {
+              "symbol": "L_{\\text{pkg}}",
+              "meaning": "Lead/bondwire inductance",
+              "unit": "H"
+            }
+          ],
+          "derivation": [
+            "8 pins switching 20 mA in 1 ns across 5 nH lifts ground by 0.8 V—enough to glitch logic!"
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Ground Bounce from Simultaneous Switching",
+        "problem": "A chip switches $200\\text{ mA}$ in $2.0\\text{ ns}$ through $6\\text{ nH}$ ground lead inductance. Find $V_{\\text{bounce}}$.",
+        "steps": [
+          "$di/dt = 0.2 / 2\\times 10^{-9} = 10^8\\text{ A/s}$.",
+          "$V = 6\\times 10^{-9} \\times 10^8 = 0.60\\text{ V}$!"
+        ],
+        "result": "V_bounce = 0.60 V",
+        "interpretation": "Multiple parallel GND pins and local bypass caps cut $L_{\\text{pkg}}$ dramatically."
+      },
+      "misconceptions": [
+        "Misconception: High-frequency return current takes the shortest straight path of lowest DC resistance. Correction: It follows the path of **lowest inductance** directly beneath the forward trace!"
+      ],
+      "takeaways": [
+        "HF return current hugs right under the signal trace.",
+        "Keep traces spaced (≥3× trace width) and ground planes unbroken.",
+        "Minimize $L\\,di/dt$ to prevent ground bounce and false logic triggers."
+      ],
+      "demo": {
+        "demoId": "model_transmission_line",
+        "mode": "CONCEPTUAL_MODEL",
+        "title": "シグナルインテグリティとクロストーク",
+        "caption": "Explore feedback, stability, power conversion, and traveling-wave physics.",
+        "assumptionNote": "Model illustrates dominant real-world physics clearly; verify parasitic limits in full PCB designs.",
+        "params": [
+          {
+            "key": "z0",
+            "label": "特性インピーダンス Z₀",
+            "unit": "Ω",
+            "min": 25.0,
+            "max": 150.0,
+            "defaultValue": 50.0,
+            "step": 5.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "zl",
+            "label": "負荷 Z_L",
+            "unit": "Ω",
+            "min": 5.0,
+            "max": 300.0,
+            "defaultValue": 100.0,
+            "step": 5.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "len_wl",
+            "label": "線路長 / λ",
+            "unit": "λ",
+            "min": 0.5,
+            "max": 3.0,
+            "defaultValue": 1.5,
+            "step": 0.25,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m10_l08_q1",
+          "type": "NUMERIC",
+          "prompt": "A 5 nH ground trace sees a 100 mA step in 1 ns. Find inductive ground bounce (in V).",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 0.5,
+          "numericUnit": "V",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$V = 5\\times 10^{-9} \\times (0.1/10^{-9}) = 0.50\\text{ V}$."
+        },
+        {
+          "id": "phys_m10_l08_q2",
+          "type": "MCQ",
+          "prompt": "Where does high-frequency return current primarily flow on a PCB with a continuous ground plane?",
+          "options": [
+            "Along the board edge",
+            "Directly beneath the signal trace (minimum loop inductance)",
+            "Only near the DC power jack",
+            "Through mounting holes"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Minimum enclosed loop area minimizes magnetic energy and impedance."
+        },
+        {
+          "id": "phys_m10_l08_q3",
+          "type": "PREDICT",
+          "prompt": "Routing a fast clock signal directly across a gap/slot cut in its reference ground plane causes:",
+          "options": [
+            "Lower noise",
+            "Big loop detour, higher inductance, ringing, and strong EMI radiation",
+            "Zero change",
+            "Better DC regulation"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Splitting the return path breaks magnetic field cancellation."
+        }
+      ]
+    },
+    {
+      "id": "phys_m10_l09",
+      "moduleId": "phys_m10",
+      "moduleNumber": 10,
+      "orderInModule": 9,
+      "globalNumber": 99,
+      "title": "EMI・シールド・EMCの基礎",
+      "summary": "Loop area radiation, differential- vs common-mode noise, ferrite beads, and passing EMC cleanly.",
+      "durationMinutes": 10,
+      "objectives": [
+        "Contrast differential-mode signals against unwanted common-mode cable radiation.",
+        "Recognize how shrinking current loop area cuts radiated emissions sharply.",
+        "Select common-mode chokes, decoupling, and shields appropriately."
+      ],
+      "physicalExplanation": [
+        "Every changing current loop acts like a tiny magnetic antenna radiating electromagnetic energy proportional to **loop area × current × frequency²**! Good **EMC** (Electromagnetic Compatibility) keeps circuits both *quiet* (low emissions) and *immune* (resisting external interference).",
+        "Notice the subtle villain: **common-mode current** (microamps flowing identically out both wires and returning stray) radiates orders of magnitude more strongly than amps of tightly paired differential current! That is why every USB, HDMI, and laptop cable snaps on a **common-mode ferrite choke**—letting opposite differential currents cancel cleanly while choking common-mode noise."
+      ],
+      "assumptions": [
+        "Shielding effectiveness requires continuous seams—a narrow long slot radiates like a slot antenna at RF."
+      ],
+      "realWorldExamples": [
+        "Twisting wire pairs cancels both radiated emissions and external magnetic pickup continuously every twist."
+      ],
+      "formulas": [
+        {
+          "title": "Small Loop Radiation Scaling",
+          "latex": "$$E_{\\text{rad}} \\propto I \\cdot A_{\\text{loop}} \\cdot f^2$$",
+          "explanation": "Shows why fast switching frequency and big loops dramatically boost EMI.",
+          "variables": [
+            {
+              "symbol": "A_{\\text{loop}}",
+              "meaning": "Enclosed current loop area",
+              "unit": "m²"
+            },
+            {
+              "symbol": "f",
+              "meaning": "Harmonic frequency",
+              "unit": "Hz"
+            }
+          ],
+          "derivation": [
+            "Doubling loop area doubles field; doubling edge harmonic frequency quadruples radiation!"
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Impact of Cutting Switching Loop Area 4×",
+        "problem": "If compact PCB layout shrinks a buck converter's hot loop area by $4\\times$, how much does radiated field drop (in dB)?",
+        "steps": [
+          "Amplitude falls $4\\times$, so $20\\log_{10}(0.25) \\approx -12\\text{ dB}$!"
+        ],
+        "result": "≈ 12 dB quieter radiation",
+        "interpretation": "Tight PCB layout beats slapping expensive metal shields on later!"
+      },
+      "misconceptions": [
+        "Misconception: Grounding a cable shield at one end always blocks MHz interference best. Correction: At high MHz frequencies, 360° chassis bonding at *both* ends maintains low-inductance shielding."
+      ],
+      "takeaways": [
+        "Keep high-$di/dt$ switching loop areas razor-small.",
+        "Common-mode chokes crush stray cable radiation while passing signal pairs freely.",
+        "Twisted pairs cancel magnetic pickup and emission naturally."
+      ],
+      "demo": {
+        "demoId": "model_magnetic_field",
+        "mode": "CONCEPTUAL_MODEL",
+        "title": "EMI・シールド・EMCの基礎",
+        "caption": "Explore feedback, stability, power conversion, and traveling-wave physics.",
+        "assumptionNote": "Model illustrates dominant real-world physics clearly; verify parasitic limits in full PCB designs.",
+        "params": [
+          {
+            "key": "i",
+            "label": "電流 I",
+            "unit": "A",
+            "min": 0.2,
+            "max": 10.0,
+            "defaultValue": 2.0,
+            "step": 0.2,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "turns",
+            "label": "巻数 N",
+            "unit": "",
+            "min": 20.0,
+            "max": 500.0,
+            "defaultValue": 200.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "len_cm",
+            "label": "長さ ℓ",
+            "unit": "cm",
+            "min": 2.0,
+            "max": 30.0,
+            "defaultValue": 10.0,
+            "step": 1.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "mur",
+            "label": "比透磁率 μ_r",
+            "unit": "",
+            "min": 1.0,
+            "max": 200.0,
+            "defaultValue": 10.0,
+            "step": 1.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m10_l09_q1",
+          "type": "MCQ",
+          "prompt": "Which parameter enters radiated small-loop EMI proportionally to f²?",
+          "options": [
+            "Trace color",
+            "Enclosed current loop area × harmonic frequency²",
+            "DC battery mass",
+            "Solder type"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Higher edge speeds push energy into harmonics where loops radiate much more efficiently."
+        },
+        {
+          "id": "phys_m10_l09_q2",
+          "type": "MCQ",
+          "prompt": "How does a common-mode choke pass USB data cleanly while blocking EMI?",
+          "options": [
+            "It blocks DC",
+            "Equal and opposite data currents cancel flux inside the core; same-direction noise adds flux and hits high impedance",
+            "It cuts cable length",
+            "It shorts data to ground"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Core sees zero net flux for differential signals, high inductance for common-mode noise."
+        },
+        {
+          "id": "phys_m10_l09_q3",
+          "type": "NUMERIC",
+          "prompt": "Cutting radiated EMI field amplitude in half corresponds to what reduction (in dB)?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": -6.0,
+          "numericUnit": "dB",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.2,
+          "explanation": "$20\\log_{10}(0.5) \\approx -6.02\\text{ dB}$."
+        }
+      ]
+    },
+    {
+      "id": "phys_m10_l10",
+      "moduleId": "phys_m10",
+      "moduleNumber": 10,
+      "orderInModule": 10,
+      "globalNumber": 100,
+      "title": "理想モデルから実務設計へ",
+      "summary": "A capstone checklist connecting ideal lumped models, VoltLab simulation limits, and safe hardware habits.",
+      "durationMinutes": 10,
+      "objectives": [
+        "Review the hierarchy of physical models: Maxwell → Transmission Lines → Lumped RLC → Ideal DC.",
+        "Identify real-world parasitics and nonlinear limits in every component class.",
+        "Practice engineering sanity checks: energy balance, units, extremes, and thermal safety."
+      ],
+      "physicalExplanation": [
+        "You have journeyed across **100 complete physics lessons**—from single elementary charges ($1.6\\times 10^{-19}\\text{ C}$) all the way through quantum energy bands, transistor channels, feedback stability, noise floors, and traveling waves!",
+        "Great engineers hold a **ladder of models** in mind: start with the simplest model that captures the dominant effect (ideal Ohm's law, virtual short, ideal cap), verify with VoltLab's real MNA/AC/Transient simulation, then check what ideal assumptions break down—ESR, ESL, $I_{\\text{sat}}$, $V_{OS}$, slew rate, GBW, thermal limits, and trace length vs wavelength.",
+        "Above all, **trust physics sanity checks**: check units, test extremes ($f\\to 0$, $f\\to\\infty$, $R\\to 0$), respect power/energy conservation, and always treat mains/high-energy circuits with proper isolation and respect."
+      ],
+      "assumptions": [
+        "VoltLab simulates lumped circuits cleanly—for GHz fields, full 3D EM solvers complement circuit simulators."
+      ],
+      "realWorldExamples": [
+        "Before building any board: check DC power dissipation, cap voltage derating, flyback clamping, decoupling loops, and op-amp phase margin."
+      ],
+      "formulas": [
+        {
+          "title": "The Physical Model Hierarchy",
+          "latex": "$$\\text{Maxwell's Equations} \\supset \\text{Waves / T-Lines} \\supset \\text{Lumped RLC (KCL/KVL)} \\supset \\text{Ideal DC}$$",
+          "explanation": "Every circuit rule is a valid approximation of deeper electromagnetic physics.",
+          "variables": [
+            {
+              "symbol": "Lumped",
+              "meaning": "Circuit size $\\ll \\lambda/10$",
+              "unit": "—"
+            }
+          ],
+          "derivation": [
+            "Knowing *when* an approximation breaks is the hallmark of an expert engineer."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Engineering Sanity Check: Extreme Limits",
+        "problem": "In a series RC low-pass filter $H(f) = 1/\\sqrt{1 + (f/f_c)^2}$, check $f \\to 0$ and $f \\to \\infty$.",
+        "steps": [
+          "As $f \\to 0$: $X_C \\to \\infty$ (open cap), $|H| \\to 1$ (passes DC). Matches!",
+          "As $f \\to \\infty$: $X_C \\to 0$ (shorted cap), $|H| \\to 0$ (blocks HF). Matches!"
+        ],
+        "result": "Both extremes match physical intuition!",
+        "interpretation": "Checking extremes catches algebra and sign errors in seconds."
+      },
+      "misconceptions": [
+        "Misconception: A perfect simulator eliminates the need to understand physics. Correction: Simulators faithfully solve the model you enter—only physics tells you when the model leaves out ESR, saturation, or radiation!"
+      ],
+      "takeaways": [
+        "Every simple circuit rule rests on deeper electromagnetic and quantum laws.",
+        "Always check assumptions, extremes, units, and component thermal ratings.",
+        "Combine first-principles intuition with simulation and careful measurement."
+      ],
+      "demo": {
+        "demoId": "sim_ac_rlc_resonance",
+        "mode": "LIVE_SIMULATOR",
+        "title": "理想モデルから実務設計へ",
+        "caption": "Explore feedback, stability, power conversion, and traveling-wave physics.",
+        "assumptionNote": "Model illustrates dominant real-world physics clearly; verify parasitic limits in full PCB designs.",
+        "params": [
+          {
+            "key": "r",
+            "label": "抵抗 R",
+            "unit": "Ω",
+            "min": 5.0,
+            "max": 300.0,
+            "defaultValue": 50.0,
+            "step": 5.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "l_mh",
+            "label": "インダクタンス L",
+            "unit": "mH",
+            "min": 1.0,
+            "max": 100.0,
+            "defaultValue": 10.0,
+            "step": 1.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "c_uf",
+            "label": "静電容量 C",
+            "unit": "µF",
+            "min": 0.1,
+            "max": 10.0,
+            "defaultValue": 1.0,
+            "step": 0.1,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "freq_hz",
+            "label": "周波数 f",
+            "unit": "Hz",
+            "min": 200.0,
+            "max": 6000.0,
+            "defaultValue": 1590.0,
+            "step": 50.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m10_l10_q1",
+          "type": "MCQ",
+          "prompt": "When does the lumped-element model (KCL/KVL assuming instant wires) stop being accurate?",
+          "options": [
+            "Below 1 V",
+            "When wire/trace length becomes a significant fraction of wavelength (≳ λ/10)",
+            "When using 1% resistors",
+            "With DC batteries"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Finite propagation speed introduces traveling waves and reflections."
+        },
+        {
+          "id": "phys_m10_l10_q2",
+          "type": "MCQ",
+          "prompt": "What is the best FIRST sanity check after deriving any transfer function H(f)?",
+          "options": [
+            "Print it larger",
+            "Check limiting cases ($f \\to 0$ and $f \\to \\infty$) and verify units",
+            "Assume it is right",
+            "Ignore phase"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Limits expose swapped capacitors/inductors and missing factors instantly."
+        },
+        {
+          "id": "phys_m10_l10_q3",
+          "type": "MCQ",
+          "prompt": "Why do real resistors, capacitors, and inductors all deviate from ideal formulas at high MHz frequencies?",
+          "options": [
+            "Ohm's law flips sign",
+            "Parasitic ESR, ESL, winding capacitance, and skin effect emerge",
+            "Charge stops being conserved",
+            "Electrons disappear"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Physical geometry always carries stray R, L, and C."
+        }
+      ]
+    }
+  ]
+}

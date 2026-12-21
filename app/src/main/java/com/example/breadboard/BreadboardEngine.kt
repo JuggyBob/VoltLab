@@ -118,15 +118,12 @@ object BreadboardEngine {
 
     // Filter valid existing jumpers up front so their sockets are reserved
     val jumpers =
-      existing?.jumpers?.filter { j ->
-        val h1 = parseHole(j.fromHole, cols)
-        val h2 = parseHole(j.toHole, cols)
-        h1 != null && h2 != null && h1.id != h2.id
-      }.orEmpty().map { j ->
-        val normFrom = parseHole(j.fromHole, cols)!!.id
-        val normTo = parseHole(j.toHole, cols)!!.id
-        j.copy(fromHole = normFrom, toHole = normTo)
-      }.toMutableList()
+      existing?.jumpers?.mapNotNull { j ->
+        val h1 = parseHole(j.fromHole, cols) ?: return@mapNotNull null
+        val h2 = parseHole(j.toHole, cols) ?: return@mapNotNull null
+        if (h1.id == h2.id) return@mapNotNull null
+        j.copy(fromHole = h1.id, toHole = h2.id)
+      }.orEmpty().toMutableList()
     jumpers.forEach { j ->
       occupiedHoles.add(j.fromHole)
       occupiedHoles.add(j.toHole)

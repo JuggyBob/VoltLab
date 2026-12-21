@@ -1,5 +1,7 @@
 package com.example.ui.components
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -126,6 +128,11 @@ private enum class TriggerMode(val uiKey: String) {
   SINGLE("scope_trig_single"),
 }
 
+private enum class ScopeInputSource(val uiKey: String) {
+  CIRCUIT("scope_source_circuit"),
+  LIVE_AUDIO("scope_source_audio"),
+}
+
 @Composable
 fun OscilloscopeSheet(
   samples: List<OscilloscopeSample>,
@@ -152,6 +159,7 @@ fun OscilloscopeContent(
     ch.removePrefix("Net ").toIntOrNull()?.let { strings.format("studio_net_generic", it) } ?: ch
 
   var activeTab by rememberSaveable { mutableStateOf(BenchInstrumentTab.entries.getOrElse(initialTabIndex) { BenchInstrumentTab.SCOPE }) }
+  var inputSource by rememberSaveable { mutableStateOf(ScopeInputSource.CIRCUIT) }
   LaunchedEffect(initialTabIndex) {
     activeTab = BenchInstrumentTab.entries.getOrElse(initialTabIndex) { BenchInstrumentTab.SCOPE }
   }
@@ -365,15 +373,52 @@ fun OscilloscopeContent(
         }
       }
 
+      val scopeHaptic = rememberVoltLabHaptic()
+      // Input Source Switcher (Circuit Simulation vs Live Audio/Mic)
+      VoltLabSegmentedControl(
+        items = ScopeInputSource.entries,
+        selected = inputSource,
+        labelProvider = { strings[it.uiKey] },
+        onSelect = {
+          scopeHaptic.tick()
+          inputSource = it
+        },
+      )
+
+      AnimatedContent(
+        targetState = inputSource,
+        transitionSpec = VoltLabMotion.tabTransform(tokens.animationsEnabled, forward = inputSource == ScopeInputSource.LIVE_AUDIO),
+        label = "scope_input_source_transition",
+      ) { src ->
+        Column(
+          modifier = Modifier.fillMaxWidth().animateContentSize(VoltLabMotion.spec(tokens.animationsEnabled, 180)),
+          verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+          if (src == ScopeInputSource.LIVE_AUDIO) {
+            LiveAudioOscilloscopePanel(
+              initialSpectrumMode = activeTab == BenchInstrumentTab.SPECTRUM,
+            )
+            Spacer(Modifier.height(16.dp))
+          } else {
+
       // Bench Instrument Mode Switcher
       VoltLabSegmentedControl(
         items = BenchInstrumentTab.entries,
         selected = activeTab,
         labelProvider = { strings[it.uiKey] },
-        onSelect = { activeTab = it },
+        onSelect = {
+          scopeHaptic.tick()
+          activeTab = it
+        },
       )
 
-      when (activeTab) {
+      AnimatedContent(
+        targetState = activeTab,
+        transitionSpec = VoltLabMotion.tabTransform(tokens.animationsEnabled),
+        modifier = Modifier.fillMaxWidth().animateContentSize(VoltLabMotion.spec(tokens.animationsEnabled, 180)),
+        label = "scope_tab_content",
+      ) { tab ->
+      when (tab) {
         BenchInstrumentTab.SCOPE -> {
           // Probe Mode + Auto-Scale + Net Filter
           Row(
@@ -799,8 +844,11 @@ fun OscilloscopeContent(
           )
         }
       }
-
+      }
       Spacer(Modifier.height(16.dp))
+          }
+        }
+      }
   }
 }
 

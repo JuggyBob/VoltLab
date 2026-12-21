@@ -113,8 +113,10 @@ object AcPhasorSolver {
   private val nonlinearTypes =
     setOf(
       "diode", "rectifier_diode", "schottky_diode", "zener_diode", "led",
-      "npn_bjt", "pnp_bjt", "nmos", "pmos", "igbt", "jfet_n",
-      "opamp", "comparator", "vreg_7805", "vreg_lm317", "timer_555",
+      "varactor_diode", "tvs_diode", "varistor", "polyfuse", "rgb_led", "solar_cell",
+      "npn_bjt", "pnp_bjt", "darlington_npn", "phototransistor", "nmos", "pmos", "igbt", "jfet_n", "pjfet",
+      "opamp", "comparator", "ina_amp", "vreg_7805", "vreg_7905", "vreg_lm317", "tl431", "timer_555",
+      "ssr_relay", "schmitt_inverter",
     )
 
   /**
@@ -404,6 +406,103 @@ object AcPhasorSolver {
               behavior = ReactiveBehavior.INDUCTIVE,
             )
         }
+        comp.typeId == "crystal" -> {
+          val n1 = netOf(comp.id, "p1")
+          val n2 = netOf(comp.id, "p2")
+          if (n1 < 0 || n2 < 0) continue
+          val fs = UnitFormatter.getDouble(def, comp.params, "frequency").coerceAtLeast(1e3)
+          val rs = UnitFormatter.getDouble(def, comp.params, "esr").coerceAtLeast(1.0)
+          val cm = UnitFormatter.getDouble(def, comp.params, "motionalC").coerceAtLeast(1e-16)
+          val cp = UnitFormatter.getDouble(def, comp.params, "shuntC").coerceAtLeast(1e-13)
+          val lm = 1.0 / ((2.0 * PI * fs).let { it * it } * cm)
+          val zMotional = Complex(rs, omega * lm - 1.0 / max(omega * cm, 1e-18))
+          val yTot = (Complex.ONE / zMotional) + Complex(1e-9, omega * cp)
+          val z = Complex.ONE / yTot
+          val vDrop = nodePhasor(n1) - nodePhasor(n2)
+          val iBranch = vDrop * yTot
+          val vQ = PhasorQuantity(vDrop.re, vDrop.im)
+          val iQ = PhasorQuantity(iBranch.re, iBranch.im)
+          val sComplex = vQ * iQ.conjugate()
+          val pReal = sComplex.re * powerScale
+          val qVar = sComplex.im * powerScale
+          totalRealLoadPower += pReal
+          totalReactivePower += qVar
+          componentEntries +=
+            ComponentImpedanceEntry(
+              componentId = comp.id,
+              label = comp.label,
+              typeId = comp.typeId,
+              impedance = PhasorQuantity(z.re, z.im),
+              voltagePhasor = vQ,
+              currentPhasor = iQ,
+              realPowerWatts = pReal,
+              reactivePowerVar = qVar,
+              behavior = when {
+                abs(z.im) <= max(1e-6, abs(z.re) * 0.05) -> ReactiveBehavior.RESISTIVE
+                z.im < 0.0 -> ReactiveBehavior.CAPACITIVE
+                else -> ReactiveBehavior.INDUCTIVE
+              },
+            )
+        }
+        comp.typeId == "polyfuse" -> {
+          val n1 = netOf(comp.id, "p1")
+          val n2 = netOf(comp.id, "p2")
+          if (n1 < 0 || n2 < 0) continue
+          val rCold = UnitFormatter.getDouble(def, comp.params, "coldResistance").coerceAtLeast(0.01)
+          val vDrop = nodePhasor(n1) - nodePhasor(n2)
+          val iBranch = vDrop / Complex(rCold, 0.0)
+          val vQ = PhasorQuantity(vDrop.re, vDrop.im)
+          val iQ = PhasorQuantity(iBranch.re, iBranch.im)
+          val sComplex = vQ * iQ.conjugate()
+          val pReal = sComplex.re * powerScale
+          totalRealLoadPower += pReal
+          componentEntries +=
+            ComponentImpedanceEntry(
+              componentId = comp.id,
+              label = comp.label,
+              typeId = comp.typeId,
+              impedance = PhasorQuantity(rCold, 0.0),
+              voltagePhasor = vQ,
+              currentPhasor = iQ,
+              realPowerWatts = pReal,
+              reactivePowerVar = 0.0,
+              behavior = ReactiveBehavior.RESISTIVE,
+            )
+        }
+        comp.typeId == "varactor_diode" -> {
+          val n1 = netOf(comp.id, "anode")
+          val n2 = netOf(comp.id, "cathode")
+          if (n1 < 0 || n2 < 0) continue
+          val dcVd = (if (dcSol != null && n1 > 0 && n1 <= dcSol.size) dcSol[n1 - 1] else 0.0) -
+            (if (dcSol != null && n2 > 0 && n2 <= dcSol.size) dcSol[n2 - 1] else 0.0)
+          val c0 = UnitFormatter.getDouble(def, comp.params, "capacitanceZero").coerceAtLeast(1e-13)
+          val vj = UnitFormatter.getDouble(def, comp.params, "junctionPotential").coerceAtLeast(0.2)
+          val m = UnitFormatter.getDouble(def, comp.params, "gradingCoeff").coerceIn(0.2, 2.5)
+          val cj = c0 / (1.0 + max(0.0, -dcVd) / vj).pow(m)
+          val xc = -1.0 / max(omega * cj, 1e-18)
+          val z = Complex(0.5, xc)
+          val vDrop = nodePhasor(n1) - nodePhasor(n2)
+          val iBranch = vDrop / z
+          val vQ = PhasorQuantity(vDrop.re, vDrop.im)
+          val iQ = PhasorQuantity(iBranch.re, iBranch.im)
+          val sComplex = vQ * iQ.conjugate()
+          val pReal = sComplex.re * powerScale
+          val qVar = sComplex.im * powerScale
+          totalRealLoadPower += pReal
+          totalReactivePower += qVar
+          componentEntries +=
+            ComponentImpedanceEntry(
+              componentId = comp.id,
+              label = comp.label,
+              typeId = comp.typeId,
+              impedance = PhasorQuantity(0.5, xc),
+              voltagePhasor = vQ,
+              currentPhasor = iQ,
+              realPowerWatts = pReal,
+              reactivePowerVar = qVar,
+              behavior = ReactiveBehavior.CAPACITIVE,
+            )
+        }
         comp.id in vSourceBranchIdx -> {
           val bIdx = vSourceBranchIdx[comp.id] ?: continue
           if (bIdx >= complexSol.size) continue
@@ -508,6 +607,30 @@ object AcPhasorSolver {
   }
 
   private fun computeResonanceInsight(components: List<PlacedComponent>, selectedFreqHz: Double): ResonanceInsight? {
+    val crystal = components.firstOrNull { it.typeId == "crystal" }
+    if (crystal != null) {
+      val def = ComponentCatalog.find("crystal")
+      if (def != null) {
+        val fs = UnitFormatter.getDouble(def, crystal.params, "frequency").coerceAtLeast(1e3)
+        val rs = UnitFormatter.getDouble(def, crystal.params, "esr").coerceAtLeast(1.0)
+        val cm = UnitFormatter.getDouble(def, crystal.params, "motionalC").coerceAtLeast(1e-16)
+        val lm = 1.0 / ((2.0 * PI * fs).let { it * it } * cm)
+        val q = (sqrt(lm / cm) / rs).takeIf { it.isFinite() }
+        val rel =
+          when {
+            abs(selectedFreqHz - fs) / fs <= 0.01 -> "NEAR CRYSTAL SERIES RESONANCE (f ≈ fs)"
+            selectedFreqHz < fs -> "BELOW SERIES RESONANCE (f < fs)"
+            else -> "ABOVE SERIES RESONANCE (f > fs)"
+          }
+        return ResonanceInsight(
+          resonantFreqHz = fs,
+          effectiveInductanceH = lm,
+          effectiveCapacitanceF = cm,
+          qualityFactor = q,
+          relationToSelectedFreq = rel,
+        )
+      }
+    }
     val caps =
       components.filter { it.typeId in capTypes }.mapNotNull { c ->
         val def = ComponentCatalog.find(c.typeId) ?: return@mapNotNull null

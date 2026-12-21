@@ -1,5 +1,15 @@
 package com.example.ui.render
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -36,6 +46,8 @@ import androidx.compose.material.icons.rounded.FormatListNumbered
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Warning
+import androidx.compose.material.icons.rounded.ZoomIn
+import androidx.compose.material.icons.rounded.ZoomOut
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -46,6 +58,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -58,8 +71,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -73,16 +88,20 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.material3.LinearProgressIndicator
+import com.example.ui.components.VoltLabMotion
 import com.example.breadboard.BreadboardEngine
 import com.example.breadboard.BreadboardWiringGuide
 import com.example.catalog.ComponentCatalog
@@ -90,6 +109,7 @@ import com.example.i18n.LocalStrings
 import com.example.model.BreadboardJumperWire
 import com.example.model.BreadboardLayoutState
 import com.example.model.CircuitProject
+import com.example.model.ComponentDefinition
 import com.example.model.ElectricalOverlayMode
 import com.example.model.SimulationSnapshot
 import com.example.model.UnitFormatter
@@ -102,12 +122,14 @@ import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.NegativeRailColor
 import com.example.ui.theme.PositiveRailColor
 import com.example.ui.theme.SuccessGreenColor
+import com.example.ui.theme.TabularMonoMedium
 import com.example.ui.theme.VoltLabThemeTokens
 import com.example.ui.theme.WarningAmberColor
 import com.example.ui.theme.mixWith
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.max
+import kotlin.math.roundToInt
 
 private data class BbHitHole(
   val holeId: String,
@@ -115,10 +137,24 @@ private data class BbHitHole(
   val centerWorld: Offset,
 )
 
+private data class BbComponentRenderData(
+  val componentId: String,
+  val typeId: String,
+  val label: String,
+  val definition: ComponentDefinition?,
+  val pins: List<Pair<String, Offset>>,
+  val avgCenter: Offset,
+  val boundsWorld: Rect,
+  val bodyColor: Color,
+)
+
 private val OffsetSaver =
   listSaver<Offset, Float>(
     save = { listOf(it.x, it.y) },
-    restore = { list -> if (list.size >= 2) Offset(list[0], list[1]) else Offset.Zero },
+    restore = { list ->
+      if (list.size >= 2) BreadboardViewportMath.safeOffset(Offset(list[0], list[1]))
+      else Offset.Zero
+    },
   )
 
 private val NullableStringPairSaver =
@@ -127,15 +163,110 @@ private val NullableStringPairSaver =
     restore = { list -> if (list.size >= 2) list[0] to list[1] else null },
   )
 
-private fun jumperControlWorld(
-  p1World: Offset,
-  p2World: Offset,
-  spacing: Float,
-  zoom: Float,
-): Offset {
-  val safeZoom = zoom.coerceAtLeast(0.1f)
-  val liftWorld = maxOf(spacing * 1.15f, 18f / safeZoom)
-  return Offset((p1World.x + p2World.x) * 0.5f, minOf(p1World.y, p2World.y) - liftWorld)
+internal object BreadboardViewportMath {
+  const val MIN_ZOOM = 0.45f
+  const val MAX_ZOOM = 3.0f
+
+  fun safeZoom(raw: Float): Float =
+    if (raw.isFinite() && raw > 0f) raw.coerceIn(MIN_ZOOM, MAX_ZOOM) else 1.0f
+
+  fun safeOffset(raw: Offset): Offset {
+    val sx = if (raw.x.isFinite()) raw.x else 0f
+    val sy = if (raw.y.isFinite()) raw.y else 0f
+    return Offset(sx, sy)
+  }
+
+  fun quantizedFontSizeSp(
+    baseSp: Float,
+    zoom: Float,
+    minSp: Float,
+    maxSp: Float,
+  ): Float {
+    val safeZ = safeZoom(zoom)
+    val raw = (baseSp * safeZ).coerceIn(minSp, maxSp)
+    return raw.roundToInt().coerceIn(minSp.roundToInt(), maxSp.roundToInt()).toFloat()
+  }
+
+  fun clampPan(
+    rawPan: Offset,
+    zoom: Float,
+    canvasWidth: Float,
+    canvasHeight: Float,
+    cols: Int,
+    spacing: Float,
+  ): Offset {
+    val z = safeZoom(zoom)
+    val w = if (canvasWidth.isFinite() && canvasWidth > 0f) canvasWidth else 0f
+    val h = if (canvasHeight.isFinite() && canvasHeight > 0f) canvasHeight else 0f
+    val maxPanX = ((cols + 4) * spacing * 0.5f * z + w * 0.35f).coerceAtLeast(160f)
+    val maxPanY = (10f * spacing * z + h * 0.35f).coerceAtLeast(160f)
+    val safe = safeOffset(rawPan)
+    return Offset(
+      safe.x.coerceIn(-maxPanX, maxPanX),
+      safe.y.coerceIn(-maxPanY, maxPanY),
+    )
+  }
+
+  fun applyTransformGesture(
+    currentZoom: Float,
+    currentPan: Offset,
+    centroid: Offset,
+    panDelta: Offset,
+    zoomFactor: Float,
+    canvasWidth: Float,
+    canvasHeight: Float,
+    cols: Int,
+    spacing: Float,
+  ): Pair<Float, Offset> {
+    val oldZoom = safeZoom(currentZoom)
+    val oldPan = safeOffset(currentPan)
+    if (!canvasWidth.isFinite() || !canvasHeight.isFinite() || canvasWidth <= 0f || canvasHeight <= 0f) {
+      return oldZoom to oldPan
+    }
+    val validFactor = if (zoomFactor.isFinite() && zoomFactor > 0f) zoomFactor else 1f
+    val newZoom = safeZoom(oldZoom * validFactor)
+    val scaleFactor = newZoom / oldZoom
+    val halfCanvas = Offset(canvasWidth * 0.5f, canvasHeight * 0.5f)
+    val safeCentroid = if (centroid.x.isFinite() && centroid.y.isFinite()) centroid else halfCanvas
+    val safePanDelta = safeOffset(panDelta)
+    val oldOrigin = halfCanvas + oldPan
+    val newOrigin = safeCentroid - (safeCentroid - oldOrigin) * scaleFactor + safePanDelta
+    val rawPan = newOrigin - halfCanvas
+    val clampedPan = clampPan(rawPan, newZoom, canvasWidth, canvasHeight, cols, spacing)
+    return newZoom to clampedPan
+  }
+
+  fun isRectVisible(
+    topLeft: Offset,
+    size: Size,
+    viewWidth: Float,
+    viewHeight: Float,
+    marginPx: Float = 24f,
+  ): Boolean {
+    if (!topLeft.x.isFinite() || !topLeft.y.isFinite() || !size.width.isFinite() || !size.height.isFinite()) {
+      return false
+    }
+    val right = topLeft.x + size.width
+    val bottom = topLeft.y + size.height
+    return right >= -marginPx &&
+      topLeft.x <= viewWidth + marginPx &&
+      bottom >= -marginPx &&
+      topLeft.y <= viewHeight + marginPx
+  }
+
+  fun jumperControlWorld(
+    p1World: Offset,
+    p2World: Offset,
+    spacing: Float,
+    zoom: Float,
+  ): Offset {
+    val safeP1 = safeOffset(p1World)
+    val safeP2 = safeOffset(p2World)
+    val safeZoom = safeZoom(zoom)
+    val safeSpacing = if (spacing.isFinite() && spacing > 0f) spacing else 26f
+    val liftWorld = maxOf(safeSpacing * 1.15f, 18f / safeZoom)
+    return Offset((safeP1.x + safeP2.x) * 0.5f, minOf(safeP1.y, safeP2.y) - liftWorld)
+  }
 }
 
 private val JUMPER_COLORS =
@@ -156,10 +287,12 @@ fun BreadboardCanvas(
   highlightedIds: Set<String> = emptySet(),
   overlayMode: ElectricalOverlayMode = ElectricalOverlayMode.NONE,
   onSelectComponent: (String) -> Unit = {},
+  onClearSelection: () -> Unit = {},
   onMoveBreadboardPin: (componentId: String, pinId: String, targetHoleId: String) -> Unit = { _, _, _ -> },
   onAddBreadboardJumper: (fromHole: String, toHole: String, colorTag: String) -> Unit = { _, _, _ -> },
   onRemoveBreadboardJumper: (jumperId: String) -> Unit = {},
   onResetBreadboardLayout: () -> Unit = {},
+  bottomOverlayInset: Dp = 0.dp,
   modifier: Modifier = Modifier,
 ) {
   val tokens = VoltLabThemeTokens.current
@@ -191,6 +324,17 @@ fun BreadboardCanvas(
     remember(project, layout, simulation, overstressSummary) {
       BreadboardWiringGuide.generate(project, layout, simulation, overstressSummary)
     }
+  LaunchedEffect(wiringPlan.steps.size) {
+    guideStepIndex =
+      if (wiringPlan.steps.isEmpty()) 0
+      else guideStepIndex.coerceIn(0, wiringPlan.steps.lastIndex)
+  }
+  LaunchedEffect(layout.placements, movingPin) {
+    val active = movingPin
+    if (active != null && active.first !in layout.placements) {
+      movingPin = null
+    }
+  }
   val activeGuideStep =
     if (guideEnabled && wiringPlan.steps.isNotEmpty()) {
       wiringPlan.steps[guideStepIndex.coerceIn(0, wiringPlan.steps.lastIndex)]
@@ -229,10 +373,79 @@ fun BreadboardCanvas(
       }
     }
   val holeById = remember(holes) { holes.associateBy { it.holeId } }
+  val stripBoundsById: Map<String, Rect> =
+    remember(holes, spacing) {
+      val pad = spacing * 0.36f
+      holes.groupBy { it.stripId }.mapValues { (_, stripHoles) ->
+        val minX = stripHoles.minOf { it.centerWorld.x } - pad
+        val maxX = stripHoles.maxOf { it.centerWorld.x } + pad
+        val minY = stripHoles.minOf { it.centerWorld.y } - pad
+        val maxY = stripHoles.maxOf { it.centerWorld.y } + pad
+        Rect(minX, minY, maxX, maxY)
+      }
+    }
+  val shortedStripIds = remember(stripShorts) { stripShorts.map { it.stripId }.toSet() }
+  val componentRenderList: List<BbComponentRenderData> =
+    remember(project.components, project.subcircuitDefinitions, layout, holeById) {
+      project.components.mapNotNull { comp ->
+        val placement = layout.placements[comp.id] ?: return@mapNotNull null
+        val pts = placement.pinHoles.entries.mapNotNull { (pid, hid) ->
+          holeById[hid]?.centerWorld?.let { pos -> pid to pos }
+        }
+        if (pts.isEmpty()) return@mapNotNull null
+        var sumX = 0f
+        var sumY = 0f
+        var minX = Float.POSITIVE_INFINITY
+        var maxX = Float.NEGATIVE_INFINITY
+        var minY = Float.POSITIVE_INFINITY
+        var maxY = Float.NEGATIVE_INFINITY
+        for ((_, p) in pts) {
+          sumX += p.x
+          sumY += p.y
+          if (p.x < minX) minX = p.x
+          if (p.x > maxX) maxX = p.x
+          if (p.y < minY) minY = p.y
+          if (p.y > maxY) maxY = p.y
+        }
+        val avg = Offset(sumX / pts.size, sumY / pts.size)
+        val def = ComponentCatalog.resolve(comp, project.subcircuitDefinitions)
+        val bodyColor =
+          when {
+            comp.typeId == "resistor" || comp.typeId == "variable_resistor" -> Color(0xFFD6B98C)
+            comp.typeId == "led" ->
+              SchematicSymbolRenderer.ledPaintColor(
+                if (def != null) UnitFormatter.getString(def, comp.params, "color") else comp.params["color"].orEmpty(),
+              )
+            comp.typeId == "crystal" -> Color(0xFFCBD5E1)
+            comp.typeId == "varistor" -> Color(0xFF1D4ED8)
+            comp.typeId == "polyfuse" -> Color(0xFFD97706)
+            comp.typeId == "tvs_diode" || comp.typeId == "varactor_diode" -> Color(0xFF1E293B)
+            comp.typeId == "dip_switch_4" -> Color(0xFFDC2626)
+            comp.typeId == "solar_cell" -> Color(0xFF1E3A8A)
+            comp.typeId.contains("capacitor") -> Color(0xFF2A6F97)
+            comp.typeId.contains("voltage") || comp.typeId.contains("battery") -> Color(0xFF334155)
+            else -> Color(0xFF374151)
+          }
+        BbComponentRenderData(
+          componentId = comp.id,
+          typeId = comp.typeId,
+          label = comp.label,
+          definition = def,
+          pins = pts,
+          avgCenter = avg,
+          boundsWorld = Rect(minX - 24f, minY - 30f, maxX + 24f, maxY + 24f),
+          bodyColor = bodyColor,
+        )
+      }
+    }
+
+  // Reusable Path instances so zooming/panning allocates zero Path objects per frame
+  val reusedJumperPath = remember { Path() }
+  val reusedHaloPath = remember { Path() }
 
   // Map strips -> electrical net voltage if solved, plus conflicting-voltage strips if disagreement exists
   val (stripVoltages, conflictedVoltageStrips, maxAbsVoltage) =
-    remember(layout, simulation, project.wires, cols) {
+    remember(layout, simulation, project.wires, cols, holes) {
       val map = mutableMapOf<String, Double>()
       val conflicts = mutableSetOf<String>()
       val stripParent = mutableMapOf<String, String>()
@@ -299,51 +512,179 @@ fun BreadboardCanvas(
       }
     }
 
+  val safeZoomValue = BreadboardViewportMath.safeZoom(zoom)
+  val safePanValue = BreadboardViewportMath.safeOffset(panPx)
+
+  // Quantize font sizes to integer sp buckets so TextMeasurer caches <= 10 sizes instead of
+  // allocating a brand new TextLayoutResult on every single continuous pinch-zoom frame.
+  val rowLabelFontSp = BreadboardViewportMath.quantizedFontSizeSp(9f, safeZoomValue, 7f, 15f)
+  val colLabelFontSp = BreadboardViewportMath.quantizedFontSizeSp(8f, safeZoomValue, 6f, 13f)
+  val compLabelFontSp = BreadboardViewportMath.quantizedFontSizeSp(9.5f, safeZoomValue, 7f, 15f)
+  val badgeFontSp = BreadboardViewportMath.quantizedFontSizeSp(9f, safeZoomValue, 7f, 13f)
+
+  val rowLabelLayouts: List<TextLayoutResult> =
+    remember(measurer, rowLabelFontSp) {
+      val style =
+        TextStyle(
+          fontFamily = JetBrainsMonoFontFamily,
+          fontWeight = FontWeight.SemiBold,
+          fontSize = rowLabelFontSp.sp,
+          color = Color(0xFF4C4A43),
+        )
+      (BreadboardEngine.topRows + BreadboardEngine.bottomRows).map { lbl ->
+        measurer.measure(lbl, style = style, maxLines = 1, softWrap = false)
+      }
+    }
+  val plusRailLayout: TextLayoutResult =
+    remember(measurer, rowLabelFontSp) {
+      measurer.measure(
+        "+",
+        style =
+          TextStyle(
+            fontFamily = JetBrainsMonoFontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = rowLabelFontSp.sp,
+            color = PositiveRailColor,
+          ),
+        maxLines = 1,
+        softWrap = false,
+      )
+    }
+  val minusRailLayout: TextLayoutResult =
+    remember(measurer, rowLabelFontSp) {
+      measurer.measure(
+        "-",
+        style =
+          TextStyle(
+            fontFamily = JetBrainsMonoFontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = rowLabelFontSp.sp,
+            color = NegativeRailColor,
+          ),
+        maxLines = 1,
+        softWrap = false,
+      )
+    }
+  val colLabelLayouts: List<Pair<Int, TextLayoutResult>> =
+    remember(measurer, cols, colLabelFontSp) {
+      val style =
+        TextStyle(
+          fontFamily = JetBrainsMonoFontFamily,
+          fontWeight = FontWeight.SemiBold,
+          fontSize = colLabelFontSp.sp,
+          color = Color(0xFF4C4A43),
+        )
+      (1..cols).filter { it == 1 || it % 5 == 0 }.map { c ->
+        c to measurer.measure("$c", style = style, maxLines = 1, softWrap = false)
+      }
+    }
+  val exceedingBadgeLayout: TextLayoutResult =
+    remember(measurer, badgeFontSp) {
+      measurer.measure(
+        "!",
+        style = TextStyle(color = Color.White, fontWeight = FontWeight.Bold, fontSize = badgeFontSp.sp),
+        maxLines = 1,
+        softWrap = false,
+      )
+    }
+  val approachingBadgeLayout: TextLayoutResult =
+    remember(measurer, badgeFontSp) {
+      measurer.measure(
+        "▲",
+        style = TextStyle(color = Color.White, fontWeight = FontWeight.Bold, fontSize = badgeFontSp.sp),
+        maxLines = 1,
+        softWrap = false,
+      )
+    }
+  val primaryColor = MaterialTheme.colorScheme.primary
+  val compLabelLayouts: Map<String, TextLayoutResult> =
+    remember(measurer, componentRenderList, compLabelFontSp, selectedComponentIds, effectiveHighlightedIds, primaryColor) {
+      componentRenderList.associate { data ->
+        val isSelected = data.componentId in selectedComponentIds || data.componentId in effectiveHighlightedIds
+        val style =
+          TextStyle(
+            fontFamily = JetBrainsMonoFontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = compLabelFontSp.sp,
+            color = if (isSelected) primaryColor else Color(0xFF1F2329),
+            background = Color(0xE8F6F4EE),
+          )
+        data.componentId to measurer.measure(data.label, style = style, maxLines = 1, softWrap = false)
+      }
+    }
+
   val latestLayout by rememberUpdatedState(layout)
   val latestHoles by rememberUpdatedState(holes)
   val latestHoleById by rememberUpdatedState(holeById)
   val latestCols by rememberUpdatedState(cols)
+  val latestZoom by rememberUpdatedState(safeZoomValue)
+  val latestPan by rememberUpdatedState(safePanValue)
+  val latestCompRender by rememberUpdatedState(componentRenderList)
   val latestOnMovePin by rememberUpdatedState(onMoveBreadboardPin)
   val latestOnAddJumper by rememberUpdatedState(onAddBreadboardJumper)
   val latestOnRemoveJumper by rememberUpdatedState(onRemoveBreadboardJumper)
   val latestOnSelectComponent by rememberUpdatedState(onSelectComponent)
+  val latestOnClearSelection by rememberUpdatedState(onClearSelection)
+  val latestSelectedComponentIds by rememberUpdatedState(selectedComponentIds)
   val hitTargetPx = with(density) { 20.dp.toPx() }
   val latestHitTargetPx by rememberUpdatedState(hitTargetPx)
 
-  val primaryColor = MaterialTheme.colorScheme.primary
+  fun adjustBreadboardZoom(multiplier: Float) {
+    val (nextZoom, nextPan) =
+      BreadboardViewportMath.applyTransformGesture(
+        currentZoom = zoom,
+        currentPan = panPx,
+        centroid = Offset(canvasSize.width * 0.5f, canvasSize.height * 0.5f),
+        panDelta = Offset.Zero,
+        zoomFactor = multiplier,
+        canvasWidth = canvasSize.width.toFloat(),
+        canvasHeight = canvasSize.height.toFloat(),
+        cols = cols,
+        spacing = spacing,
+      )
+    zoom = nextZoom
+    panPx = nextPan
+  }
 
-  Box(modifier = modifier.fillMaxSize().background(tokens.canvasBg)) {
+  Box(modifier = modifier.fillMaxSize().clipToBounds().background(tokens.canvasBg)) {
     // Interactive Breadboard Drawing + Touch Gestures
     Canvas(
       modifier =
         Modifier
           .fillMaxSize()
+          .clipToBounds()
           .testTag("breadboard_canvas")
           .onSizeChanged { canvasSize = it }
           .pointerInput(Unit) {
             detectTransformGestures { centroid, pan, zFactor, _ ->
-              val oldZoom = zoom.coerceIn(0.45f, 3.0f)
-              val newZoom = (oldZoom * zFactor).coerceIn(0.45f, 3.0f)
-              val scaleFactor = newZoom / oldZoom
-              val halfCanvas = Offset(size.width * 0.5f, size.height * 0.5f)
-              val oldOrigin = halfCanvas + panPx
-              val newOrigin = centroid - (centroid - oldOrigin) * scaleFactor + pan
-              val rawPan = newOrigin - halfCanvas
-              val curCols = latestCols
-              val maxPanX = ((curCols + 4) * spacing * 0.5f * newZoom + size.width * 0.35f).coerceAtLeast(160f)
-              val maxPanY = (10f * spacing * newZoom + size.height * 0.35f).coerceAtLeast(160f)
-              panPx = Offset(rawPan.x.coerceIn(-maxPanX, maxPanX), rawPan.y.coerceIn(-maxPanY, maxPanY))
-              zoom = newZoom
+              val (nextZoom, nextPan) =
+                BreadboardViewportMath.applyTransformGesture(
+                  currentZoom = latestZoom,
+                  currentPan = latestPan,
+                  centroid = centroid,
+                  panDelta = pan,
+                  zoomFactor = zFactor,
+                  canvasWidth = size.width.toFloat(),
+                  canvasHeight = size.height.toFloat(),
+                  cols = latestCols,
+                  spacing = spacing,
+                )
+              panPx = nextPan
+              zoom = nextZoom
             }
           }
           .pointerInput(Unit) {
             detectTapGestures { tapOffset ->
-              val currZoom = zoom.coerceIn(0.45f, 3.0f)
+              if (size.width <= 0 || size.height <= 0) return@detectTapGestures
+              if (!tapOffset.x.isFinite() || !tapOffset.y.isFinite()) return@detectTapGestures
+              val currZoom = BreadboardViewportMath.safeZoom(latestZoom)
+              val currPan = BreadboardViewportMath.safeOffset(latestPan)
               val currLayout = latestLayout
               val currHoles = latestHoles
               val currHoleById = latestHoleById
               val center = Offset(size.width * 0.5f, size.height * 0.5f)
-              val worldTap = (tapOffset - center - panPx) / currZoom
+              val worldTap = (tapOffset - center - currPan) / currZoom
+              if (!worldTap.x.isFinite() || !worldTap.y.isFinite()) return@detectTapGestures
 
               // 1. Check if tapping a placed component pin to start moving lead
               val hitRadiusWorld = maxOf(13f, latestHitTargetPx / currZoom)
@@ -365,18 +706,19 @@ fun BreadboardCanvas(
                 currHoles.minByOrNull { hypot(worldTap.x - it.centerWorld.x, worldTap.y - it.centerWorld.y) }
                   ?.takeIf { hypot(worldTap.x - it.centerWorld.x, worldTap.y - it.centerWorld.y) <= hitRadiusWorld }
 
-              if (movingPin != null && hitHole != null) {
-                val (cid, pid) = movingPin!!
+              val activeMovingPin = movingPin
+              if (activeMovingPin != null && hitHole != null) {
+                val (cid, pid) = activeMovingPin
                 latestOnMovePin(cid, pid, hitHole.holeId)
                 movingPin = null
                 selectedHoleId = null
                 return@detectTapGestures
               }
 
-              if (selectedHoleId != null && hitHole != null) {
-                val src = selectedHoleId!!
-                if (src != hitHole.holeId) {
-                  latestOnAddJumper(src, hitHole.holeId, activeJumperColor)
+              val activeSrcHole = selectedHoleId
+              if (activeSrcHole != null && hitHole != null) {
+                if (activeSrcHole != hitHole.holeId) {
+                  latestOnAddJumper(activeSrcHole, hitHole.holeId, activeJumperColor)
                 }
                 selectedHoleId = null
                 return@detectTapGestures
@@ -387,7 +729,7 @@ fun BreadboardCanvas(
                 currLayout.jumpers.firstOrNull { j ->
                   val p1 = currHoleById[j.fromHole]?.centerWorld ?: return@firstOrNull false
                   val p2 = currHoleById[j.toHole]?.centerWorld ?: return@firstOrNull false
-                  val ctrl = jumperControlWorld(p1, p2, spacing, currZoom)
+                  val ctrl = BreadboardViewportMath.jumperControlWorld(p1, p2, spacing, currZoom)
                   val mid = Offset(0.25f * p1.x + 0.5f * ctrl.x + 0.25f * p2.x, 0.25f * p1.y + 0.5f * ctrl.y + 0.25f * p2.y)
                   hypot(worldTap.x - mid.x, worldTap.y - mid.y) <= (hitRadiusWorld * 1.15f)
                 }
@@ -405,34 +747,39 @@ fun BreadboardCanvas(
 
               // 5. Select component body if tapped inside span
               val hitCompId =
-                currLayout.placements.entries.firstOrNull { (_, pl) ->
-                  val pts = pl.pinHoles.values.mapNotNull { currHoleById[it]?.centerWorld }
-                  if (pts.isEmpty()) false
-                  else {
-                    val minX = pts.minOf { it.x } - 10f
-                    val maxX = pts.maxOf { it.x } + 10f
-                    val minY = pts.minOf { it.y } - 12f
-                    val maxY = pts.maxOf { it.y } + 12f
-                    worldTap.x in minX..maxX && worldTap.y in minY..maxY
-                  }
-                }?.key
+                latestCompRender.firstOrNull { data ->
+                  worldTap.x in data.boundsWorld.left..data.boundsWorld.right &&
+                    worldTap.y in data.boundsWorld.top..data.boundsWorld.bottom
+                }?.componentId
               if (hitCompId != null) {
                 latestOnSelectComponent(hitCompId)
                 return@detectTapGestures
               }
 
-              // 6. Start jumper from empty hole
+              // 6. Tapping empty hole or empty canvas area
               if (hitHole != null) {
-                selectedHoleId = hitHole.holeId
+                if (latestSelectedComponentIds.isNotEmpty() && selectedHoleId == null && movingPin == null) {
+                  latestOnClearSelection()
+                } else {
+                  selectedHoleId = if (selectedHoleId == hitHole.holeId) null else hitHole.holeId
+                }
               } else {
                 movingPin = null
                 selectedHoleId = null
+                if (latestSelectedComponentIds.isNotEmpty()) {
+                  latestOnClearSelection()
+                }
               }
             }
           },
     ) {
-      val center = Offset(size.width * 0.5f, size.height * 0.5f) + panPx
-      val toScreen: (Offset) -> Offset = { w -> center + w * zoom }
+      val vw = size.width
+      val vh = size.height
+      if (!vw.isFinite() || !vh.isFinite() || vw <= 0f || vh <= 0f) return@Canvas
+
+      val z = safeZoomValue
+      val center = Offset(vw * 0.5f, vh * 0.5f) + safePanValue
+      val toScreen: (Offset) -> Offset = { w -> center + w * z }
 
       // Board outer body
       val boardLeft = (-(cols - 1) * 0.5f - 1.5f) * spacing
@@ -440,7 +787,7 @@ fun BreadboardCanvas(
       val boardW = (cols + 2f) * spacing
       val boardH = 16.8f * spacing
       val pTL = toScreen(Offset(boardLeft, boardTop))
-      val boardSize = Size(boardW * zoom, boardH * zoom)
+      val boardSize = Size(boardW * z, boardH * z)
 
       val boardColor = if (tokens.isLight) Color(0xFFF6F4EE) else Color(0xFFE7E4DC)
       val boardBorder = if (tokens.isLight) Color(0xFFB8B3A6) else Color(0xFF6D6A62)
@@ -448,22 +795,22 @@ fun BreadboardCanvas(
       // Drop shadow
       drawRoundRect(
         color = Color.Black.copy(alpha = 0.22f),
-        topLeft = pTL + Offset(4f * zoom, 6f * zoom),
+        topLeft = pTL + Offset(4f * z, 6f * z),
         size = boardSize,
-        cornerRadius = CornerRadius(14f * zoom, 14f * zoom),
+        cornerRadius = CornerRadius(14f * z, 14f * z),
       )
       drawRoundRect(
         color = boardColor,
         topLeft = pTL,
         size = boardSize,
-        cornerRadius = CornerRadius(14f * zoom, 14f * zoom),
+        cornerRadius = CornerRadius(14f * z, 14f * z),
       )
       drawRoundRect(
         color = boardBorder,
         topLeft = pTL,
         size = boardSize,
-        cornerRadius = CornerRadius(14f * zoom, 14f * zoom),
-        style = Stroke(width = 2f * zoom),
+        cornerRadius = CornerRadius(14f * z, 14f * z),
+        style = Stroke(width = 2f * z),
       )
 
       // Top & bottom rail stripes (+ red, - blue), broken cleanly after col 30 when cols > 30
@@ -472,49 +819,42 @@ fun BreadboardCanvas(
       for ((segStart, segEnd) in railSegments) {
         val segLeftX = toScreen(Offset(((segStart - 1) - (cols - 1) * 0.5f) * spacing - spacing * 0.4f, 0f)).x
         val segRightX = toScreen(Offset(((segEnd - 1) - (cols - 1) * 0.5f) * spacing + spacing * 0.4f, 0f)).x
-        drawLine(
-          color = PositiveRailColor.copy(alpha = 0.78f),
-          start = Offset(segLeftX, toScreen(Offset(0f, -7.7f * spacing)).y),
-          end = Offset(segRightX, toScreen(Offset(0f, -7.7f * spacing)).y),
-          strokeWidth = 2.4f * zoom,
+        val railYs = listOf(
+          PositiveRailColor.copy(alpha = 0.78f) to -7.7f * spacing,
+          NegativeRailColor.copy(alpha = 0.78f) to -5.7f * spacing,
+          PositiveRailColor.copy(alpha = 0.78f) to 5.7f * spacing,
+          NegativeRailColor.copy(alpha = 0.78f) to 7.7f * spacing,
         )
-        drawLine(
-          color = NegativeRailColor.copy(alpha = 0.78f),
-          start = Offset(segLeftX, toScreen(Offset(0f, -5.7f * spacing)).y),
-          end = Offset(segRightX, toScreen(Offset(0f, -5.7f * spacing)).y),
-          strokeWidth = 2.4f * zoom,
-        )
-        drawLine(
-          color = PositiveRailColor.copy(alpha = 0.78f),
-          start = Offset(segLeftX, toScreen(Offset(0f, 5.7f * spacing)).y),
-          end = Offset(segRightX, toScreen(Offset(0f, 5.7f * spacing)).y),
-          strokeWidth = 2.4f * zoom,
-        )
-        drawLine(
-          color = NegativeRailColor.copy(alpha = 0.78f),
-          start = Offset(segLeftX, toScreen(Offset(0f, 7.7f * spacing)).y),
-          end = Offset(segRightX, toScreen(Offset(0f, 7.7f * spacing)).y),
-          strokeWidth = 2.4f * zoom,
-        )
+        for ((col, wy) in railYs) {
+          val sy = toScreen(Offset(0f, wy)).y
+          if (sy in -20f..(vh + 20f)) {
+            drawLine(
+              color = col,
+              start = Offset(segLeftX, sy),
+              end = Offset(segRightX, sy),
+              strokeWidth = 2.4f * z,
+            )
+          }
+        }
       }
 
       // Center DIP trench
       val trenchTopLeft = toScreen(Offset(boardLeft + spacing * 0.6f, -0.32f * spacing))
-      drawRoundRect(
-        color = Color(0xFFCAC5BA),
-        topLeft = trenchTopLeft,
-        size = Size((boardW - spacing * 1.2f) * zoom, 0.64f * spacing * zoom),
-        cornerRadius = CornerRadius(4f * zoom, 4f * zoom),
-      )
+      val trenchSize = Size((boardW - spacing * 1.2f) * z, 0.64f * spacing * z)
+      if (BreadboardViewportMath.isRectVisible(trenchTopLeft, trenchSize, vw, vh)) {
+        drawRoundRect(
+          color = Color(0xFFCAC5BA),
+          topLeft = trenchTopLeft,
+          size = trenchSize,
+          cornerRadius = CornerRadius(4f * z, 4f * z),
+        )
+      }
 
-      // Strip highlight bars (active strip continuity + voltage map overlay + strip shorts!)
-      val shortedStripIds = stripShorts.map { it.stripId }.toSet()
-      val seenStrips = mutableSetOf<String>()
-      for (h in holes) {
-        if (!seenStrips.add(h.stripId)) continue
-        val isHighlighted = h.stripId == activeHighlightStrip
-        val isShorted = h.stripId in shortedStripIds || h.stripId in conflictedVoltageStrips
-        val v = stripVoltages[h.stripId]
+      // Strip highlight bars (precomputed bounds + viewport culled)
+      for ((stripId, worldRect) in stripBoundsById) {
+        val isHighlighted = stripId == activeHighlightStrip
+        val isShorted = stripId in shortedStripIds || stripId in conflictedVoltageStrips
+        val v = stripVoltages[stripId]
         val stripTint =
           when {
             isShorted -> ErrorRedColor.copy(alpha = 0.34f)
@@ -530,198 +870,224 @@ fun BreadboardCanvas(
             else -> null
           }
         if (stripTint != null) {
-          val stripHoles = BreadboardEngine.allHolesInStrip(h.stripId, cols).mapNotNull { holeById[it] }
-          if (stripHoles.isNotEmpty()) {
-            val minX = stripHoles.minOf { it.centerWorld.x } - spacing * 0.36f
-            val maxX = stripHoles.maxOf { it.centerWorld.x } + spacing * 0.36f
-            val minY = stripHoles.minOf { it.centerWorld.y } - spacing * 0.36f
-            val maxY = stripHoles.maxOf { it.centerWorld.y } + spacing * 0.36f
+          val sTL = toScreen(worldRect.topLeft)
+          val sSize = Size(worldRect.width * z, worldRect.height * z)
+          if (BreadboardViewportMath.isRectVisible(sTL, sSize, vw, vh)) {
             drawRoundRect(
               color = stripTint,
-              topLeft = toScreen(Offset(minX, minY)),
-              size = Size((maxX - minX) * zoom, (maxY - minY) * zoom),
-              cornerRadius = CornerRadius(4f * zoom, 4f * zoom),
+              topLeft = sTL,
+              size = sSize,
+              cornerRadius = CornerRadius(4f * z, 4f * z),
             )
           }
         }
       }
 
-      // Row and column labels
-      if (zoom >= 0.6f) {
-        val labelStyle =
-          TextStyle(
-            fontFamily = JetBrainsMonoFontFamily,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = (9f * zoom).coerceIn(7f, 15f).sp,
-            color = Color(0xFF4C4A43),
-          )
+      // Row and column labels using pre-measured TextLayoutResults (zero layout allocations on zoom!)
+      if (z >= 0.6f) {
         val labelX = toScreen(Offset(-(cols - 1) * 0.5f * spacing - spacing * 0.95f, 0f)).x
-        (BreadboardEngine.topRows + BreadboardEngine.bottomRows).forEachIndexed { idx, rowLbl ->
-          val wy = if (idx < 5) (-4.6f + idx) * spacing else (0.6f + idx - 5) * spacing
-          val y = toScreen(Offset(0f, wy)).y - 6f * zoom
-          drawText(measurer, rowLbl, Offset(labelX, y), style = labelStyle)
-        }
-        val railLabels = listOf("+" to -7.2f, "-" to -6.2f, "+" to 6.2f, "-" to 7.2f)
-        railLabels.forEach { (sym, wy) ->
-          val colColor = if (sym == "+") PositiveRailColor else NegativeRailColor
-          drawText(
-            measurer,
-            sym,
-            Offset(labelX, toScreen(Offset(0f, wy * spacing)).y - 7f * zoom),
-            style = labelStyle.copy(color = colColor, fontWeight = FontWeight.Bold),
+        if (labelX in -60f..(vw + 60f)) {
+          rowLabelLayouts.forEachIndexed { idx, layoutResult ->
+            val wy = if (idx < 5) (-4.6f + idx) * spacing else (0.6f + idx - 5) * spacing
+            val y = toScreen(Offset(0f, wy)).y - layoutResult.size.height * 0.5f
+            if (y in -32f..(vh + 32f)) {
+              drawText(layoutResult, topLeft = Offset(labelX, y))
+            }
+          }
+          val railLabels = listOf(
+            plusRailLayout to -7.2f,
+            minusRailLayout to -6.2f,
+            plusRailLayout to 6.2f,
+            minusRailLayout to 7.2f,
           )
+          railLabels.forEach { (layoutResult, wy) ->
+            val y = toScreen(Offset(0f, wy * spacing)).y - layoutResult.size.height * 0.5f
+            if (y in -32f..(vh + 32f)) {
+              drawText(layoutResult, topLeft = Offset(labelX, y))
+            }
+          }
         }
-        for (c in (1..cols).filter { it == 1 || it % 5 == 0 }) {
-          val wx = (c - 1) * spacing - (cols - 1) * 0.5f * spacing
-          val sp = toScreen(Offset(wx - 4f, -5.25f * spacing))
-          drawText(measurer, "$c", sp, style = labelStyle.copy(fontSize = (8f * zoom).coerceIn(6f, 13f).sp))
+        val colLabelY = toScreen(Offset(0f, -5.25f * spacing)).y
+        if (colLabelY in -32f..(vh + 32f)) {
+          for ((c, layoutResult) in colLabelLayouts) {
+            val wx = (c - 1) * spacing - (cols - 1) * 0.5f * spacing
+            val sx = toScreen(Offset(wx, 0f)).x - layoutResult.size.width * 0.5f
+            if (sx in -32f..(vw + 32f)) {
+              drawText(layoutResult, topLeft = Offset(sx, colLabelY))
+            }
+          }
         }
       }
 
-      // Draw sockets (holes)
-      val holeSize = 8.5f * zoom
+      // Draw visible sockets (holes) — viewport culled!
+      val holeSize = 8.5f * z
+      val halfHole = holeSize * 0.5f
+      val holeRectSize = Size(holeSize, holeSize)
+      val holeStroke = Stroke(width = (1f * z).coerceAtLeast(0.5f))
+      val holeFillColor = Color(0xFF23221F)
+      val holeBorderColor = Color(0xFF9C988D)
+      val cullMargin = holeSize + 8f
       for (h in holes) {
         val sc = toScreen(h.centerWorld)
+        if (sc.x < -cullMargin || sc.x > vw + cullMargin || sc.y < -cullMargin || sc.y > vh + cullMargin) continue
+        val tl = Offset(sc.x - halfHole, sc.y - halfHole)
         val isSel = h.holeId == selectedHoleId
         drawRect(
-          color = if (isSel) SuccessGreenColor else Color(0xFF23221F),
-          topLeft = sc - Offset(holeSize * 0.5f, holeSize * 0.5f),
-          size = Size(holeSize, holeSize),
+          color = if (isSel) SuccessGreenColor else holeFillColor,
+          topLeft = tl,
+          size = holeRectSize,
         )
         drawRect(
-          color = Color(0xFF9C988D),
-          topLeft = sc - Offset(holeSize * 0.5f, holeSize * 0.5f),
-          size = Size(holeSize, holeSize),
-          style = Stroke(width = 1f * zoom),
+          color = if (isSel) Color.White else holeBorderColor,
+          topLeft = tl,
+          size = holeRectSize,
+          style = if (isSel) Stroke(width = (2f * z).coerceAtLeast(1f)) else holeStroke,
         )
       }
 
-      // Draw placed component bodies + metal leads
-      for (comp in project.components) {
-        val placement = layout.placements[comp.id] ?: continue
-        val pts = placement.pinHoles.entries.mapNotNull { (pid, hid) ->
-          holeById[hid]?.centerWorld?.let { pos -> pid to pos }
-        }
-        if (pts.isEmpty()) continue
+      // Draw placed component bodies + metal leads (precomputed geometry + viewport culled)
+      val leadColor = Color(0xFF9EA5B0)
+      val pinTipColor = Color(0xFFD5DCE6)
+      for (data in componentRenderList) {
+        val boundsTL = toScreen(data.boundsWorld.topLeft)
+        val boundsSize = Size(data.boundsWorld.width * z, data.boundsWorld.height * z)
+        if (!BreadboardViewportMath.isRectVisible(boundsTL, boundsSize, vw, vh, marginPx = 64f * z)) continue
 
-        val isSelected = comp.id in selectedComponentIds || comp.id in effectiveHighlightedIds
-        val stress = overstressSummary?.reportsByComponentId?.get(comp.id)
+        val isSelected = data.componentId in selectedComponentIds || data.componentId in effectiveHighlightedIds
+        val stress = overstressSummary?.reportsByComponentId?.get(data.componentId)
+        val cScreen = toScreen(data.avgCenter)
 
-        // Lead wires to holes
-        val avgCenter =
-          Offset(
-            pts.map { it.second.x }.average().toFloat(),
-            pts.map { it.second.y }.average().toFloat(),
-          )
-        for ((pid, wPos) in pts) {
+        for ((pid, wPos) in data.pins) {
           val pScreen = toScreen(wPos)
-          val cScreen = toScreen(avgCenter)
           drawLine(
-            color = Color(0xFF9EA5B0),
+            color = leadColor,
             start = pScreen,
             end = cScreen,
-            strokeWidth = 2.6f * zoom,
+            strokeWidth = 2.6f * z,
             cap = StrokeCap.Round,
           )
-          val isPinMoving = movingPin == (comp.id to pid)
+          val isPinMoving = movingPin == (data.componentId to pid)
           drawCircle(
-            color = if (isPinMoving) WarningAmberColor else Color(0xFFD5DCE6),
-            radius = if (isPinMoving) 5.5f * zoom else 3.6f * zoom,
+            color = if (isPinMoving) WarningAmberColor else pinTipColor,
+            radius = if (isPinMoving) 5.5f * z else 3.6f * z,
             center = pScreen,
           )
         }
 
-        // Physical body representation
-        val scCenter = toScreen(avgCenter)
-        val def = ComponentCatalog.resolve(comp, project.subcircuitDefinitions)
-        if (pts.size >= 3) {
-          val minX = pts.minOf { it.second.x }
-          val maxX = pts.maxOf { it.second.x }
-          val minY = pts.minOf { it.second.y }
-          val maxY = pts.maxOf { it.second.y }
+        if (data.typeId == "rgb_led") {
+          val rt = simulation.componentStates[data.componentId]
+          val rGlow = rt?.redGlow?.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0f
+          val gGlow = rt?.greenGlow?.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0f
+          val bGlow = rt?.blueGlow?.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0f
+          val maxGlow = maxOf(rGlow, gGlow, bGlow)
+          val glowColor =
+            if (maxGlow > 0.04f) {
+              Color((rGlow / maxGlow).coerceIn(0f, 1f), (gGlow / maxGlow).coerceIn(0f, 1f), (bGlow / maxGlow).coerceIn(0f, 1f), 1f)
+            } else {
+              Color(0xFFE2E8F0)
+            }
+          val domeRadius = 11.5f * z
+          if (maxGlow > 0.04f) {
+            drawCircle(
+              color = glowColor.copy(alpha = (0.38f * maxGlow).coerceIn(0.08f, 0.45f)),
+              radius = domeRadius * 1.85f,
+              center = cScreen,
+            )
+          }
+          drawCircle(
+            color = glowColor.copy(alpha = (0.45f + 0.55f * maxGlow).coerceIn(0.45f, 1f)),
+            radius = domeRadius,
+            center = cScreen,
+          )
+          drawCircle(
+            color = if (isSelected) primaryColor else if (maxGlow > 0.04f) glowColor else Color(0xFF64748B),
+            radius = domeRadius,
+            center = cScreen,
+            style = Stroke(width = if (isSelected) 2.5f * z else 1.4f * z),
+          )
+        } else if (data.pins.size >= 3) {
+          var minX = Float.POSITIVE_INFINITY
+          var maxX = Float.NEGATIVE_INFINITY
+          var minY = Float.POSITIVE_INFINITY
+          var maxY = Float.NEGATIVE_INFINITY
+          for ((_, pt) in data.pins) {
+            if (pt.x < minX) minX = pt.x
+            if (pt.x > maxX) maxX = pt.x
+            if (pt.y < minY) minY = pt.y
+            if (pt.y > maxY) maxY = pt.y
+          }
           val boxTL = toScreen(Offset(minX - 6f, minY - 4f))
           val boxBR = toScreen(Offset(maxX + 6f, maxY + 4f))
-          val boxW = (boxBR.x - boxTL.x).coerceAtLeast(36f * zoom)
-          val boxH = (boxBR.y - boxTL.y).coerceAtLeast(24f * zoom)
-          val rectTopLeft = Offset(scCenter.x - boxW * 0.5f, scCenter.y - boxH * 0.5f)
+          val boxW = (boxBR.x - boxTL.x).coerceAtLeast(36f * z)
+          val boxH = (boxBR.y - boxTL.y).coerceAtLeast(24f * z)
+          val rectTopLeft = Offset(cScreen.x - boxW * 0.5f, cScreen.y - boxH * 0.5f)
+          val multiPinFill =
+            when (data.typeId) {
+              "dip_switch_4" -> Color(0xFFB91C1C)
+              "solar_cell" -> Color(0xFF1E3A8A)
+              "rotary_switch" -> Color(0xFF334155)
+              else -> Color(0xFF20232A)
+            }
           drawRoundRect(
-            color = Color(0xFF20232A),
+            color = multiPinFill,
             topLeft = rectTopLeft,
             size = Size(boxW, boxH),
-            cornerRadius = CornerRadius(4f * zoom, 4f * zoom),
+            cornerRadius = CornerRadius(4f * z, 4f * z),
           )
           drawRoundRect(
             color = if (isSelected) primaryColor else Color(0xFF4B5263),
             topLeft = rectTopLeft,
             size = Size(boxW, boxH),
-            cornerRadius = CornerRadius(4f * zoom, 4f * zoom),
-            style = Stroke(width = if (isSelected) 2.5f * zoom else 1.2f * zoom),
+            cornerRadius = CornerRadius(4f * z, 4f * z),
+            style = Stroke(width = if (isSelected) 2.5f * z else 1.2f * z),
           )
         } else {
-          val bodyW = 28f * zoom
-          val bodyH = 14f * zoom
-          val bodyColor =
-            when {
-              comp.typeId == "resistor" || comp.typeId == "variable_resistor" -> Color(0xFFD6B98C)
-              comp.typeId == "led" ->
-                SchematicSymbolRenderer.ledPaintColor(
-                  if (def != null) UnitFormatter.getString(def, comp.params, "color") else comp.params["color"].orEmpty(),
-                )
-              comp.typeId.contains("capacitor") -> Color(0xFF2A6F97)
-              comp.typeId.contains("voltage") || comp.typeId.contains("battery") -> Color(0xFF334155)
-              else -> Color(0xFF374151)
-            }
+          val bodyW = 28f * z
+          val bodyH = 14f * z
           drawRoundRect(
-            color = bodyColor,
-            topLeft = scCenter - Offset(bodyW * 0.5f, bodyH * 0.5f),
+            color = data.bodyColor,
+            topLeft = cScreen - Offset(bodyW * 0.5f, bodyH * 0.5f),
             size = Size(bodyW, bodyH),
-            cornerRadius = CornerRadius(5f * zoom, 5f * zoom),
+            cornerRadius = CornerRadius(5f * z, 5f * z),
           )
           if (isSelected) {
             drawRoundRect(
               color = primaryColor,
-              topLeft = scCenter - Offset(bodyW * 0.5f + 2f, bodyH * 0.5f + 2f),
+              topLeft = cScreen - Offset(bodyW * 0.5f + 2f, bodyH * 0.5f + 2f),
               size = Size(bodyW + 4f, bodyH + 4f),
-              cornerRadius = CornerRadius(6f * zoom, 6f * zoom),
-              style = Stroke(width = 2.2f * zoom),
+              cornerRadius = CornerRadius(6f * z, 6f * z),
+              style = Stroke(width = 2.2f * z),
             )
           }
         }
 
-        // Overstress badge (non-color-only '!' or '▲')
+        // Overstress badge using pre-measured TextLayoutResult (quantized + safe)
         if (stress != null && (stress.overallStatus == StressLevel.EXCEEDING || stress.overallStatus == StressLevel.APPROACHING)) {
-          val badgeCenter = scCenter + Offset(14f * zoom, -12f * zoom)
-          val badgeBg = if (stress.overallStatus == StressLevel.EXCEEDING) ErrorRedColor else WarningAmberColor
-          drawCircle(badgeBg, radius = 7.5f * zoom, center = badgeCenter)
+          val badgeCenter = cScreen + Offset(14f * z, -12f * z)
+          val isExc = stress.overallStatus == StressLevel.EXCEEDING
+          drawCircle(if (isExc) ErrorRedColor else WarningAmberColor, radius = 7.5f * z, center = badgeCenter)
+          val badgeLayout = if (isExc) exceedingBadgeLayout else approachingBadgeLayout
           drawText(
-            measurer,
-            if (stress.overallStatus == StressLevel.EXCEEDING) "!" else "▲",
-            badgeCenter - Offset(2.5f * zoom, 6f * zoom),
-            style = TextStyle(color = Color.White, fontWeight = FontWeight.Bold, fontSize = (9f * zoom).sp),
+            badgeLayout,
+            topLeft = Offset(badgeCenter.x - badgeLayout.size.width * 0.5f, badgeCenter.y - badgeLayout.size.height * 0.5f),
           )
         }
 
-        // Label badge
-        if (zoom >= 0.55f) {
-          drawText(
-            measurer,
-            comp.label,
-            scCenter + Offset(-12f * zoom, -22f * zoom),
-            style =
-              TextStyle(
-                fontFamily = JetBrainsMonoFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = (9.5f * zoom).coerceIn(7f, 15f).sp,
-                color = if (isSelected) primaryColor else Color(0xFF1F2329),
-                background = Color(0xE8F6F4EE),
-              ),
-          )
+        // Label badge using pre-measured TextLayoutResult
+        if (z >= 0.55f) {
+          val lblLayout = compLabelLayouts[data.componentId]
+          if (lblLayout != null) {
+            drawText(
+              lblLayout,
+              topLeft = cScreen + Offset(-lblLayout.size.width * 0.5f, -22f * z - lblLayout.size.height * 0.25f),
+            )
+          }
         }
       }
 
-      // Draw Jumper Wires (clean curved Bezier arcs)
+      // Draw Jumper Wires (reused Path, clean curved Bezier arcs)
       for (j in layout.jumpers) {
-        drawJumperWire(j, holeById, toScreen, spacing, zoom)
+        drawJumperWire(j, holeById, toScreen, spacing, z, reusedJumperPath)
       }
 
       // Highlight active Wiring Guide holes and jumper wire
@@ -731,14 +1097,14 @@ fun BreadboardCanvas(
           val sc = toScreen(worldPt)
           drawCircle(
             color = InfoCyanColor.copy(alpha = 0.24f),
-            radius = 14f * zoom,
+            radius = 14f * z,
             center = sc,
           )
           drawCircle(
             color = InfoCyanColor,
-            radius = 11f * zoom,
+            radius = 11f * z,
             center = sc,
-            style = Stroke(width = 3.0f * zoom),
+            style = Stroke(width = 3.0f * z),
           )
         }
         activeGuideStep.highlightJumperId?.let { jId ->
@@ -748,23 +1114,22 @@ fun BreadboardCanvas(
             if (p1World != null && p2World != null) {
               val p1 = toScreen(p1World)
               val p2 = toScreen(p2World)
-              val ctrl = toScreen(jumperControlWorld(p1World, p2World, spacing, zoom))
-              val haloPath = Path().apply {
-                moveTo(p1.x, p1.y)
-                quadraticTo(ctrl.x, ctrl.y, p2.x, p2.y)
-              }
-              drawPath(haloPath, InfoCyanColor.copy(alpha = 0.65f), style = Stroke(width = 8.5f * zoom, cap = StrokeCap.Round))
-              drawJumperWire(j, holeById, toScreen, spacing, zoom)
+              val ctrl = toScreen(BreadboardViewportMath.jumperControlWorld(p1World, p2World, spacing, z))
+              reusedHaloPath.reset()
+              reusedHaloPath.moveTo(p1.x, p1.y)
+              reusedHaloPath.quadraticTo(ctrl.x, ctrl.y, p2.x, p2.y)
+              drawPath(reusedHaloPath, InfoCyanColor.copy(alpha = 0.65f), style = Stroke(width = 8.5f * z, cap = StrokeCap.Round))
+              drawJumperWire(j, holeById, toScreen, spacing, z, reusedJumperPath)
             }
           }
         }
       }
     }
 
-    // Bottom status & controls bar
+    // Compact Single-Row Breadboard Controls Bar + Contextual Action Pill
     Column(
-      modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(8.dp),
-      verticalArrangement = Arrangement.spacedBy(6.dp),
+      modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+      verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
       Surface(
         shape = RoundedCornerShape(12.dp),
@@ -772,44 +1137,46 @@ fun BreadboardCanvas(
         border = BorderStroke(1.dp, tokens.borderSubtle),
       ) {
         Row(
-          modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp),
+          modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 2.dp),
           verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(6.dp),
+          horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-          val promptText =
-            when {
-              movingPin != null ->
-                s.format("bb_hint_move_lead", movingPin!!.second)
-              selectedHoleId != null ->
-                s.format("bb_hint_jumper_dest", selectedHoleId!!)
-              else -> s["bb_hint_idle"]
-            }
-          Text(
-            text = promptText,
-            style = MaterialTheme.typography.labelSmall,
-            color = tokens.textPrimary,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-          )
-          // Jumper color selector dots
-          Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+          Row(
+            modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(0.dp),
+          ) {
             JUMPER_COLORS.forEach { (tag, col) ->
               val sel = activeJumperColor == tag
               val cd = s.format("bb_jumper_color_cd", tag)
               Box(
+                contentAlignment = Alignment.Center,
                 modifier =
                   Modifier
-                    .size(if (sel) 18.dp else 14.dp)
+                    .minimumInteractiveComponentSize()
+                    .size(34.dp)
                     .clip(CircleShape)
-                    .background(col)
-                    .border(if (sel) 2.dp else 1.dp, if (sel) Color.White else tokens.borderStrong, CircleShape)
                     .semantics {
                       contentDescription = cd
                       role = Role.RadioButton
+                      selected = sel
                     }
-                    .clickable { activeJumperColor = tag },
-              )
+                    .clickable { activeJumperColor = tag }
+                    .testTag("bb_wire_color_$tag"),
+              ) {
+                Box(
+                  modifier =
+                    Modifier
+                      .size(if (sel) 25.dp else 21.dp)
+                      .clip(CircleShape)
+                      .background(col)
+                      .border(
+                        width = if (sel) 2.5.dp else 1.2.dp,
+                        color = if (sel) tokens.textPrimary else tokens.borderStrong.copy(alpha = 0.85f),
+                        shape = CircleShape,
+                      ),
+                )
+              }
             }
           }
           Surface(
@@ -834,22 +1201,10 @@ fun BreadboardCanvas(
                 text = s["bb_guide_btn"],
                 style = MaterialTheme.typography.labelSmall,
                 color = if (guideEnabled) MaterialTheme.colorScheme.primary else tokens.textPrimary,
+                maxLines = 1,
+                softWrap = false,
               )
             }
-          }
-          IconButton(
-            onClick = {
-              panPx = Offset.Zero
-              zoom = 1.0f
-            },
-            modifier = Modifier.testTag("bb_reset_view_btn"),
-          ) {
-            Icon(
-              Icons.Rounded.CenterFocusStrong,
-              contentDescription = s["bb_cd_reset_view"],
-              tint = tokens.textPrimary,
-              modifier = Modifier.size(18.dp),
-            )
           }
           IconButton(
             onClick = onResetBreadboardLayout,
@@ -859,8 +1214,72 @@ fun BreadboardCanvas(
               Icons.Rounded.Refresh,
               contentDescription = s["bb_cd_reset"],
               tint = tokens.textPrimary,
-              modifier = Modifier.size(18.dp),
+              modifier = Modifier.size(19.dp),
             )
+          }
+        }
+      }
+
+      val activeMovingPin = movingPin
+      val activeSelectedHole = selectedHoleId
+      AnimatedVisibility(
+        visible = activeMovingPin != null || activeSelectedHole != null,
+        enter = fadeIn(tween(if (tokens.animationsEnabled) 140 else 0)),
+        exit = fadeOut(tween(if (tokens.animationsEnabled) 110 else 0)),
+      ) {
+        Surface(
+          shape = RoundedCornerShape(10.dp),
+          color = tokens.surfaceCard.copy(alpha = 0.96f),
+          border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)),
+          modifier = Modifier.fillMaxWidth(),
+        ) {
+          Row(
+            modifier = Modifier.fillMaxWidth().padding(start = 10.dp, end = 2.dp, top = 2.dp, bottom = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+          ) {
+            if (activeSelectedHole != null) {
+              Surface(
+                shape = RoundedCornerShape(6.dp),
+                color = SuccessGreenColor.copy(alpha = 0.14f),
+                border = BorderStroke(1.dp, SuccessGreenColor.copy(alpha = 0.5f)),
+              ) {
+                Text(
+                  text = activeSelectedHole,
+                  style = TabularMonoMedium,
+                  color = SuccessGreenColor,
+                  modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                )
+              }
+            }
+            val promptText =
+              when {
+                activeMovingPin != null -> s.format("bb_hint_move_lead", activeMovingPin.second)
+                activeSelectedHole != null -> s.format("bb_hint_jumper_dest", activeSelectedHole)
+                else -> s["bb_hint_idle"]
+              }
+            Text(
+              text = promptText,
+              style = MaterialTheme.typography.labelSmall,
+              color = MaterialTheme.colorScheme.primary,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+              modifier = Modifier.weight(1f),
+            )
+            IconButton(
+              onClick = {
+                movingPin = null
+                selectedHoleId = null
+              },
+              modifier = Modifier.testTag("bb_cancel_action_btn"),
+            ) {
+              Icon(
+                Icons.Rounded.Close,
+                contentDescription = s["common_cancel"],
+                tint = tokens.textSecondary,
+                modifier = Modifier.size(18.dp),
+              )
+            }
           }
         }
       }
@@ -929,171 +1348,349 @@ fun BreadboardCanvas(
       }
     }
 
-    // Floating Step-by-Step Breadboard Wiring Guide Card
-    if (guideEnabled && activeGuideStep != null) {
+    val animatedBottomInset by animateDpAsState(
+      targetValue = bottomOverlayInset,
+      animationSpec = VoltLabMotion.spec(tokens.animationsEnabled, 80),
+      label = "bb_bottom_overlay_inset",
+    )
+
+    // Dedicated Breadboard Zoom Pill (non-overlapping, floats above selection HUD when present)
+    AnimatedVisibility(
+      visible = !guideEnabled || activeGuideStep == null,
+      enter = VoltLabMotion.popEnter(tokens.animationsEnabled, 160),
+      exit = VoltLabMotion.popExit(tokens.animationsEnabled, 120),
+      modifier = Modifier.align(Alignment.BottomEnd).padding(start = 10.dp, end = 10.dp, top = 6.dp, bottom = 6.dp + animatedBottomInset),
+    ) {
+      Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = tokens.surfaceCard.copy(alpha = 0.94f),
+        border = BorderStroke(1.dp, tokens.borderSubtle),
+        modifier = Modifier.testTag("bb_zoom_pill"),
+      ) {
+        Row(
+          modifier = Modifier.padding(horizontal = 2.dp, vertical = 2.dp),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          IconButton(
+            onClick = { adjustBreadboardZoom(1f / 1.25f) },
+            modifier = Modifier.testTag("bb_zoom_out_btn"),
+          ) {
+            Icon(
+              Icons.Rounded.ZoomOut,
+              contentDescription = s["editor_cd_zoom_out"],
+              tint = tokens.textPrimary,
+              modifier = Modifier.size(19.dp),
+            )
+          }
+          Surface(
+            onClick = {
+              panPx = Offset.Zero
+              zoom = 1.0f
+            },
+            shape = RoundedCornerShape(8.dp),
+            color = Color.Transparent,
+            modifier = Modifier.minimumInteractiveComponentSize().testTag("bb_reset_view_btn"),
+          ) {
+            Box(
+              modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
+              contentAlignment = Alignment.Center,
+            ) {
+              Text(
+                text = "${(safeZoomValue * 100).roundToInt()}%",
+                style = TabularMonoMedium,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+              )
+            }
+          }
+          IconButton(
+            onClick = { adjustBreadboardZoom(1.25f) },
+            modifier = Modifier.testTag("bb_zoom_in_btn"),
+          ) {
+            Icon(
+              Icons.Rounded.ZoomIn,
+              contentDescription = s["editor_cd_zoom_in"],
+              tint = tokens.textPrimary,
+              modifier = Modifier.size(19.dp),
+            )
+          }
+        }
+      }
+    }
+
+    // Redesigned Animated Step-by-Step Breadboard Wiring Guide Card
+    AnimatedVisibility(
+      visible = guideEnabled && activeGuideStep != null,
+      enter = VoltLabMotion.expandEnter(tokens.animationsEnabled, 200),
+      exit = VoltLabMotion.shrinkExit(tokens.animationsEnabled, 140),
+      modifier =
+        Modifier
+          .align(Alignment.BottomCenter)
+          .fillMaxWidth()
+          .widthIn(max = 560.dp)
+          .padding(start = 10.dp, end = 10.dp, top = 6.dp, bottom = 6.dp + animatedBottomInset),
+    ) {
+      val step = activeGuideStep ?: return@AnimatedVisibility
       val totalSteps = wiringPlan.steps.size
-      val isStepDone = activeGuideStep.stepNumber in completedStepSet
+      val isStepDone = step.stepNumber in completedStepSet
+      val progressTarget = (completedStepSet.size.toFloat() / totalSteps.coerceAtLeast(1)).coerceIn(0f, 1f)
+      val animatedGuideProgress by animateFloatAsState(
+        targetValue = progressTarget,
+        animationSpec = VoltLabMotion.spec(tokens.animationsEnabled, 240),
+        label = "bb_guide_progress",
+      )
+      val doneTint by animateColorAsState(
+        targetValue = if (isStepDone) SuccessGreenColor else tokens.textSecondary,
+        animationSpec = VoltLabMotion.spec(tokens.animationsEnabled, 180),
+        label = "bb_guide_done_tint",
+      )
+
       Surface(
         shape = RoundedCornerShape(14.dp),
-        color = tokens.surfaceCard.copy(alpha = 0.97f),
-        border = BorderStroke(1.2.dp, InfoCyanColor.copy(alpha = 0.7f)),
+        color = tokens.surfaceCard.copy(alpha = 0.98f),
+        border = BorderStroke(1.2.dp, InfoCyanColor.copy(alpha = 0.65f)),
         shadowElevation = 6.dp,
         modifier =
           Modifier
-            .align(Alignment.BottomCenter)
             .fillMaxWidth()
-            .widthIn(max = 560.dp)
-            .padding(10.dp)
+            .animateContentSize(VoltLabMotion.spec(tokens.animationsEnabled, 190))
             .testTag("bb_wiring_guide_card"),
       ) {
-        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+          // Header Row
           Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
           ) {
-            Text(
-              text = s.format("bb_guide_step_fmt", activeGuideStep.stepNumber, totalSteps),
-              style = MaterialTheme.typography.labelLarge,
-              color = InfoCyanColor,
-            )
-            Row(verticalAlignment = Alignment.CenterVertically) {
-              IconButton(
-                onClick = {
-                  val nextSet =
-                    if (isStepDone) completedStepSet - activeGuideStep.stepNumber
-                    else completedStepSet + activeGuideStep.stepNumber
-                  completedStepCsv = nextSet.sorted().joinToString(",")
-                },
-                modifier = Modifier.testTag("bb_guide_check_btn"),
-              ) {
-                Icon(
-                  imageVector = if (isStepDone) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
-                  contentDescription = s["bb_guide_mark_done"],
-                  tint = if (isStepDone) SuccessGreenColor else tokens.textSecondary,
-                )
-              }
-              OutlinedButton(
-                onClick = { guideShowAll = !guideShowAll },
-                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                shape = RoundedCornerShape(8.dp),
-              ) {
-                Text(
-                  text = if (guideShowAll) s["bb_guide_current_view"] else s["bb_guide_all_steps"],
-                  style = MaterialTheme.typography.labelSmall,
-                )
-              }
-              IconButton(onClick = { guideEnabled = false }) {
-                Icon(Icons.Rounded.Close, contentDescription = s["common_close"], tint = tokens.textSecondary)
-              }
+            Surface(
+              shape = RoundedCornerShape(7.dp),
+              color = InfoCyanColor.copy(alpha = 0.14f),
+              border = BorderStroke(1.dp, InfoCyanColor.copy(alpha = 0.4f)),
+            ) {
+              Text(
+                text = s.format("bb_guide_step_fmt", step.stepNumber, totalSteps),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = InfoCyanColor,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+              )
+            }
+            Spacer(Modifier.weight(1f))
+            IconButton(
+              onClick = {
+                panPx = Offset.Zero
+                zoom = 1.0f
+              },
+              modifier = Modifier.testTag("bb_guide_reset_view_btn"),
+            ) {
+              Icon(
+                Icons.Rounded.CenterFocusStrong,
+                contentDescription = s["bb_cd_reset_view"],
+                tint = tokens.textSecondary,
+                modifier = Modifier.size(18.dp),
+              )
+            }
+            IconButton(
+              onClick = {
+                val nextSet =
+                  if (isStepDone) completedStepSet - step.stepNumber
+                  else completedStepSet + step.stepNumber
+                completedStepCsv = nextSet.sorted().joinToString(",")
+              },
+              modifier = Modifier.testTag("bb_guide_check_btn"),
+            ) {
+              Icon(
+                imageVector = if (isStepDone) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
+                contentDescription = s["bb_guide_mark_done"],
+                tint = doneTint,
+              )
+            }
+            OutlinedButton(
+              onClick = { guideShowAll = !guideShowAll },
+              contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+              shape = RoundedCornerShape(8.dp),
+              modifier = Modifier.heightIn(min = 42.dp).testTag("bb_guide_all_steps_btn"),
+            ) {
+              Text(
+                text = if (guideShowAll) s["bb_guide_current_view"] else s["bb_guide_all_steps"],
+                style = MaterialTheme.typography.labelSmall,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+              )
+            }
+            IconButton(onClick = { guideEnabled = false }) {
+              Icon(Icons.Rounded.Close, contentDescription = s["common_close"], tint = tokens.textSecondary)
             }
           }
 
-          if (guideShowAll) {
-            Column(
-              modifier = Modifier.fillMaxWidth().heightIn(max = 190.dp).verticalScroll(rememberScrollState()),
-              verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-              wiringPlan.steps.forEachIndexed { idx, step ->
-                val done = step.stepNumber in completedStepSet
-                val current = idx == guideStepIndex
-                Surface(
-                  onClick = {
-                    guideStepIndex = idx
-                    guideShowAll = false
-                  },
-                  shape = RoundedCornerShape(8.dp),
-                  color = if (current) tokens.accentSoftFill else tokens.surfaceMuted,
-                  border = BorderStroke(1.dp, if (current) InfoCyanColor else tokens.borderSubtle),
-                  modifier = Modifier.fillMaxWidth().minimumInteractiveComponentSize(),
-                ) {
-                  Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                  ) {
-                    Icon(
-                      imageVector = if (done) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
-                      contentDescription = null,
-                      tint = if (done) SuccessGreenColor else tokens.textSecondary,
-                      modifier = Modifier.size(16.dp),
-                    )
-                    Text(
-                      text = "${step.stepNumber}. ${step.title}",
-                      style = MaterialTheme.typography.bodySmall,
-                      color = tokens.textPrimary,
-                      maxLines = 1,
-                      overflow = TextOverflow.Ellipsis,
-                      modifier = Modifier.weight(1f),
-                    )
+          LinearProgressIndicator(
+            progress = { animatedGuideProgress },
+            modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)),
+            color = SuccessGreenColor,
+            trackColor = tokens.surfaceMuted,
+          )
+
+          AnimatedContent(
+            targetState = guideShowAll,
+            transitionSpec = { fadeIn(tween(VoltLabMotion.dur(tokens.animationsEnabled, 160))) togetherWith fadeOut(tween(VoltLabMotion.dur(tokens.animationsEnabled, 110))) },
+            label = "bb_guide_mode",
+          ) { showAll ->
+            if (showAll) {
+              // Compact grouped checklist (no giant vertical gaps!)
+              Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = tokens.surfaceMuted,
+                border = BorderStroke(1.dp, tokens.borderSubtle),
+                modifier = Modifier.fillMaxWidth().heightIn(max = 176.dp),
+              ) {
+                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                  wiringPlan.steps.forEachIndexed { idx, sItem ->
+                    val done = sItem.stepNumber in completedStepSet
+                    val current = idx == guideStepIndex
+                    Row(
+                      modifier =
+                        Modifier
+                          .fillMaxWidth()
+                          .heightIn(min = 48.dp)
+                          .background(if (current) tokens.accentSoftFill else Color.Transparent)
+                          .clickable {
+                            guideStepIndex = idx
+                            guideShowAll = false
+                          }
+                          .padding(horizontal = 10.dp, vertical = 6.dp)
+                          .testTag("bb_guide_list_step_${sItem.stepNumber}"),
+                      verticalAlignment = Alignment.CenterVertically,
+                      horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                      Icon(
+                        imageVector = if (done) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
+                        contentDescription = null,
+                        tint = if (done) SuccessGreenColor else if (current) InfoCyanColor else tokens.textSecondary,
+                        modifier = Modifier.size(18.dp),
+                      )
+                      Box(
+                        modifier =
+                          Modifier
+                            .size(22.dp)
+                            .clip(CircleShape)
+                            .background(if (current) InfoCyanColor else tokens.surfaceCard)
+                            .border(1.dp, if (current) InfoCyanColor else tokens.borderSubtle, CircleShape),
+                        contentAlignment = Alignment.Center,
+                      ) {
+                        Text(
+                          text = "${sItem.stepNumber}",
+                          style = MaterialTheme.typography.labelSmall,
+                          fontWeight = FontWeight.Bold,
+                          color = if (current) Color.White else tokens.textPrimary,
+                        )
+                      }
+                      Text(
+                        text = sItem.title,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = if (current) FontWeight.SemiBold else FontWeight.Normal,
+                        color = tokens.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                      )
+                    }
+                    if (idx < wiringPlan.steps.lastIndex) {
+                      HorizontalDivider(color = tokens.borderSubtle.copy(alpha = 0.65f))
+                    }
+                  }
+                  if (wiringPlan.hardwareNotes.isNotEmpty()) {
+                    HorizontalDivider(color = tokens.borderStrong.copy(alpha = 0.5f))
+                    Column(
+                      modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                      verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                      wiringPlan.hardwareNotes.forEach { note ->
+                        Text("• $note", style = MaterialTheme.typography.labelSmall, color = tokens.textSecondary)
+                      }
+                    }
                   }
                 }
               }
-              if (wiringPlan.hardwareNotes.isNotEmpty()) {
-                HorizontalDivider(color = tokens.borderSubtle)
-                wiringPlan.hardwareNotes.forEach { note ->
-                  Text("• $note", style = MaterialTheme.typography.labelSmall, color = tokens.textSecondary)
-                }
-              }
-            }
-          } else {
-            Text(activeGuideStep.title, style = MaterialTheme.typography.titleSmall, color = tokens.textPrimary)
-            Text(activeGuideStep.instruction, style = MaterialTheme.typography.bodySmall, color = tokens.textSecondary)
+            } else {
+              AnimatedContent(
+                targetState = step,
+                transitionSpec = VoltLabMotion.stepTransform(tokens.animationsEnabled),
+                label = "bb_guide_step_anim",
+              ) { active ->
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                  Text(
+                    text = active.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = tokens.textPrimary,
+                  )
+                  Text(
+                    text = active.instruction,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = tokens.textSecondary,
+                  )
 
-            if (activeGuideStep.pinToHoleSummary.isNotEmpty()) {
-              Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-              ) {
-                activeGuideStep.pinToHoleSummary.forEach { entry ->
-                  Surface(
-                    shape = RoundedCornerShape(6.dp),
-                    color = tokens.surfaceMuted,
-                    border = BorderStroke(1.dp, InfoCyanColor.copy(alpha = 0.5f)),
-                  ) {
-                    Text(
-                      text = entry,
-                      style = MaterialTheme.typography.labelSmall,
-                      color = tokens.textPrimary,
-                      modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                    )
+                  if (active.pinToHoleSummary.isNotEmpty()) {
+                    Row(
+                      modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                      horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                      active.pinToHoleSummary.forEach { entry ->
+                        Surface(
+                          shape = RoundedCornerShape(6.dp),
+                          color = tokens.surfaceMuted,
+                          border = BorderStroke(1.dp, InfoCyanColor.copy(alpha = 0.45f)),
+                        ) {
+                          Text(
+                            text = entry,
+                            style = TabularMonoMedium,
+                            color = tokens.textPrimary,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                          )
+                        }
+                      }
+                    }
                   }
-                }
-              }
-            }
 
-            activeGuideStep.polarityWarning?.let { warn ->
-              Text(warn, style = MaterialTheme.typography.labelSmall, color = WarningAmberColor)
-            }
-            activeGuideStep.safetyNote?.let { note ->
-              Text(note, style = MaterialTheme.typography.labelSmall, color = tokens.textSecondary)
-            }
-
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-              OutlinedButton(
-                onClick = { if (guideStepIndex > 0) guideStepIndex-- },
-                enabled = guideStepIndex > 0,
-                shape = RoundedCornerShape(9.dp),
-                modifier = Modifier.weight(1f).testTag("bb_guide_prev_btn"),
-              ) {
-                Icon(Icons.AutoMirrored.Rounded.NavigateBefore, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(4.dp))
-                Text(s["bb_guide_prev"])
-              }
-              Button(
-                onClick = {
-                  completedStepCsv = (completedStepSet + activeGuideStep.stepNumber).sorted().joinToString(",")
-                  if (guideStepIndex < wiringPlan.steps.lastIndex) {
-                    guideStepIndex++
+                  active.polarityWarning?.let { warn ->
+                    Text(warn, style = MaterialTheme.typography.labelSmall, color = WarningAmberColor)
                   }
-                },
-                shape = RoundedCornerShape(9.dp),
-                modifier = Modifier.weight(1f).testTag("bb_guide_next_btn"),
-              ) {
-                Text(if (guideStepIndex < wiringPlan.steps.lastIndex) s["bb_guide_next"] else s["bb_guide_finish"])
-                if (guideStepIndex < wiringPlan.steps.lastIndex) {
-                  Spacer(Modifier.width(4.dp))
-                  Icon(Icons.AutoMirrored.Rounded.NavigateNext, contentDescription = null, modifier = Modifier.size(18.dp))
+                  active.safetyNote?.let { note ->
+                    Text(note, style = MaterialTheme.typography.labelSmall, color = tokens.textSecondary)
+                  }
+
+                  Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                      onClick = { if (guideStepIndex > 0) guideStepIndex-- },
+                      enabled = guideStepIndex > 0,
+                      shape = RoundedCornerShape(9.dp),
+                      modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("bb_guide_prev_btn"),
+                    ) {
+                      Icon(Icons.AutoMirrored.Rounded.NavigateBefore, contentDescription = null, modifier = Modifier.size(18.dp))
+                      Spacer(Modifier.width(4.dp))
+                      Text(s["bb_guide_prev"])
+                    }
+                    Button(
+                      onClick = {
+                        completedStepCsv = (completedStepSet + active.stepNumber).sorted().joinToString(",")
+                        if (guideStepIndex < wiringPlan.steps.lastIndex) {
+                          guideStepIndex++
+                        }
+                      },
+                      shape = RoundedCornerShape(9.dp),
+                      modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("bb_guide_next_btn"),
+                    ) {
+                      Text(if (guideStepIndex < wiringPlan.steps.lastIndex) s["bb_guide_next"] else s["bb_guide_finish"])
+                      if (guideStepIndex < wiringPlan.steps.lastIndex) {
+                        Spacer(Modifier.width(4.dp))
+                        Icon(Icons.AutoMirrored.Rounded.NavigateNext, contentDescription = null, modifier = Modifier.size(18.dp))
+                      }
+                    }
+                  }
                 }
               }
             }
@@ -1110,21 +1707,23 @@ private fun DrawScope.drawJumperWire(
   toScreen: (Offset) -> Offset,
   spacing: Float,
   zoom: Float,
+  path: Path,
 ) {
   val p1World = holeById[jumper.fromHole]?.centerWorld ?: return
   val p2World = holeById[jumper.toHole]?.centerWorld ?: return
   val p1 = toScreen(p1World)
   val p2 = toScreen(p2World)
-  val ctrl = toScreen(jumperControlWorld(p1World, p2World, spacing, zoom))
+  val ctrl = toScreen(BreadboardViewportMath.jumperControlWorld(p1World, p2World, spacing, zoom))
+  if (!p1.x.isFinite() || !p1.y.isFinite() || !p2.x.isFinite() || !p2.y.isFinite() || !ctrl.x.isFinite() || !ctrl.y.isFinite()) {
+    return
+  }
   val wireColor =
     JUMPER_COLORS.firstOrNull { it.first.equals(jumper.colorTag, ignoreCase = true) }?.second
       ?: Color(0xFF1E88E5)
 
-  val path =
-    Path().apply {
-      moveTo(p1.x, p1.y)
-      quadraticTo(ctrl.x, ctrl.y, p2.x, p2.y)
-    }
+  path.reset()
+  path.moveTo(p1.x, p1.y)
+  path.quadraticTo(ctrl.x, ctrl.y, p2.x, p2.y)
   // Dark casing shadow
   drawPath(
     path = path,

@@ -10,6 +10,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,6 +41,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -160,6 +162,7 @@ fun GuidedCurriculumScreen(
     Row(
       modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
       horizontalArrangement = Arrangement.spacedBy(6.dp),
+      verticalAlignment = Alignment.CenterVertically,
     ) {
       VoltLabFilterChip(
         selected = selectedLevelFilter == 0 && !incompleteOnly,
@@ -177,15 +180,39 @@ fun GuidedCurriculumScreen(
         onClick = { incompleteOnly = !incompleteOnly },
         modifier = Modifier.testTag("curriculum_filter_todo"),
       )
-      LearningLevel.entries.forEach { level ->
-        VoltLabFilterChip(
-          selected = selectedLevelFilter == level.number,
-          label = "L${level.number}",
-          onClick = {
-            selectedLevelFilter = if (selectedLevelFilter == level.number) 0 else level.number
-          },
-          modifier = Modifier.testTag("curriculum_filter_l${level.number}"),
-        )
+      Row(
+        horizontalArrangement = Arrangement.spacedBy(0.dp),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        LearningLevel.entries.forEach { level ->
+          val isSelected = selectedLevelFilter == level.number
+          Box(
+            modifier =
+              Modifier
+                .minimumInteractiveComponentSize()
+                .size(42.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(if (isSelected) tokens.accentSoftFill else tokens.surfaceMuted)
+                .border(
+                  width = if (isSelected) 1.5.dp else 1.dp,
+                  color = if (isSelected) MaterialTheme.colorScheme.primary else tokens.borderSubtle,
+                  shape = RoundedCornerShape(10.dp),
+                )
+                .clickable {
+                  selectedLevelFilter = if (selectedLevelFilter == level.number) 0 else level.number
+                }
+                .testTag("curriculum_filter_l${level.number}"),
+            contentAlignment = Alignment.Center,
+          ) {
+            Text(
+              text = "L${level.number}",
+              style = MaterialTheme.typography.labelMedium,
+              color = if (isSelected) MaterialTheme.colorScheme.primary else tokens.textPrimary,
+              maxLines = 1,
+              softWrap = false,
+            )
+          }
+        }
       }
     }
 

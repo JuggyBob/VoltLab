@@ -8,6 +8,9 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -86,6 +89,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -101,9 +105,12 @@ import com.example.ai.ui.VoltLabAiViewModel
 import com.example.catalog.GuidedLearningCatalog
 import com.example.catalog.TroubleshootingCatalog
 import com.example.ai.lab.CustomLabGenerator
+import com.example.data.BomChecklistRepository
 import com.example.data.CustomLabRepository
 import com.example.data.PreferencesRepository
 import com.example.data.ProjectRepository
+import com.example.data.ReviewRepository
+import com.example.data.SubcircuitLibraryRepository
 import com.example.data.VoltLabDatabase
 import com.example.editor.EditorViewModel
 import com.example.i18n.LocalAppLanguage
@@ -127,10 +134,17 @@ import com.example.ui.screens.LearnScreen
 import com.example.ui.screens.LibraryScreen
 import com.example.ui.screens.OnboardingScreen
 import com.example.ui.screens.ProjectsScreen
+import com.example.ui.screens.QuickDrillScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.SettingsSubRoute
+import com.example.physics.PhysicsProgressRepository
+import com.example.physics.PhysicsProgressState
+import com.example.physics.PhysicsRepository
 import com.example.ui.screens.TroubleshootingChallengeScreen
 import com.example.ui.screens.TroubleshootingScreen
+import com.example.ui.screens.physics.PhysicsHubScreen
+import com.example.ui.screens.physics.PhysicsLessonScreen
+import com.example.ui.screens.physics.PhysicsModuleScreen
 import com.example.BuildConfig
 import com.example.sharing.CircuitShareCodec
 import com.example.ui.components.IncomingShareImportDialog
@@ -169,6 +183,10 @@ import java.util.UUID
 @Serializable object SavedCustomLabsRoute
 @Serializable data class CustomLabStudyRoute(val labId: String)
 @Serializable data class CustomLabBenchRoute(val labId: String)
+@Serializable object QuickDrillRoute
+@Serializable object PhysicsHubRoute
+@Serializable data class PhysicsModuleRoute(val moduleNumber: Int)
+@Serializable data class PhysicsLessonRoute(val lessonId: String)
 
 private data class TopTab(
   val label: String,
@@ -187,11 +205,15 @@ fun VoltLabApp(
   val database = remember { VoltLabDatabase.getInstance(context) }
   val projectRepository = remember { ProjectRepository(database.projectDao()) }
   val customLabRepository = remember { CustomLabRepository(database.customLabDao()) }
+  val bomChecklistRepository = remember { BomChecklistRepository(database.bomChecklistDao()) }
+  val subcircuitLibraryRepository = remember { SubcircuitLibraryRepository(database.savedSubcircuitDao()) }
+  val reviewRepository = remember { ReviewRepository(database.reviewCardDao(), context) }
   val customLabGenerator = remember { CustomLabGenerator() }
   val preferencesRepository = remember { PreferencesRepository(context) }
   val aiPreferencesRepository = remember { AiPreferencesRepository(context) }
   val aiKeyVault = remember { AiKeyVault.getInstance(context) }
   val aiConversationRepository = remember { AiConversationRepository(context) }
+  val physicsProgressRepository = remember { PhysicsProgressRepository(context) }
 
   LaunchedEffect(Unit) {
     projectRepository.seedInitialProjectsIfEmpty()
@@ -331,7 +353,8 @@ fun VoltLabApp(
           currentDest?.hasRoute<GuidedLessonRoute>() == true ||
           currentDest?.hasRoute<TroubleChallengeRoute>() == true ||
           currentDest?.hasRoute<CustomLabStudyRoute>() == true ||
-          currentDest?.hasRoute<CustomLabBenchRoute>() == true
+          currentDest?.hasRoute<CustomLabBenchRoute>() == true ||
+          currentDest?.hasRoute<PhysicsLessonRoute>() == true
 
       when {
         loadedPrefs == null -> {
@@ -400,7 +423,9 @@ fun VoltLabApp(
                           currentDest?.hasRoute<GuidedCurriculumRoute>() == true ||
                           currentDest?.hasRoute<TroubleshootRoute>() == true ||
                           currentDest?.hasRoute<CustomLabsHubRoute>() == true ||
-                          currentDest?.hasRoute<SavedCustomLabsRoute>() == true
+                          currentDest?.hasRoute<SavedCustomLabsRoute>() == true ||
+                          currentDest?.hasRoute<PhysicsHubRoute>() == true ||
+                          currentDest?.hasRoute<PhysicsModuleRoute>() == true
                       is DemosRoute -> currentDest?.hasRoute<DemosRoute>() == true
                       is LibraryRoute -> currentDest?.hasRoute<LibraryRoute>() == true
                       else -> currentDest?.hasRoute<SettingsRoute>() == true
@@ -457,7 +482,9 @@ fun VoltLabApp(
                           currentDest?.hasRoute<GuidedCurriculumRoute>() == true ||
                           currentDest?.hasRoute<TroubleshootRoute>() == true ||
                           currentDest?.hasRoute<CustomLabsHubRoute>() == true ||
-                          currentDest?.hasRoute<SavedCustomLabsRoute>() == true
+                          currentDest?.hasRoute<SavedCustomLabsRoute>() == true ||
+                          currentDest?.hasRoute<PhysicsHubRoute>() == true ||
+                          currentDest?.hasRoute<PhysicsModuleRoute>() == true
                       is DemosRoute -> currentDest?.hasRoute<DemosRoute>() == true
                       is LibraryRoute -> currentDest?.hasRoute<LibraryRoute>() == true
                       else -> currentDest?.hasRoute<SettingsRoute>() == true
@@ -478,6 +505,7 @@ fun VoltLabApp(
                         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                         maxLines = 1,
                         softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                       )
                     },
                     colors = railColors,
@@ -514,6 +542,18 @@ fun VoltLabApp(
                 )
               }
               composable<LearnRoute> {
+                val reviewCards by reviewRepository.allCards.collectAsStateWithLifecycle(initialValue = emptyList())
+                val physicsProgress by physicsProgressRepository.progress.collectAsStateWithLifecycle(
+                  initialValue = PhysicsProgressState(),
+                )
+                val physicsIndex = remember(activeLanguage) { PhysicsRepository.loadIndex(context, activeLanguage) }
+                val physicsCompleted = remember(physicsProgress, physicsIndex) {
+                  physicsIndex.lessons.count { physicsProgress.isCompleted(it.id) }
+                }
+                val dueCount = remember(reviewCards) {
+                  val now = System.currentTimeMillis()
+                  reviewCards.count { it.dueAtMillis <= now }
+                }
                 LearnScreen(
                   preferences = prefs,
                   preferencesRepository = preferencesRepository,
@@ -524,6 +564,12 @@ fun VoltLabApp(
                   onOpenSavedCustomLabs = { navController.navigate(SavedCustomLabsRoute) },
                   onOpenCustomLabBench = { labId -> navController.navigate(CustomLabBenchRoute(labId)) },
                   onOpenTroubleshoot = { navController.navigate(TroubleshootRoute) },
+                  onOpenQuickDrills = { navController.navigate(QuickDrillRoute) },
+                  dueDrillCount = dueCount,
+                  onOpenPhysics = { navController.navigate(PhysicsHubRoute) },
+                  physicsCompletedCount = physicsCompleted,
+                  physicsTotalCount = physicsIndex.lessons.size.coerceAtLeast(100),
+                  physicsModuleCount = physicsIndex.modules.size.coerceAtLeast(10),
                   onOpenBlueprintAsProject = { bp ->
                     scope.launch {
                       val created = projectRepository.createProjectFromBlueprint(bp)
@@ -534,7 +580,28 @@ fun VoltLabApp(
                   },
                 )
               }
-              composable<GuidedCurriculumRoute> {
+              val pushDur = if (prefs.animationsEnabled) 220 else 0
+              val popDur = if (prefs.animationsEnabled) 190 else 0
+              val fadeDur = if (prefs.animationsEnabled) 180 else 0
+              val slideEnter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition = {
+                slideInHorizontally(tween(pushDur)) { it / 6 } + fadeIn(tween(fadeDur))
+              }
+              val slideExit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition = {
+                slideOutHorizontally(tween(popDur)) { -it / 10 } + fadeOut(tween((fadeDur * 0.8f).toInt()))
+              }
+              val slidePopEnter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition = {
+                slideInHorizontally(tween(popDur)) { -it / 10 } + fadeIn(tween(fadeDur))
+              }
+              val slidePopExit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition = {
+                slideOutHorizontally(tween(popDur)) { it / 5 } + fadeOut(tween((fadeDur * 0.8f).toInt()))
+              }
+
+              composable<GuidedCurriculumRoute>(
+                enterTransition = slideEnter,
+                exitTransition = slideExit,
+                popEnterTransition = slidePopEnter,
+                popExitTransition = slidePopExit,
+              ) {
                 GuidedCurriculumScreen(
                   preferences = prefs,
                   preferencesRepository = preferencesRepository,
@@ -542,7 +609,12 @@ fun VoltLabApp(
                   onNavigateBack = { navController.popBackStack() },
                 )
               }
-              composable<CustomLabsHubRoute> {
+              composable<CustomLabsHubRoute>(
+                enterTransition = slideEnter,
+                exitTransition = slideExit,
+                popEnterTransition = slidePopEnter,
+                popExitTransition = slidePopExit,
+              ) {
                 CustomLabsHubScreen(
                   customLabRepository = customLabRepository,
                   customLabGenerator = customLabGenerator,
@@ -566,10 +638,23 @@ fun VoltLabApp(
                     pendingSettingsSubRouteName = SettingsSubRoute.AI_TOOLS.name
                     navigateTopTab(SettingsRoute)
                   },
-                  onNavigateBack = { navController.popBackStack() },
+                  onNavigateBack = {
+                    val poppedToLearn = navController.popBackStack<LearnRoute>(inclusive = false)
+                    if (!poppedToLearn) {
+                      navController.navigate(LearnRoute) {
+                        popUpTo<ProjectsRoute> { saveState = true }
+                        launchSingleTop = true
+                      }
+                    }
+                  },
                 )
               }
-              composable<SavedCustomLabsRoute> {
+              composable<SavedCustomLabsRoute>(
+                enterTransition = slideEnter,
+                exitTransition = slideExit,
+                popEnterTransition = slidePopEnter,
+                popExitTransition = slidePopExit,
+              ) {
                 SavedCustomLabsScreen(
                   customLabRepository = customLabRepository,
                   onOpenStudy = { labId -> navController.navigate(CustomLabStudyRoute(labId)) },
@@ -588,12 +673,19 @@ fun VoltLabApp(
                 )
               }
               composable<LibraryRoute> {
+                val savedSubs by subcircuitLibraryRepository.allSubcircuits.collectAsStateWithLifecycle(initialValue = emptyList())
                 LibraryScreen(
                   visualizationMode = prefs.defaultVisualization,
                   preferences = prefs,
+                  savedSubcircuits = savedSubs,
                   onToggleFavorite = { typeId -> scope.launch { preferencesRepository.toggleFavoriteComponent(typeId) } },
                   onSaveCustomComponent = { def -> scope.launch { preferencesRepository.saveCustomComponent(def) } },
                   onDeleteCustomComponent = { id -> scope.launch { preferencesRepository.deleteCustomComponent(id) } },
+                  onToggleSubcircuitFavorite = { id, cur -> scope.launch { subcircuitLibraryRepository.toggleFavorite(id, cur) } },
+                  onUpdateSubcircuitMetadata = { id, n, c, t, d ->
+                    scope.launch { subcircuitLibraryRepository.updateMetadata(id, n, c, t, d) }
+                  },
+                  onDeleteSubcircuit = { id -> scope.launch { subcircuitLibraryRepository.deleteSubcircuit(id) } },
                 )
               }
               composable<SettingsRoute> {
@@ -676,6 +768,8 @@ fun VoltLabApp(
                     pendingSettingsSubRouteName = SettingsSubRoute.AI_TOOLS.name
                     navigateTopTab(SettingsRoute)
                   },
+                  bomChecklistRepository = bomChecklistRepository,
+                  subcircuitLibraryRepository = subcircuitLibraryRepository,
                 )
               }
               composable<GuidedLessonRoute>(
@@ -732,14 +826,24 @@ fun VoltLabApp(
                   )
                 }
               }
-              composable<TroubleshootRoute> {
+              composable<TroubleshootRoute>(
+                enterTransition = slideEnter,
+                exitTransition = slideExit,
+                popEnterTransition = slidePopEnter,
+                popExitTransition = slidePopExit,
+              ) {
                 TroubleshootingScreen(
                   preferences = prefs,
                   onOpenChallenge = { cid -> navController.navigate(TroubleChallengeRoute(cid)) },
                   onNavigateBack = { navController.popBackStack() },
                 )
               }
-              composable<TroubleChallengeRoute> { entry ->
+              composable<TroubleChallengeRoute>(
+                enterTransition = slideEnter,
+                exitTransition = slideExit,
+                popEnterTransition = slidePopEnter,
+                popExitTransition = slidePopExit,
+              ) { entry ->
                 val route = entry.toRoute<TroubleChallengeRoute>()
                 val challenge = remember(route.challengeId) { TroubleshootingCatalog.find(route.challengeId) }
                 if (challenge == null) {
@@ -780,10 +884,17 @@ fun VoltLabApp(
                         popUpTo<TroubleChallengeRoute> { inclusive = true }
                       }
                     },
+                    reviewRepository = reviewRepository,
+                    onOpenQuickDrills = { navController.navigate(QuickDrillRoute) },
                   )
                 }
               }
-              composable<CustomLabStudyRoute> { entry ->
+              composable<CustomLabStudyRoute>(
+                enterTransition = slideEnter,
+                exitTransition = slideExit,
+                popEnterTransition = slidePopEnter,
+                popExitTransition = slidePopExit,
+              ) { entry ->
                 val route = entry.toRoute<CustomLabStudyRoute>()
                 val labs by customLabRepository.allLabs.collectAsStateWithLifecycle(initialValue = null)
                 val record = labs?.firstOrNull { it.spec.id == route.labId }
@@ -818,7 +929,12 @@ fun VoltLabApp(
                   )
                 }
               }
-              composable<CustomLabBenchRoute> { entry ->
+              composable<CustomLabBenchRoute>(
+                enterTransition = slideEnter,
+                exitTransition = slideExit,
+                popEnterTransition = slidePopEnter,
+                popExitTransition = slidePopExit,
+              ) { entry ->
                 val route = entry.toRoute<CustomLabBenchRoute>()
                 val labs by customLabRepository.allLabs.collectAsStateWithLifecycle(initialValue = null)
                 val record = labs?.firstOrNull { it.spec.id == route.labId }
@@ -881,8 +997,73 @@ fun VoltLabApp(
                       navigateTopTab(SettingsRoute)
                     },
                     onNavigateBack = { navController.popBackStack() },
+                    reviewRepository = reviewRepository,
+                    onOpenQuickDrills = { navController.navigate(QuickDrillRoute) },
                   )
                 }
+              }
+              composable<QuickDrillRoute>(
+                enterTransition = slideEnter,
+                exitTransition = slideExit,
+                popEnterTransition = slidePopEnter,
+                popExitTransition = slidePopExit,
+              ) {
+                val labs by customLabRepository.allLabs.collectAsStateWithLifecycle(initialValue = emptyList())
+                val learningProgress by preferencesRepository.learningProgress.collectAsStateWithLifecycle(
+                  initialValue = com.example.model.LearningProgress(),
+                )
+                QuickDrillScreen(
+                  reviewRepository = reviewRepository,
+                  preferences = prefs,
+                  customLabs = labs,
+                  onBack = { navController.popBackStack() },
+                  completedLessonIds = learningProgress.completedLessonIds,
+                )
+              }
+              composable<PhysicsHubRoute>(
+                enterTransition = slideEnter,
+                exitTransition = slideExit,
+                popEnterTransition = slidePopEnter,
+                popExitTransition = slidePopExit,
+              ) {
+                PhysicsHubScreen(
+                  progressRepository = physicsProgressRepository,
+                  onOpenModule = { modNum -> navController.navigate(PhysicsModuleRoute(modNum)) },
+                  onOpenLesson = { lessonId -> navController.navigate(PhysicsLessonRoute(lessonId)) },
+                  onNavigateBack = { navController.popBackStack() },
+                )
+              }
+              composable<PhysicsModuleRoute>(
+                enterTransition = slideEnter,
+                exitTransition = slideExit,
+                popEnterTransition = slidePopEnter,
+                popExitTransition = slidePopExit,
+              ) { entry ->
+                val route = entry.toRoute<PhysicsModuleRoute>()
+                PhysicsModuleScreen(
+                  moduleNumber = route.moduleNumber,
+                  progressRepository = physicsProgressRepository,
+                  onOpenLesson = { lessonId -> navController.navigate(PhysicsLessonRoute(lessonId)) },
+                  onNavigateBack = { navController.popBackStack() },
+                )
+              }
+              composable<PhysicsLessonRoute>(
+                enterTransition = slideEnter,
+                exitTransition = slideExit,
+                popEnterTransition = slidePopEnter,
+                popExitTransition = slidePopExit,
+              ) { entry ->
+                val route = entry.toRoute<PhysicsLessonRoute>()
+                PhysicsLessonScreen(
+                  lessonId = route.lessonId,
+                  progressRepository = physicsProgressRepository,
+                  onOpenLesson = { nextId ->
+                    navController.navigate(PhysicsLessonRoute(nextId)) {
+                      popUpTo<PhysicsLessonRoute> { inclusive = true }
+                    }
+                  },
+                  onNavigateBack = { navController.popBackStack() },
+                )
               }
             }
           }

@@ -1015,6 +1015,30 @@ object VoltLabLatexParser {
   }
 }
 
+private fun extractEnvironmentRows(latex: String): Pair<String?, List<String>>? {
+  val trimmed = latex.trim()
+  val envRegex = Regex("""^\\begin\{(aligned|align\*?|gather\*?|pmatrix|bmatrix|cases)\}([\s\S]*?)\\end\{\1\}$""")
+  val match = envRegex.matchEntire(trimmed)
+  if (match != null) {
+    val env = match.groupValues[1]
+    val body = match.groupValues[2].trim()
+    val rows = body.split("""\\""").map { it.trim() }.filter { it.isNotEmpty() }
+    if (rows.isNotEmpty()) return env to rows
+  }
+  if (trimmed.contains("""\\""") && !trimmed.contains("\\begin{")) {
+    val rows = trimmed.split("""\\""").map { it.trim() }.filter { it.isNotEmpty() }
+    if (rows.size > 1) return "aligned" to rows
+  }
+  return null
+}
+
+private fun cleanAlignmentRow(row: String, env: String?): String =
+  when (env) {
+    "pmatrix", "bmatrix" -> row.split("&").joinToString(" \\quad ") { it.trim() }
+    "cases" -> row.split("&").joinToString(",\\quad ") { it.trim() }
+    else -> row.replace("&", "").trim()
+  }
+
 @Composable
 fun VoltLabDisplayFormula(
   latex: String,
@@ -1022,7 +1046,8 @@ fun VoltLabDisplayFormula(
   color: Color = VoltLabThemeTokens.current.textPrimary,
   fontSize: TextUnit = 16.sp,
 ) {
-  val ast = remember(latex) { VoltLabLatexParser.parse(latex) }
+  val clean = remember(latex) { VoltLabLatexParser.stripDelimiters(latex) }
+  val envRows = remember(clean) { extractEnvironmentRows(clean) }
   val scrollState = key(latex) { rememberScrollState() }
   LaunchedEffect(latex) { scrollState.scrollTo(0) }
   Box(
@@ -1032,12 +1057,61 @@ fun VoltLabDisplayFormula(
         .horizontalScroll(scrollState),
     contentAlignment = Alignment.CenterStart,
   ) {
-    MathNodeView(
-      node = ast,
-      color = color,
-      fontSize = fontSize,
-      scale = 1f,
-    )
+    if (envRows != null) {
+      val (env, rows) = envRows
+      val leftDelim =
+        when (env) {
+          "pmatrix" -> "("
+          "bmatrix" -> "["
+          "cases" -> "{"
+          else -> ""
+        }
+      val rightDelim =
+        when (env) {
+          "pmatrix" -> ")"
+          "bmatrix" -> "]"
+          else -> ""
+        }
+      androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
+        if (leftDelim.isNotEmpty()) {
+          Text(
+            text = leftDelim,
+            color = color,
+            fontSize = (fontSize.value * (1.2f + (rows.size - 1) * 0.45f)).coerceAtMost(38f).sp,
+            fontFamily = FontFamily.Serif,
+            modifier = Modifier.padding(end = 4.dp),
+          )
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+          rows.forEach { rawRow ->
+            val rowNode = remember(rawRow, env) { VoltLabLatexParser.parse(cleanAlignmentRow(rawRow, env)) }
+            MathNodeView(
+              node = rowNode,
+              color = color,
+              fontSize = fontSize,
+              scale = 1f,
+            )
+          }
+        }
+        if (rightDelim.isNotEmpty()) {
+          Text(
+            text = rightDelim,
+            color = color,
+            fontSize = (fontSize.value * (1.2f + (rows.size - 1) * 0.45f)).coerceAtMost(38f).sp,
+            fontFamily = FontFamily.Serif,
+            modifier = Modifier.padding(start = 4.dp),
+          )
+        }
+      }
+    } else {
+      val ast = remember(clean) { VoltLabLatexParser.parse(clean) }
+      MathNodeView(
+        node = ast,
+        color = color,
+        fontSize = fontSize,
+        scale = 1f,
+      )
+    }
   }
 }
 
@@ -1676,15 +1750,222 @@ private fun splitDisplaySegments(input: String): List<RichSegment> {
   return segments
 }
 
+private val PROSE_MATH_COMMANDS =
+  mapOf(
+    "Omega" to "Ω",
+    "omega" to "ω",
+    "ohm" to "Ω",
+    "mu" to "μ",
+    "micro" to "μ",
+    "Delta" to "Δ",
+    "delta" to "δ",
+    "tau" to "τ",
+    "phi" to "φ",
+    "varphi" to "ϕ",
+    "Phi" to "Φ",
+    "pi" to "π",
+    "Pi" to "Π",
+    "theta" to "θ",
+    "Theta" to "Θ",
+    "alpha" to "α",
+    "beta" to "β",
+    "gamma" to "γ",
+    "Gamma" to "Γ",
+    "sigma" to "σ",
+    "Sigma" to "Σ",
+    "lambda" to "λ",
+    "Lambda" to "Λ",
+    "epsilon" to "ϵ",
+    "varepsilon" to "ε",
+    "rho" to "ρ",
+    "eta" to "η",
+    "zeta" to "ζ",
+    "kappa" to "κ",
+    "psi" to "ψ",
+    "Psi" to "Ψ",
+    "infty" to "∞",
+    "approx" to "≈",
+    "cdot" to "·",
+    "times" to "×",
+    "div" to "÷",
+    "pm" to "±",
+    "mp" to "∓",
+    "neq" to "≠",
+    "ne" to "≠",
+    "leq" to "≤",
+    "le" to "≤",
+    "geq" to "≥",
+    "ge" to "≥",
+    "degree" to "°",
+    "circ" to "°",
+    "angle" to "∠",
+    "propto" to "∝",
+    "equiv" to "≡",
+    "rightarrow" to "→",
+    "leftarrow" to "←",
+    "leftrightarrow" to "↔",
+    "Rightarrow" to "⇒",
+    "Leftrightarrow" to "⇔",
+    "to" to "→",
+  )
+
+private val BROKEN_TEXT_GREEK_REGEX =
+  Regex("""\\(?:text|mathrm|mathbf)\s*\{\s*\}\s*(k|M|m|u|n|p|G)?(Omega|omega|ohm|mu|Delta|tau|phi|theta|pi|alpha|beta|gamma|sigma|lambda)(\$)?(?=$|[\s.,;:!?)\]/\-]|(?:F|H|V|A|W|Hz|s|m)(?=$|[\s.,;:!?)\]/\-]))""")
+
+private val EMPTY_TEXT_CMD_REGEX =
+  Regex("""\\(?:text|mathrm|mathbf)\s*\{\s*\}""")
+
+private val UNWRAPPED_TEXT_CMD_REGEX =
+  Regex("""\\(?:text|mathrm|mathbf)\s*\{([^{}]{1,40})\}""")
+
+private val BARE_GREEK_CMD_REGEX =
+  Regex("""\\(Omega|omega|ohm|mu|micro|Delta|delta|tau|phi|varphi|Phi|pi|Pi|theta|Theta|alpha|beta|gamma|Gamma|sigma|Sigma|lambda|Lambda|epsilon|varepsilon|rho|eta|zeta|kappa|psi|Psi|infty|approx|cdot|times|div|pm|mp|neq|ne|leq|le|geq|ge|degree|circ|angle|propto|equiv)(?![A-Za-z])(\$(?=$|[\s.,;:!?)\]/\-]|(?:F|H|V|A|W|Hz|s|m)(?=$|[\s.,;:!?)\]/\-])))?""")
+
+private val STRAY_DOLLAR_AFTER_UNIT_REGEX =
+  Regex("""([ΩωμΔτφθπαβγσλ°])\$(?=$|[\s.,;:!?)\]/\-]|(?:F|H|V|A|W|Hz|s|m)(?=$|[\s.,;:!?)\]/\-]))""")
+
+internal fun normalizeProseLatexArtifacts(input: String): String {
+  if (!input.contains('\\') && !input.contains('$')) return input
+  val out = StringBuilder(input.length)
+  var i = 0
+  while (i < input.length) {
+    // 1. Keep inline code spans verbatim
+    if (input[i] == '`') {
+      val end = input.indexOf('`', i + 1)
+      if (end > i) {
+        out.append(input, i, end + 1)
+        i = end + 1
+        continue
+      }
+    }
+    // 2. Keep display math $$...$$ and \[...\] verbatim (except fixing \text{}Omega inside)
+    if (input.startsWith("$$", i) && !isEscapedAt(input, i)) {
+      val end = findUnescaped(input, "$$", i + 2)
+      if (end > i + 2) {
+        out.append("$$").append(repairInsideMath(input.substring(i + 2, end))).append("$$")
+        i = end + 2
+        continue
+      }
+    }
+    if (input.startsWith("\\[", i) && !isEscapedAt(input, i)) {
+      val end = findUnescaped(input, "\\]", i + 2)
+      if (end > i + 2) {
+        out.append("\\[").append(repairInsideMath(input.substring(i + 2, end))).append("\\]")
+        i = end + 2
+        continue
+      }
+    }
+    // 3. Keep valid inline math $...$ and \(...\) intact (while repairing \text{}Omega inside)
+    if (input[i] == '$' && !isEscapedAt(input, i)) {
+      val end = findUnescaped(input, "$", i + 1)
+      val candidate = if (end > i + 1) input.substring(i + 1, end) else null
+      val after = if (end >= 0 && end + 1 < input.length) input[end + 1] else null
+      if (candidate != null && looksLikeInlineMath(candidate, after)) {
+        out.append('$').append(repairInsideMath(candidate)).append('$')
+        i = end + 1
+        continue
+      }
+    }
+    if (input.startsWith("\\(", i) && !isEscapedAt(input, i)) {
+      val end = findUnescaped(input, "\\)", i + 2)
+      if (end > i + 2) {
+        out.append("\\(").append(repairInsideMath(input.substring(i + 2, end))).append("\\)")
+        i = end + 2
+        continue
+      }
+    }
+    // 3b. Consume broken \text{}<greek>[$] or bare \<greek>$ artifacts directly so stray "$"
+    // cannot pair with a second stray "$" later in the same sentence as fake inline math.
+    if (input[i] == '\\') {
+      val brokenMatch = BROKEN_TEXT_GREEK_REGEX.matchAt(input, i)
+      if (brokenMatch != null) {
+        val prefix = brokenMatch.groupValues[1]
+        val sym = PROSE_MATH_COMMANDS[brokenMatch.groupValues[2]] ?: brokenMatch.groupValues[2]
+        out.append(prefix).append(sym)
+        i = brokenMatch.range.last + 1
+        continue
+      }
+      val bareStrayMatch = BARE_GREEK_CMD_REGEX.matchAt(input, i)
+      if (bareStrayMatch != null && bareStrayMatch.groupValues[2].isNotEmpty()) {
+        val sym = PROSE_MATH_COMMANDS[bareStrayMatch.groupValues[1]] ?: bareStrayMatch.value
+        out.append(sym)
+        i = bareStrayMatch.range.last + 1
+        continue
+      }
+    }
+    // 4. Collect prose chunk until next potential delimiter (code span, math opener, or broken stray-$ command)
+    val start = i
+    i++
+    while (i < input.length) {
+      val ch = input[i]
+      val opensCode = ch == '`' && input.indexOf('`', i + 1) > i
+      val opensDisplayDollar = ch == '$' && !isEscapedAt(input, i) && input.startsWith("$$", i) && findUnescaped(input, "$$", i + 2) > i + 2
+      val opensInlineDollar =
+        ch == '$' && !isEscapedAt(input, i) && !input.startsWith("$$", i) && run {
+          val end = findUnescaped(input, "$", i + 1)
+          val cand = if (end > i + 1) input.substring(i + 1, end) else null
+          val after = if (end >= 0 && end + 1 < input.length) input[end + 1] else null
+          cand != null && looksLikeInlineMath(cand, after)
+        }
+      val opensParenMath =
+        ch == '\\' && !isEscapedAt(input, i) &&
+          ((input.startsWith("\\(", i) && findUnescaped(input, "\\)", i + 2) > i + 2) ||
+            (input.startsWith("\\[", i) && findUnescaped(input, "\\]", i + 2) > i + 2))
+      val startsBrokenUnit =
+        ch == '\\' && (BROKEN_TEXT_GREEK_REGEX.matchAt(input, i) != null ||
+          BARE_GREEK_CMD_REGEX.matchAt(input, i)?.groupValues?.get(2)?.isNotEmpty() == true)
+      if (opensCode || opensDisplayDollar || opensInlineDollar || opensParenMath || startsBrokenUnit) {
+        break
+      }
+      i++
+    }
+    out.append(normalizePlainProseChunk(input.substring(start, i)))
+  }
+  return out.toString()
+}
+
+private fun repairInsideMath(math: String): String {
+  if (!math.contains("\\text") && !math.contains("\\mathrm") && !math.contains("\\mathbf")) return math
+  return BROKEN_TEXT_GREEK_REGEX.replace(math) { m ->
+    val prefix = m.groupValues[1]
+    val cmd = m.groupValues[2]
+    val mapped = PROSE_MATH_COMMANDS[cmd]
+    if (mapped != null) "$prefix\\$cmd" else m.value
+  }.replace(EMPTY_TEXT_CMD_REGEX, "")
+}
+
+private fun normalizePlainProseChunk(chunk: String): String {
+  if (!chunk.contains('\\') && !chunk.contains('$')) return chunk
+  var s = chunk
+  // Handle malformed "\text{}Omega$" or "\text{ }mu$"
+  s = BROKEN_TEXT_GREEK_REGEX.replace(s) { m ->
+    val prefix = m.groupValues[1]
+    val sym = PROSE_MATH_COMMANDS[m.groupValues[2]] ?: m.groupValues[2]
+    prefix + sym
+  }
+  // Handle empty "\text{}" / "\mathrm{}" / "\mathbf{}"
+  s = EMPTY_TEXT_CMD_REGEX.replace(s, "")
+  // Unwrap simple orphaned "\text{...}" outside math delimiters
+  s = UNWRAPPED_TEXT_CMD_REGEX.replace(s) { m -> m.groupValues[1] }
+  // Replace bare Greek / math commands in prose (e.g., 10k\Omega or \Delta V)
+  s = BARE_GREEK_CMD_REGEX.replace(s) { m ->
+    PROSE_MATH_COMMANDS[m.groupValues[1]] ?: m.value
+  }
+  // Strip stray unmatched trailing "$" directly after a math/unit glyph
+  s = STRAY_DOLLAR_AFTER_UNIT_REGEX.replace(s) { m -> m.groupValues[1] }
+  return s
+}
+
 fun formatInlineMathAnnotated(
   text: String,
   baseColor: Color,
   mathAccentColor: Color,
 ): AnnotatedString {
+  val normalized = normalizeProseLatexArtifacts(text)
   return buildAnnotatedString {
     var i = 0
-    while (i < text.length) {
-      if (text[i] == '\\' && i + 1 < text.length && text[i + 1] == '$') {
+    while (i < normalized.length) {
+      if (normalized[i] == '\\' && i + 1 < normalized.length && normalized[i + 1] == '$') {
         withStyle(SpanStyle(color = baseColor)) {
           append('$')
         }
@@ -1693,10 +1974,10 @@ fun formatInlineMathAnnotated(
       }
       val inlineEnd: Int
       val mathContent: String?
-      if (text[i] == '$') {
-        val next = findUnescaped(text, "$", i + 1)
-        val candidate = if (next > i + 1) text.substring(i + 1, next) else null
-        val after = if (next >= 0 && next + 1 < text.length) text[next + 1] else null
+      if (normalized[i] == '$') {
+        val next = findUnescaped(normalized, "$", i + 1)
+        val candidate = if (next > i + 1) normalized.substring(i + 1, next) else null
+        val after = if (next >= 0 && next + 1 < normalized.length) normalized[next + 1] else null
         if (candidate != null && looksLikeInlineMath(candidate, after)) {
           mathContent = candidate
           inlineEnd = next + 1
@@ -1704,10 +1985,10 @@ fun formatInlineMathAnnotated(
           mathContent = null
           inlineEnd = i + 1
         }
-      } else if (text.startsWith("\\(", i) && !isEscapedAt(text, i)) {
-        val next = findUnescaped(text, "\\)", i + 2)
+      } else if (normalized.startsWith("\\(", i) && !isEscapedAt(normalized, i)) {
+        val next = findUnescaped(normalized, "\\)", i + 2)
         if (next > i + 2) {
-          mathContent = text.substring(i + 2, next)
+          mathContent = normalized.substring(i + 2, next)
           inlineEnd = next + 2
         } else {
           mathContent = null
@@ -1726,7 +2007,7 @@ fun formatInlineMathAnnotated(
         i = inlineEnd
       } else {
         withStyle(SpanStyle(color = baseColor)) {
-          append(text[i])
+          append(normalized[i])
         }
         i++
       }

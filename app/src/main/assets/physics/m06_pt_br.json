@@ -1,0 +1,1635 @@
+{
+  "language": "pt_br",
+  "moduleId": "phys_m06",
+  "moduleNumber": 6,
+  "lessons": [
+    {
+      "id": "phys_m06_l01",
+      "moduleId": "phys_m06",
+      "moduleNumber": 6,
+      "orderInModule": 1,
+      "globalNumber": 51,
+      "title": "Formas de onda senoidais e frequência angular",
+      "summary": "Amplitude, period, frequency, phase angle, and why sinusoids are the eigenfunctions of linear circuits.",
+      "durationMinutes": 9,
+      "objectives": [
+        "Relate frequency $f$, period $T = 1/f$, and angular frequency $\\omega = 2\\pi f$.",
+        "Interpret phase shift $\\phi$ in degrees and radians.",
+        "Explain why linear circuits preserve sinusoidal frequency."
+      ],
+      "physicalExplanation": [
+        "Alternating current (AC) periodically reverses direction. **Sinusoids** ($v(t) = V_m\\sin(\\omega t + \\phi)$) dominate electrical physics for one extraordinary mathematical reason: the derivative or integral of a sine wave is *another sine wave of the exact same frequency*, shifted only in amplitude and phase!",
+        "Every full cycle spans $360^\\circ$ ($2\\pi\\text{ rad}$) in period $T = 1/f$ seconds, giving angular frequency $\\omega = 2\\pi f\\text{ rad/s}$.",
+        "Because linear RLC networks combine derivatives and integrals, any sinusoidal input produces sinusoidal voltages and currents *everywhere* at the exact same frequency—only their magnitudes and phase angles change."
+      ],
+      "assumptions": [
+        "Nonlinear devices (diodes, saturating amplifiers) distort pure sinusoids into harmonics."
+      ],
+      "realWorldExamples": [
+        "AC power grids worldwide generate 50 Hz or 60 Hz sinusoids directly from rotating generators.",
+        "Any periodic signal decomposes into a sum of sinusoids (Fourier series)."
+      ],
+      "formulas": [
+        {
+          "title": "Sinusoidal Waveform",
+          "latex": "$$v(t) = V_m\\sin(\\omega t + \\phi), \\qquad \\omega = 2\\pi f = \\frac{2\\pi}{T}$$",
+          "explanation": "Standard time-domain AC representation.",
+          "variables": [
+            {
+              "symbol": "V_m",
+              "meaning": "Peak amplitude",
+              "unit": "V"
+            },
+            {
+              "symbol": "\\omega",
+              "meaning": "Angular frequency",
+              "unit": "rad/s"
+            },
+            {
+              "symbol": "\\phi",
+              "meaning": "Phase angle",
+              "unit": "rad or °"
+            }
+          ],
+          "derivation": [
+            "Positive $\\phi$ shifts the wave earlier (leading); negative $\\phi$ shifts later (lagging)."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Period & Angular Frequency of 60 Hz AC",
+        "problem": "Find $T$ and $\\omega$ for standard $60\\text{ Hz}$ AC power.",
+        "steps": [
+          "$T = 1/60 = 16.67\\text{ ms}$.",
+          "$\\omega = 2\\pi \\times 60 = 377\\text{ rad/s}$."
+        ],
+        "result": "T = 16.67 ms, ω ≈ 377 rad/s",
+        "interpretation": "Engineers memorize 377 rad/s (60 Hz) and 314 rad/s (50 Hz) for rapid reactance estimates."
+      },
+      "misconceptions": [
+        "Misconception: Linear RC circuits create new frequencies from a single sine wave. Correction: Linear time-invariant circuits only scale amplitude and shift phase."
+      ],
+      "takeaways": [
+        "Sinusoids preserve shape and frequency through all linear RLC elements.",
+        "$\\omega = 2\\pi f = 2\\pi/T$.",
+        "Phase $\\phi$ tracks timing lead/lag within a cycle."
+      ],
+      "demo": {
+        "demoId": "model_phasor_diagram",
+        "mode": "CONCEPTUAL_MODEL",
+        "title": "Formas de onda senoidais e frequência angular",
+        "caption": "Explore AC waveforms, rotating phasors, and impedance triangles live.",
+        "assumptionNote": "Steady-state single-frequency AC analysis.",
+        "params": [
+          {
+            "key": "v_pk",
+            "label": "Pico V_m",
+            "unit": "V",
+            "min": 1.0,
+            "max": 24.0,
+            "defaultValue": 10.0,
+            "step": 1.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "r",
+            "label": "Resistência R",
+            "unit": "Ω",
+            "min": 10.0,
+            "max": 300.0,
+            "defaultValue": 100.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "xl",
+            "label": "Indutiva X_L",
+            "unit": "Ω",
+            "min": 0.0,
+            "max": 300.0,
+            "defaultValue": 120.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "xc",
+            "label": "Capacitiva X_C",
+            "unit": "Ω",
+            "min": 0.0,
+            "max": 300.0,
+            "defaultValue": 40.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m06_l01_q1",
+          "type": "NUMERIC",
+          "prompt": "What is the period (in ms) of a 50 Hz sinusoidal AC waveform?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 20.0,
+          "numericUnit": "ms",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$T = 1/50 = 0.020\\text{ s} = 20\\text{ ms}$."
+        },
+        {
+          "id": "phys_m06_l01_q2",
+          "type": "NUMERIC",
+          "prompt": "Find angular frequency ω (in rad/s) of a 100 Hz sine wave (round to 1 decimal).",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 628.3,
+          "numericUnit": "rad/s",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$\\omega = 2\\pi \\times 100 = 628.3\\text{ rad/s}$."
+        },
+        {
+          "id": "phys_m06_l01_q3",
+          "type": "MCQ",
+          "prompt": "Why do pure sine waves hold a unique place in linear AC circuit analysis?",
+          "options": [
+            "They contain zero energy",
+            "Their derivatives and integrals remain pure sine waves at the exact same frequency",
+            "They never shift phase",
+            "They ignore Ohm's law"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Sinusoids are eigenfunctions of linear differential equations."
+        }
+      ]
+    },
+    {
+      "id": "phys_m06_l02",
+      "moduleId": "phys_m06",
+      "moduleNumber": 6,
+      "orderInModule": 2,
+      "globalNumber": 52,
+      "title": "Valores RMS e equivalência térmica",
+      "summary": "Why wall power is quoted in RMS ($V_m/\\sqrt{2}$) and how RMS differs for sine, square, and triangle waves.",
+      "durationMinutes": 9,
+      "objectives": [
+        "Define RMS as the equivalent DC value delivering identical average heat into a resistor.",
+        "Compute $V_{\\text{rms}} = V_m/\\sqrt{2}$ for sinusoids.",
+        "Distinguish average, peak, peak-to-peak, and RMS values."
+      ],
+      "physicalExplanation": [
+        "The arithmetic average of a pure AC sine wave over one cycle is **zero**—yet it still heats a toaster intensely because heating $P = v^2(t)/R$ is always positive! **RMS** (Root-Mean-Square) answers: *what steady DC voltage produces the exact same average heat in the same resistor?*",
+        "Squaring $\\sin^2(\\omega t)$ averages cleanly to $\\tfrac{1}{2}$, so taking the square root gives **$V_{\\text{rms}} = V_m / \\sqrt{2} \\approx 0.707 V_m$**.",
+        "Always check waveform shape: a symmetric square wave has $V_{\\text{rms}} = V_m$, while a triangle wave has $V_{\\text{rms}} = V_m/\\sqrt{3} \\approx 0.577 V_m$. Cheap multimeters assume sine waves unless labeled **True-RMS**."
+      ],
+      "assumptions": [
+        "Form factor $V_{\\text{rms}} = 0.707 V_m$ applies strictly to pure sinusoids."
+      ],
+      "realWorldExamples": [
+        "A nominal 120 V RMS AC outlet swings to $\\pm 170\\text{ V}$ peak ($340\\text{ V}_{\\text{pp}}$); 230 V RMS swings to $\\pm 325\\text{ V}$ peak.",
+        "Audio amplifiers rate continuous power in Watts RMS."
+      ],
+      "formulas": [
+        {
+          "title": "Sine RMS Value",
+          "latex": "$$V_{\\text{rms}} = \\sqrt{\\frac{1}{T}\\int_0^T v^2(t)\\,dt} = \\frac{V_m}{\\sqrt{2}} \\approx 0.707 V_m$$",
+          "explanation": "DC-equivalent heating value of a pure sinusoid.",
+          "variables": [
+            {
+              "symbol": "V_{\\text{rms}}",
+              "meaning": "RMS voltage",
+              "unit": "V"
+            },
+            {
+              "symbol": "V_m",
+              "meaning": "Peak voltage",
+              "unit": "V"
+            }
+          ],
+          "derivation": [
+            "Mean of $\\sin^2$ over one full period is $1/2$; square root gives $1/\\sqrt{2}$."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Peak & Average Power of 12 V RMS AC",
+        "problem": "A $12\\text{ V}_{\\text{rms}}$ sine source drives a $6\\text{ Ω}$ resistor. Find peak voltage $V_m$ and average power.",
+        "steps": [
+          "$V_m = 12\\sqrt{2} \\approx 16.97\\text{ V}$.",
+          "$P_{\\text{avg}} = V_{\\text{rms}}^2 / R = 144 / 6 = 24.0\\text{ W}$."
+        ],
+        "result": "V_m ≈ 16.97 V, P_avg = 24.0 W",
+        "interpretation": "Notice components see the higher peak voltage ($17\\text{ V}$), not just $12\\text{ V}$!"
+      },
+      "misconceptions": [
+        "Misconception: A rectifier filter capacitor charges up to the RMS voltage. Correction: It charges toward the **peak** voltage $V_m = \\sqrt{2} V_{\\text{rms}}$ (minus diode drops)."
+      ],
+      "takeaways": [
+        "RMS converts AC into DC-equivalent heating power.",
+        "For pure sinusoids, $V_{\\text{rms}} = V_m/\\sqrt{2}$ and $V_m = \\sqrt{2} V_{\\text{rms}}$.",
+        "Component insulation and diodes must withstand peak voltage $V_m$."
+      ],
+      "demo": {
+        "demoId": "sim_ac_power_factor",
+        "mode": "LIVE_SIMULATOR",
+        "title": "Valores RMS e equivalência térmica",
+        "caption": "Explore AC waveforms, rotating phasors, and impedance triangles live.",
+        "assumptionNote": "Steady-state single-frequency AC analysis.",
+        "params": [
+          {
+            "key": "vrms",
+            "label": "Tensão RMS",
+            "unit": "V",
+            "min": 5.0,
+            "max": 48.0,
+            "defaultValue": 12.0,
+            "step": 1.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "r",
+            "label": "Resistência R",
+            "unit": "Ω",
+            "min": 10.0,
+            "max": 200.0,
+            "defaultValue": 50.0,
+            "step": 5.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "x",
+            "label": "Reatância X_L",
+            "unit": "Ω",
+            "min": 0.0,
+            "max": 200.0,
+            "defaultValue": 50.0,
+            "step": 5.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "freq_hz",
+            "label": "Frequência f",
+            "unit": "Hz",
+            "min": 20.0,
+            "max": 400.0,
+            "defaultValue": 60.0,
+            "step": 5.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m06_l02_q1",
+          "type": "NUMERIC",
+          "prompt": "What is the peak voltage (in V) of a 20 V RMS sine wave (round to 1 decimal)?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 28.3,
+          "numericUnit": "V",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$20\\sqrt{2} \\approx 28.3\\text{ V}$."
+        },
+        {
+          "id": "phys_m06_l02_q2",
+          "type": "NUMERIC",
+          "prompt": "A 10 V RMS sine source feeds a 25 Ω resistor. Find average power (in W).",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 4.0,
+          "numericUnit": "W",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$P = 10^2 / 25 = 4.0\\text{ W}$."
+        },
+        {
+          "id": "phys_m06_l02_q3",
+          "type": "MCQ",
+          "prompt": "For a symmetric ±5 V square wave, what is its RMS voltage?",
+          "options": [
+            "0 V",
+            "3.54 V",
+            "5.0 V",
+            "7.07 V"
+          ],
+          "correctIndex": 2,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Squaring ±5 V yields constant 25 everywhere, whose square root is 5.0 V."
+        }
+      ]
+    },
+    {
+      "id": "phys_m06_l03",
+      "moduleId": "phys_m06",
+      "moduleNumber": 6,
+      "orderInModule": 3,
+      "globalNumber": 53,
+      "title": "Diferença de fase: avanço e atraso",
+      "summary": "Measuring time offsets as angles, reading phase on oscilloscopes, and physical meaning of lead/lag.",
+      "durationMinutes": 9,
+      "objectives": [
+        "Convert time delay $\\Delta t$ into phase shift $\\phi = 360^\\circ (\\Delta t / T)$.",
+        "Distinguish leading vs lagging waveforms clearly.",
+        "Explain why phase shifts distort composite non-sine signals even when amplitudes match."
+      ],
+      "physicalExplanation": [
+        "When two sinusoids share the same frequency, their relative horizontal offset is expressed as a **phase difference** $\\phi = 360^\\circ \\frac{\\Delta t}{T}$ (or $2\\pi\\frac{\\Delta t}{T}$ radians). The wave reaching its positive peak **earlier** in time **leads** the other.",
+        "Notice phase shifts aren't mere math: in an RL circuit, voltage peaks ahead of current; in an RC circuit, current peaks ahead of voltage. Two waves $180^\\circ$ out of phase of equal amplitude cancel completely to **zero**!",
+        "At fixed frequency, adding two sinusoids depends critically on phase—just like adding vectors tail-to-tip."
+      ],
+      "assumptions": [
+        "Phase difference is only well-defined when both sinusoids share the same frequency."
+      ],
+      "realWorldExamples": [
+        "Noise-canceling headphones inject a $180^\\circ$ inverted wave to cancel cabin engine drone.",
+        "Three-phase AC power spaces three identical waveforms exactly $120^\\circ$ apart for smooth torque."
+      ],
+      "formulas": [
+        {
+          "title": "Time Delay to Phase Shift",
+          "latex": "$$\\phi_{\\text{deg}} = 360^\\circ\\frac{\\Delta t}{T} = 360^\\circ f\\,\\Delta t$$",
+          "explanation": "Converts horizontal oscilloscope delay into degrees.",
+          "variables": [
+            {
+              "symbol": "\\Delta t",
+              "meaning": "Time offset between peaks",
+              "unit": "s"
+            },
+            {
+              "symbol": "T",
+              "meaning": "Signal period",
+              "unit": "s"
+            }
+          ],
+          "derivation": [
+            "Quarter-period shift equals $90^\\circ$; half-period shift equals $180^\\circ$."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Oscilloscope Delay Measurement",
+        "problem": "At $1\\text{ kHz}$ ($T = 1\\text{ ms}$), channel 2 lags channel 1 by $0.25\\text{ ms}$. Find $\\phi$.",
+        "steps": [
+          "$\\phi = 360^\\circ \\times (0.25 / 1.0) = 90^\\circ$ lagging."
+        ],
+        "result": "90° lagging",
+        "interpretation": "Quarter-cycle offset is the signature of a pure capacitor or inductor."
+      },
+      "misconceptions": [
+        "Misconception: Two 5 V AC sine waves summed always produce 10 V. Correction: If $180^\\circ$ apart they sum to 0 V; if $90^\\circ$ apart they sum to $5\\sqrt{2} = 7.07\\text{ V}$!"
+      ],
+      "takeaways": [
+        "Phase shift compares peaks of equal-frequency sinusoids as an angle.",
+        "Earlier peak = leading; later peak = lagging.",
+        "Summed AC amplitudes depend on phase angle (vector addition)."
+      ],
+      "demo": {
+        "demoId": "model_phasor_diagram",
+        "mode": "CONCEPTUAL_MODEL",
+        "title": "Diferença de fase: avanço e atraso",
+        "caption": "Explore AC waveforms, rotating phasors, and impedance triangles live.",
+        "assumptionNote": "Steady-state single-frequency AC analysis.",
+        "params": [
+          {
+            "key": "v_pk",
+            "label": "Pico V_m",
+            "unit": "V",
+            "min": 1.0,
+            "max": 24.0,
+            "defaultValue": 10.0,
+            "step": 1.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "r",
+            "label": "Resistência R",
+            "unit": "Ω",
+            "min": 10.0,
+            "max": 300.0,
+            "defaultValue": 100.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "xl",
+            "label": "Indutiva X_L",
+            "unit": "Ω",
+            "min": 0.0,
+            "max": 300.0,
+            "defaultValue": 120.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "xc",
+            "label": "Capacitiva X_C",
+            "unit": "Ω",
+            "min": 0.0,
+            "max": 300.0,
+            "defaultValue": 40.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m06_l03_q1",
+          "type": "NUMERIC",
+          "prompt": "At 50 Hz (T = 20 ms), a wave peaks 5.0 ms after another. What is the phase shift (in degrees)?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 90.0,
+          "numericUnit": "°",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$360 \\times 5/20 = 90^\\circ$."
+        },
+        {
+          "id": "phys_m06_l03_q2",
+          "type": "PREDICT",
+          "prompt": "Adding two equal 10 V RMS sine waves that are 180° out of phase produces:",
+          "options": [
+            "20 V RMS",
+            "14.1 V RMS",
+            "0 V",
+            "10 V RMS"
+          ],
+          "correctIndex": 2,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Opposite polarity cancels identically at every instant."
+        },
+        {
+          "id": "phys_m06_l03_q3",
+          "type": "MCQ",
+          "prompt": "Which wave leads: v₁(t) = 5 sin(ωt + 30°) or v₂(t) = 5 sin(ωt - 15°)?",
+          "options": [
+            "v₁ leads v₂ by 45°",
+            "v₂ leads v₁ by 45°",
+            "v₁ leads by 15°",
+            "In phase"
+          ],
+          "correctIndex": 0,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Difference is $+30 - (-15) = +45^\\circ$."
+        }
+      ]
+    },
+    {
+      "id": "phys_m06_l04",
+      "moduleId": "phys_m06",
+      "moduleNumber": 6,
+      "orderInModule": 4,
+      "globalNumber": 54,
+      "title": "Fasores e vetores girantes",
+      "summary": "Turning differential equations into static vector algebra using Euler's identity $e^{j\\omega t}$.",
+      "durationMinutes": 9,
+      "objectives": [
+        "Represent $v(t) = V_m\\cos(\\omega t + \\phi)$ as phasor $\\mathbf{V} = V_m\\angle\\phi$.",
+        "Visualize rotating phasors projecting real-axis sinusoids.",
+        "Add AC voltages geometrically instead of trigonometrically."
+      ],
+      "physicalExplanation": [
+        "Solving differential equations with sines and cosines by hand is tedious. **Phasors** exploit Euler's formula $e^{j\\omega t} = \\cos\\omega t + j\\sin\\omega t$ to freeze rotating vectors at $t = 0$: every sinusoid becomes one complex number $\\mathbf{V} = V_m\\angle\\phi$ (note electrical engineering uses $j = \\sqrt{-1}$ so it doesn't clash with current $i$!).",
+        "As time advances, all phasors in a single-frequency circuit spin counterclockwise together at identical angular speed $\\omega$, keeping their relative angles frozen—like spokes on a spinning wheel.",
+        "Press **Play** in the lab above to watch the real-time projections of $V_R$, $V_L - V_C$, and source $V$ trace their exact phase relationships!"
+      ],
+      "assumptions": [
+        "Phasors represent *steady-state* single-frequency AC only—never transients or mixed-frequency harmonics simultaneously."
+      ],
+      "realWorldExamples": [
+        "Electrical power engineers plot phasor diagrams to inspect generator synchronization and line voltage sag at a glance."
+      ],
+      "formulas": [
+        {
+          "title": "Euler & Phasor Representation",
+          "latex": "$$v(t) = \\text{Re}\\!\\left\\{\\mathbf{V}\\,e^{j\\omega t}\\right\\}, \\qquad \\mathbf{V} = V_m e^{j\\phi} = V_m\\angle\\phi$$",
+          "explanation": "Maps time-domain sinusoids into static complex vectors.",
+          "variables": [
+            {
+              "symbol": "\\mathbf{V}",
+              "meaning": "Complex phasor",
+              "unit": "V"
+            },
+            {
+              "symbol": "j",
+              "meaning": "Imaginary unit $\\sqrt{-1}$",
+              "unit": "—"
+            }
+          ],
+          "derivation": [
+            "Time derivative $d/dt$ simply becomes algebraic multiplication by $j\\omega$!"
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Adding Two Perpendicular AC Voltages",
+        "problem": "Sum $v_1 = 6\\angle 0^\\circ\\text{ V}$ and $v_2 = 8\\angle 90^\\circ\\text{ V}$ using phasors.",
+        "steps": [
+          "Rectangular form: $\\mathbf{V} = 6 + j8$.",
+          "Magnitude: $\\sqrt{6^2+8^2} = 10\\text{ V}$; Angle: $\\arctan(8/6) = 53.1^\\circ$."
+        ],
+        "result": "V_tot = 10 V ∠ 53.1°",
+        "interpretation": "Notice $6 + 8 \\ne 10$—AC voltages across $R$ and $L$ add as a right triangle, not scalars!"
+      },
+      "misconceptions": [
+        "Misconception: Measuring RMS voltages across R and L in series always adds directly to the source voltage. Correction: Because $V_R$ and $V_L$ sit $90^\\circ$ apart, $V_s = \\sqrt{V_R^2 + V_L^2}$!"
+      ],
+      "takeaways": [
+        "Phasors freeze single-frequency sinusoids into complex vectors.",
+        "Multiplying by $j$ rotates a phasor $+90^\\circ$ (leading).",
+        "Series R and reactive voltages combine by Pythagoras, not simple addition."
+      ],
+      "demo": {
+        "demoId": "model_phasor_diagram",
+        "mode": "CONCEPTUAL_MODEL",
+        "title": "Fasores e vetores girantes",
+        "caption": "Explore AC waveforms, rotating phasors, and impedance triangles live.",
+        "assumptionNote": "Steady-state single-frequency AC analysis.",
+        "params": [
+          {
+            "key": "v_pk",
+            "label": "Pico V_m",
+            "unit": "V",
+            "min": 1.0,
+            "max": 24.0,
+            "defaultValue": 10.0,
+            "step": 1.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "r",
+            "label": "Resistência R",
+            "unit": "Ω",
+            "min": 10.0,
+            "max": 300.0,
+            "defaultValue": 100.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "xl",
+            "label": "Indutiva X_L",
+            "unit": "Ω",
+            "min": 0.0,
+            "max": 300.0,
+            "defaultValue": 120.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "xc",
+            "label": "Capacitiva X_C",
+            "unit": "Ω",
+            "min": 0.0,
+            "max": 300.0,
+            "defaultValue": 40.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m06_l04_q1",
+          "type": "NUMERIC",
+          "prompt": "A series RL circuit measures V_R = 3.0 V and V_L = 4.0 V RMS. What is the source voltage (in V)?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 5.0,
+          "numericUnit": "V",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$\\sqrt{3^2 + 4^2} = 5.0\\text{ V}$."
+        },
+        {
+          "id": "phys_m06_l04_q2",
+          "type": "MCQ",
+          "prompt": "Multiplying a phasor by +j rotates it by:",
+          "options": [
+            "+90° counterclockwise (leading)",
+            "-90° clockwise",
+            "180°",
+            "0°"
+          ],
+          "correctIndex": 0,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$j = e^{j\\pi/2} = 1\\angle 90^\\circ$."
+        },
+        {
+          "id": "phys_m06_l04_q3",
+          "type": "FORMULA",
+          "prompt": "What calculus operation turns into multiplying by jω in the phasor domain?",
+          "options": [
+            "Integration",
+            "Time differentiation (d/dt)",
+            "Squaring",
+            "Logarithm"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$\\frac{d}{dt}(e^{j\\omega t}) = j\\omega e^{j\\omega t}$."
+        }
+      ]
+    },
+    {
+      "id": "phys_m06_l05",
+      "moduleId": "phys_m06",
+      "moduleNumber": 6,
+      "orderInModule": 5,
+      "globalNumber": 55,
+      "title": "Impedância complexa e admitância",
+      "summary": "Unifying resistance and reactance into $Z = R + jX$ so Ohm's law works directly in AC.",
+      "durationMinutes": 9,
+      "objectives": [
+        "Write complex impedances $Z_R = R$, $Z_L = j\\omega L$, $Z_C = 1/(j\\omega C) = -j/(\\omega C)$.",
+        "Apply phasor Ohm's law $\\mathbf{V} = \\mathbf{I} Z$.",
+        "Convert between impedance $Z$ and admittance $Y = 1/Z = G + jB$."
+      ],
+      "physicalExplanation": [
+        "Combining resistance $R$ and reactance $X$ into one complex number creates **impedance**: $Z = R + jX$. Its real part ($R$) dissipates real energy as heat; its imaginary part ($X = X_L - X_C$) stores and returns reactive energy out of phase.",
+        "With complex impedance, *every* DC theorem you already learned—Ohm's law ($\\mathbf{V} = \\mathbf{I}Z$), series/parallel reduction, KCL, KVL, dividers, Thevenin—transfers unchanged into steady-state AC!",
+        "Its reciprocal **admittance** $Y = 1/Z = G + jB$ (conductance + susceptance) simplifies parallel AC branches identically to DC conductance."
+      ],
+      "assumptions": [
+        "Complex impedance applies to linear time-invariant steady-state sinusoidal excitation."
+      ],
+      "realWorldExamples": [
+        "Audio speaker ratings (8 Ω) are nominal impedances because voice-coil inductance and cone resonance shift $Z$ dramatically with frequency."
+      ],
+      "formulas": [
+        {
+          "title": "Complex Impedance",
+          "latex": "$$Z = R + j(X_L - X_C), \\qquad |Z| = \\sqrt{R^2 + (X_L - X_C)^2}, \\qquad \\phi = \\arctan\\!\\left(\\frac{X_L - X_C}{R}\\right)$$",
+          "explanation": "Unifies resistance and net reactance into magnitude and phase angle.",
+          "variables": [
+            {
+              "symbol": "Z",
+              "meaning": "Complex impedance",
+              "unit": "Ω"
+            },
+            {
+              "symbol": "X_L - X_C",
+              "meaning": "Net reactance",
+              "unit": "Ω"
+            }
+          ],
+          "derivation": [
+            "Positive $\\phi$ = inductive (voltage leads I); negative $\\phi$ = capacitive (current leads V)."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Series RLC Impedance at One Frequency",
+        "problem": "Given $R = 100\\text{ Ω}$, $X_L = 120\\text{ Ω}$, and $X_C = 40\\text{ Ω}$, find $Z$.",
+        "steps": [
+          "Net reactance: $X = 120 - 40 = +80\\text{ Ω}$.",
+          "$|Z| = \\sqrt{100^2 + 80^2} = 128.1\\text{ Ω}$; $\\phi = \\arctan(0.8) = +38.7^\\circ$ (inductive)."
+        ],
+        "result": "Z = 100 + j80 Ω = 128.1 Ω ∠ +38.7°",
+        "interpretation": "Notice $X_L$ and $X_C$ subtract directly—pushing the circuit toward resonance!"
+      },
+      "misconceptions": [
+        "Misconception: Total impedance of R and L in series is R + X_L. Correction: They add at $90^\\circ$, giving $\\sqrt{R^2 + X_L^2}$."
+      ],
+      "takeaways": [
+        "$Z = R + j(X_L - X_C)$ generalizes resistance to AC.",
+        "DC circuit theorems all work directly with complex $Z$.",
+        "Positive net $X$ is inductive; negative net $X$ is capacitive."
+      ],
+      "demo": {
+        "demoId": "model_phasor_diagram",
+        "mode": "CONCEPTUAL_MODEL",
+        "title": "Impedância complexa e admitância",
+        "caption": "Explore AC waveforms, rotating phasors, and impedance triangles live.",
+        "assumptionNote": "Steady-state single-frequency AC analysis.",
+        "params": [
+          {
+            "key": "v_pk",
+            "label": "Pico V_m",
+            "unit": "V",
+            "min": 1.0,
+            "max": 24.0,
+            "defaultValue": 10.0,
+            "step": 1.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "r",
+            "label": "Resistência R",
+            "unit": "Ω",
+            "min": 10.0,
+            "max": 300.0,
+            "defaultValue": 100.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "xl",
+            "label": "Indutiva X_L",
+            "unit": "Ω",
+            "min": 0.0,
+            "max": 300.0,
+            "defaultValue": 120.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "xc",
+            "label": "Capacitiva X_C",
+            "unit": "Ω",
+            "min": 0.0,
+            "max": 300.0,
+            "defaultValue": 40.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m06_l05_q1",
+          "type": "NUMERIC",
+          "prompt": "What is |Z| (in Ω) for R = 60 Ω in series with X_L = 80 Ω?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 100.0,
+          "numericUnit": "Ω",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$\\sqrt{60^2 + 80^2} = 100\\text{ Ω}$."
+        },
+        {
+          "id": "phys_m06_l05_q2",
+          "type": "FORMULA",
+          "prompt": "What is the complex impedance Z_C of an ideal capacitor?",
+          "options": [
+            "$j\\omega C$",
+            "$\\frac{1}{j\\omega C} = -jX_C$",
+            "$R + j\\omega C$",
+            "$\\omega C$"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$1/j = -j$, giving a $-90^\\circ$ impedance angle."
+        },
+        {
+          "id": "phys_m06_l05_q3",
+          "type": "PREDICT",
+          "prompt": "If $X_C > X_L$ in a series RLC circuit, the overall network is:",
+          "options": [
+            "Inductive (current lags)",
+            "Capacitive (current leads voltage)",
+            "Purely resistive",
+            "Open circuit"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Net reactance $X_L - X_C < 0$, so phase angle is negative."
+        }
+      ]
+    },
+    {
+      "id": "phys_m06_l06",
+      "moduleId": "phys_m06",
+      "moduleNumber": 6,
+      "orderInModule": 6,
+      "globalNumber": 56,
+      "title": "AC puramente resistivo, indutivo e capacitivo",
+      "summary": "Side-by-side comparison of phase, impedance, and instantaneous power across R, L, and C.",
+      "durationMinutes": 9,
+      "objectives": [
+        "Compare voltage–current phase across pure R ($0^\\circ$), L ($-90^\\circ$), and C ($+90^\\circ$).",
+        "Explain why instantaneous power swings negative twice per cycle in L and C.",
+        "Contrast average real power in R vs zero average power in ideal L and C."
+      ],
+      "physicalExplanation": [
+        "Driving each fundamental component individually exposes the heart of AC physics. In a **resistor**, $v(t)$ and $i(t)$ peak together ($0^\\circ$ shift), so $p(t) = vi$ stays **always positive**—heat only flows one way.",
+        "In an ideal **inductor** (current lags $90^\\circ$) or **capacitor** (current leads $90^\\circ$), $p(t) = V_m I_m \\sin(2\\omega t)/2$ oscillates symmetrically between positive and negative at **twice** the line frequency! Energy is borrowed during one quarter-cycle and returned 100% during the next.",
+        "Remember the classic mnemonic **ELI the ICE man**: in $L$, E (voltage) leads I; in $C$, I leads E."
+      ],
+      "assumptions": [
+        "Real inductors (DCR) and capacitors (ESR) absorb a small positive average power due to parasitic resistance."
+      ],
+      "realWorldExamples": [
+        "Pure capacitive power-factor correction banks draw leading reactive current while generating almost zero waste heat."
+      ],
+      "formulas": [
+        {
+          "title": "Instantaneous Reactive Power",
+          "latex": "$$p_X(t) = \\frac{V_m I_m}{2}\\sin(2\\omega t) \\implies P_{\\text{avg}} = 0$$",
+          "explanation": "Ideal reactance bounces energy back and forth at $2f$ with zero net dissipation.",
+          "variables": [
+            {
+              "symbol": "p_X",
+              "meaning": "Instantaneous power",
+              "unit": "W"
+            }
+          ],
+          "derivation": [
+            "Average of $\\sin(2\\omega t)$ over any full cycle is identically zero."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Ideal Capacitor Current & Average Power",
+        "problem": "A $10\\text{ V}_{\\text{rms}}$ AC source sees $X_C = 50\\text{ Ω}$ ideal capacitor. Find $I_{\\text{rms}}$ and average real power.",
+        "steps": [
+          "$I_{\\text{rms}} = 10 / 50 = 0.20\\text{ A}$.",
+          "Average power: $P_{\\text{avg}} = 0\\text{ W}$ (ideal reactance absorbs zero net energy)."
+        ],
+        "result": "I = 0.20 A RMS, P_avg = 0 W",
+        "interpretation": "Yet wires must still be thick enough to carry the real 0.20 A reactive current!"
+      },
+      "misconceptions": [
+        "Misconception: Zero average power means zero current flows. Correction: Large reactive currents flow continuously back and forth without net energy consumption."
+      ],
+      "takeaways": [
+        "R: $0^\\circ$ phase, positive power; L: current lags $90^\\circ$; C: current leads $90^\\circ$.",
+        "Reactive instantaneous power swings at $2f$ with zero net average.",
+        "Reactive current still causes $I^2R$ heating in supply wires."
+      ],
+      "demo": {
+        "demoId": "sim_ac_power_factor",
+        "mode": "LIVE_SIMULATOR",
+        "title": "AC puramente resistivo, indutivo e capacitivo",
+        "caption": "Explore AC waveforms, rotating phasors, and impedance triangles live.",
+        "assumptionNote": "Steady-state single-frequency AC analysis.",
+        "params": [
+          {
+            "key": "vrms",
+            "label": "Tensão RMS",
+            "unit": "V",
+            "min": 5.0,
+            "max": 48.0,
+            "defaultValue": 12.0,
+            "step": 1.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "r",
+            "label": "Resistência R",
+            "unit": "Ω",
+            "min": 10.0,
+            "max": 200.0,
+            "defaultValue": 50.0,
+            "step": 5.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "x",
+            "label": "Reatância X_L",
+            "unit": "Ω",
+            "min": 0.0,
+            "max": 200.0,
+            "defaultValue": 50.0,
+            "step": 5.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "freq_hz",
+            "label": "Frequência f",
+            "unit": "Hz",
+            "min": 20.0,
+            "max": 400.0,
+            "defaultValue": 60.0,
+            "step": 5.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m06_l06_q1",
+          "type": "PREDICT",
+          "prompt": "At what frequency does instantaneous power oscillate when a 60 Hz sine voltage drives a pure inductor?",
+          "options": [
+            "30 Hz",
+            "60 Hz",
+            "120 Hz",
+            "0 Hz"
+          ],
+          "correctIndex": 2,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$\\sin(\\omega t)\\cos(\\omega t) = \\frac{1}{2}\\sin(2\\omega t)$, double the supply frequency."
+        },
+        {
+          "id": "phys_m06_l06_q2",
+          "type": "NUMERIC",
+          "prompt": "What is the average real power (in W) absorbed by an ideal 10 µF capacitor on 120 V RMS 60 Hz AC?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 0.0,
+          "numericUnit": "W",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Ideal reactance has $\\phi = -90^\\circ$, so $\\cos\\phi = 0$ and $P = 0\\text{ W}$."
+        },
+        {
+          "id": "phys_m06_l06_q3",
+          "type": "MCQ",
+          "prompt": "In which element does current peak 90° BEFORE voltage?",
+          "options": [
+            "Resistor",
+            "Ideal inductor",
+            "Ideal capacitor",
+            "Open switch"
+          ],
+          "correctIndex": 2,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "ICE: Current (I) leads Voltage (E) in a capacitor (C)."
+        }
+      ]
+    },
+    {
+      "id": "phys_m06_l07",
+      "moduleId": "phys_m06",
+      "moduleNumber": 6,
+      "orderInModule": 7,
+      "globalNumber": 57,
+      "title": "Comportamento AC série RC e RL",
+      "summary": "Vector triangle of resistance vs reactance, phase rotation across frequency, and -3 dB corner.",
+      "durationMinutes": 9,
+      "objectives": [
+        "Sketch the impedance triangle for series RC and RL.",
+        "Locate the corner frequency where $R = X_C$ (or $R = X_L$).",
+        "Explain why the phase angle sits exactly at $\\pm 45^\\circ$ at the corner frequency."
+      ],
+      "physicalExplanation": [
+        "Putting $R$ and $C$ (or $R$ and $L$) in series produces a smooth frequency transition. Far below $f_c = 1/(2\\pi RC)$, $X_C \\gg R$, so almost all voltage drops across $C$ and phase approaches $0^\\circ$. Right at **$f_c$**, $R = X_C$: the impedance triangle is a $45^\\circ$ right triangle, output magnitude is $1/\\sqrt{2} = 0.707$ (**$-3\\text{ dB}$**), and phase hits **$-45^\\circ$**.",
+        "Far above $f_c$, $X_C \\ll R$, so output voltage drops smoothly at $-20\\text{ dB/decade}$ while phase approaches $-90^\\circ$."
+      ],
+      "assumptions": [
+        "Assumes negligible source impedance driving R and infinite load impedance sensing C."
+      ],
+      "realWorldExamples": [
+        "Audio tone controls adjust R or C to tilt corner frequencies across human hearing (20 Hz–20 kHz)."
+      ],
+      "formulas": [
+        {
+          "title": "Series RC Corner & Transfer",
+          "latex": "$$f_c = \\frac{1}{2\\pi RC}, \\qquad |H(f)| = \\frac{1}{\\sqrt{1 + (f/f_c)^2}}, \\qquad \\angle H = -\\arctan\\!\\left(\\frac{f}{f_c}\\right)$$",
+          "explanation": "Voltage gain and phase across C in a series RC low-pass network.",
+          "variables": [
+            {
+              "symbol": "f_c",
+              "meaning": "−3 dB cutoff frequency",
+              "unit": "Hz"
+            }
+          ],
+          "derivation": [
+            "At $f = f_c$: $|H| = 1/\\sqrt{2} \\approx -3.01\\text{ dB}$ and $\\angle H = -45^\\circ$."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "RC Corner Frequency Check",
+        "problem": "With $R = 1\\text{ kΩ}$ and $C = 159\\text{ nF}$, find $f_c$ and $|H|$ at $f = 10 f_c$.",
+        "steps": [
+          "$f_c = 1/(2\\pi \\cdot 1000 \\cdot 159\\times 10^{-9}) \\approx 1001\\text{ Hz}$.",
+          "At $10\\text{ kHz}$: $|H| = 1/\\sqrt{1+100} \\approx 0.0995$ ($-20\\text{ dB}$)."
+        ],
+        "result": "f_c ≈ 1.0 kHz; |H(10 kHz)| ≈ −20 dB",
+        "interpretation": "Each 10× jump in frequency past $f_c$ drops amplitude by 10× (−20 dB)."
+      },
+      "misconceptions": [
+        "Misconception: At $f_c$, output drops to half the voltage (50%). Correction: Output drops to **half the power**, which is $1/\\sqrt{2} \\approx 70.7\\%$ of voltage (−3 dB)!"
+      ],
+      "takeaways": [
+        "At $f_c$, $R = X_C$, gain is $-3\\text{ dB}$ (70.7% voltage), phase is $-45^\\circ$.",
+        "First-order roll-off slopes at $-20\\text{ dB/decade}$.",
+        "Try sweeping $f$ in the live AC simulator above."
+      ],
+      "demo": {
+        "demoId": "sim_ac_rc_filter",
+        "mode": "LIVE_SIMULATOR",
+        "title": "Comportamento AC série RC e RL",
+        "caption": "Explore AC waveforms, rotating phasors, and impedance triangles live.",
+        "assumptionNote": "Steady-state single-frequency AC analysis.",
+        "params": [
+          {
+            "key": "r",
+            "label": "Resistência R",
+            "unit": "Ω",
+            "min": 100.0,
+            "max": 10000.0,
+            "defaultValue": 1000.0,
+            "step": 100.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "c_nf",
+            "label": "Capacitância C",
+            "unit": "nF",
+            "min": 10.0,
+            "max": 1000.0,
+            "defaultValue": 159.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "freq_hz",
+            "label": "Frequência f",
+            "unit": "Hz",
+            "min": 50.0,
+            "max": 20000.0,
+            "defaultValue": 1000.0,
+            "step": 50.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m06_l07_q1",
+          "type": "NUMERIC",
+          "prompt": "At the -3 dB cutoff of an RC low-pass filter, what is the phase shift (in degrees)?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": -45.0,
+          "numericUnit": "°",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.5,
+          "explanation": "$-\\arctan(1) = -45^\\circ$."
+        },
+        {
+          "id": "phys_m06_l07_q2",
+          "type": "MCQ",
+          "prompt": "At f = f_c in a passive RC low-pass filter, output voltage is what fraction of input voltage?",
+          "options": [
+            "0.50 (50%)",
+            "0.707 (70.7%)",
+            "0.90 (90%)",
+            "0.00 (0%)"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Half power equals $1/\\sqrt{2} \\approx 0.707$ in voltage."
+        },
+        {
+          "id": "phys_m06_l07_q3",
+          "type": "PREDICT",
+          "prompt": "Far above f_c, increasing frequency by 10× changes a 1st-order RC low-pass output by:",
+          "options": [
+            "−3 dB",
+            "−6 dB",
+            "−20 dB",
+            "−40 dB"
+          ],
+          "correctIndex": 2,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "One pole rolls off at −20 dB per decade (1/10th amplitude)."
+        }
+      ]
+    },
+    {
+      "id": "phys_m06_l08",
+      "moduleId": "phys_m06",
+      "moduleNumber": 6,
+      "orderInModule": 8,
+      "globalNumber": 58,
+      "title": "Análise nodal e de malhas em AC",
+      "summary": "Solving multi-branch AC circuits systematically using complex phasors and VoltLab's AC solver.",
+      "durationMinutes": 9,
+      "objectives": [
+        "Write complex KCL/KVL equations using phasor impedances.",
+        "Explain how VoltLab's `AcPhasorSolver` computes node voltages and phases.",
+        "Compare AC voltage dividers against DC dividers."
+      ],
+      "physicalExplanation": [
+        "Once every element becomes its complex impedance $Z_k$, AC network analysis mirrors DC analysis line for line—just with complex arithmetic! Nodal analysis solves $\\mathbf{Y}\\mathbf{v} = \\mathbf{i}_s$, returning both **amplitude** and **phase angle** for every node simultaneously.",
+        "VoltLab's built-in `AcPhasorSolver` constructs that complex admittance matrix directly from your schematic and solves it cleanly using complex Gaussian elimination—handling resistors, capacitors, inductors, transformers, and dependent sources effortlessly."
+      ],
+      "assumptions": [
+        "Linear AC phasor analysis linearizes diodes/BJTs out or treats only linear passive networks at fixed frequency."
+      ],
+      "realWorldExamples": [
+        "Crossover speaker networks balance woofer and tweeter impedances at 2.5 kHz using complex nodal dividers."
+      ],
+      "formulas": [
+        {
+          "title": "Complex Admittance Matrix",
+          "latex": "$$\\mathbf{Y}(\\omega)\\mathbf{v} = \\mathbf{i}_s$$",
+          "explanation": "Phasor generalization of DC nodal matrix $\\mathbf{G}\\mathbf{v} = \\mathbf{i}_s$.",
+          "variables": [
+            {
+              "symbol": "\\mathbf{Y}",
+              "meaning": "Complex admittance matrix",
+              "unit": "S"
+            },
+            {
+              "symbol": "\\mathbf{v}",
+              "meaning": "Node voltage phasors",
+              "unit": "V"
+            }
+          ],
+          "derivation": [
+            "Replace every real conductance $G$ by complex admittance $Y = 1/Z$."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Complex AC Voltage Divider",
+        "problem": "An AC divider has $R = 1\\text{ kΩ}$ on top and $X_C = -j1\\text{ kΩ}$ on bottom with $\\mathbf{V}_{\\text{in}} = 10\\angle 0^\\circ$. Find $\\mathbf{V}_{\\text{out}}$.",
+        "steps": [
+          "$\\mathbf{V}_{\\text{out}} = 10 \\frac{-j}{1-j} = 10\\frac{1\\angle-90^\\circ}{\\sqrt{2}\\angle-45^\\circ}$.",
+          "$\\mathbf{V}_{\\text{out}} = 7.07\\angle -45^\\circ\\text{ V}$."
+        ],
+        "result": "7.07 V ∠ −45°",
+        "interpretation": "Same formula as DC dividers—complex numbers carry phase automatically!"
+      },
+      "misconceptions": [
+        "Misconception: You must solve differential equations from scratch for every multi-loop AC circuit. Correction: Phasor impedance reduces all linear AC steady-state networks to algebra."
+      ],
+      "takeaways": [
+        "AC nodal analysis solves $\\mathbf{Y}(\\omega)\\mathbf{v} = \\mathbf{i}_s$ with complex numbers.",
+        "Magnitude gives amplitude; angle gives phase shift.",
+        "VoltLab's AC solver uses this exact matrix formulation."
+      ],
+      "demo": {
+        "demoId": "sim_ac_rc_filter",
+        "mode": "LIVE_SIMULATOR",
+        "title": "Análise nodal e de malhas em AC",
+        "caption": "Explore AC waveforms, rotating phasors, and impedance triangles live.",
+        "assumptionNote": "Steady-state single-frequency AC analysis.",
+        "params": [
+          {
+            "key": "r",
+            "label": "Resistência R",
+            "unit": "Ω",
+            "min": 100.0,
+            "max": 10000.0,
+            "defaultValue": 1000.0,
+            "step": 100.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "c_nf",
+            "label": "Capacitância C",
+            "unit": "nF",
+            "min": 10.0,
+            "max": 1000.0,
+            "defaultValue": 159.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "freq_hz",
+            "label": "Frequência f",
+            "unit": "Hz",
+            "min": 50.0,
+            "max": 20000.0,
+            "defaultValue": 1000.0,
+            "step": 50.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m06_l08_q1",
+          "type": "MCQ",
+          "prompt": "In complex AC nodal analysis, what replaces DC conductance G?",
+          "options": [
+            "Resistance R",
+            "Complex admittance Y = 1/Z",
+            "Power P",
+            "Frequency f"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$Y = 1/Z = G + jB$ sums parallel branch currents properly."
+        },
+        {
+          "id": "phys_m06_l08_q2",
+          "type": "NUMERIC",
+          "prompt": "What is the magnitude (in V) of a divider with R = 100 Ω top and X_L = +j100 Ω bottom on 10 V RMS AC?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 7.07,
+          "numericUnit": "V",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$10 \\times 100/\\sqrt{100^2+100^2} = 7.07\\text{ V}$."
+        },
+        {
+          "id": "phys_m06_l08_q3",
+          "type": "MCQ",
+          "prompt": "Can phasor analysis directly model a clipping silicon diode rectifier at 60 Hz?",
+          "options": [
+            "Yes, exactly",
+            "No—phasors require linear networks at a single frequency",
+            "Only at 50 Hz",
+            "Only in parallel"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Diodes generate harmonics, violating single-frequency linearity."
+        }
+      ]
+    },
+    {
+      "id": "phys_m06_l09",
+      "moduleId": "phys_m06",
+      "moduleNumber": 6,
+      "orderInModule": 9,
+      "globalNumber": 59,
+      "title": "Thévenin AC e casamento conjugado",
+      "summary": "Maximum AC power transfer when $Z_L = Z_s^*$ cancels reactance completely.",
+      "durationMinutes": 9,
+      "objectives": [
+        "Compute complex Thevenin equivalent $(\\mathbf{V}_{\\text{th}}, Z_{\\text{th}})$.",
+        "State the conjugate matching condition $Z_L = Z_{\\text{th}}^* = R_{\\text{th}} - jX_{\\text{th}}$.",
+        "Explain why opposite reactance maximizes delivered power."
+      ],
+      "physicalExplanation": [
+        "In DC circuits, maximum power transfer required $R_L = R_s$. In AC circuits with reactance, setting $Z_L = Z_s$ would *add* reactive impedance and choke current! Instead, **complex conjugate matching** sets $Z_L = Z_s^*$: the load's reactance is equal and **opposite** in sign, canceling the total imaginary reactance to zero so the circuit hits pure resonance.",
+        "Once reactances cancel ($X_s + X_L = 0$), real resistances match ($R_L = R_s$), extracting maximum possible real power $P_{\\max} = |V_{\\text{th,rms}}|^2 / (4 R_s)$."
+      ],
+      "assumptions": [
+        "Only practical across narrow frequency bands unless wideband matching transformers are used.",
+        "Still runs at 50% efficiency—reserved for low-level signal/RF links, never mains power."
+      ],
+      "realWorldExamples": [
+        "RF antenna tuners add adjustable $L/C$ networks to cancel reactive antenna impedance and match 50 Ω transmitters."
+      ],
+      "formulas": [
+        {
+          "title": "Conjugate Match Condition",
+          "latex": "$$Z_L = Z_s^* = R_s - j X_s \\implies P_{\\max} = \\frac{V_{\\text{th,rms}}^2}{4 R_s}$$",
+          "explanation": "Cancels net reactance and matches real resistance.",
+          "variables": [
+            {
+              "symbol": "Z_s^*",
+              "meaning": "Complex conjugate of source impedance",
+              "unit": "Ω"
+            }
+          ],
+          "derivation": [
+            "If source is inductive ($+jX$), match with capacitive load ($-jX$)."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Conjugate Match for an Inductive Source",
+        "problem": "An RF source has $Z_s = 50 + j30\\text{ Ω}$. What load $Z_L$ extracts maximum power?",
+        "steps": [
+          "Match real part: $R_L = 50\\text{ Ω}$.",
+          "Negate imaginary part: $X_L = -j30\\text{ Ω}$ (capacitive)."
+        ],
+        "result": "Z_L = 50 − j30 Ω",
+        "interpretation": "Opposite reactance cancels $+j30$ cleanly, leaving purely resistive $100\\text{ Ω}$ total."
+      },
+      "misconceptions": [
+        "Misconception: Matching an inductive source $50+j30$ requires an identical inductive load $50+j30$. Correction: That doubles reactance to $+j60$; you must use the **conjugate** $50-j30$."
+      ],
+      "takeaways": [
+        "Conjugate matching sets $Z_L = Z_s^*$ to cancel reactive impedance.",
+        "Real power peaks at $V_{\\text{rms}}^2/(4R_s)$.",
+        "Inductive sources match with capacitive loads and vice versa."
+      ],
+      "demo": {
+        "demoId": "model_phasor_diagram",
+        "mode": "CONCEPTUAL_MODEL",
+        "title": "Thévenin AC e casamento conjugado",
+        "caption": "Explore AC waveforms, rotating phasors, and impedance triangles live.",
+        "assumptionNote": "Steady-state single-frequency AC analysis.",
+        "params": [
+          {
+            "key": "v_pk",
+            "label": "Pico V_m",
+            "unit": "V",
+            "min": 1.0,
+            "max": 24.0,
+            "defaultValue": 10.0,
+            "step": 1.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "r",
+            "label": "Resistência R",
+            "unit": "Ω",
+            "min": 10.0,
+            "max": 300.0,
+            "defaultValue": 100.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "xl",
+            "label": "Indutiva X_L",
+            "unit": "Ω",
+            "min": 0.0,
+            "max": 300.0,
+            "defaultValue": 120.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "xc",
+            "label": "Capacitiva X_C",
+            "unit": "Ω",
+            "min": 0.0,
+            "max": 300.0,
+            "defaultValue": 40.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m06_l09_q1",
+          "type": "FORMULA",
+          "prompt": "For a source impedance Z_s = 50 + j40 Ω, what load Z_L gives maximum AC power transfer?",
+          "options": [
+            "50 + j40 Ω",
+            "50 − j40 Ω",
+            "−50 − j40 Ω",
+            "40 + j50 Ω"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Complex conjugate negates only the imaginary reactance term."
+        },
+        {
+          "id": "phys_m06_l09_q2",
+          "type": "NUMERIC",
+          "prompt": "What is the real power delivered (in W) by a 10 V RMS source with Z_s = 25 + j10 Ω into its conjugate-matched load?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 1.0,
+          "numericUnit": "W",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Reactances cancel; $P = V_{\\text{rms}}^2/(4R_s) = 100/100 = 1.0\\text{ W}$."
+        },
+        {
+          "id": "phys_m06_l09_q3",
+          "type": "PREDICT",
+          "prompt": "What happens to total net reactance when $Z_L = Z_s^*$?",
+          "options": [
+            "Doubles",
+            "Cancels to zero (resonance)",
+            "Becomes infinite",
+            "Turns negative"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$+jX + (-jX) = 0$."
+        }
+      ]
+    },
+    {
+      "id": "phys_m06_l10",
+      "moduleId": "phys_m06",
+      "moduleNumber": 6,
+      "orderInModule": 10,
+      "globalNumber": 60,
+      "title": "Visão geral da física trifásica AC",
+      "summary": "Why heavy industry and grids run three $120^\\circ$-shifted phases for constant power and smaller copper mass.",
+      "durationMinutes": 9,
+      "objectives": [
+        "Compare balanced three-phase phase voltages ($120^\\circ$ apart) and line-to-line factor $\\sqrt{3}$.",
+        "Explain why balanced neutral current sums to zero.",
+        "Describe how three-phase currents create constant total power and smooth rotating motor fields."
+      ],
+      "physicalExplanation": [
+        "Single-phase AC power pulses to zero twice every cycle—making big motors vibrate. Adding two more sine waves spaced cleanly at **$120^\\circ$** ($0^\\circ, -120^\\circ, -240^\\circ$) creates a balanced **three-phase system**: the sum of the three instantaneous voltages or currents is identically **zero** at every instant!",
+        "That gives grids three huge wins: balanced neutral wires carry zero current, total instantaneous power stays strictly **constant** (zero vibration!), and three coils spaced around a stator naturally generate a smoothly rotating magnetic field with no starter capacitor needed.",
+        "In a Wye (Y) system, line-to-line voltage exceeds phase-to-neutral voltage by **$\\sqrt{3} \\approx 1.732$** (e.g., $230\\text{ V} \\times \\sqrt{3} \\approx 400\\text{ V}$)."
+      ],
+      "assumptions": [
+        "Imbalanced single-phase loads push nonzero difference current back through the neutral conductor."
+      ],
+      "realWorldExamples": [
+        "Industrial induction motors, EV fast-charger feeders, and high-voltage transmission towers all use three-phase AC."
+      ],
+      "formulas": [
+        {
+          "title": "Balanced Wye Line Voltage",
+          "latex": "$$V_{LL} = \\sqrt{3}\\,V_{LN}, \\qquad P_{3\\phi} = \\sqrt{3}\\,V_{LL} I_L \\cos\\phi$$",
+          "explanation": "Total three-phase power and Wye voltage ratio.",
+          "variables": [
+            {
+              "symbol": "V_{LL}",
+              "meaning": "Line-to-line RMS voltage",
+              "unit": "V"
+            },
+            {
+              "symbol": "V_{LN}",
+              "meaning": "Line-to-neutral RMS voltage",
+              "unit": "V"
+            }
+          ],
+          "derivation": [
+            "Two vectors $120^\\circ$ apart subtract to magnitude $2\\sin(60^\\circ) = \\sqrt{3}$."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Three-Phase Neutral & Line Voltage",
+        "problem": "A balanced 230 V phase-to-neutral Wye grid runs 10 A RMS in each phase. Find $V_{LL}$ and neutral current $I_N$.",
+        "steps": [
+          "$V_{LL} = 230 \\times \\sqrt{3} \\approx 398\\text{ V}$ (~400 V standard).",
+          "Balanced sum: $10\\angle 0^\\circ + 10\\angle -120^\\circ + 10\\angle 120^\\circ = 0\\text{ A}$."
+        ],
+        "result": "V_LL ≈ 400 V, I_N = 0 A",
+        "interpretation": "Notice the neutral conductor carries zero current when all three phases match!"
+      },
+      "misconceptions": [
+        "Misconception: Line-to-line voltage on two phases 120° apart is 2× phase voltage. Correction: Because of the $120^\\circ$ angle, it is $\\sqrt{3} \\approx 1.732\\times$ phase voltage."
+      ],
+      "takeaways": [
+        "Three balanced phases spaced $120^\\circ$ apart sum to zero instantaneously.",
+        "Instantaneous three-phase power is constant (smooth motor torque).",
+        "Wye systems satisfy $V_{LL} = \\sqrt{3} V_{LN}$."
+      ],
+      "demo": {
+        "demoId": "model_phasor_diagram",
+        "mode": "CONCEPTUAL_MODEL",
+        "title": "Visão geral da física trifásica AC",
+        "caption": "Explore AC waveforms, rotating phasors, and impedance triangles live.",
+        "assumptionNote": "Steady-state single-frequency AC analysis.",
+        "params": [
+          {
+            "key": "v_pk",
+            "label": "Pico V_m",
+            "unit": "V",
+            "min": 1.0,
+            "max": 24.0,
+            "defaultValue": 10.0,
+            "step": 1.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "r",
+            "label": "Resistência R",
+            "unit": "Ω",
+            "min": 10.0,
+            "max": 300.0,
+            "defaultValue": 100.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "xl",
+            "label": "Indutiva X_L",
+            "unit": "Ω",
+            "min": 0.0,
+            "max": 300.0,
+            "defaultValue": 120.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "xc",
+            "label": "Capacitiva X_C",
+            "unit": "Ω",
+            "min": 0.0,
+            "max": 300.0,
+            "defaultValue": 40.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m06_l10_q1",
+          "type": "NUMERIC",
+          "prompt": "In a 120 V line-to-neutral balanced Wye system, find line-to-line voltage V_LL (in V, round to nearest integer).",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 208.0,
+          "numericUnit": "V",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$120\\sqrt{3} \\approx 208\\text{ V}$."
+        },
+        {
+          "id": "phys_m06_l10_q2",
+          "type": "PREDICT",
+          "prompt": "What is the neutral current in a perfectly balanced three-phase Wye load drawing 15 A per phase?",
+          "options": [
+            "45 A",
+            "15 A",
+            "5 A",
+            "0 A"
+          ],
+          "correctIndex": 3,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Three equal phasors separated by $120^\\circ$ cancel vectorially to zero."
+        },
+        {
+          "id": "phys_m06_l10_q3",
+          "type": "MCQ",
+          "prompt": "Why do industrial factories prefer three-phase motors over single-phase motors?",
+          "options": [
+            "Single-phase cannot run on copper",
+            "Three-phase delivers constant instantaneous power and a naturally rotating magnetic field",
+            "Lower voltage only",
+            "Zero inductance"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "No power pulsation and self-starting rotating stator field."
+        }
+      ]
+    }
+  ]
+}

@@ -16,9 +16,11 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -284,7 +286,7 @@ fun AcPhasorPanel(
             color = tokens.textSecondary,
           )
           Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
           ) {
@@ -293,7 +295,7 @@ fun AcPhasorPanel(
               onValueChange = { freqInput = it },
               singleLine = true,
               shape = RoundedCornerShape(10.dp),
-              modifier = Modifier.weight(1f).heightIn(min = 56.dp).testTag("phasor_freq_input"),
+              modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 56.dp).testTag("phasor_freq_input"),
             )
             Button(
               onClick = {
@@ -305,9 +307,9 @@ fun AcPhasorPanel(
               },
               shape = RoundedCornerShape(10.dp),
               contentPadding = PaddingValues(horizontal = 18.dp),
-              modifier = Modifier.height(56.dp).testTag("phasor_freq_apply_btn"),
+              modifier = Modifier.fillMaxHeight().heightIn(min = 56.dp).testTag("phasor_freq_apply_btn"),
             ) {
-              Text(s["phasor_apply_btn"], maxLines = 1)
+              Text(s["phasor_apply_btn"], maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             }
           }
         }
@@ -481,17 +483,23 @@ fun AcPhasorPanel(
             shape = RoundedCornerShape(10.dp),
             modifier = Modifier.fillMaxWidth(),
           ) {
-            Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-              Text(
-                text = "${activeVec.label} (${if (convention == PhasorConvention.RMS) s["phasor_mode_rms"] else s["phasor_mode_peak"]})",
-                style = MaterialTheme.typography.labelLarge,
-                color = activeVec.color,
-              )
-              Text(
-                text = "${s["phasor_polar"]}: ${activeVec.quantity.formatPolar(activeVec.unit, 3)}   •   ${s["phasor_rect"]}: ${activeVec.quantity.formatRect(activeVec.unit, 3)}",
-                style = TabularMonoMedium,
-                color = tokens.textPrimary,
-              )
+            androidx.compose.animation.AnimatedContent(
+              targetState = activeVec to convention,
+              transitionSpec = VoltLabMotion.tabTransform(tokens.animationsEnabled),
+              label = "active_phasor_readout",
+            ) { (vec, conv) ->
+              Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(
+                  text = "${vec.label} (${if (conv == PhasorConvention.RMS) s["phasor_mode_rms"] else s["phasor_mode_peak"]})",
+                  style = MaterialTheme.typography.labelLarge,
+                  color = vec.color,
+                )
+                Text(
+                  text = "${s["phasor_polar"]}: ${vec.quantity.formatPolar(vec.unit, 3)}   •   ${s["phasor_rect"]}: ${vec.quantity.formatRect(vec.unit, 3)}",
+                  style = TabularMonoMedium,
+                  color = tokens.textPrimary,
+                )
+              }
             }
           }
         }
@@ -590,10 +598,17 @@ fun AcPhasorPanel(
                 if (idx > 0) HorizontalDivider(color = tokens.borderSubtle.copy(alpha = 0.6f))
                 Row(
                   modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                  horizontalArrangement = Arrangement.SpaceBetween,
+                  horizontalArrangement = Arrangement.spacedBy(8.dp),
                   verticalAlignment = Alignment.CenterVertically,
                 ) {
-                  Text(np.netName, style = MaterialTheme.typography.labelLarge, color = tokens.textPrimary)
+                  Text(
+                    text = np.netName,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = tokens.textPrimary,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                  )
                   Column(horizontalAlignment = Alignment.End) {
                     Text(np.voltagePhasor.formatPolar("V", 3), style = TabularMonoMedium, color = Channel1Color)
                     Text(np.voltagePhasor.formatRect("V", 3), style = MaterialTheme.typography.labelSmall, color = tokens.textSecondary)
@@ -651,8 +666,15 @@ fun AcPhasorPanel(
                       .padding(horizontal = 4.dp, vertical = 6.dp),
                   verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                  Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(entry.label, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold), color = tokens.textPrimary)
+                  Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                      text = entry.label,
+                      style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                      color = tokens.textPrimary,
+                      maxLines = 1,
+                      overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                      modifier = Modifier.weight(1f),
+                    )
                     Text(
                       text =
                         if (entry.behavior == ReactiveBehavior.SOURCE) s["phasor_source_tag"]

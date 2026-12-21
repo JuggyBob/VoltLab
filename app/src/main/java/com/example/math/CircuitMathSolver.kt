@@ -69,9 +69,13 @@ object CircuitMathSolver {
   private val nonlinearOrComplexTypes =
     setOf(
       "diode", "rectifier_diode", "schottky_diode", "zener_diode", "led", "photodiode",
-      "npn_bjt", "pnp_bjt", "nmos", "pmos", "jfet_n", "igbt", "opamp", "comparator",
-      "timer_555", "vreg_7805", "vreg_lm317", "scr", "triac", "diac", "bridge_rectifier",
-      "relay_spdt", "gate_and", "gate_or", "gate_not", "gate_nand", "gate_nor", "gate_xor",
+      "varactor_diode", "tvs_diode", "varistor", "polyfuse", "rgb_led", "solar_cell",
+      "npn_bjt", "pnp_bjt", "darlington_npn", "phototransistor", "nmos", "pmos", "jfet_n", "pjfet", "igbt",
+      "opamp", "comparator", "ina_amp", "timer_555", "vreg_7805", "vreg_7905", "vreg_lm317", "tl431",
+      "vcvs", "vccs", "ccvs", "cccs", "crystal", "transformer_ct",
+      "scr", "triac", "diac", "bridge_rectifier", "relay_spdt", "ssr_relay", "schmitt_inverter",
+      "dip_switch_4", "rotary_switch",
+      "gate_and", "gate_or", "gate_not", "gate_nand", "gate_nor", "gate_xor",
       "gate_xnor", "gate_buffer", "arduino_uno", "arduino_nano", "arduino_mega", "esp32",
     )
 

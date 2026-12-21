@@ -24,11 +24,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.Calculate
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.School
+import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -38,6 +40,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -68,6 +71,7 @@ import com.example.toolkit.GeneratedSubcircuitBlueprint
 import com.example.ui.components.ToolkitSheet
 import com.example.ui.components.VoltLabPageHeader
 import com.example.ui.components.VoltLabPanelCard
+import com.example.ui.components.VoltLabPulseDot
 import com.example.ui.components.VoltLabSectionHeader
 import com.example.ui.theme.InfoCyanColor
 import com.example.ui.theme.SuccessGreenColor
@@ -85,6 +89,12 @@ fun LearnScreen(
   onOpenSavedCustomLabs: () -> Unit = {},
   onOpenCustomLabBench: (String) -> Unit = {},
   onOpenTroubleshoot: () -> Unit = {},
+  onOpenQuickDrills: () -> Unit = {},
+  dueDrillCount: Int = 0,
+  onOpenPhysics: () -> Unit = {},
+  physicsCompletedCount: Int = 0,
+  physicsTotalCount: Int = 100,
+  physicsModuleCount: Int = 10,
   onOpenBlueprintAsProject: ((GeneratedSubcircuitBlueprint) -> Unit)? = null,
   modifier: Modifier = Modifier,
 ) {
@@ -136,7 +146,7 @@ fun LearnScreen(
     VoltLabPageHeader(
       icon = Icons.Rounded.School,
       title = strings["nav_learn"],
-      subtitle = strings.format("learn_hub_subtitle", completedCount + solvedTroubles + solvedCustomLabs),
+      subtitle = strings.format("learn_hub_subtitle", completedCount + solvedTroubles + solvedCustomLabs + physicsCompletedCount),
     )
 
     LazyColumn(
@@ -268,10 +278,10 @@ fun LearnScreen(
                 shape = RoundedCornerShape(8.dp),
                 color = tokens.surfaceMuted,
                 border = BorderStroke(1.dp, tokens.borderSubtle),
-                modifier = Modifier.heightIn(min = 36.dp).testTag("learn_saved_custom_labs_btn"),
+                modifier = Modifier.minimumInteractiveComponentSize().heightIn(min = 36.dp).testTag("learn_saved_custom_labs_btn"),
               ) {
                 Box(
-                  modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
+                  modifier = Modifier.heightIn(min = 36.dp).padding(horizontal = 10.dp, vertical = 6.dp),
                   contentAlignment = Alignment.Center,
                 ) {
                   Text(
@@ -285,18 +295,26 @@ fun LearnScreen(
               }
               Spacer(Modifier.weight(1f))
               if (recentCustomLab != null) {
-                OutlinedButton(
+                Surface(
                   onClick = { onOpenCustomLabBench(recentCustomLab.spec.id) },
-                  shape = RoundedCornerShape(9.dp),
-                  contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                  modifier = Modifier.heightIn(min = 48.dp).testTag("learn_resume_custom_lab_btn"),
+                  shape = RoundedCornerShape(8.dp),
+                  color = tokens.accentSoftFill,
+                  border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
+                  modifier = Modifier.minimumInteractiveComponentSize().heightIn(min = 36.dp).testTag("learn_resume_custom_lab_btn"),
                 ) {
-                  Text(
-                    text = strings["learn_open_recent"],
-                    style = MaterialTheme.typography.labelSmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                  )
+                  Box(
+                    modifier = Modifier.heightIn(min = 36.dp).padding(horizontal = 12.dp, vertical = 6.dp),
+                    contentAlignment = Alignment.Center,
+                  ) {
+                    Text(
+                      text = strings["learn_open_recent"],
+                      style = MaterialTheme.typography.labelSmall,
+                      color = MaterialTheme.colorScheme.primary,
+                      maxLines = 1,
+                      softWrap = false,
+                      overflow = TextOverflow.Ellipsis,
+                    )
+                  }
                 }
               }
             }
@@ -306,6 +324,52 @@ fun LearnScreen(
 
       item(key = "section_paths") {
         VoltLabSectionHeader(title = strings["learn_section_paths"])
+      }
+
+      // Physics of Electronics Learning Path Entry Card
+      item(key = "physics_card") {
+        val physicsComplete = physicsTotalCount > 0 && physicsCompletedCount >= physicsTotalCount
+        VoltLabPanelCard(
+          onClick = onOpenPhysics,
+          cornerRadius = 14.dp,
+          modifier = Modifier.fillMaxWidth().testTag("learn_open_physics_btn"),
+        ) {
+          Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+              IconTile(
+                icon = Icons.Rounded.Science,
+                color = InfoCyanColor,
+              )
+              Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                  text = strings["physics_path_title"],
+                  style = MaterialTheme.typography.titleSmall,
+                  color = tokens.textPrimary,
+                )
+                Text(
+                  text = strings.format("physics_learn_card_desc", physicsModuleCount, physicsTotalCount),
+                  style = MaterialTheme.typography.bodySmall,
+                  color = tokens.textSecondary,
+                )
+              }
+              Text(
+                text = "$physicsCompletedCount/$physicsTotalCount",
+                style = MaterialTheme.typography.labelLarge,
+                color = if (physicsComplete) SuccessGreenColor else InfoCyanColor,
+              )
+              Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = tokens.textSecondary)
+            }
+            LinearProgressIndicator(
+              progress = { (physicsCompletedCount.toFloat() / physicsTotalCount.coerceAtLeast(1)).coerceIn(0f, 1f) },
+              modifier = Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(3.dp)),
+              color = if (physicsComplete) SuccessGreenColor else InfoCyanColor,
+              trackColor = tokens.surfaceMuted,
+            )
+          }
+        }
       }
 
       // Guided Learning Curriculum Destination Card
@@ -425,6 +489,64 @@ fun LearnScreen(
                 }
               }
             }
+          }
+        }
+      }
+
+      item(key = "quick_drill_card") {
+        VoltLabPanelCard(
+          onClick = onOpenQuickDrills,
+          cornerRadius = 14.dp,
+          modifier = Modifier.fillMaxWidth().testTag("learn_open_quick_drill_btn"),
+        ) {
+          Row(
+            modifier = Modifier.padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+          ) {
+            IconTile(
+              icon = Icons.Rounded.Bolt,
+              color = SuccessGreenColor,
+            )
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+              Text(
+                text = strings["drill_title"],
+                style = MaterialTheme.typography.titleSmall,
+                color = tokens.textPrimary,
+              )
+              Text(
+                text = strings["drill_card_desc"],
+                style = MaterialTheme.typography.bodySmall,
+                color = tokens.textSecondary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+              )
+            }
+            if (dueDrillCount > 0) {
+              Surface(
+                shape = RoundedCornerShape(999.dp),
+                color = SuccessGreenColor.copy(alpha = 0.16f),
+                border = BorderStroke(1.dp, SuccessGreenColor.copy(alpha = 0.45f)),
+              ) {
+                Row(
+                  modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                  verticalAlignment = Alignment.CenterVertically,
+                  horizontalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                  VoltLabPulseDot(color = SuccessGreenColor, active = true, size = 6.dp)
+                  Text(
+                    text = strings.format("drill_due_badge", dueDrillCount),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = SuccessGreenColor,
+                  )
+                }
+              }
+            }
+            Icon(
+              imageVector = Icons.Rounded.ChevronRight,
+              contentDescription = null,
+              tint = tokens.textSecondary,
+            )
           }
         }
       }

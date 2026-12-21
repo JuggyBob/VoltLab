@@ -447,10 +447,12 @@ object MultisimImporter {
   }
 
   private fun scaleCoordinates(comps: List<RawMsComponent>): (RawMsComponent, Int) -> Pair<Float, Float> {
-    val minX = comps.minOf { it.x!! }
-    val maxX = comps.maxOf { it.x!! }
-    val minY = comps.minOf { it.y!! }
-    val maxY = comps.maxOf { it.y!! }
+    val xs = comps.mapNotNull { it.x }
+    val ys = comps.mapNotNull { it.y }
+    val minX = xs.minOrNull() ?: 0f
+    val maxX = xs.maxOrNull() ?: minX
+    val minY = ys.minOrNull() ?: 0f
+    val maxY = ys.maxOrNull() ?: minY
     val spanX = (maxX - minX).coerceAtLeast(1f)
     val spanY = (maxY - minY).coerceAtLeast(1f)
     val maxRawSpan = maxOf(spanX, spanY)

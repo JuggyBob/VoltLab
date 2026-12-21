@@ -18,7 +18,7 @@ A clear and concise description of what went wrong.
 What you expected to happen instead.
 
 ## Environment
-- **VoltLab Version**: (e.g., 1.0)
+- **VoltLab Version**: (e.g., 2.2.0)
 - **Android Version**: (e.g., Android 14 / API 34)
 - **Device / Emulator**: (e.g., Pixel 7)
 - **App Theme & Language**: (e.g., AMOLED, English)

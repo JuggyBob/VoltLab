@@ -44,14 +44,17 @@ import androidx.compose.ui.unit.sp
 import com.example.ai.model.AiComponentRef
 import com.example.ui.components.VoltLabDisplayFormula
 import com.example.ui.components.formatInlineMathAnnotated
+import com.example.ui.components.normalizeProseLatexArtifacts
 import com.example.ui.theme.VoltLabThemeTokens
 import java.util.Locale
+
+private data class MdListItem(val text: String, val indentLevel: Int = 0, val number: Int? = null)
 
 private sealed interface MdBlock {
   data class Heading(val level: Int, val text: String) : MdBlock
   data class Paragraph(val text: String) : MdBlock
-  data class BulletList(val items: List<String>) : MdBlock
-  data class OrderedList(val items: List<Pair<Int, String>>) : MdBlock
+  data class BulletList(val items: List<MdListItem>) : MdBlock
+  data class OrderedList(val items: List<MdListItem>) : MdBlock
   data class CodeBlock(val language: String, val code: String) : MdBlock
   data class DisplayMath(val latex: String) : MdBlock
   data class BlockQuote(val text: String) : MdBlock
@@ -97,18 +100,20 @@ fun VoltLabMarkdown(
         is MdBlock.BulletList -> {
           Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             block.items.forEach { item ->
+              val indentDp = (item.indentLevel.coerceIn(0, 3) * 14).dp
               Row(
+                modifier = Modifier.padding(start = indentDp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.Top,
               ) {
                 Text(
-                  text = "•",
+                  text = if (item.indentLevel > 0) "◦" else "•",
                   style = MaterialTheme.typography.bodyMedium,
                   color = MaterialTheme.colorScheme.primary,
                   modifier = Modifier.padding(top = 1.dp),
                 )
                 InlineMarkdownText(
-                  text = item,
+                  text = item.text,
                   style = MaterialTheme.typography.bodyMedium,
                   baseColor = textColor,
                   accentColor = MaterialTheme.colorScheme.primary,
@@ -120,18 +125,20 @@ fun VoltLabMarkdown(
         }
         is MdBlock.OrderedList -> {
           Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            block.items.forEach { (num, item) ->
+            block.items.forEach { item ->
+              val indentDp = (item.indentLevel.coerceIn(0, 3) * 14).dp
               Row(
+                modifier = Modifier.padding(start = indentDp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.Top,
               ) {
                 Text(
-                  text = "$num.",
+                  text = "${item.number ?: 1}.",
                   style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                   color = MaterialTheme.colorScheme.primary,
                 )
                 InlineMarkdownText(
-                  text = item,
+                  text = item.text,
                   style = MaterialTheme.typography.bodyMedium,
                   baseColor = textColor,
                   accentColor = MaterialTheme.colorScheme.primary,
@@ -396,37 +403,38 @@ internal fun buildInlineMarkdownAnnotated(
   accentColor: Color,
   codeBg: Color,
 ): AnnotatedString {
+  val text = normalizeProseLatexArtifacts(input)
   return buildAnnotatedString {
     var i = 0
-    while (i < input.length) {
+    while (i < text.length) {
       // Escaped punctuation (\$ \* \` \\)
-      if (input[i] == '\\' && i + 1 < input.length && input[i + 1] in charArrayOf('$', '*', '`', '\\')) {
+      if (text[i] == '\\' && i + 1 < text.length && text[i + 1] in charArrayOf('$', '*', '`', '\\')) {
         withStyle(SpanStyle(color = baseColor)) {
-          append(input[i + 1])
+          append(text[i + 1])
         }
         i += 2
         continue
       }
       // Inline math $...$ or \(...\)
-      if (input[i] == '$' && (i + 1 < input.length && input[i + 1] != '$')) {
-        val end = findUnescapedChar(input, '$', i + 1)
-        if (end > i + 1 && !isLikelyCurrencySpan(input, i, end)) {
-          append(formatInlineMathAnnotated(input.substring(i, end + 1), baseColor, accentColor))
+      if (text[i] == '$' && (i + 1 < text.length && text[i + 1] != '$')) {
+        val end = findUnescapedChar(text, '$', i + 1)
+        if (end > i + 1 && !isLikelyCurrencySpan(text, i, end)) {
+          append(formatInlineMathAnnotated(text.substring(i, end + 1), baseColor, accentColor))
           i = end + 1
           continue
         }
       }
-      if (input.startsWith("\\(", i)) {
-        val end = input.indexOf("\\)", i + 2)
+      if (text.startsWith("\\(", i)) {
+        val end = text.indexOf("\\)", i + 2)
         if (end > i + 2) {
-          append(formatInlineMathAnnotated(input.substring(i, end + 2), baseColor, accentColor))
+          append(formatInlineMathAnnotated(text.substring(i, end + 2), baseColor, accentColor))
           i = end + 2
           continue
         }
       }
       // Inline code `...` (kept verbatim, never parsed for math/arrows)
-      if (input[i] == '`') {
-        val end = input.indexOf('`', i + 1)
+      if (text[i] == '`') {
+        val end = text.indexOf('`', i + 1)
         if (end > i + 1) {
           withStyle(
             SpanStyle(
@@ -436,17 +444,17 @@ internal fun buildInlineMarkdownAnnotated(
               fontSize = 12.5.sp,
             )
           ) {
-            append(" ${input.substring(i + 1, end)} ")
+            append(" ${text.substring(i + 1, end)} ")
           }
           i = end + 1
           continue
         }
       }
       // Unwrapped LaTeX arrow commands in prose (e.g., V1 \longrightarrow R1 or \rightarrow)
-      if (input[i] == '\\' && i + 1 < input.length && input[i + 1].isLetter()) {
+      if (text[i] == '\\' && i + 1 < text.length && text[i + 1].isLetter()) {
         var cmdEnd = i + 1
-        while (cmdEnd < input.length && input[cmdEnd].isLetter()) cmdEnd++
-        val cmd = input.substring(i + 1, cmdEnd)
+        while (cmdEnd < text.length && text[cmdEnd].isLetter()) cmdEnd++
+        val cmd = text.substring(i + 1, cmdEnd)
         val arrowGlyph = PROSE_LATEX_ARROW_MAP[cmd]
         if (arrowGlyph != null) {
           withStyle(SpanStyle(color = accentColor, fontWeight = FontWeight.Medium)) {
@@ -457,84 +465,84 @@ internal fun buildInlineMarkdownAnnotated(
         }
       }
       // Plain-text multi-character arrows in prose (<-->, -->, <--, ==>, <=>, <->, ->, =>, <-)
-      val prevChar = if (i > 0) input[i - 1] else '\u0000'
+      val prevChar = if (i > 0) text[i - 1] else '\u0000'
       when {
-        input.startsWith("<-->", i) && prevChar != '-' -> {
+        text.startsWith("<-->", i) && prevChar != '-' -> {
           withStyle(SpanStyle(color = baseColor)) { append("⟷") }
           i += 4
           continue
         }
-        input.startsWith("<==>", i) && prevChar != '=' -> {
+        text.startsWith("<==>", i) && prevChar != '=' -> {
           withStyle(SpanStyle(color = baseColor)) { append("⟺") }
           i += 4
           continue
         }
-        input.startsWith("-->", i) && prevChar != '-' -> {
+        text.startsWith("-->", i) && prevChar != '-' -> {
           withStyle(SpanStyle(color = baseColor)) { append("⟶") }
           i += 3
           continue
         }
-        input.startsWith("<--", i) && (i + 3 >= input.length || input[i + 3] != '-') && prevChar != '!' -> {
+        text.startsWith("<--", i) && (i + 3 >= text.length || text[i + 3] != '-') && prevChar != '!' -> {
           withStyle(SpanStyle(color = baseColor)) { append("⟵") }
           i += 3
           continue
         }
-        input.startsWith("==>", i) && prevChar != '=' -> {
+        text.startsWith("==>", i) && prevChar != '=' -> {
           withStyle(SpanStyle(color = baseColor)) { append("⟹") }
           i += 3
           continue
         }
-        input.startsWith("<==", i) && prevChar != '=' && (i + 3 >= input.length || input[i + 3] != '=') -> {
+        text.startsWith("<==", i) && prevChar != '=' && (i + 3 >= text.length || text[i + 3] != '=') -> {
           withStyle(SpanStyle(color = baseColor)) { append("⟸") }
           i += 3
           continue
         }
-        input.startsWith("<->", i) && prevChar != '<' -> {
+        text.startsWith("<->", i) && prevChar != '<' -> {
           withStyle(SpanStyle(color = baseColor)) { append("↔") }
           i += 3
           continue
         }
-        input.startsWith("<=>", i) && prevChar != '<' -> {
+        text.startsWith("<=>", i) && prevChar != '<' -> {
           withStyle(SpanStyle(color = baseColor)) { append("⇔") }
           i += 3
           continue
         }
-        input.startsWith("->", i) && prevChar != '-' && prevChar != '<' -> {
+        text.startsWith("->", i) && prevChar != '-' && prevChar != '<' -> {
           withStyle(SpanStyle(color = baseColor)) { append("→") }
           i += 2
           continue
         }
-        input.startsWith("=>", i) && prevChar != '=' && prevChar != '<' -> {
+        text.startsWith("=>", i) && prevChar != '=' && prevChar != '<' -> {
           withStyle(SpanStyle(color = baseColor)) { append("⇒") }
           i += 2
           continue
         }
-        input.startsWith("<-", i) && prevChar != '<' && (i + 2 < input.length && !input[i + 2].isDigit() && input[i + 2] != '-') -> {
+        text.startsWith("<-", i) && prevChar != '<' && (i + 2 < text.length && !text[i + 2].isDigit() && text[i + 2] != '-') -> {
           withStyle(SpanStyle(color = baseColor)) { append("←") }
           i += 2
           continue
         }
       }
       // Bold **...**
-      if (input.startsWith("**", i)) {
-        val end = input.indexOf("**", i + 2)
+      if (text.startsWith("**", i)) {
+        val end = text.indexOf("**", i + 2)
         if (end > i + 2) {
           withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = baseColor)) {
-            append(buildInlineMarkdownAnnotated(input.substring(i + 2, end), baseColor, accentColor, codeBg))
+            append(buildInlineMarkdownAnnotated(text.substring(i + 2, end), baseColor, accentColor, codeBg))
           }
           i = end + 2
           continue
         }
       }
       // Italic *...* (single *, non-alphanumeric word boundary so 2*3*4 stays literal)
-      val prevIsWord = i > 0 && input[i - 1].isLetterOrDigit()
-      if (input[i] == '*' && !input.startsWith("**", i) && !prevIsWord) {
-        val end = findUnescapedChar(input, '*', i + 1)
-        if (end > i + 1 && !input[i + 1].isWhitespace() && !input[end - 1].isWhitespace()) {
-          val nextIsWord = end + 1 < input.length && input[end + 1].isLetterOrDigit()
+      val prevIsWord = i > 0 && text[i - 1].isLetterOrDigit()
+      if (text[i] == '*' && !text.startsWith("**", i) && !prevIsWord) {
+        val end = findUnescapedChar(text, '*', i + 1)
+        if (end > i + 1 && !text[i + 1].isWhitespace() && !text[end - 1].isWhitespace()) {
+          val nextIsWord = end + 1 < text.length && text[end + 1].isLetterOrDigit()
           if (!nextIsWord) {
             withStyle(SpanStyle(fontStyle = FontStyle.Italic, color = baseColor)) {
-              append(buildInlineMarkdownAnnotated(input.substring(i + 1, end), baseColor, accentColor, codeBg))
+              append(buildInlineMarkdownAnnotated(text.substring(i + 1, end), baseColor, accentColor, codeBg))
             }
             i = end + 1
             continue
@@ -542,7 +550,7 @@ internal fun buildInlineMarkdownAnnotated(
         }
       }
       withStyle(SpanStyle(color = baseColor)) {
-        append(input[i])
+        append(text[i])
       }
       i++
     }
@@ -683,13 +691,15 @@ private fun parseMarkdownBlocks(raw: String): List<MdBlock> {
       continue
     }
 
-    // Bullet list
+    // Bullet list (preserving nested indentation)
     if (trimmed.startsWith("- ") || trimmed.startsWith("* ") || trimmed.startsWith("• ")) {
-      val items = mutableListOf<String>()
+      val items = mutableListOf<MdListItem>()
       while (idx < lines.size) {
-        val t = lines[idx].trim()
+        val rawLine = lines[idx]
+        val t = rawLine.trim()
         if (t.startsWith("- ") || t.startsWith("* ") || t.startsWith("• ")) {
-          items += t.drop(2).trim()
+          val leadingSpaces = rawLine.takeWhile { it == ' ' || it == '\t' }.sumOf { if (it == '\t') 4 else 1 }
+          items += MdListItem(text = t.drop(2).trim(), indentLevel = (leadingSpaces / 2).coerceIn(0, 3))
           idx++
         } else break
       }
@@ -697,12 +707,19 @@ private fun parseMarkdownBlocks(raw: String): List<MdBlock> {
       continue
     }
 
-    // Ordered list
+    // Ordered list (preserving nested indentation)
     if (MD_ORDERED_REGEX.matches(trimmed)) {
-      val items = mutableListOf<Pair<Int, String>>()
+      val items = mutableListOf<MdListItem>()
       while (idx < lines.size) {
-        val m = MD_ORDERED_REGEX.matchEntire(lines[idx].trim()) ?: break
-        items += (m.groupValues[1].toIntOrNull() ?: (items.size + 1)) to m.groupValues[2].trim()
+        val rawLine = lines[idx]
+        val m = MD_ORDERED_REGEX.matchEntire(rawLine.trim()) ?: break
+        val leadingSpaces = rawLine.takeWhile { it == ' ' || it == '\t' }.sumOf { if (it == '\t') 4 else 1 }
+        items +=
+          MdListItem(
+            text = m.groupValues[2].trim(),
+            indentLevel = (leadingSpaces / 2).coerceIn(0, 3),
+            number = m.groupValues[1].toIntOrNull() ?: (items.size + 1),
+          )
         idx++
       }
       blocks += MdBlock.OrderedList(items)

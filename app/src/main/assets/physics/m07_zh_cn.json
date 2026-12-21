@@ -1,0 +1,1588 @@
+{
+  "language": "zh_cn",
+  "moduleId": "phys_m07",
+  "moduleNumber": 7,
+  "lessons": [
+    {
+      "id": "phys_m07_l01",
+      "moduleId": "phys_m07",
+      "moduleNumber": 7,
+      "orderInModule": 1,
+      "globalNumber": 61,
+      "title": "串联 RLC 谐振",
+      "summary": "Exact reactance cancellation ($X_L = X_C$), minimum impedance $Z = R$, and reactive voltage magnification.",
+      "durationMinutes": 9,
+      "objectives": [
+        "Compute resonant frequency $f_0 = 1/(2\\pi\\sqrt{LC})$.",
+        "Explain why impedance hits its minimum ($Z=R$) at series resonance.",
+        "Warn why $V_L$ and $V_C$ can individually exceed the source voltage by factor $Q$."
+      ],
+      "physicalExplanation": [
+        "In a series RLC circuit, inductive reactance rises with frequency while capacitive reactance falls. At one exact frequency **$f_0 = 1/(2\\pi\\sqrt{LC})$**, their magnitudes match identically ($X_L = X_C$) and cancel out: net reactance drops to zero, impedance hits its **minimum** $|Z| = R$, and current peaks sharply in phase with source voltage.",
+        "Surprisingly, while $+jV_L$ and $-jV_C$ cancel each other *together*, individually each component drops **$Q \\times V_s$**! High-$Q$ series resonance can silently boost a 10 V supply to 100 V+ across the capacitor—puncturing under-rated parts."
+      ],
+      "assumptions": [
+        "Series resonance ignores parasitic core loss and ESR which add directly into effective $R$."
+      ],
+      "realWorldExamples": [
+        "Series-resonant LC tanks select narrow radio bands while suppressing distant stations.",
+        "Resonant LLC power supplies switch smoothly near $f_0$ for ultra-high efficiency."
+      ],
+      "formulas": [
+        {
+          "title": "Series Resonance",
+          "latex": "$$f_0 = \\frac{1}{2\\pi\\sqrt{LC}}, \\qquad V_L(f_0) = V_C(f_0) = Q\\,V_s$$",
+          "explanation": "Reactances cancel so current peaks at $V_s/R$.",
+          "variables": [
+            {
+              "symbol": "f_0",
+              "meaning": "Resonant frequency",
+              "unit": "Hz"
+            },
+            {
+              "symbol": "Q",
+              "meaning": "Quality factor",
+              "unit": "—"
+            }
+          ],
+          "derivation": [
+            "Set $2\\pi f_0 L = 1/(2\\pi f_0 C)$ and solve for $f_0$."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Resonant Voltage Multiplication",
+        "problem": "A series RLC circuit has $R = 20\\text{ Ω}$, $L = 10\\text{ mH}$, $C = 1\\text{ µF}$ driven by $10\\text{ V}_{\\text{rms}}$. Find $f_0$, $I(f_0)$, and $V_C(f_0)$.",
+        "steps": [
+          "$f_0 = 1/(2\\pi\\sqrt{10^{-2}\\cdot 10^{-6}}) \\approx 1592\\text{ Hz}$.",
+          "$I(f_0) = 10/20 = 0.50\\text{ A}$; $X_C(f_0) = 100\\text{ Ω}$.",
+          "$V_C = I X_C = 0.50 \\times 100 = 50\\text{ V}_{\\text{rms}}$ ($5\\times$ source voltage!)."
+        ],
+        "result": "f₀ ≈ 1.59 kHz, I = 0.50 A, V_C = 50 V_rms",
+        "interpretation": "Never underestimate resonant voltages across capacitors and inductors!"
+      },
+      "misconceptions": [
+        "Misconception: Voltage across C in a series RLC circuit can never exceed V_s. Correction: At resonance, $V_C = Q\\cdot V_s$, easily exceeding the supply voltage."
+      ],
+      "takeaways": [
+        "At series resonance, $X_L = X_C$, $|Z| = R$ (minimum), and current peaks.",
+        "Phase crosses $0^\\circ$ cleanly at $f_0$.",
+        "Component voltages multiply by $Q$—size voltage ratings accordingly."
+      ],
+      "demo": {
+        "demoId": "sim_ac_rlc_resonance",
+        "mode": "LIVE_SIMULATOR",
+        "title": "串联 RLC 谐振",
+        "caption": "Explore resonance, filter roll-off, phase angle, and AC power live.",
+        "assumptionNote": "Solved with VoltLab AC phasor solver.",
+        "params": [
+          {
+            "key": "r",
+            "label": "电阻 R",
+            "unit": "Ω",
+            "min": 5.0,
+            "max": 300.0,
+            "defaultValue": 50.0,
+            "step": 5.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "l_mh",
+            "label": "电感 L",
+            "unit": "mH",
+            "min": 1.0,
+            "max": 100.0,
+            "defaultValue": 10.0,
+            "step": 1.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "c_uf",
+            "label": "电容 C",
+            "unit": "µF",
+            "min": 0.1,
+            "max": 10.0,
+            "defaultValue": 1.0,
+            "step": 0.1,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "freq_hz",
+            "label": "频率 f",
+            "unit": "Hz",
+            "min": 200.0,
+            "max": 6000.0,
+            "defaultValue": 1590.0,
+            "step": 50.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m07_l01_q1",
+          "type": "NUMERIC",
+          "prompt": "Compute series resonant frequency f₀ (in Hz) for L = 1 mH and C = 10 µF (nearest integer).",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 1592.0,
+          "numericUnit": "Hz",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$f_0 = 1/(2\\pi\\sqrt{10^{-8}}) = 1592\\text{ Hz}$."
+        },
+        {
+          "id": "phys_m07_l01_q2",
+          "type": "PREDICT",
+          "prompt": "At series RLC resonance, total impedance |Z| is:",
+          "options": [
+            "At its maximum",
+            "Equal to R (its minimum)",
+            "Zero even when R > 0",
+            "Purely inductive"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Reactive terms $+jX_L$ and $-jX_C$ cancel completely leaving only $R$."
+        },
+        {
+          "id": "phys_m07_l01_q3",
+          "type": "NUMERIC",
+          "prompt": "A series RLC with Q = 8 is driven by 5 V RMS at resonance. What voltage (in V) appears across the capacitor?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 40.0,
+          "numericUnit": "V",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$V_C = Q\\,V_s = 8 \\times 5 = 40\\text{ V}$."
+        }
+      ]
+    },
+    {
+      "id": "phys_m07_l02",
+      "moduleId": "phys_m07",
+      "moduleNumber": 7,
+      "orderInModule": 2,
+      "globalNumber": 62,
+      "title": "并联 RLC 谐振",
+      "summary": "Tank circuits where impedance peaks maximally at $f_0$ and circulating current magnifies by $Q$.",
+      "durationMinutes": 9,
+      "objectives": [
+        "Contrast series resonance (min Z, max I) against parallel resonance (max Z, min line I).",
+        "Explain circulating tank current $I_{\\text{circ}} = Q\\,I_{\\text{line}}$.",
+        "Compute dynamic tank impedance $Z_0 = L/(RC)$."
+      ],
+      "physicalExplanation": [
+        "Place $L$ and $C$ in **parallel** instead of series and the behavior flips completely: at $f_0 = 1/(2\\pi\\sqrt{LC})$, the inductive and capacitive branch currents are equal in magnitude and **$180^\\circ$ out of phase**! They slosh back and forth inside the closed LC loop while almost canceling each other at the external supply terminals.",
+        "Hence parallel resonance presents **maximum impedance** (acting like an open circuit to $f_0$ when lossless) while internal circulating current inside the tank grows $Q$ times larger than the external feed current."
+      ],
+      "assumptions": [
+        "Real coil resistance $R_w$ slightly shifts true parallel resonant frequency downward when $Q < 10$."
+      ],
+      "realWorldExamples": [
+        "RF transmitter output stages and AM/FM receiver filters use parallel LC tanks to pick a single carrier cleanly.",
+        "Induction heaters use parallel resonant tanks driven by compact MOSFET inverters."
+      ],
+      "formulas": [
+        {
+          "title": "Parallel Tank Impedance",
+          "latex": "$$Z_{\\max} \\approx \\frac{L}{R_w C} = Q\\,X_L$$",
+          "explanation": "Peak resistive impedance of a high-$Q$ parallel LC tank at resonance.",
+          "variables": [
+            {
+              "symbol": "R_w",
+              "meaning": "Series coil resistance",
+              "unit": "Ω"
+            },
+            {
+              "symbol": "Q",
+              "meaning": "Quality factor $X_L/R_w$",
+              "unit": "—"
+            }
+          ],
+          "derivation": [
+            "High $Q$ yields very large peak impedance $Z_{\\max}$."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Parallel Tank Impedance",
+        "problem": "A parallel tank uses $L = 10\\text{ µH}$ ($R_w = 2\\text{ Ω}$) and $C = 100\\text{ pF}$. Estimate $Z_{\\max}$.",
+        "steps": [
+          "$L/(R_w C) = 10^{-5} / (2 \\times 10^{-10}) = 50\\text{ kΩ}$."
+        ],
+        "result": "Z_max ≈ 50 kΩ",
+        "interpretation": "Even a tiny 2 Ω coil resistance looks like 50 kΩ at resonance!"
+      },
+      "misconceptions": [
+        "Misconception: Parallel resonance draws huge current from the supply. Correction: Source current drops to a minimum while internal tank current circulates back and forth."
+      ],
+      "takeaways": [
+        "Parallel resonance maximizes impedance at $f_0$ (dual of series resonance).",
+        "Internal circulating current scales by $Q$ relative to feed current.",
+        "Real coil loss sets the finite peak impedance $L/(R_w C)$."
+      ],
+      "demo": {
+        "demoId": "sim_ac_rlc_resonance",
+        "mode": "LIVE_SIMULATOR",
+        "title": "并联 RLC 谐振",
+        "caption": "Explore resonance, filter roll-off, phase angle, and AC power live.",
+        "assumptionNote": "Solved with VoltLab AC phasor solver.",
+        "params": [
+          {
+            "key": "r",
+            "label": "电阻 R",
+            "unit": "Ω",
+            "min": 5.0,
+            "max": 300.0,
+            "defaultValue": 50.0,
+            "step": 5.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "l_mh",
+            "label": "电感 L",
+            "unit": "mH",
+            "min": 1.0,
+            "max": 100.0,
+            "defaultValue": 10.0,
+            "step": 1.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "c_uf",
+            "label": "电容 C",
+            "unit": "µF",
+            "min": 0.1,
+            "max": 10.0,
+            "defaultValue": 1.0,
+            "step": 0.1,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "freq_hz",
+            "label": "频率 f",
+            "unit": "Hz",
+            "min": 200.0,
+            "max": 6000.0,
+            "defaultValue": 1590.0,
+            "step": 50.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m07_l02_q1",
+          "type": "PREDICT",
+          "prompt": "At resonance, an ideal lossless parallel RLC tank draws what current from its voltage source?",
+          "options": [
+            "Infinite current",
+            "Minimum current (purely supplying R loss)",
+            "Half peak current",
+            "Pure DC"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Equal and opposite branch currents cancel at the input terminals."
+        },
+        {
+          "id": "phys_m07_l02_q2",
+          "type": "NUMERIC",
+          "prompt": "Compute Z_max (in kΩ) for a parallel tank with L = 40 µH, C = 100 pF, and R_w = 4 Ω.",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 100.0,
+          "numericUnit": "kΩ",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$Z_{\\max} = 40\\times 10^{-6}/(4\\times 100\\times 10^{-12}) = 100\\text{ kΩ}$."
+        },
+        {
+          "id": "phys_m07_l02_q3",
+          "type": "MCQ",
+          "prompt": "Which circuit acts like an impedance MINIMUM at f₀?",
+          "options": [
+            "Parallel LC tank",
+            "Series RLC circuit",
+            "Ideal open switch",
+            "Low-pass RC filter"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Series RLC minimizes $|Z| = R$; parallel RLC maximizes $|Z|$."
+        }
+      ]
+    },
+    {
+      "id": "phys_m07_l03",
+      "moduleId": "phys_m07",
+      "moduleNumber": 7,
+      "orderInModule": 3,
+      "globalNumber": 63,
+      "title": "品质因数 Q 与带宽",
+      "summary": "Energy-storage-to-loss ratio $Q = f_0/BW$, selectivity, and sharp vs broad tuning curves.",
+      "durationMinutes": 9,
+      "objectives": [
+        "Compute $Q = \\frac{1}{R}\\sqrt{\\frac{L}{C}}$ and bandwidth $BW = f_0/Q$.",
+        "Relate high $Q$ physically to low energy loss per cycle.",
+        "Trade off frequency selectivity against transient settling speed."
+      ],
+      "physicalExplanation": [
+        "**Quality factor $Q$** measures how cleanly a resonant circuit conserves energy: $Q = 2\\pi \\frac{\\text{Peak energy stored}}{\\text{Energy lost per cycle}}$. High-$Q$ resonators (like quartz crystals, $Q > 10^4$) ring for thousands of cycles and pass a razor-thin frequency slice.",
+        "Bandwidth ($BW = f_H - f_L$ between the $-3\\text{ dB}$ half-power points) relates directly via **$BW = f_0 / Q$**. Lowering $R$ sharpens the peak, boosting selectivity—but simultaneously makes transient settling slower (taking roughly $Q$ cycles to build up or decay!)."
+      ],
+      "assumptions": [
+        "Extreme $Q$ makes circuits sensitive to tiny component tolerances and temperature drift."
+      ],
+      "realWorldExamples": [
+        "Quartz watch crystals exploit $Q \\approx 50{,}000$ for parts-per-million frequency accuracy.",
+        "Graphic audio equalizers pick modest $Q \\approx 1–4$ so adjacent bands blend smoothly."
+      ],
+      "formulas": [
+        {
+          "title": "Quality Factor & Bandwidth",
+          "latex": "$$Q = \\frac{1}{R}\\sqrt{\\frac{L}{C}} = \\frac{\\omega_0 L}{R}, \\qquad BW = \\frac{f_0}{Q}$$",
+          "explanation": "Higher $Q$ narrows bandwidth and sharpens resonance selectivity.",
+          "variables": [
+            {
+              "symbol": "Q",
+              "meaning": "Quality factor",
+              "unit": "—"
+            },
+            {
+              "symbol": "BW",
+              "meaning": "-3 dB bandwidth",
+              "unit": "Hz"
+            }
+          ],
+          "derivation": [
+            "For series RLC, $BW = R/(2\\pi L)$."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Bandwidth of an AM Radio Tank",
+        "problem": "A $1000\\text{ kHz}$ AM receiver tank has $Q = 100$. Find its $-3\\text{ dB}$ bandwidth.",
+        "steps": [
+          "$BW = 1000\\text{ kHz} / 100 = 10\\text{ kHz}$."
+        ],
+        "result": "BW = 10 kHz",
+        "interpretation": "Matches the standard 10 kHz AM channel spacing cleanly!"
+      },
+      "misconceptions": [
+        "Misconception: Higher Q always produces a wider passband. Correction: Higher Q produces a *narrower*, sharper passband ($BW = f_0/Q$)."
+      ],
+      "takeaways": [
+        "$Q = f_0 / BW$ measures resonance sharpness and low loss.",
+        "High-$Q$ tanks ring longer and respond more slowly to amplitude changes.",
+        "Raising series $R$ lowers $Q$ and widens bandwidth."
+      ],
+      "demo": {
+        "demoId": "sim_ac_rlc_resonance",
+        "mode": "LIVE_SIMULATOR",
+        "title": "品质因数 Q 与带宽",
+        "caption": "Explore resonance, filter roll-off, phase angle, and AC power live.",
+        "assumptionNote": "Solved with VoltLab AC phasor solver.",
+        "params": [
+          {
+            "key": "r",
+            "label": "电阻 R",
+            "unit": "Ω",
+            "min": 5.0,
+            "max": 300.0,
+            "defaultValue": 50.0,
+            "step": 5.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "l_mh",
+            "label": "电感 L",
+            "unit": "mH",
+            "min": 1.0,
+            "max": 100.0,
+            "defaultValue": 10.0,
+            "step": 1.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "c_uf",
+            "label": "电容 C",
+            "unit": "µF",
+            "min": 0.1,
+            "max": 10.0,
+            "defaultValue": 1.0,
+            "step": 0.1,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "freq_hz",
+            "label": "频率 f",
+            "unit": "Hz",
+            "min": 200.0,
+            "max": 6000.0,
+            "defaultValue": 1590.0,
+            "step": 50.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m07_l03_q1",
+          "type": "NUMERIC",
+          "prompt": "An RF filter resonates at 10 MHz with Q = 200. Find its -3 dB bandwidth (in kHz).",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 50.0,
+          "numericUnit": "kHz",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$BW = 10\\,000/200 = 50\\text{ kHz}$."
+        },
+        {
+          "id": "phys_m07_l03_q2",
+          "type": "PREDICT",
+          "prompt": "Doubling series resistance R in an RLC resonant circuit changes Q and BW how?",
+          "options": [
+            "Q doubles, BW halves",
+            "Q halves, BW doubles",
+            "Both double",
+            "Both stay fixed"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$Q \\propto 1/R$ and $BW \\propto R$."
+        },
+        {
+          "id": "phys_m07_l03_q3",
+          "type": "NUMERIC",
+          "prompt": "Compute Q for a series RLC with R = 20 Ω, L = 10 mH, C = 1 µF.",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 5.0,
+          "numericUnit": "",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$Q = (1/20)\\sqrt{0.01/10^{-6}} = 100/20 = 5.0$."
+        }
+      ]
+    },
+    {
+      "id": "phys_m07_l04",
+      "moduleId": "phys_m07",
+      "moduleNumber": 7,
+      "orderInModule": 4,
+      "globalNumber": 64,
+      "title": "低通滤波器与伯德图",
+      "summary": "Logarithmic frequency plotting, decibels ($20\\log_{10}$), -20 dB/decade slope, and phase lag.",
+      "durationMinutes": 9,
+      "objectives": [
+        "Convert voltage ratios to decibels: $G_{\\text{dB}} = 20\\log_{10}|H|$.",
+        "Sketch straight-line Bode magnitude and phase plots for 1st-order low-pass filters.",
+        "Identify passband, cutoff $f_c$, and stopband attenuation."
+      ],
+      "physicalExplanation": [
+        "Humans hear pitch and loudness logarithmically—and electronic filters span 6+ decades of frequency! **Bode plots** solve this by plotting $\\log_{10}(f)$ horizontally and gain in **decibels** ($20\\log_{10}|V_{\\text{out}}/V_{\\text{in}}|$) vertically.",
+        "A 1st-order RC low-pass filter stays flat at $0\\text{ dB}$ below $f_c = 1/(2\\pi RC)$, bends down through **$-3\\text{ dB}$** at $f_c$, and falls straight down at **$-20\\text{ dB/decade}$** (or $-6\\text{ dB/octave}$) above $f_c$—turning multiplying cascades into simple addition of dB slopes!"
+      ],
+      "assumptions": [
+        "Cascading two passive RC stages without a buffer loads the first stage; op-amp buffers preserve exact multiplicative slopes."
+      ],
+      "realWorldExamples": [
+        "Anti-aliasing low-pass filters remove ultrasonic frequencies before analog-to-digital sampling."
+      ],
+      "formulas": [
+        {
+          "title": "Voltage Gain in Decibels",
+          "latex": "$$G_{\\text{dB}} = 20\\log_{10}\\!\\left(\\frac{V_{\\text{out}}}{V_{\\text{in}}}\\right)$$",
+          "explanation": "Logarithmic gain unit (note factor 20 for voltage/current, 10 for power).",
+          "variables": [
+            {
+              "symbol": "G_{\\text{dB}}",
+              "meaning": "Voltage gain",
+              "unit": "dB"
+            }
+          ],
+          "derivation": [
+            "$0.707 \\to -3\\text{ dB}$, $0.5 \\to -6\\text{ dB}$, $0.1 \\to -20\\text{ dB}$, $0.01 \\to -40\\text{ dB}$."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Attenuation Two Decades Above Cutoff",
+        "problem": "Estimate output voltage of a $1\\text{ kHz}$ 1st-order low-pass filter fed $10\\text{ V}_{\\text{pp}}$ at $100\\text{ kHz}$.",
+        "steps": [
+          "$100\\text{ kHz}$ is 2 decades above $1\\text{ kHz}$.",
+          "Gain $\\approx -20 \\times 2 = -40\\text{ dB} = 1/100$ amplitude.",
+          "$V_{\\text{out}} \\approx 10/100 = 0.10\\text{ V}_{\\text{pp}}$."
+        ],
+        "result": "≈ 0.10 V_pp (−40 dB)",
+        "interpretation": "Each decade above cutoff cuts voltage by another factor of 10!"
+      },
+      "misconceptions": [
+        "Misconception: -3 dB means 3% loss. Correction: -3 dB corresponds to **50% power loss** (~29.3% voltage loss)."
+      ],
+      "takeaways": [
+        "Voltage dB uses $20\\log_{10}|H|$; power dB uses $10\\log_{10}(P_2/P_1)$.",
+        "1st-order roll-off is $-20\\text{ dB/decade}$ (−6 dB/octave).",
+        "Cascading buffered stages adds their dB gains directly."
+      ],
+      "demo": {
+        "demoId": "sim_ac_rc_filter",
+        "mode": "LIVE_SIMULATOR",
+        "title": "低通滤波器与伯德图",
+        "caption": "Explore resonance, filter roll-off, phase angle, and AC power live.",
+        "assumptionNote": "Solved with VoltLab AC phasor solver.",
+        "params": [
+          {
+            "key": "r",
+            "label": "电阻 R",
+            "unit": "Ω",
+            "min": 100.0,
+            "max": 10000.0,
+            "defaultValue": 1000.0,
+            "step": 100.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "c_nf",
+            "label": "电容 C",
+            "unit": "nF",
+            "min": 10.0,
+            "max": 1000.0,
+            "defaultValue": 159.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "freq_hz",
+            "label": "频率 f",
+            "unit": "Hz",
+            "min": 50.0,
+            "max": 20000.0,
+            "defaultValue": 1000.0,
+            "step": 50.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m07_l04_q1",
+          "type": "NUMERIC",
+          "prompt": "What is the voltage gain (in dB) when V_out is 1/10 of V_in?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": -20.0,
+          "numericUnit": "dB",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.2,
+          "explanation": "$20\\log_{10}(0.1) = -20\\text{ dB}$."
+        },
+        {
+          "id": "phys_m07_l04_q2",
+          "type": "NUMERIC",
+          "prompt": "Estimate the attenuation (in dB) of a 2nd-order low-pass filter 1 decade above cutoff.",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": -40.0,
+          "numericUnit": "dB",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Two poles give $2 \\times (-20) = -40\\text{ dB/decade}$."
+        },
+        {
+          "id": "phys_m07_l04_q3",
+          "type": "MCQ",
+          "prompt": "What voltage ratio corresponds to -6 dB?",
+          "options": [
+            "0.707",
+            "0.50",
+            "0.25",
+            "0.10"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$20\\log_{10}(0.5) \\approx -6.02\\text{ dB}$."
+        }
+      ]
+    },
+    {
+      "id": "phys_m07_l05",
+      "moduleId": "phys_m07",
+      "moduleNumber": 7,
+      "orderInModule": 5,
+      "globalNumber": 65,
+      "title": "高通、带通与陷波滤波器",
+      "summary": "Reordering R, L, and C to select bass, treble, a narrow band, or carve out 50/60 Hz hum.",
+      "durationMinutes": 9,
+      "objectives": [
+        "Compare high-pass ($+20\\text{ dB/dec}$ rising), band-pass, and band-stop (notch) responses.",
+        "Design cutoff frequencies for audio DC blocking and hum rejection.",
+        "Predict phase shifts across each filter topology."
+      ],
+      "physicalExplanation": [
+        "Swapping $R$ and $C$ (taking output across $R$) flips a low-pass filter into a **high-pass filter**: DC is blocked, gain climbs at $+20\\text{ dB/decade}$ below $f_c$, hits $-3\\text{ dB}$ ($+45^\\circ$ lead) at $f_c$, and passes high frequencies cleanly at $0\\text{ dB}$.",
+        "Combining low-pass and high-pass behavior yields a **band-pass filter** (passing only a target slice around $f_0$—radio, voice, sonar) or its inverse, a **band-stop / notch filter** (deeply rejecting one unwanted frequency like 50/60 Hz mains hum in medical ECG monitors!)."
+      ],
+      "assumptions": [
+        "Passive RC cascades suffer slight droop inside the passband unless buffered with op-amps or implemented with RLC."
+      ],
+      "realWorldExamples": [
+        "ECG biomedical amplifiers use sharp 50/60 Hz notch filters to erase wall-outlet hum without harming heartbeat signals."
+      ],
+      "formulas": [
+        {
+          "title": "High-Pass Transfer Function",
+          "latex": "$$|H_{\\text{HP}}(f)| = \\frac{f/f_c}{\\sqrt{1 + (f/f_c)^2}}, \\qquad \\angle H = +\\arctan\\!\\left(\\frac{f_c}{f}\\right)$$",
+          "explanation": "Passes frequencies above $f_c$ and blocks DC.",
+          "variables": [
+            {
+              "symbol": "f_c",
+              "meaning": "Cutoff frequency $1/(2\\pi RC)$",
+              "unit": "Hz"
+            }
+          ],
+          "derivation": [
+            "Below $f_c$, output falls at $-20\\text{ dB/decade}$ going leftward toward DC."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Audio DC-Blocking High-Pass Cap",
+        "problem": "Choose $C$ for an amplifier input ($R_{\\text{in}} = 10\\text{ kΩ}$) so $f_c \\le 16\\text{ Hz}$.",
+        "steps": [
+          "$C = 1/(2\\pi \\cdot 10\\,000 \\cdot 16) \\approx 0.995\\text{ µF}$ (use $1\\text{ µF}$)."
+        ],
+        "result": "C = 1.0 µF (f_c = 15.9 Hz)",
+        "interpretation": "Passes the full 20 Hz–20 kHz human hearing band while stopping DC cleanly."
+      },
+      "misconceptions": [
+        "Misconception: High-pass filters have zero effect on signals right at 2× f_c. Correction: Even at $2f_c$, output is still down $\\approx -1\\text{ dB}$ with a $+27^\\circ$ phase lead."
+      ],
+      "takeaways": [
+        "High-pass blocks DC and leads phase up to $+90^\\circ$.",
+        "Band-pass selects a single frequency window; notch rejects one narrow frequency.",
+        "Place $f_c$ well away from desired signal edges if minimal phase distortion is needed."
+      ],
+      "demo": {
+        "demoId": "sim_ac_rc_filter",
+        "mode": "LIVE_SIMULATOR",
+        "title": "高通、带通与陷波滤波器",
+        "caption": "Explore resonance, filter roll-off, phase angle, and AC power live.",
+        "assumptionNote": "Solved with VoltLab AC phasor solver.",
+        "params": [
+          {
+            "key": "r",
+            "label": "电阻 R",
+            "unit": "Ω",
+            "min": 100.0,
+            "max": 10000.0,
+            "defaultValue": 1000.0,
+            "step": 100.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "c_nf",
+            "label": "电容 C",
+            "unit": "nF",
+            "min": 10.0,
+            "max": 1000.0,
+            "defaultValue": 159.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "freq_hz",
+            "label": "频率 f",
+            "unit": "Hz",
+            "min": 50.0,
+            "max": 20000.0,
+            "defaultValue": 1000.0,
+            "step": 50.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m07_l05_q1",
+          "type": "MCQ",
+          "prompt": "Which filter topology is ideal for removing a narrow 60 Hz mains hum tone from a wideband ECG signal?",
+          "options": [
+            "Low-pass at 60 Hz",
+            "High-pass at 1 kHz",
+            "Notch (band-stop) filter centered at 60 Hz",
+            "All-pass filter"
+          ],
+          "correctIndex": 2,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "A notch filter carves out only 60 Hz while preserving both lower and higher heartbeat frequencies."
+        },
+        {
+          "id": "phys_m07_l05_q2",
+          "type": "NUMERIC",
+          "prompt": "What is the corner frequency f_c (in Hz) of a high-pass filter with R = 10 kΩ and C = 10 nF (nearest integer)?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 1592.0,
+          "numericUnit": "Hz",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$f_c = 1/(2\\pi \\cdot 10^{-4}) = 1592\\text{ Hz}$."
+        },
+        {
+          "id": "phys_m07_l05_q3",
+          "type": "PREDICT",
+          "prompt": "Below f_c in a 1st-order RC high-pass filter, the output voltage:",
+          "options": [
+            "Stays flat at 0 dB",
+            "Leads input by approaching +90° while shrinking at 20 dB/dec",
+            "Lags input by −90°",
+            "Reverses DC polarity"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Capacitive reactance dominates below $f_c$, advancing current/output phase toward $+90^\\circ$."
+        }
+      ]
+    },
+    {
+      "id": "phys_m07_l06",
+      "moduleId": "phys_m07",
+      "moduleNumber": 7,
+      "orderInModule": 6,
+      "globalNumber": 66,
+      "title": "滤波器阶数与滚降斜率",
+      "summary": "Why higher-order filters (2nd, 4th, Butterworth, Chebyshev) roll off faster—and introduce more phase shift.",
+      "durationMinutes": 9,
+      "objectives": [
+        "Link filter order $n$ directly to stopband slope ($-20n\\text{ dB/decade}$).",
+        "Compare Butterworth (maximally flat), Chebyshev (steep, passband ripple), and Bessel (linear phase).",
+        "Explain why high order increases overshoot and ringing on step edges."
+      ],
+      "physicalExplanation": [
+        "Adding energy-storage poles increases filter **order** $n$, multiplying stopband steepness cleanly: 1st order drops $-20\\text{ dB/dec}$, 2nd order drops $-40\\text{ dB/dec}$, 4th order drops $-80\\text{ dB/dec}$.",
+        "Real filter design always trades three goals: **flatness**, **steepness**, and **transient purity**. **Butterworth** stays maximally flat in passband; **Chebyshev** cuts steeper but introduces passband ripple; **Bessel** sacrifices steepness for minimal phase distortion and zero ringing on digital pulses."
+      ],
+      "assumptions": [
+        "Sallen–Key active filters realize complex poles without bulky inductors using a single op-amp."
+      ],
+      "realWorldExamples": [
+        "ADC anti-aliasing filters often use 4th-order Butterworth stages to squash frequencies past Nyquist sharply."
+      ],
+      "formulas": [
+        {
+          "title": "Order vs Stopband Roll-Off",
+          "latex": "$$\\text{Slope} = -20\\,n\\;\\text{dB/decade}$$",
+          "explanation": "High-frequency attenuation rate of an $n$-pole filter.",
+          "variables": [
+            {
+              "symbol": "n",
+              "meaning": "Filter order (number of reactive poles)",
+              "unit": "—"
+            }
+          ],
+          "derivation": [
+            "Each decade multiplies amplitude drop by another factor of $10^n$."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "4th-Order Roll-Off Comparison",
+        "problem": "Compare 1st-order vs 4th-order attenuation 1 decade past $f_c$.",
+        "steps": [
+          "1st-order: $-20\\text{ dB}$ ($1/10$ voltage).",
+          "4th-order: $-80\\text{ dB}$ ($1/10{,}000$ voltage!)."
+        ],
+        "result": "1st: −20 dB; 4th: −80 dB",
+        "interpretation": "Higher order separates wanted signals from close interference dramatically better."
+      },
+      "misconceptions": [
+        "Misconception: Steepest cutoff is always best. Correction: Ultra-steep filters distort phase sharply and ring strongly on square waves."
+      ],
+      "takeaways": [
+        "Each pole adds $-20\\text{ dB/decade}$ roll-off and up to $90^\\circ$ phase shift.",
+        "Butterworth = flat; Chebyshev = steep w/ ripple; Bessel = crisp pulses.",
+        "Choose filter family based on frequency vs time-domain priority."
+      ],
+      "demo": {
+        "demoId": "sim_ac_rc_filter",
+        "mode": "LIVE_SIMULATOR",
+        "title": "滤波器阶数与滚降斜率",
+        "caption": "Explore resonance, filter roll-off, phase angle, and AC power live.",
+        "assumptionNote": "Solved with VoltLab AC phasor solver.",
+        "params": [
+          {
+            "key": "r",
+            "label": "电阻 R",
+            "unit": "Ω",
+            "min": 100.0,
+            "max": 10000.0,
+            "defaultValue": 1000.0,
+            "step": 100.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "c_nf",
+            "label": "电容 C",
+            "unit": "nF",
+            "min": 10.0,
+            "max": 1000.0,
+            "defaultValue": 159.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "freq_hz",
+            "label": "频率 f",
+            "unit": "Hz",
+            "min": 50.0,
+            "max": 20000.0,
+            "defaultValue": 1000.0,
+            "step": 50.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m07_l06_q1",
+          "type": "NUMERIC",
+          "prompt": "What is the stopband slope (in dB/decade, negative number) of a 3rd-order low-pass filter?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": -60.0,
+          "numericUnit": "dB/dec",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.5,
+          "explanation": "$-20 \\times 3 = -60\\text{ dB/decade}$."
+        },
+        {
+          "id": "phys_m07_l06_q2",
+          "type": "MCQ",
+          "prompt": "Which classic filter response preserves square-wave pulse shape with minimal ringing?",
+          "options": [
+            "High-ripple Chebyshev",
+            "Bessel (maximally flat group delay)",
+            "Brick-wall notch",
+            "Undamped LC tank"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Linear phase keeps all harmonics aligned in time."
+        },
+        {
+          "id": "phys_m07_l06_q3",
+          "type": "MCQ",
+          "prompt": "Which filter family gives a maximally flat passband magnitude with zero ripple?",
+          "options": [
+            "Butterworth",
+            "Chebyshev Type I",
+            "Elliptic",
+            "RC differentiator"
+          ],
+          "correctIndex": 0,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Butterworth places poles uniformly on a circle for maximally flat magnitude."
+        }
+      ]
+    },
+    {
+      "id": "phys_m07_l07",
+      "moduleId": "phys_m07",
+      "moduleNumber": 7,
+      "orderInModule": 7,
+      "globalNumber": 67,
+      "title": "有功、无功与视在交流功率",
+      "summary": "The power triangle ($S^2 = P^2 + Q^2$), watts vs VAR vs VA, and why transformers are rated in VA.",
+      "durationMinutes": 9,
+      "objectives": [
+        "Compute real power $P$ (W), reactive power $Q$ (VAR), and apparent power $S$ (VA).",
+        "Build the right-angled power triangle connecting $P$, $Q$, and $S$.",
+        "Explain why power supplies and transformers are rated in VA rather than W."
+      ],
+      "physicalExplanation": [
+        "When voltage and current sit out of phase by angle $\\phi$, total AC power splits cleanly into two orthogonal pieces: **Real power** $P = V_{\\text{rms}} I_{\\text{rms}}\\cos\\phi$ (watts, W) does actual work and makes heat. **Reactive power** $Q = V_{\\text{rms}} I_{\\text{rms}}\\sin\\phi$ (VAR) bounces back and forth storing energy in magnetic/electric fields.",
+        "Their hypotenuse is **Apparent power** $S = V_{\\text{rms}} I_{\\text{rms}} = \\sqrt{P^2 + Q^2}$ (VA). Because copper wires and transformer cores heat from total **current** ($I^2R$) regardless of phase angle, utilities and transformers must be rated in **VA** (or kVA)!"
+      ],
+      "assumptions": [
+        "Assumes pure sinusoidal voltages and currents (non-linear loads add harmonic distortion power $D$)."
+      ],
+      "realWorldExamples": [
+        "UPS backups and power transformers quote ratings in VA (e.g., 1000 VA) rather than watts alone."
+      ],
+      "formulas": [
+        {
+          "title": "The AC Power Triangle",
+          "latex": "$$S = V_{\\text{rms}}I_{\\text{rms}}, \\quad P = S\\cos\\phi, \\quad Q = S\\sin\\phi, \\quad S^2 = P^2 + Q^2$$",
+          "explanation": "Right triangle linking apparent (VA), real (W), and reactive (VAR) power.",
+          "variables": [
+            {
+              "symbol": "P",
+              "meaning": "Real/active power",
+              "unit": "W"
+            },
+            {
+              "symbol": "Q",
+              "meaning": "Reactive power",
+              "unit": "VAR"
+            },
+            {
+              "symbol": "S",
+              "meaning": "Apparent power",
+              "unit": "VA"
+            }
+          ],
+          "derivation": [
+            "Power factor $PF = P/S = \\cos\\phi$."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Motor Load Power Triangle",
+        "problem": "A load draws $P = 800\\text{ W}$ and $Q = 600\\text{ VAR}$ inductive. Find apparent power $S$ and power factor.",
+        "steps": [
+          "$S = \\sqrt{800^2 + 600^2} = 1000\\text{ VA}$.",
+          "$PF = P/S = 800/1000 = 0.80$ lagging."
+        ],
+        "result": "S = 1000 VA, PF = 0.80 lagging",
+        "interpretation": "Supply cables must carry 25% more current than if PF were 1.0!"
+      },
+      "misconceptions": [
+        "Misconception: Reactive power disappears inside motors without costing anything. Correction: Extra reactive current heats utility transformers and transmission lines ($I^2R$)."
+      ],
+      "takeaways": [
+        "$S^2 = P^2 + Q^2$ relates VA, W, and VAR.",
+        "Real power $P$ transfers energy; reactive power $Q$ oscillates energy.",
+        "Transformers heat from $S$ (total current), so ratings use VA."
+      ],
+      "demo": {
+        "demoId": "sim_ac_power_factor",
+        "mode": "LIVE_SIMULATOR",
+        "title": "有功、无功与视在交流功率",
+        "caption": "Explore resonance, filter roll-off, phase angle, and AC power live.",
+        "assumptionNote": "Solved with VoltLab AC phasor solver.",
+        "params": [
+          {
+            "key": "vrms",
+            "label": "有效值电压 V",
+            "unit": "V",
+            "min": 5.0,
+            "max": 48.0,
+            "defaultValue": 12.0,
+            "step": 1.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "r",
+            "label": "电阻 R",
+            "unit": "Ω",
+            "min": 10.0,
+            "max": 200.0,
+            "defaultValue": 50.0,
+            "step": 5.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "x",
+            "label": "感抗 X_L",
+            "unit": "Ω",
+            "min": 0.0,
+            "max": 200.0,
+            "defaultValue": 50.0,
+            "step": 5.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "freq_hz",
+            "label": "频率 f",
+            "unit": "Hz",
+            "min": 20.0,
+            "max": 400.0,
+            "defaultValue": 60.0,
+            "step": 5.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m07_l07_q1",
+          "type": "NUMERIC",
+          "prompt": "A load consumes 300 W real power and 400 VAR reactive power. Find apparent power S (in VA).",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 500.0,
+          "numericUnit": "VA",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$\\sqrt{300^2 + 400^2} = 500\\text{ VA}$."
+        },
+        {
+          "id": "phys_m07_l07_q2",
+          "type": "NUMERIC",
+          "prompt": "With 120 V RMS drawing 5 A RMS at phase angle 60° (cos 60° = 0.5), find real power P (in W).",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 300.0,
+          "numericUnit": "W",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$P = 120 \\times 5 \\times 0.5 = 300\\text{ W}$."
+        },
+        {
+          "id": "phys_m07_l07_q3",
+          "type": "MCQ",
+          "prompt": "Why are AC transformers rated in VA (or kVA) instead of watts?",
+          "options": [
+            "Sales tradition",
+            "Losses depend on total current magnitude regardless of load phase angle",
+            "DC uses watts only",
+            "VA ignores voltage"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Both copper $I^2R$ and core flux stress scale with $V\\cdot I = S$."
+        }
+      ]
+    },
+    {
+      "id": "phys_m07_l08",
+      "moduleId": "phys_m07",
+      "moduleNumber": 7,
+      "orderInModule": 8,
+      "globalNumber": 68,
+      "title": "功率因数与校正",
+      "summary": "Why industrial plants add capacitor banks across inductive motors to cut line current and wasted $I^2R$ losses.",
+      "durationMinutes": 9,
+      "objectives": [
+        "Compute lagging power factor $PF = \\cos\\phi$.",
+        "Explain how adding parallel capacitance cancels inductive reactive power locally.",
+        "Calculate the current and wire-loss reduction after correcting PF toward 1.0."
+      ],
+      "physicalExplanation": [
+        "Factories run huge inductive motors that draw heavy **lagging** reactive current ($+Q_L$). Adding a properly sized **capacitor bank** in parallel supplies equal **leading** reactive current ($-Q_C$) right next to the motor—so reactive energy simply sloshes locally between motor and capacitor instead of traveling miles from the power plant!",
+        "Total real power $P$ delivered to the motor shaft stays completely unchanged, while total line current $I = P / (V\\cos\\phi)$ plunges dramatically—cutting feeder $I^2R$ heat losses as **$1/PF^2$**!"
+      ],
+      "assumptions": [
+        "Over-correcting past PF = 1.0 pushes the site capacitive (leading), risking resonant voltage rise.",
+        "Modern switching supplies use *active PFC* boost converters to shape non-sinusoidal input current into a clean sine wave."
+      ],
+      "realWorldExamples": [
+        "Utilities charge commercial facilities penalties if power factor drops below ~0.85–0.90."
+      ],
+      "formulas": [
+        {
+          "title": "Power Factor Correction",
+          "latex": "$$Q_C = P(\\tan\\phi_1 - \\tan\\phi_2), \\qquad C = \\frac{Q_C}{2\\pi f V_{\\text{rms}}^2}$$",
+          "explanation": "Capacitive VAR required to raise lagging power factor from $\\cos\\phi_1$ to $\\cos\\phi_2$.",
+          "variables": [
+            {
+              "symbol": "Q_C",
+              "meaning": "Required capacitor reactive power",
+              "unit": "VAR"
+            },
+            {
+              "symbol": "C",
+              "meaning": "Parallel correction capacitance",
+              "unit": "F"
+            }
+          ],
+          "derivation": [
+            "Lower line current ratio equals $PF_1 / PF_2$."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Cutting Current by Correcting PF from 0.7 to 1.0",
+        "problem": "A $700\\text{ W}$ motor runs on $120\\text{ V}$ at $PF = 0.70$. Compare line current before and after raising $PF$ to $1.0$.",
+        "steps": [
+          "Before: $I = 700 / (120 \\times 0.70) = 8.33\\text{ A}$.",
+          "After: $I = 700 / (120 \\times 1.0) = 5.83\\text{ A}$ (30% less current, **51% less wire loss**!)."
+        ],
+        "result": "8.33 A → 5.83 A (−51% I²R loss)",
+        "interpretation": "Same motor work performed using half the wasted heat inside supply cables!"
+      },
+      "misconceptions": [
+        "Misconception: Correcting PF changes the real watts used by the motor. Correction: Real power $P$ stays identical; only wasted reactive current drops."
+      ],
+      "takeaways": [
+        "$PF = \\cos\\phi$ measures how effectively current delivers real power.",
+        "Parallel capacitors supply local reactive energy to offset inductive motors.",
+        "Raising PF slashes $I^2R$ feeder losses proportionally to $1/PF^2$."
+      ],
+      "demo": {
+        "demoId": "sim_ac_power_factor",
+        "mode": "LIVE_SIMULATOR",
+        "title": "功率因数与校正",
+        "caption": "Explore resonance, filter roll-off, phase angle, and AC power live.",
+        "assumptionNote": "Solved with VoltLab AC phasor solver.",
+        "params": [
+          {
+            "key": "vrms",
+            "label": "有效值电压 V",
+            "unit": "V",
+            "min": 5.0,
+            "max": 48.0,
+            "defaultValue": 12.0,
+            "step": 1.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "r",
+            "label": "电阻 R",
+            "unit": "Ω",
+            "min": 10.0,
+            "max": 200.0,
+            "defaultValue": 50.0,
+            "step": 5.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "x",
+            "label": "感抗 X_L",
+            "unit": "Ω",
+            "min": 0.0,
+            "max": 200.0,
+            "defaultValue": 50.0,
+            "step": 5.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "freq_hz",
+            "label": "频率 f",
+            "unit": "Hz",
+            "min": 20.0,
+            "max": 400.0,
+            "defaultValue": 60.0,
+            "step": 5.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m07_l08_q1",
+          "type": "NUMERIC",
+          "prompt": "What is the power factor of a purely resistive heater load?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 1.0,
+          "numericUnit": "",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Voltage and current are in phase ($\\phi=0^\\circ$), so $\\cos 0^\\circ = 1.0$."
+        },
+        {
+          "id": "phys_m07_l08_q2",
+          "type": "PREDICT",
+          "prompt": "Adding parallel capacitance across an inductive AC motor (up to unity PF) changes line current how?",
+          "options": [
+            "Increases line current",
+            "Reduces line current while keeping motor real power unchanged",
+            "Stops the motor",
+            "Doubles voltage"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Local capacitor cancels reactive current between motor and grid."
+        },
+        {
+          "id": "phys_m07_l08_q3",
+          "type": "NUMERIC",
+          "prompt": "A 1000 W load at 100 V has PF = 0.50. How much RMS current (in A) does it draw?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 20.0,
+          "numericUnit": "A",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$I = P / (V\\cdot PF) = 1000 / 50 = 20.0\\text{ A}$."
+        }
+      ]
+    },
+    {
+      "id": "phys_m07_l09",
+      "moduleId": "phys_m07",
+      "moduleNumber": 7,
+      "orderInModule": 9,
+      "globalNumber": 69,
+      "title": "趋肤效应与交流损耗",
+      "summary": "Why high-frequency current crowds near a conductor's surface ($\\delta \\propto 1/\\sqrt{f}$) and Litz wire.",
+      "durationMinutes": 9,
+      "objectives": [
+        "Calculate skin depth $\\delta = \\sqrt{\\rho/(\\pi f \\mu)}$ for copper.",
+        "Explain physically how internal eddy currents cancel center current at high AC frequency.",
+        "Describe why RF coils use hollow tubing or stranded Litz wire."
+      ],
+      "physicalExplanation": [
+        "Inside a wire carrying high-frequency AC, changing interior magnetic flux induces opposing eddy currents—canceling current in the **center** and pushing it outward into a thin outer shell of thickness **skin depth $\\delta$**.",
+        "In copper, $\\delta$ shrinks as $1/\\sqrt{f}$: at 60 Hz it is a generous **8.5 mm** (solid busbars work fine); at 1 MHz it drops to just **66 µm**; at 10 GHz it is under **0.7 µm**—meaning the inner 99.9% of a thick solid copper wire carries almost zero RF current, raising effective AC resistance dramatically!"
+      ],
+      "assumptions": [
+        "Proximity effect from neighboring tightly wound coil turns multiplies AC resistance even further beyond simple skin depth."
+      ],
+      "realWorldExamples": [
+        "High-power RF transmitters build inductors from hollow silver-plated copper tubing—same surface conductivity at a fraction of the weight.",
+        "Switching transformers wind primary coils with insulated **Litz wire** strands finer than $\\delta$."
+      ],
+      "formulas": [
+        {
+          "title": "Copper Skin Depth",
+          "latex": "$$\\delta = \\sqrt{\\frac{2\\rho}{\\omega\\mu_0\\mu_r}} \\approx \\frac{66\\text{ mm}}{\\sqrt{f\\;(\\text{Hz})}}$$",
+          "explanation": "Depth where AC current density falls to $1/e$ (37%) of its surface value.",
+          "variables": [
+            {
+              "symbol": "\\delta",
+              "meaning": "Skin depth",
+              "unit": "m"
+            },
+            {
+              "symbol": "f",
+              "meaning": "Frequency",
+              "unit": "Hz"
+            }
+          ],
+          "derivation": [
+            "Notice raising frequency $100\\times$ shrinks skin depth by $10\\times$."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Copper Skin Depth at 1 MHz",
+        "problem": "Estimate skin depth in copper at $f = 1\\text{ MHz}$.",
+        "steps": [
+          "$\\delta \\approx 66\\text{ mm} / \\sqrt{10^6} = 66\\text{ mm} / 1000 = 0.066\\text{ mm} = 66\\text{ µm}$."
+        ],
+        "result": "δ ≈ 66 µm",
+        "interpretation": "Standard 1 oz PCB copper foil (35 µm thick) is actually well matched near 1–3 MHz!"
+      },
+      "misconceptions": [
+        "Misconception: Thick solid cable always handles MHz power cleanly. Correction: Current only flows inside the outer skin; surface area—not cross-section—sets RF resistance."
+      ],
+      "takeaways": [
+        "High-frequency AC crowds near conductor surfaces within skin depth $\\delta \\propto 1/\\sqrt{f}$.",
+        "At 1 MHz, copper skin depth is only 66 µm.",
+        "Use Litz wire or flat foil/tubing to maximize conducting perimeter at RF."
+      ],
+      "demo": {
+        "demoId": "sim_ac_rlc_resonance",
+        "mode": "LIVE_SIMULATOR",
+        "title": "趋肤效应与交流损耗",
+        "caption": "Explore resonance, filter roll-off, phase angle, and AC power live.",
+        "assumptionNote": "Solved with VoltLab AC phasor solver.",
+        "params": [
+          {
+            "key": "r",
+            "label": "电阻 R",
+            "unit": "Ω",
+            "min": 5.0,
+            "max": 300.0,
+            "defaultValue": 50.0,
+            "step": 5.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "l_mh",
+            "label": "电感 L",
+            "unit": "mH",
+            "min": 1.0,
+            "max": 100.0,
+            "defaultValue": 10.0,
+            "step": 1.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "c_uf",
+            "label": "电容 C",
+            "unit": "µF",
+            "min": 0.1,
+            "max": 10.0,
+            "defaultValue": 1.0,
+            "step": 0.1,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "freq_hz",
+            "label": "频率 f",
+            "unit": "Hz",
+            "min": 200.0,
+            "max": 6000.0,
+            "defaultValue": 1590.0,
+            "step": 50.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m07_l09_q1",
+          "type": "NUMERIC",
+          "prompt": "Using δ ≈ 66/√f (mm), find copper skin depth (in µm) at 4 MHz.",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 33.0,
+          "numericUnit": "µm",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$66 / \\sqrt{4\\times 10^6} = 66/2000 = 0.033\\text{ mm} = 33\\text{ µm}$."
+        },
+        {
+          "id": "phys_m07_l09_q2",
+          "type": "PREDICT",
+          "prompt": "If signal frequency increases by 16×, copper skin depth shrinks to what fraction?",
+          "options": [
+            "1/16",
+            "1/4",
+            "1/2",
+            "Unchanged"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$\\delta \\propto 1/\\sqrt{f}$, so $1/\\sqrt{16} = 1/4$."
+        },
+        {
+          "id": "phys_m07_l09_q3",
+          "type": "MCQ",
+          "prompt": "Why do switching transformers use Litz wire (many thin insulated strands) instead of one thick solid wire?",
+          "options": [
+            "Cheaper copper",
+            "To keep strand diameter smaller than skin depth so the whole copper cross-section conducts",
+            "To block DC",
+            "To add inductance"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Insulated fine strands prevent eddy currents from starving the conductor core."
+        }
+      ]
+    },
+    {
+      "id": "phys_m07_l10",
+      "moduleId": "phys_m07",
+      "moduleNumber": 7,
+      "orderInModule": 10,
+      "globalNumber": 70,
+      "title": "谐波与傅里叶直觉",
+      "summary": "Decomposing distorted waves into sums of sinusoids, THD, and why square waves contain odd harmonics.",
+      "durationMinutes": 9,
+      "objectives": [
+        "Explain how any periodic waveform builds from fundamental + integer harmonics.",
+        "Identify odd harmonics ($f, 3f, 5f,\\dots$) inside symmetric square waves.",
+        "Define Total Harmonic Distortion (THD) conceptually and numerically."
+      ],
+      "physicalExplanation": [
+        "Jean-Baptiste Joseph Fourier proved an astonishing truth: **any** periodic waveform—square, triangle, sawtooth, or voice—is strictly a sum of pure sine waves at integer multiples of the fundamental frequency (**harmonics**).",
+        "A crisp symmetric square wave builds exclusively from **odd harmonics** with amplitudes falling as $1/n$: $\\frac{4}{\\pi}\\left(\\sin\\omega t + \\frac{1}{3}\\sin 3\\omega t + \\frac{1}{5}\\sin 5\\omega t + \\dots\\right)$. Linear circuits act on every harmonic *separately* via superposition—so an RC low-pass filter softens square edges by stripping out $3f, 5f, 7f$.",
+        "**THD** (Total Harmonic Distortion) measures how much unwanted harmonic energy sits outside the pure fundamental tone: $\\text{THD} = \\frac{\\sqrt{V_2^2 + V_3^2 + \\dots}}{V_1}$."
+      ],
+      "assumptions": [
+        "Nonlinear components (rectifiers, clipping amplifiers) *create* new harmonics that weren't present at the input."
+      ],
+      "realWorldExamples": [
+        "Hi-fi audio amps strive for THD < 0.01% so instruments stay uncolored.",
+        "Power grids monitor harmonic distortion caused by cheap rectifier power supplies overheating neutral wires."
+      ],
+      "formulas": [
+        {
+          "title": "Square Wave Fourier Series",
+          "latex": "$$v(t) = \\frac{4 V_m}{\\pi}\\left(\\sin\\omega t + \\frac{1}{3}\\sin 3\\omega t + \\frac{1}{5}\\sin 5\\omega t + \\dots\\right)$$",
+          "explanation": "Builds a sharp square wave purely from odd-order sine waves.",
+          "variables": [
+            {
+              "symbol": "V_m",
+              "meaning": "Square amplitude",
+              "unit": "V"
+            },
+            {
+              "symbol": "n",
+              "meaning": "Odd harmonic index 1, 3, 5…",
+              "unit": "—"
+            }
+          ],
+          "derivation": [
+            "Notice sharp edges carry substantial energy far above fundamental frequency."
+          ]
+        }
+      ],
+      "workedExample": {
+        "title": "Calculating Simple THD",
+        "problem": "A 1 kHz sine output has $V_1 = 10\\text{ V}$, 2nd harmonic $V_2 = 0.3\\text{ V}$, and 3rd harmonic $V_3 = 0.4\\text{ V}$. Find THD.",
+        "steps": [
+          "$\\sqrt{0.3^2 + 0.4^2} = 0.5\\text{ V}$.",
+          "$\\text{THD} = 0.5 / 10 = 5.0\\%$."
+        ],
+        "result": "THD = 5.0%",
+        "interpretation": "An audibly distorted waveform compared to a clean 0.01% hi-fi output."
+      },
+      "misconceptions": [
+        "Misconception: A 1 kHz square wave only contains 1 kHz energy. Correction: It contains significant 3 kHz, 5 kHz, 7 kHz... energy—requiring wide circuit bandwidth."
+      ],
+      "takeaways": [
+        "Every periodic waveform decomposes into fundamental + harmonics.",
+        "Symmetric square waves carry odd harmonics ($1/n$ amplitude).",
+        "THD quantifies nonlinear distortion relative to the fundamental."
+      ],
+      "demo": {
+        "demoId": "sim_ac_rc_filter",
+        "mode": "LIVE_SIMULATOR",
+        "title": "谐波与傅里叶直觉",
+        "caption": "Explore resonance, filter roll-off, phase angle, and AC power live.",
+        "assumptionNote": "Solved with VoltLab AC phasor solver.",
+        "params": [
+          {
+            "key": "r",
+            "label": "电阻 R",
+            "unit": "Ω",
+            "min": 100.0,
+            "max": 10000.0,
+            "defaultValue": 1000.0,
+            "step": 100.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "c_nf",
+            "label": "电容 C",
+            "unit": "nF",
+            "min": 10.0,
+            "max": 1000.0,
+            "defaultValue": 159.0,
+            "step": 10.0,
+            "isLogScale": false,
+            "options": []
+          },
+          {
+            "key": "freq_hz",
+            "label": "频率 f",
+            "unit": "Hz",
+            "min": 50.0,
+            "max": 20000.0,
+            "defaultValue": 1000.0,
+            "step": 50.0,
+            "isLogScale": false,
+            "options": []
+          }
+        ]
+      },
+      "quiz": [
+        {
+          "id": "phys_m07_l10_q1",
+          "type": "NUMERIC",
+          "prompt": "What is the 3rd harmonic frequency (in kHz) of a 2.5 kHz square wave?",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 7.5,
+          "numericUnit": "kHz",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$3 \\times 2.5 = 7.5\\text{ kHz}$."
+        },
+        {
+          "id": "phys_m07_l10_q2",
+          "type": "NUMERIC",
+          "prompt": "Find THD (in %) if fundamental V₁ = 10 V, V₂ = 0.6 V, and V₃ = 0.8 V.",
+          "options": [],
+          "correctIndex": -1,
+          "numericAnswer": 10.0,
+          "numericUnit": "%",
+          "numericTolerancePct": 2.5,
+          "numericToleranceAbs": 0.0,
+          "explanation": "$\\sqrt{0.36+0.64}/10 = 1.0/10 = 10\\%$."
+        },
+        {
+          "id": "phys_m07_l10_q3",
+          "type": "MCQ",
+          "prompt": "Which harmonics appear in an ideal symmetric 50%-duty square wave?",
+          "options": [
+            "Only even harmonics",
+            "Only odd harmonics (f, 3f, 5f…)",
+            "Only DC",
+            "Non-integer frequencies"
+          ],
+          "correctIndex": 1,
+          "numericAnswer": null,
+          "numericUnit": "",
+          "numericTolerancePct": 2.0,
+          "numericToleranceAbs": 0.0,
+          "explanation": "Half-wave odd symmetry cancels all even harmonic terms."
+        }
+      ]
+    }
+  ]
+}

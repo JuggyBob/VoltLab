@@ -667,6 +667,7 @@ class EditorViewModel(
         snapshots = prev.snapshots ?: current.snapshots,
         preferredVisualization = nextVis,
       )
+    val remainingIds = next.components.map { it.id }.toSet()
     _uiState.update {
       it.copy(
         project = next,
@@ -674,6 +675,11 @@ class EditorViewModel(
         selectedComponentIds = emptySet(),
         selectedWireId = null,
         selectedAnnotationId = null,
+        highlightedAnalysisIds = it.highlightedAnalysisIds.filter { hid -> hid in remainingIds }.toSet(),
+        wireConnectSource = it.wireConnectSource?.takeIf { src -> src.componentId in remainingIds },
+        longPressMenuComponentId = it.longPressMenuComponentId?.takeIf { lid -> lid in remainingIds },
+        showInspectorSheet = false,
+        showQuickValueDialog = false,
         canUndo = undoRedo.canUndo,
         canRedo = undoRedo.canRedo,
         autoLayoutPreviewPlan = null,
@@ -704,6 +710,7 @@ class EditorViewModel(
         snapshots = nextState.snapshots ?: current.snapshots,
         preferredVisualization = nextVis,
       )
+    val remainingIds = next.components.map { it.id }.toSet()
     _uiState.update {
       it.copy(
         project = next,
@@ -711,6 +718,11 @@ class EditorViewModel(
         selectedComponentIds = emptySet(),
         selectedWireId = null,
         selectedAnnotationId = null,
+        highlightedAnalysisIds = it.highlightedAnalysisIds.filter { hid -> hid in remainingIds }.toSet(),
+        wireConnectSource = it.wireConnectSource?.takeIf { src -> src.componentId in remainingIds },
+        longPressMenuComponentId = it.longPressMenuComponentId?.takeIf { lid -> lid in remainingIds },
+        showInspectorSheet = false,
+        showQuickValueDialog = false,
         canUndo = undoRedo.canUndo,
         canRedo = undoRedo.canRedo,
         autoLayoutPreviewPlan = null,
@@ -1020,7 +1032,11 @@ class EditorViewModel(
   }
 
   fun mirrorSelected() {
-    val ids = _uiState.value.selectedComponentIds
+    val existingIds = _uiState.value.project.components.map { it.id }.toSet()
+    val ids = _uiState.value.selectedComponentIds.filter { it in existingIds }.toSet()
+    if (ids.size != _uiState.value.selectedComponentIds.size) {
+      _uiState.update { it.copy(selectedComponentIds = ids) }
+    }
     if (ids.isEmpty()) return
     commitProjectEdit { p ->
       p.copy(
@@ -1033,9 +1049,16 @@ class EditorViewModel(
   }
 
   fun deleteSelected() {
-    val compIds = _uiState.value.selectedComponentIds
-    val wireId = _uiState.value.selectedWireId
-    if (compIds.isEmpty() && wireId == null) return
+    val state = _uiState.value
+    val existingCompIds = state.project.components.map { it.id }.toSet()
+    val compIds = state.selectedComponentIds.filter { it in existingCompIds }.toSet()
+    val wireId = state.selectedWireId?.takeIf { wid -> state.project.wires.any { it.id == wid } }
+    if (compIds.isEmpty() && wireId == null) {
+      if (state.selectedComponentIds.isNotEmpty() || state.selectedWireId != null) {
+        _uiState.update { it.copy(selectedComponentIds = emptySet(), selectedWireId = null) }
+      }
+      return
+    }
     commitProjectEdit { p ->
       p.copy(
         components = p.components.filterNot { it.id in compIds },
@@ -1043,9 +1066,20 @@ class EditorViewModel(
           p.wires.filterNot { w ->
             w.id == wireId || w.fromComponentId in compIds || w.toComponentId in compIds
           },
+        tolerances = p.tolerances.filterKeys { it !in compIds },
       )
     }
-    _uiState.update { it.copy(selectedComponentIds = emptySet(), selectedWireId = null) }
+    _uiState.update {
+      it.copy(
+        selectedComponentIds = emptySet(),
+        selectedWireId = null,
+        highlightedAnalysisIds = it.highlightedAnalysisIds - compIds,
+        wireConnectSource = it.wireConnectSource?.takeIf { src -> src.componentId !in compIds },
+        longPressMenuComponentId = it.longPressMenuComponentId?.takeIf { lid -> lid !in compIds },
+        showInspectorSheet = false,
+        showQuickValueDialog = false,
+      )
+    }
   }
 
   fun copySelected() {
@@ -1374,6 +1408,15 @@ class EditorViewModel(
         val cur = UnitFormatter.getString(def, comp.params, "position")
         val next = if (cur == "A") "B" else "A"
         updateComponentProperties(comp.id, comp.label, comp.annotation, comp.params + ("position" to next))
+      }
+      "rotary_switch" -> {
+        val cur = UnitFormatter.getString(def, comp.params, "position").toIntOrNull()?.coerceIn(1, 4) ?: 1
+        val next = ((cur % 4) + 1).toString()
+        updateComponentProperties(comp.id, comp.label, comp.annotation, comp.params + ("position" to next))
+      }
+      "dip_switch_4" -> {
+        val cur = UnitFormatter.getBool(def, comp.params, "sw1")
+        updateComponentProperties(comp.id, comp.label, comp.annotation, comp.params + ("sw1" to (!cur).toString()))
       }
       "logic_switch" -> {
         val cur = UnitFormatter.getBool(def, comp.params, "state")
@@ -1788,22 +1831,36 @@ class EditorViewModel(
   // --- SIMULATION SNAPSHOTS ---
   fun saveSimulationSnapshot(name: String) {
     viewModelScope.launch {
-      val proj = _uiState.value.project
+      val st = _uiState.value
+      val proj = st.project
+      val rev = st.circuitRevision
+      val loadSeq = st.loadSequence
       val bundle = localizationBundle
-      val solved =
-        if (_uiState.value.simulation.nodeVoltages.isNotEmpty()) _uiState.value.simulation
-        else withContext(Dispatchers.Default) { simulator.solveDcOperatingPoint(proj, bundle) }
+      val hasFreshSolve =
+        st.simulation.nodeVoltages.isNotEmpty() &&
+          (solvedRevision == rev || st.simulation.status == SimulationStatus.RUNNING)
+      val (solved, encodedJson) =
+        withContext(Dispatchers.Default) {
+          val simSnap =
+            if (hasFreshSolve) st.simulation
+            else CircuitSimulator().solveDcOperatingPoint(proj, bundle)
+          val json = CircuitJsonSerializer.encode(proj.copy(snapshots = emptyList()))
+          simSnap to json
+        }
+      val latest = _uiState.value
+      if (latest.loadSequence != loadSeq || latest.project.id != proj.id) return@launch
       val defaultName =
-        uiStrings()?.format("vm_snapshot_default", proj.snapshots.size + 1)
-          ?: "Snapshot ${proj.snapshots.size + 1}"
+        uiStrings()?.format("vm_snapshot_default", latest.project.snapshots.size + 1)
+          ?: "Snapshot ${latest.project.snapshots.size + 1}"
+      val cleanName = name.trim().ifBlank { defaultName }
       val rec =
         SimulationSnapshotRecord(
           id = UUID.randomUUID().toString(),
-          name = name.ifBlank { defaultName },
+          name = cleanName,
           analysisMode = solved.analysisMode,
           totalPowerWatts = solved.totalPowerWatts,
           nodeCount = solved.nodeVoltages.size,
-          projectJson = CircuitJsonSerializer.encode(proj.copy(snapshots = emptyList())),
+          projectJson = encodedJson,
           nodeVoltages = solved.nodeVoltages,
           componentPower = solved.componentStates.mapValues { it.value.powerWatts },
           componentCurrents = solved.componentStates.mapValues { it.value.branchCurrentAmps },
@@ -1816,17 +1873,45 @@ class EditorViewModel(
   fun restoreSnapshot(snapshotId: String) {
     val current = _uiState.value.project
     val rec = current.snapshots.firstOrNull { it.id == snapshotId } ?: return
-    val parsed = CircuitJsonSerializer.decode(rec.projectJson).getOrNull() ?: return
-    commitProjectEdit { p ->
-      p.copy(
-        components = parsed.components,
-        wires = parsed.wires,
-        simulationSettings = parsed.simulationSettings,
-        annotations = parsed.annotations,
-        netLabels = parsed.netLabels,
-        tolerances = parsed.tolerances,
-        subcircuitDefinitions = parsed.subcircuitDefinitions,
-        breadboardState = parsed.breadboardState,
+    val parsed =
+      rec.projectJson.takeIf { it.isNotBlank() }?.let { CircuitJsonSerializer.decode(it).getOrNull() }
+    if (parsed == null) {
+      showToast(uiStrings()?.get("import_toast_failed") ?: "Failed to restore snapshot")
+      return
+    }
+    componentDragBeforeState = null
+    wireBendBeforeState = null
+    annotationDragBeforeState = null
+    val inBreadboardMode = _uiState.value.visualizationMode == VisualizationMode.BREADBOARD
+    commitProjectEdit(syncBreadboard = false) { p ->
+      val updated =
+        p.copy(
+          components = parsed.components,
+          wires = parsed.wires,
+          simulationSettings = parsed.simulationSettings,
+          annotations = parsed.annotations,
+          netLabels = parsed.netLabels,
+          tolerances = parsed.tolerances,
+          subcircuitDefinitions = parsed.subcircuitDefinitions,
+          breadboardState = parsed.breadboardState,
+        )
+      if (inBreadboardMode) {
+        updated.copy(breadboardState = BreadboardEngine.ensureSynchronizedLayout(updated))
+      } else {
+        updated
+      }
+    }
+    _uiState.update {
+      it.copy(
+        selectedComponentIds = emptySet(),
+        selectedWireId = null,
+        selectedAnnotationId = null,
+        highlightedAnalysisIds = emptySet(),
+        wireConnectSource = null,
+        longPressMenuComponentId = null,
+        showInspectorSheet = false,
+        showQuickValueDialog = false,
+        activeTool = EditorTool.INTERACT,
       )
     }
     showToast(uiStrings()?.format("vm_restored_snapshot", rec.name) ?: "Restored \"${rec.name}\"")
@@ -1836,6 +1921,49 @@ class EditorViewModel(
     commitProjectEdit(pushUndo = false) { p ->
       p.copy(snapshots = p.snapshots.filterNot { it.id == snapshotId })
     }
+  }
+
+  fun renameSnapshot(snapshotId: String, newName: String) {
+    val clean = newName.trim()
+    if (clean.isEmpty()) return
+    commitProjectEdit(pushUndo = false) { p ->
+      p.copy(snapshots = p.snapshots.map { if (it.id == snapshotId) it.copy(name = clean) else it })
+    }
+  }
+
+  fun applyParamToComponents(componentIds: List<String>, paramKey: String, rawValue: String) {
+    if (componentIds.isEmpty()) return
+    val idSet = componentIds.toSet()
+    commitProjectEdit { p ->
+      p.copy(
+        components = p.components.map { c ->
+          if (c.id in idSet) c.copy(params = c.params + (paramKey to rawValue)) else c
+        },
+      )
+    }
+  }
+
+  fun focusComponents(componentIds: List<String>) {
+    if (componentIds.isEmpty()) return
+    _uiState.update { it.copy(selectedComponentIds = componentIds.toSet(), selectedWireId = null) }
+  }
+
+  fun pasteSubcircuitDef(sourceDef: com.example.model.HierarchicalSubcircuitDef) {
+    commitProjectEdit { p ->
+      val (clonedDef, placed) =
+        com.example.subcircuit.SubcircuitCloneHelper.instantiateIntoProject(
+          sourceDef = sourceDef,
+          existingDefs = p.subcircuitDefinitions,
+          existingComponents = p.components,
+          insertX = 0f,
+          insertY = 0f,
+        )
+      p.copy(
+        subcircuitDefinitions = p.subcircuitDefinitions + clonedDef,
+        components = p.components + placed,
+      )
+    }
+    showToast(uiStrings()?.format("sublib_pasted_toast", sourceDef.name) ?: "Pasted ${sourceDef.name}")
   }
 
   fun replaceProjectFromTemplate(template: CircuitProject) {
@@ -2170,7 +2298,10 @@ class EditorViewModel(
         showSubcircuitDialog = false,
       )
     }
-    showToast("Created subcircuit $cleanName (${instanceComp.label})")
+    showToast(
+      uiStrings()?.format("vm_subcircuit_created", cleanName, instanceComp.label)
+        ?: "Created subcircuit $cleanName (${instanceComp.label})"
+    )
   }
 
   fun addHierarchicalSubcircuitAtCenter(def: HierarchicalSubcircuitDef, prefs: EditorPreferences) {
@@ -2383,7 +2514,7 @@ class EditorViewModel(
       }
     val occupiedByJumper = previewBb.jumpers.any { it.fromHole == parsed.id || it.toHole == parsed.id }
     if (occupiedByPin || occupiedByJumper) {
-      showToast("Hole ${parsed.id} is already occupied")
+      showToast(uiStrings()?.format("vm_bb_hole_occupied", parsed.id) ?: "Hole ${parsed.id} is already occupied")
       return
     }
     commitProjectEdit(syncBreadboard = false) { p ->
@@ -2404,7 +2535,7 @@ class EditorViewModel(
       previewBb.placements.values.flatMap { it.pinHoles.values }.toSet() +
         previewBb.jumpers.flatMap { listOf(it.fromHole, it.toHole) }
     if (fromParsed.id in occupiedHoles || toParsed.id in occupiedHoles) {
-      showToast("Jumper holes must be empty")
+      showToast(uiStrings()?.get("vm_bb_jumper_empty") ?: "Jumper holes must be empty")
       return
     }
     commitProjectEdit(syncBreadboard = false) { p ->
@@ -2434,7 +2565,7 @@ class EditorViewModel(
       val fresh = BreadboardEngine.ensureSynchronizedLayout(p.copy(breadboardState = null))
       p.copy(breadboardState = fresh)
     }
-    showToast("Reset breadboard layout to match schematic")
+    showToast(uiStrings()?.get("vm_bb_reset") ?: "Reset breadboard layout to match schematic")
   }
 
   // --- FEATURE G: AUTO-ARRANGE ---
@@ -2448,7 +2579,7 @@ class EditorViewModel(
     _uiState.update { it.copy(autoLayoutPreviewPlan = null) }
     commitProjectEdit { plan.updatedProject }
     fitToScreen()
-    showToast("Arranged ${plan.movedComponents} component(s)")
+    showToast(uiStrings()?.format("vm_auto_arranged", plan.movedComponents) ?: "Arranged ${plan.movedComponents} component(s)")
   }
 
   fun dismissAutoArrangePreview() {
